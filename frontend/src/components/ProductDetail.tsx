@@ -1,15 +1,19 @@
 import { useState } from 'react';
 import { api, errorMessage } from '../api';
+import { COMPARE_LIMIT, toggleCompare, useCompare } from '../compare';
 import { useApp } from '../context';
 import { colorHex, money } from '../format';
 import { Icon } from '../icons';
 import type { Cart, Product } from '../types';
 import { A } from './common';
+import { Img } from './Img';
 import { SizeGuide, ZoomPhoto } from './modals';
+import { GarmentStage } from './Stages';
 
 /** Product detail shared by the full page and the quick-view dialog (`modal`). */
 export function ProductDetailView({ p, modal = false }: { p: Product; modal?: boolean }) {
   const { favorites, toggleFavorite, requireLogin, setCart, toast, closeModal, showModal } = useApp();
+  const comparing = useCompare();
   const available = p.variants.filter(v => v.stock > 0);
   const [variantId, setVariantId] = useState<number | null>(available[0]?.id ?? null);
   const [quantity, setQuantity] = useState(1);
@@ -17,7 +21,7 @@ export function ProductDetailView({ p, modal = false }: { p: Product; modal?: bo
   const [collapsed, setCollapsed] = useState(true);
   const variant = p.variants.find(v => v.id === variantId);
   const maxQuantity = Math.min(20, variant?.stock || 1);
-  const sku = `VELA-${String(p.id).padStart(5, '0')}`;
+  const sku = `NERA-${String(p.id).padStart(5, '0')}`;
   const stars = Math.round(p.rating || 0);
   const longDescription = !modal && p.description.length > 280;
 
@@ -46,9 +50,10 @@ export function ProductDetailView({ p, modal = false }: { p: Product; modal?: bo
     <>
       <div className="product-detail">
         <div className={`detail-image ${!modal && p.thumbnail.includes('/catalog-') ? 'catalog-detail-photo' : ''}`.trim()} {...imageProps}>
-          <img src={p.thumbnail} alt={p.name} width={700} height={900} fetchPriority="high" />
+          <Img src={p.thumbnail} alt={p.name} width={700} height={900} fetchPriority="high" sizes="(max-width: 900px) 100vw, 50vw" />
+          {!modal && <GarmentStage src={p.thumbnail} onPress={zoom} />}
           {p.original_price ? <span className="product-badge sale">ƯU ĐÃI ĐẶC BIỆT</span> : null}
-          {!modal && <span className="image-zoom-hint"><Icon name="search" /> Chạm để xem kỹ hơn</span>}
+          {!modal && <span className="image-zoom-hint"><Icon name="search" /> Rê để nghiêng, kéo để xoay, chạm để phóng to</span>}
         </div>
         <div className="detail-copy">
           <span className="small-label">{p.brand} · {p.category}</span>
@@ -71,7 +76,7 @@ export function ProductDetailView({ p, modal = false }: { p: Product; modal?: bo
           <div className="detail-label"><span>Màu sắc: <b>{p.color}</b></span><span style={{ background: colorHex[p.color] || '#b4a589' }} className="swatch" /></div>
           <div className="detail-label">
             <span>Chọn kích thước</span>
-            <A href="/thong-tin/kich-thuoc" className="text-button" style={{ fontSize: 9 }} data-size-guide onClick={event => { event.preventDefault(); showModal(<SizeGuide />, true, 'Hướng dẫn chọn kích thước'); }}>Hướng dẫn kích thước</A>
+            <A href="/thong-tin/kich-thuoc" className="text-button" data-size-guide onClick={event => { event.preventDefault(); showModal(<SizeGuide />, true, 'Hướng dẫn chọn kích thước'); }}>Hướng dẫn kích thước</A>
           </div>
           <div className="size-list">
             {p.variants.map(v => (
@@ -90,7 +95,15 @@ export function ProductDetailView({ p, modal = false }: { p: Product; modal?: bo
           <div className="detail-actions">
             <button className="button primary" data-add-cart={p.id} disabled={!available.length || busy} onClick={() => void addToCart()}><Icon name="bag" /> Thêm vào giỏ hàng</button>
             <button className={`icon-btn ${favorites.has(p.id) ? 'saved' : ''}`} data-favorite={p.id} aria-label="Yêu thích sản phẩm" onClick={() => void toggleFavorite(p.id)}><Icon name="heart" /></button>
+            <button className={`icon-btn compare-toggle ${comparing.includes(p.id) ? 'saved' : ''}`} aria-pressed={comparing.includes(p.id)}
+              aria-label={comparing.includes(p.id) ? 'Bỏ khỏi so sánh' : 'Thêm vào so sánh'} title="So sánh"
+              onClick={() => {
+                const wasIn = comparing.includes(p.id);
+                if (!toggleCompare(p.id)) toast(`Chỉ so sánh tối đa ${COMPARE_LIMIT} thiết kế. Bỏ bớt ở trang So sánh nhé.`, true);
+                else if (!wasIn) toast(`Đã thêm vào so sánh (${comparing.length + 1}/${COMPARE_LIMIT}).`);
+              }}><Icon name="compare" /></button>
           </div>
+          {comparing.length > 0 && <A className="underlined compare-link" href="/so-sanh">So sánh {comparing.length} thiết kế →</A>}
           <div className="detail-perks">
             <div><Icon name="truck" /> Miễn phí vận chuyển cho đơn từ 999.000đ</div>
             <div><Icon name="return" /> An tâm đổi trả trong vòng 30 ngày</div>

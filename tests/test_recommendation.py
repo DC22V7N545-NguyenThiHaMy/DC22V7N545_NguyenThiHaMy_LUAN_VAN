@@ -35,6 +35,55 @@ def test_als_without_interactions_is_all_zero():
     model=ALSRecommender().fit([],[1,2,3])
     assert np.all(model.scores(1)==0)
 
+def test_ease_and_rp3beta_learn_cooccurrence():
+    from app.ai.collaborative_filtering import EASERecommender, RP3BetaRecommender
+    rows=[row(1,1),row(1,2),row(2,1),row(2,2),row(3,3),row(3,4),row(4,3),row(4,4),row(5,1)]
+    for model in [EASERecommender(regularization=1.0), RP3BetaRecommender()]:
+        scores=model.fit(rows,[1,2,3,4]).scores(5)
+        assert scores[1]>scores[2] and scores[1]>scores[3]
+        assert np.all(np.diag(model.similarity)==0)
+        assert np.all(model.scores(999)==0)
+
+def test_recency_decay_favours_the_latest_item():
+    # User 9 viewed product 1 long ago and product 3 last; product 2 co-occurs with 1, product 4 with 3.
+    rows=[row(1,1),row(1,2),row(2,3),row(2,4),row(9,1,offset=0),row(9,3,offset=5)]
+    flat=CollaborativeFiltering().fit(rows,[1,2,3,4]).scores(9)
+    assert flat[1]==pytest.approx(flat[3])
+    recent=CollaborativeFiltering(gamma=0.5).fit(rows,[1,2,3,4])
+    assert recent.scores(9)[3]>recent.scores(9)[1]
+    np.testing.assert_allclose(recent.profile(9),[0.5,0,1,0])
+
+def test_content_profile_recency_decay():
+    from app.ai.content_recommender import content_scores
+    vectors={1:np.array([1.,0.]),2:np.array([0.,1.]),3:np.array([.9,.1]),4:np.array([.1,.9])}
+    rows=[row(9,1,offset=0),row(9,2,offset=5)]
+    flat=content_scores([1,2,3,4],vectors,rows,9)
+    assert flat[2]==pytest.approx(flat[3])
+    recent=content_scores([1,2,3,4],vectors,rows,9,gamma=0.3)
+    assert recent[3]>recent[2]
+
+def test_transition_model_scores_what_came_next():
+    from app.ai.sequence import TransitionModel
+    # Users went 1 -> 2 and 1 -> 2 -> 3; user 9 last touched 1, so 2 should lead, and 3 follows 2.
+    rows=[row(1,1,offset=0,idx=1),row(1,2,offset=1,idx=2),row(2,1,offset=0,idx=3),row(2,2,offset=1,idx=4),row(2,3,offset=2,idx=5),
+          row(9,3,offset=0,idx=6),row(9,1,offset=1,idx=7)]
+    model=TransitionModel(symmetric=0.5).fit(rows,[1,2,3])
+    scores=model.scores(9)
+    assert model.last_product(9)==1 and scores[1]>scores[2] and scores[0]==0
+    assert np.allclose(model.transitions.sum(1)[[0,1]],1)
+    assert np.all(model.scores(999)==0)
+
+def test_text_similarity_finds_matching_descriptions():
+    from types import SimpleNamespace as NS
+    from app.ai.text_similarity import similarity, text_scores
+    cat=NS(name='Đầm & váy')
+    make=lambda i,name,desc: NS(id=i,name=name,description=desc,category=cat,style='Nữ tính',color='Trắng',material='Linen',gender='Nữ')
+    products=[make(1,'Đầm linen trắng','đầm linen đi biển nhẹ nhàng'),make(2,'Đầm linen kem','đầm linen dáng dài đi biển'),
+              make(3,'Thắt lưng da','phụ kiện da bò cổ điển')]
+    S=similarity(products)
+    assert S[0,1]>S[0,2] and np.all(np.diag(S)==0)
+    assert np.argmax(text_scores(S,np.array([1.,0.,0.])))==1
+
 def test_hybrid_formula_and_normalization():
     actual=combine_scores(np.array([2,4,0]),np.array([.8,0,.4]),.6)
     np.testing.assert_allclose(actual,[.7,.6,.2],rtol=1e-6)

@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="820" height="812" viewBox="0 0 820 812" font-family="Arial, Helvetica, sans-serif" font-size="13">
+<style>text{paint-order:stroke;stroke:#ffffff;stroke-width:4px;stroke-linejoin:round;fill:#000000}</style>
+<defs><marker id="solid" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#000000"/></marker><marker id="open" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M0,0 L10,5 L0,10" fill="none" stroke="#000000" stroke-width="1.4"/></marker></defs>
+<rect width="820" height="812" fill="#ffffff"/>
+<rect x="6" y="6" width="808" height="800" fill="none" stroke="#000000" stroke-width="1"/>
+<path d="M6,6 H327 V20 L315,30 H6 z" fill="#ffffff" stroke="#000000"/><text x="14" y="23" font-weight="bold">sd 02 Chuyển trang và màn hình loading 3D</text>
+<line x1="125" y1="114" x2="125" y2="772" stroke="#000000" stroke-dasharray="6 5"/>
+<rect x="70" y="74" width="110" height="40" rx="4" fill="#ffffff" stroke="#000000"/><text x="125" y="99" text-anchor="middle" font-weight="bold">Khách hàng</text>
+<line x1="314" y1="114" x2="314" y2="772" stroke="#000000" stroke-dasharray="6 5"/>
+<rect x="247" y="74" width="135" height="40" rx="4" fill="#ffffff" stroke="#000000"/><text x="314" y="99" text-anchor="middle" font-weight="bold">Giao diện React</text>
+<line x1="505" y1="114" x2="505" y2="772" stroke="#000000" stroke-dasharray="6 5"/>
+<rect x="434" y="74" width="142" height="40" rx="4" fill="#ffffff" stroke="#000000"/><text x="505" y="99" text-anchor="middle" font-weight="bold">WebGL (three.js)</text>
+<line x1="695" y1="114" x2="695" y2="772" stroke="#000000" stroke-dasharray="6 5"/>
+<rect x="624" y="74" width="142" height="40" rx="4" fill="#ffffff" stroke="#000000"/><text x="695" y="99" text-anchor="middle" font-weight="bold">FastAPI (routes)</text>
+<rect x="307" y="164" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<line x1="125" y1="164" x2="307" y2="164" stroke="#000000" marker-end="url(#solid)"/>
+<text x="219.5" y="158" text-anchor="middle">1: mở web</text>
+<line x1="314" y1="210" x2="132" y2="210" stroke="#000000" stroke-dasharray="6 4" marker-end="url(#open)"/>
+<text x="219.5" y="204" text-anchor="middle">2: rèm nhung tĩnh (HTML) phủ màn hình</text>
+<rect x="688" y="256" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<line x1="314" y1="256" x2="688" y2="256" stroke="#000000" marker-end="url(#solid)"/>
+<text x="504.5" y="250" text-anchor="middle">3: tải phiên, danh mục</text>
+<line x1="695" y1="302" x2="321" y2="302" stroke="#000000" stroke-dasharray="6 4" marker-end="url(#open)"/>
+<text x="504.5" y="296" text-anchor="middle">4: dữ liệu khởi tạo</text>
+<line x1="314" y1="348" x2="132" y2="348" stroke="#000000" stroke-dasharray="6 4" marker-end="url(#open)"/>
+<text x="219.5" y="342" text-anchor="middle">5: kéo rèm mở</text>
+<rect x="498" y="394" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<line x1="314" y1="394" x2="498" y2="394" stroke="#000000" marker-end="url(#open)"/>
+<text x="409.5" y="388" text-anchor="middle">6: nạp three.js khi rảnh</text>
+<rect x="307" y="440" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<line x1="125" y1="440" x2="307" y2="440" stroke="#000000" marker-end="url(#solid)"/>
+<text x="219.5" y="434" text-anchor="middle">7: bấm link sang trang khác</text>
+<rect x="498" y="486" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<line x1="314" y1="486" x2="498" y2="486" stroke="#000000" marker-end="url(#solid)"/>
+<text x="409.5" y="480" text-anchor="middle">8: curtain.close()</text>
+<rect x="688" y="532" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<line x1="314" y1="532" x2="688" y2="532" stroke="#000000" marker-end="url(#solid)"/>
+<text x="504.5" y="526" text-anchor="middle">9: tải dữ liệu trang mới</text>
+<line x1="695" y1="578" x2="321" y2="578" stroke="#000000" stroke-dasharray="6 4" marker-end="url(#open)"/>
+<text x="504.5" y="572" text-anchor="middle">10: JSON</text>
+<rect x="307" y="624" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<path d="M321,624 H354 V642 H321" fill="none" stroke="#000000" marker-end="url(#solid)"/>
+<text x="360" y="637">11: notifyPageReady()</text>
+<rect x="498" y="670" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<line x1="314" y1="670" x2="498" y2="670" stroke="#000000" marker-end="url(#solid)"/>
+<text x="409.5" y="664" text-anchor="middle">12: curtain.open()</text>
+<line x1="505" y1="716" x2="132" y2="716" stroke="#000000" stroke-dasharray="6 4" marker-end="url(#open)"/>
+<text x="315.0" y="710" text-anchor="middle">13: trang mới hiện ra</text>
+</svg>

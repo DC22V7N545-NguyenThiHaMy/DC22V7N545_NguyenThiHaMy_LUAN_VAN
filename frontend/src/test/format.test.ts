@@ -8,8 +8,8 @@ describe('format helpers', () => {
   });
 
   it('pads order codes like the order confirmation page', () => {
-    expect(orderCode(7)).toBe('VELA00007');
-    expect(orderCode(12345)).toBe('VELA12345');
+    expect(orderCode(7)).toBe('NERA00007');
+    expect(orderCode(12345)).toBe('NERA12345');
   });
 
   it('reads naive API timestamps as UTC (Ho Chi Minh is UTC+7)', () => {

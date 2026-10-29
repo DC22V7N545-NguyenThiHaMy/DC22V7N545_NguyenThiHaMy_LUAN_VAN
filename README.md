@@ -1,6 +1,6 @@
-# VELASTYLE — Phong cách là chính bạn
+# NÉRA — Khác biệt từ chính bạn
 
-Website thời trang **giao diện tiếng Việt**, FastAPI + React/TypeScript (Vite) + SQLite. Phong cách thiết kế trắng ngà / xanh olive, ảnh thời trang thật, lưới sản phẩm theo mẫu tham khảo, responsive máy tính và điện thoại. Chạy trực tiếp Windows (Docker là tùy chọn), không cần GPU; Node.js chỉ cần khi sửa giao diện (bản build đã có sẵn).
+Website thời trang **giao diện tiếng Việt**, FastAPI + React/TypeScript (Vite) + SQLite. Phong cách thiết kế Modern Minimalist Luxury (kem, trắng, đen than, be; bo tròn, gradient từ màu thương hiệu, nhiều khoảng trắng; có giao diện tối), ảnh thời trang thật, lưới sản phẩm theo mẫu tham khảo, responsive máy tính và điện thoại. Chạy trực tiếp Windows (Docker là tùy chọn), không cần GPU; Node.js chỉ cần khi sửa giao diện (bản build đã có sẵn).
 
 ## Chạy trên Windows
 
@@ -42,6 +42,7 @@ Tài khoản mẫu chỉ phục vụ phát triển local. Đổi mật khẩu/x�
 ## Giao diện React, ALS và SigLIP (tùy chọn)
 
 - **Giao diện React** (`frontend/`: React 19, TypeScript, Vite, react-router). Bản build nằm sẵn trong `app/static/dist`, nên chạy dự án không cần Node.js. Khi sửa giao diện: `cd frontend; npm ci; npm run dev` (Vite proxy tới server :8010), rồi `npm run typecheck; npm test; npm run build` và commit `app/static/dist`. Đặt `FRONTEND=legacy` trong `.env` để quay lại giao diện JavaScript thuần cũ (`app/static/js`); server cũng tự dùng bản cũ khi chưa có `app/static/dist`. Markup, class và `data-*` giữ nguyên nên cùng CSS và cùng script QA (`scripts/*_qa.py`) chạy được trên cả hai bản.
+- **Chữ, tương phản, giao diện tối, ảnh** (cập nhật 26/10/2026): cỡ chữ tối thiểu 11px; chữ đạt tương phản WCAG AA (axe-core: 698 → 1 vi phạm trên 19 trang, 1 ở giao diện tối; điểm còn lại là chữ trang trí "V."); giao diện tối theo hệ điều hành hoặc nút trên header; chuyển trang có View Transitions (tự tắt khi bật giảm chuyển động); ảnh dùng AVIF/WebP nhiều kích thước (`scripts/optimize_images.py`, giảm khoảng 80–90% dung lượng ảnh mỗi trang). Ảnh JPG gốc vẫn được giữ cho CLIP và bản dự phòng.
 - **ALS** (`app/ai/als.py`): phân rã ma trận ngầm định (ALS-WR, NumPy thuần) trên cùng ma trận tương tác với CF. Có tại `GET /api/recommendations/als` và là phương pháp thứ tư trong **Đánh giá mô hình** của trang quản trị; không đưa vào ba chế độ của trang "Dành riêng cho bạn". Mặc định nhỏ (4 nhân tố, regularization 10) vì dữ liệu mẫu chỉ có khoảng 50 người dùng. Đo ngày 26/10/2026 trên 51 người dùng test mô phỏng (K=10, NDCG): CF 0,207 · ALS 0,192 · Hybrid 0,168 · CLIP 0,014. Tham số ALS được chọn bằng lưới nhỏ trên chính tập này nên số của ALS hơi lạc quan.
 - **SigLIP / SigLIP 2** thay CLIP: đặt `CLIP_MODEL=google/siglip2-base-patch16-224` trong `.env` (lần đầu tải về cache Hugging Face, khoảng 1,5 GB), rồi vào **Gợi ý & mô hình AI → Tạo / cập nhật CLIP** (257 sản phẩm mất khoảng 3 phút trên CPU). Vector 768 chiều lưu ở `data/embeddings/<tên-mô-hình>/`; đổi mô hình làm mọi embedding cũ không còn hợp lệ cho tới khi tạo lại, và số liệu đánh giá đổi theo. Đo ngày 26/10/2026 trên bản sao dữ liệu (cùng 51 người dùng, K=10, NDCG): chỉ-CLIP 0,014 → 0,019, Hybrid 0,168 → 0,174, chênh lệch nhỏ. Mặc định vẫn là CLIP ViT-B/32 để khớp báo cáo luận văn.
 
@@ -75,6 +76,41 @@ Banner trang chủ và trang **Dành riêng cho bạn** được thiết kế ri
 - Quản trị sản phẩm (tải ảnh thật, thêm/sửa/ngừng bán), CRUD danh mục/thương hiệu, danh sách người dùng, đơn hàng, tương tác, dataset và cấu hình AI.
 - Tạo embedding, xây lại CF, chạy đánh giá ở background thread; trả ID tác vụ để giao diện thăm dò trạng thái và xem lỗi. Tác vụ bị ngắt khi khởi động lại được đánh dấu thất bại.
 - Dashboard và biểu đồ lấy số liệu từ SQLite; chỉ hiển thị đánh giá khi đã chạy thực tế.
+
+### Tính năng AI mở rộng
+
+- **Tìm bằng câu mô tả** (`/san-pham?q=…&ai=1`, nút **AI hiểu ý**): câu tiếng Việt (có hoặc không dấu) được dịch theo bảng thuật ngữ thời trang (`app/ai/semantic_search.py`, ghép cụm dài nhất trước) thành câu lệnh tiếng Anh cho CLIP, rồi xếp hạng bằng `0,65 × cos(văn bản, ảnh) + 0,35 × cos(văn bản, mô tả)`. Màu, loại đồ, đối tượng và phong cách nhận ra được cộng điểm ưu tiên. Trang hiển thị NÉRA đã hiểu câu như thế nào. Chưa có embedding thì lọc theo thuộc tính.
+- **Hoàn thiện set đồ** (trang chi tiết, `app/ai/outfit.py`): mỗi danh mục gọi các ô bổ trợ (áo → quần, áo khoác, giày, phụ kiện). Ứng viên cùng đối tượng, còn hàng, chấm `0,55 × tương đồng thẩm mỹ CLIP + 0,30 × hài hòa màu + 0,15 × cùng phong cách`. Mỗi ô có 3 lựa chọn thay thế ("Đổi món") và lý do phối.
+- **Giải thích từng gợi ý**: “Vì bạn đã thêm vào giỏ *X*”. Món lịch sử đóng góp nhiều nhất được tìm bằng chính số hạng của mô hình (CF: trọng số × similarity, CLIP: trọng số × cosine, ALS: cosine vector ẩn). Hybrid hiển thị thêm tỉ lệ Hành vi / Hình ảnh trong điểm cuối.
+- **Đánh giá online và A/B test** (quản trị → **Đánh giá online (A/B)**): ghi lượt hiển thị (≥ 50% thẻ trên màn hình) và lượt nhấp của từng vị trí gợi ý vào bảng `rec_events`. Tính CTR và chuyển đổi (thêm giỏ hoặc mua trong 24 giờ sau khi nhấp). Thí nghiệm A/B chia người dùng cố định theo băm SHA-256, so sánh hai phương pháp bằng kiểm định z hai tỉ lệ. Khách chưa đăng nhập được nhận diện bằng một ID ngẫu nhiên lưu trong trình duyệt.
+- Khi khởi động, server nạp CLIP ở luồng nền (`CLIP_WARMUP=true`), để lần tìm đầu tiên không phải chờ.
+- **Tốc độ gợi ý**: mô hình đã fit (CF/ALS/EASE/RP3β, Markov) được giữ trong bộ nhớ và chỉ fit lại khi bảng tương tác hoặc danh mục thay đổi (nhận biết bằng một truy vấn đếm/tổng). Metadata embedding được đọc bằng một truy vấn thay vì một truy vấn cho mỗi sản phẩm. Hybrid qua HTTP giảm từ khoảng 400 ms xuống khoảng 100 ms trên dữ liệu demo.
+- **Giới hạn tần suất cho AI**: tìm bằng ảnh và tìm bằng câu mô tả tối đa `AI_RATE_LIMIT_PER_MINUTE` lần/phút mỗi IP (mặc định 30), vượt quá trả HTTP 429.
+- **Gợi ý theo phiên và độ mới**: món tương tác thứ n tính từ món gần nhất được nhân γⁿ (mặc định γ = 0,7, chọn trên dữ liệu Amazon thật) trong CF, EASE, RP3β và hồ sơ CLIP. Trang chủ có dải **Vì bạn vừa xem** (`/api/recommendations/session`), dựa trên tối đa 10 món vừa xem lưu trong trình duyệt, nên khách chưa đăng nhập cũng có gợi ý.
+- **Quản lý mô hình** (quản trị → Gợi ý & mô hình AI): chọn mô hình hành vi cho Hybrid (CF, ALS, EASE, RP3β), chỉnh siêu tham số và γ, cộng thêm hai thành phần vào Hybrid: chuỗi mua kế tiếp (Markov bậc 1, `ai/sequence.py`) và độ giống mô tả TF-IDF (`ai/text_similarity.py`). Có hai nút chọn sẵn: **Cấu hình gốc** (mặc định, CF + CLIP, tốt nhất trên dữ liệu mô phỏng của cửa hàng) và **Tối ưu cho dữ liệu thật (Amazon)** (RP3β + 0,2 Markov + 0,2 TF-IDF, NDCG@10 0,108 trên Amazon Fashion). Phần đánh giá so sánh đủ 6 mô hình theo cấu hình đang dùng.
+
+### Thương mại điện tử
+
+- **Mã giảm giá**: giảm theo %, giảm số tiền, hoặc miễn phí vận chuyển; hỗ trợ đơn tối thiểu, mức giảm tối đa và số lượt. Lượt dùng được đếm bằng câu lệnh UPDATE có điều kiện, nên hai người không cùng lấy được lượt cuối. Có 3 mã minh họa: `NERA10`, `CHAOBAN`, `FREESHIP`. Quản trị → **Mã giảm giá**.
+- **Phí vận chuyển theo khu vực**: chọn 1 trong 34 tỉnh/thành (từ 01/07/2025) khi đặt hàng. Kho giả định ở TP.HCM: nội thành 20.000đ (1–2 ngày), miền Nam 30.000đ, miền Trung & Tây Nguyên 35.000đ, miền Bắc 40.000đ. Miễn phí cho đơn từ 999.000đ.
+- **Thanh toán, không cần đăng ký doanh nghiệp**: COD, **VietQR** và **payOS**.
+  - **VietQR** (`app/services/vietqr.py`): chuyển khoản vào tài khoản ngân hàng cá nhân. Mã QR từ img.vietqr.io có sẵn số tiền và nội dung `NERA<mã đơn>`. Khách bấm “Tôi đã chuyển khoản”, quản trị bấm “Xác nhận đã nhận tiền” sau khi thấy tiền vào tài khoản. Cấu hình bằng `VIETQR_BANK`, `VIETQR_ACCOUNT_NO`, `VIETQR_ACCOUNT_NAME`.
+  - **payOS** (`app/services/payos.py`, của Casso, cá nhân đăng ký được tại https://my.payos.vn): tạo link thanh toán ký HMAC-SHA256. Đơn được xác nhận tự động qua webhook có chữ ký. Trang trả về không có chữ ký, nên hệ thống hỏi lại trạng thái từ API payOS trước khi tin. Cấu hình bằng các khóa `PAYOS_*`.
+  - Chưa cấu hình thì lựa chọn tương ứng hiển thị là chưa sẵn sàng.
+  - **Hạn thanh toán**: đơn VietQR/payOS giữ hàng trong `PAYMENT_TIMEOUT_MINUTES` phút (mặc định 30). Trang Đơn hàng hiện "Thanh toán trước HH:MM"; link payOS đóng đúng hạn đó (`expiredAt`). Sau hạn cộng thêm 5 phút ân hạn, đơn chưa thanh toán tự hủy: hoàn kho, trả lượt voucher, báo cho khách. Việc dọn chạy mỗi phút ở luồng nền và mỗi lần mở danh sách đơn.
+    - Đơn payOS được hỏi lại payOS trước khi hủy: nếu đã trả tiền mà webhook bị lỡ thì chuyển sang "Đã thanh toán"; nếu không gọi được payOS thì để lại cho lượt sau.
+    - Đơn khách đã báo "Tôi đã chuyển khoản" không tự hủy, chờ cửa hàng xác nhận.
+- **Theo dõi đơn hàng**: email xác nhận khi đặt hàng (liệt kê món, phí ship, giảm giá, tổng). Mỗi lần đổi trạng thái hoặc thanh toán được ghi vào dòng thời gian (`order_events`) và báo cho khách (trong ứng dụng và qua email; tài khoản mô phỏng không nhận email). Khách **tự hủy đơn** khi đơn chưa giao và chưa thanh toán trực tuyến: kho và lượt voucher được trả lại. Đơn COD được tính là đã thanh toán khi chuyển sang “Đã giao”.
+- **Thông báo** (chuông trên thanh đầu trang, trang `/thong-bao`): báo khi đơn đổi trạng thái, khi thiết kế yêu thích giảm giá hoặc có hàng trở lại.
+- **Đánh giá kèm ảnh**: mỗi đánh giá một ảnh, kiểm tra và nén lại như ảnh tải lên, lưu ở `static/uploads/reviews/`.
+- **So sánh** tối đa 3 thiết kế (`/so-sanh`): giá, chất liệu, màu, size còn hàng, đánh giá; giá thấp nhất và đánh giá cao nhất được làm nổi bật.
+- **Thống kê và xuất dữ liệu** (dashboard quản trị, chọn 7/30/90/365 ngày):
+  - Phễu xem → yêu thích → giỏ → mua.
+  - Doanh thu theo ngày, giá trị đơn trung bình, tỉ lệ hủy, phí vận chuyển, voucher và phương thức thanh toán.
+  - Top 10 sản phẩm bán chạy.
+  - Doanh thu đến sau khi nhấp gợi ý (trong 24 giờ).
+  - **Báo cáo Excel .xlsx 8 trang** (`/api/admin/report.xlsx`). Bộ ghi tự viết bằng thư viện chuẩn trong `app/services/xlsx.py`, không thêm dependency. Mỗi bảng cũng tải được riêng dạng CSV (UTF-8 có BOM, phân cách `;`).
+- Migration 0004, 0005 và 0006 thêm các bảng và cột trên. Các migration chỉ thêm, không sửa dữ liệu cũ: mỗi đơn cũ được thêm một mốc đầu tiên trên dòng thời gian, `shipping_fee` được tính lại từ số tiền đã lưu, và `payment_ref` (mã link payOS gần nhất, dùng khi kiểm tra đơn sắp hết hạn) để trống cho đơn cũ.
 
 ## CLIP thật và chuẩn bị mô hình
 

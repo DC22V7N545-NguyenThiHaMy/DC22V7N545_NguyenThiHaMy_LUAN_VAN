@@ -9,6 +9,7 @@ class ALSRecommender(CollaborativeFiltering):
     Defaults are deliberately small (low rank, strong regularization): the demo data has ~50 users, where larger models overfit.
     """
     def __init__(self, factors=4, regularization=10.0, iterations=15, confidence=1.0, seed=42):
+        super().__init__(gamma=1.0)  # the user vector is learned, so there is no history profile to decay
         self.factors, self.regularization, self.iterations, self.confidence, self.seed = factors, regularization, iterations, confidence, seed
 
     def fit(self, interactions, product_ids):

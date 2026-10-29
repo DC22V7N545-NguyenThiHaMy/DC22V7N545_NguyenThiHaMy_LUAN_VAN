@@ -34,8 +34,8 @@ def seed(db):
         item = Category(name=name, description=f'Tuyển chọn {name.lower()} cho phong cách của bạn.')
         db.add(item); db.flush(); categories[name] = item.id
     brands = []
-    for name in ['VELA Studio', 'Maison Vela', 'Everyday Stories']:
-        brand = Brand(name=name, description='Nhãn hàng mô phỏng phục vụ đồ án VELASTYLE.')
+    for name in ['NÉRA Studio', 'Maison Néra', 'Everyday Stories']:
+        brand = Brand(name=name, description='Nhãn hàng mô phỏng phục vụ đồ án NÉRA.')
         db.add(brand); db.flush(); brands.append(brand.id)
     products = []
     for i, (name, image, price, category, gender, color, material, style, english) in enumerate(CATALOG):
@@ -49,7 +49,7 @@ def seed(db):
         db.add(product); db.flush(); products.append(product)
     # These public passwords are exclusively local sample accounts, never runtime secrets.
     password = hasher.hash('Vela@12345')
-    admin = User(full_name='Quản trị VELASTYLE', email='admin@velastyle.vn', password_hash=password, role='admin', simulated=True)
+    admin = User(full_name='Quản trị NÉRA', email='admin@velastyle.vn', password_hash=password, role='admin', simulated=True)
     demo = User(full_name='Linh Nguyễn', email='linh@velastyle.vn', password_hash=password, preferences=json.dumps({'gender': 'Nữ', 'style': 'Nữ tính', 'budget': 2000000}), simulated=True)
     db.add_all([admin, demo]); db.flush()
     users = [demo]
@@ -70,4 +70,6 @@ def seed(db):
     for p in [products[1], products[2]]:
         db.add(Favorite(user_id=demo.id, product_id=p.id))
     db.commit()
+    from app.services.commerce import ensure_demo_vouchers
+    ensure_demo_vouchers(db)
     return {'products': len(products), 'users': 52, 'interactions': 51 * 24, 'simulated': True}

@@ -1,6 +1,7 @@
 import { useParams } from 'react-router';
 import { api } from '../api';
 import { A, Breadcrumb, ErrorState } from '../components/common';
+import { Img } from '../components/Img';
 import { useAsync } from '../hooks/useAsync';
 import { usePageReady } from '../hooks/usePageReady';
 import { Icon } from '../icons';
@@ -9,7 +10,7 @@ import type { InfoPage, JournalArticle, JournalItem } from '../types';
 export function JournalCard({ j }: { j: JournalItem }) {
   return (
     <article className="journal-card">
-      <A href={`/cam-hung/${j.slug}`} className="journal-photo"><img src={'/static/images/' + j.image} alt={j.title} loading="lazy" /><span>{j.minutes} PHÚT ĐỌC</span></A>
+      <A href={`/cam-hung/${j.slug}`} className="journal-photo"><Img src={'/static/images/' + j.image} alt={j.title} loading="lazy" sizes="(max-width: 700px) 100vw, 33vw" /><span>{j.minutes} PHÚT ĐỌC</span></A>
       <span className="small-label">{j.category}</span>
       <h3><A href={`/cam-hung/${j.slug}`}>{j.title}</A></h3>
       <p>{j.intro}</p>
@@ -48,9 +49,9 @@ function Article({ slug }: { slug: string }) {
         <span className="small-label">{j.category} · {j.minutes} PHÚT ĐỌC</span>
         <h1>{j.title}</h1>
         <p>{j.intro}</p>
-        <span className="article-byline">Ban biên tập VELASTYLE · Cẩm nang tham khảo</span>
+        <span className="article-byline">Ban biên tập NÉRA · Cẩm nang tham khảo</span>
       </header>
-      <img className="article-hero" src={'/static/images/' + j.image} alt={j.title} />
+      <Img className="article-hero" src={'/static/images/' + j.image} alt={j.title} sizes="(max-width: 1100px) 100vw, 1100px" />
       <div className="article-body">
         {j.sections.map(([title, content], i) => (
           <section key={title}><span className="article-index">0{i + 1}</span><div><h2>{title}</h2><p>{content}</p></div></section>
@@ -76,7 +77,7 @@ export function InfoPageView() {
   return (
     <section className="info-page">
       <Breadcrumb label={p.title} />
-      <span className="small-label">VELASTYLE, VỚI TẤT CẢ QUAN TÂM</span>
+      <span className="small-label">NÉRA, VỚI TẤT CẢ QUAN TÂM</span>
       <h1>{p.title}</h1>
       <p>{p.content}</p>
       <A className="underlined" href="/san-pham" style={{ marginTop: 35 }}>Trở lại với cảm hứng <Icon name="arrow" /></A>

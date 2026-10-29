@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1361" height="720" viewBox="0 0 1361 720" font-family="Arial, Helvetica, sans-serif" font-size="13">
+<style>text{paint-order:stroke;stroke:#ffffff;stroke-width:4px;stroke-linejoin:round;fill:#000000}</style>
+<defs><marker id="solid" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#000000"/></marker><marker id="open" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M0,0 L10,5 L0,10" fill="none" stroke="#000000" stroke-width="1.4"/></marker></defs>
+<rect width="1361" height="720" fill="#ffffff"/>
+<rect x="6" y="6" width="1349" height="708" fill="none" stroke="#000000" stroke-width="1"/>
+<path d="M6,6 H348 V20 L336,30 H6 z" fill="#ffffff" stroke="#000000"/><text x="14" y="23" font-weight="bold">sd 58 Thí nghiệm dữ liệu thật Amazon Fashion</text>
+<line x1="125" y1="114" x2="125" y2="680" stroke="#000000" stroke-dasharray="6 5"/>
+<rect x="65" y="74" width="120" height="40" rx="4" fill="#ffffff" stroke="#000000"/><text x="125" y="99" text-anchor="middle" font-weight="bold">Quản trị viên</text>
+<line x1="314" y1="114" x2="314" y2="680" stroke="#000000" stroke-dasharray="6 5"/>
+<rect x="240" y="74" width="149" height="40" rx="4" fill="#ffffff" stroke="#000000"/><text x="314" y="99" text-anchor="middle" font-weight="bold">Script thí nghiệm</text>
+<line x1="523" y1="114" x2="523" y2="680" stroke="#000000" stroke-dasharray="6 5"/>
+<rect x="430" y="74" width="186" height="40" rx="4" fill="#ffffff" stroke="#000000"/><text x="523" y="99" text-anchor="middle" font-weight="bold">Dữ liệu Amazon Fashion</text>
+<line x1="731" y1="114" x2="731" y2="680" stroke="#000000" stroke-dasharray="6 5"/>
+<rect x="675" y="74" width="112" height="40" rx="4" fill="#ffffff" stroke="#000000"/><text x="731" y="99" text-anchor="middle" font-weight="bold">CLIP encoder</text>
+<line x1="983" y1="114" x2="983" y2="680" stroke="#000000" stroke-dasharray="6 5"/>
+<rect x="846" y="74" width="275" height="40" rx="4" fill="#ffffff" stroke="#000000"/><text x="983" y="99" text-anchor="middle" font-weight="bold">Mô hình hành vi (CF/ALS/EASE/RP3β)</text>
+<line x1="1236" y1="114" x2="1236" y2="680" stroke="#000000" stroke-dasharray="6 5"/>
+<rect x="1165" y="74" width="142" height="40" rx="4" fill="#ffffff" stroke="#000000"/><text x="1236" y="99" text-anchor="middle" font-weight="bold">Đánh giá mô hình</text>
+<rect x="307" y="164" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<line x1="125" y1="164" x2="307" y2="164" stroke="#000000" marker-end="url(#solid)"/>
+<text x="219.5" y="158" text-anchor="middle">1: real_data_experiment.py prepare --k-core 3</text>
+<rect x="516" y="210" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<line x1="314" y1="210" x2="516" y2="210" stroke="#000000" marker-end="url(#solid)"/>
+<text x="418.5" y="204" text-anchor="middle">2: đọc đánh giá + metadata</text>
+<rect x="307" y="256" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<path d="M321,256 H354 V274 H321" fill="none" stroke="#000000" marker-end="url(#solid)"/>
+<text x="360" y="269">3: lọc 3-core</text>
+<rect x="516" y="302" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<line x1="314" y1="302" x2="516" y2="302" stroke="#000000" marker-end="url(#solid)"/>
+<text x="418.5" y="296" text-anchor="middle">4: tải ảnh (images)</text>
+<rect x="724" y="348" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<line x1="314" y1="348" x2="724" y2="348" stroke="#000000" marker-end="url(#solid)"/>
+<text x="522.5" y="342" text-anchor="middle">5: embed ảnh + văn bản</text>
+<rect x="307" y="394" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<line x1="125" y1="394" x2="307" y2="394" stroke="#000000" marker-end="url(#solid)"/>
+<text x="219.5" y="388" text-anchor="middle">6: real_data_tuning.py --extra-train --ensemble</text>
+<rect x="307" y="440" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<path d="M321,440 H354 V458 H321" fill="none" stroke="#000000" marker-end="url(#solid)"/>
+<text x="360" y="453">7: tách test / validation theo thời gian</text>
+<rect x="976" y="486" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<line x1="314" y1="486" x2="976" y2="486" stroke="#000000" marker-end="url(#solid)"/>
+<text x="648.5" y="480" text-anchor="middle">8: lưới siêu tham số 6 họ mô hình</text>
+<rect x="1229" y="532" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<line x1="314" y1="532" x2="1229" y2="532" stroke="#000000" marker-end="url(#solid)"/>
+<text x="775.0" y="526" text-anchor="middle">9: chấm test đúng một lần</text>
+<line x1="1236" y1="578" x2="321" y2="578" stroke="#000000" stroke-dasharray="6 4" marker-end="url(#open)"/>
+<text x="775.0" y="572" text-anchor="middle">10: NDCG@10, KTC 95% bootstrap</text>
+<line x1="314" y1="624" x2="132" y2="624" stroke="#000000" stroke-dasharray="6 4" marker-end="url(#open)"/>
+<text x="219.5" y="618" text-anchor="middle">11: artifacts/real-data-tuning-*.json</text>
+</svg>

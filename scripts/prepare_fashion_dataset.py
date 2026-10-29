@@ -125,7 +125,7 @@ def download(row, links):
             'material': material, 'style': style,
             'price': price + (int(row['id']) % 5) * 40000,
             'thumbnail': filename,
-            'description': f"{article} tông {colour.lower()}, thuộc tuyển chọn {gender.lower()} của VELA. Hình ảnh và thông tin phân loại lấy từ bộ dữ liệu Fashion Product Images. Tên tiếng Việt, giá, chất liệu, phong cách và các lựa chọn mua hàng là dữ liệu minh họa phục vụ đồ án; không phải thông tin xác nhận của nhà sản xuất.",
+            'description': f"{article} tông {colour.lower()}, thuộc tuyển chọn {gender.lower()} của NÉRA. Hình ảnh và thông tin phân loại lấy từ bộ dữ liệu Fashion Product Images. Tên tiếng Việt, giá, chất liệu, phong cách và các lựa chọn mua hàng là dữ liệu minh họa phục vụ đồ án; không phải thông tin xác nhận của nhà sản xuất.",
             'illustrative_fields': ['name', 'description', 'material', 'style', 'price', 'sizes', 'stock'],
             'source_url': source_url,
             'dataset_url': DATASET_URL,

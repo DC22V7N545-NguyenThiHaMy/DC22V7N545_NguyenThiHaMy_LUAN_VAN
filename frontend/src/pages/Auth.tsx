@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { api, ApiError, errorMessage } from '../api';
 import { A, Breadcrumb } from '../components/common';
+import { Img } from '../components/Img';
 import { useApp } from '../context';
 import { GoogleMark, Icon } from '../icons';
 
@@ -81,7 +82,7 @@ export function AuthPanel() {
         throw err;
       }
       const user = await syncUser();
-      toast({ login: 'Chào mừng bạn trở lại.', verify: 'Email đã được xác nhận. Chào mừng bạn đến với VELASTYLE.', reset: 'Đã đặt mật khẩu mới. Các phiên đăng nhập cũ đã được đăng xuất.' }[mode as 'login' | 'verify' | 'reset']);
+      toast({ login: 'Chào mừng bạn trở lại.', verify: 'Email đã được xác nhận. Chào mừng bạn đến với NÉRA.', reset: 'Đã đặt mật khẩu mới. Các phiên đăng nhập cũ đã được đăng xuất.' }[mode as 'login' | 'verify' | 'reset']);
       const back = sessionStorage.getItem('vela_return');
       sessionStorage.removeItem('vela_return');
       setMode('login');
@@ -139,9 +140,9 @@ export function AuthPanel() {
     <section className="container page-space">
       <Breadcrumb label="Tài khoản" />
       <div className="auth-page">
-        <div className="auth-art"><img src="/static/images/hero-beige.jpg" alt="Phong cách thanh lịch của VELASTYLE" style={{ objectPosition: '62% center' }} /><h2>Một tủ đồ.<br />Rất nhiều phiên bản<br />của chính bạn.</h2></div>
+        <div className="auth-art"><Img src="/static/images/hero-beige.jpg" alt="Phong cách thanh lịch của NÉRA" style={{ objectPosition: '62% center' }} sizes="(max-width: 900px) 100vw, 460px" /><h2>Một tủ đồ.<br />Rất nhiều phiên bản<br />của chính bạn.</h2></div>
         <div className="auth-form">
-          <span className="small-label">CHÀO MỪNG ĐẾN VELASTYLE</span>
+          <span className="small-label">CHÀO MỪNG ĐẾN NÉRA</span>
           <h1>{title}</h1>
           <p>{lead}</p>
           {(mode === 'login' || register) && (

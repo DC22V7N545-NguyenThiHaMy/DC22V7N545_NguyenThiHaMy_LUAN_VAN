@@ -1,8 +1,11 @@
-import { Route, Routes } from 'react-router';
+import { useEffect } from 'react';
+import { Route, Routes, useLocation } from 'react-router';
+import { resetImpressions } from './track';
 import { EmptyState } from './components/common';
 import { Layout } from './components/Layout';
 import { usePageReady } from './hooks/usePageReady';
-import { AccountPage, FavoritesPage, OrdersPage } from './pages/Account';
+import { AccountPage, FavoritesPage, NotificationsPage, OrdersPage } from './pages/Account';
+import ComparePage from './pages/Compare';
 import AdminPage from './pages/admin/Admin';
 import { CartPage, CheckoutPage } from './pages/Cart';
 import Catalog from './pages/Catalog';
@@ -22,6 +25,9 @@ function NotFound() {
 }
 
 export default function App() {
+  const { pathname, search } = useLocation();
+  // A new page view counts its recommendation impressions afresh.
+  useEffect(() => resetImpressions(), [pathname, search]);
   return (
     <Layout>
       <Routes>
@@ -34,6 +40,8 @@ export default function App() {
         <Route path="/gio-hang" element={<CartPage />} />
         <Route path="/thanh-toan" element={<CheckoutPage />} />
         <Route path="/don-hang" element={<OrdersPage />} />
+        <Route path="/thong-bao" element={<NotificationsPage />} />
+        <Route path="/so-sanh" element={<ComparePage />} />
         <Route path="/tim-bang-anh" element={<ImageSearch />} />
         <Route path="/cam-hung" element={<JournalPage />} />
         <Route path="/cam-hung/:slug" element={<JournalPage />} />

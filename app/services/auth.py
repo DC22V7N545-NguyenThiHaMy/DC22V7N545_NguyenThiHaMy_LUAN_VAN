@@ -14,17 +14,27 @@ from app.config import settings
 
 hasher = PasswordHasher()
 _dummy_hash = hasher.hash(secrets.token_urlsafe(32))
-_attempts = defaultdict(deque)
+def rate_limiter(limit, message='Bạn thao tác quá nhanh. Vui lòng thử lại sau một phút.'):
+    """A dependency allowing `limit()` requests per sliding minute per client address; each limiter keeps its own counts.
+    `limit` is read on every call, so a changed setting applies at once."""
+    buckets = defaultdict(deque)
+    def check(request: Request):
+        key = request.client.host if request.client else 'local'
+        if key not in buckets and len(buckets) > 10000:
+            buckets.clear()  # bound memory under many distinct addresses
+        attempts = buckets[key]
+        cutoff = time.monotonic() - 60
+        while attempts and attempts[0] < cutoff:
+            attempts.popleft()
+        if len(attempts) >= limit():
+            raise HTTPException(429, message)
+        attempts.append(time.monotonic())
+    check.reset = buckets.clear
+    return check
 
-def throttle(request: Request):
-    key = request.client.host if request.client else 'local'
-    attempts = _attempts[key]
-    cutoff = time.monotonic() - 60
-    while attempts and attempts[0] < cutoff:
-        attempts.popleft()
-    if len(attempts) >= settings.rate_limit_per_minute:
-        raise HTTPException(429, 'Bạn thao tác quá nhanh. Vui lòng thử lại sau một phút.')
-    attempts.append(time.monotonic())
+throttle = rate_limiter(lambda: settings.rate_limit_per_minute)
+# Image and text search run CLIP on the CPU; without a limit a single client could keep the server busy.
+ai_throttle = rate_limiter(lambda: settings.ai_rate_limit_per_minute, 'Bạn tìm kiếm quá nhanh. Vui lòng thử lại sau ít phút.')
 
 def verify_password(password, encoded):
     try:

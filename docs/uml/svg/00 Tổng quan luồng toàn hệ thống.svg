@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1974" height="996" viewBox="0 0 1974 996" font-family="Arial, Helvetica, sans-serif" font-size="13">
+<style>text{paint-order:stroke;stroke:#ffffff;stroke-width:4px;stroke-linejoin:round;fill:#000000}</style>
+<defs><marker id="solid" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#000000"/></marker><marker id="open" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M0,0 L10,5 L0,10" fill="none" stroke="#000000" stroke-width="1.4"/></marker></defs>
+<rect width="1974" height="996" fill="#ffffff"/>
+<rect x="6" y="6" width="1962" height="984" fill="none" stroke="#000000" stroke-width="1"/>
+<path d="M6,6 H284 V20 L272,30 H6 z" fill="#ffffff" stroke="#000000"/><text x="14" y="23" font-weight="bold">sd 00 Tổng quan luồng toàn hệ thống</text>
+<line x1="125" y1="114" x2="125" y2="956" stroke="#000000" stroke-dasharray="6 5"/>
+<rect x="70" y="74" width="110" height="40" rx="4" fill="#ffffff" stroke="#000000"/><text x="125" y="99" text-anchor="middle" font-weight="bold">Khách hàng</text>
+<line x1="314" y1="114" x2="314" y2="956" stroke="#000000" stroke-dasharray="6 5"/>
+<rect x="247" y="74" width="135" height="40" rx="4" fill="#ffffff" stroke="#000000"/><text x="314" y="99" text-anchor="middle" font-weight="bold">Giao diện React</text>
+<line x1="505" y1="114" x2="505" y2="956" stroke="#000000" stroke-dasharray="6 5"/>
+<rect x="434" y="74" width="142" height="40" rx="4" fill="#ffffff" stroke="#000000"/><text x="505" y="99" text-anchor="middle" font-weight="bold">FastAPI (routes)</text>
+<line x1="695" y1="114" x2="695" y2="956" stroke="#000000" stroke-dasharray="6 5"/>
+<rect x="624" y="74" width="142" height="40" rx="4" fill="#ffffff" stroke="#000000"/><text x="695" y="99" text-anchor="middle" font-weight="bold">Dịch vụ xác thực</text>
+<line x1="884" y1="114" x2="884" y2="956" stroke="#000000" stroke-dasharray="6 5"/>
+<rect x="817" y="74" width="135" height="40" rx="4" fill="#ffffff" stroke="#000000"/><text x="884" y="99" text-anchor="middle" font-weight="bold">Bộ gợi ý Hybrid</text>
+<line x1="1075" y1="114" x2="1075" y2="956" stroke="#000000" stroke-dasharray="6 5"/>
+<rect x="1019" y="74" width="112" height="40" rx="4" fill="#ffffff" stroke="#000000"/><text x="1075" y="99" text-anchor="middle" font-weight="bold">CLIP encoder</text>
+<line x1="1268" y1="114" x2="1268" y2="956" stroke="#000000" stroke-dasharray="6 5"/>
+<rect x="1190" y="74" width="157" height="40" rx="4" fill="#ffffff" stroke="#000000"/><text x="1268" y="99" text-anchor="middle" font-weight="bold">Dịch vụ thương mại</text>
+<line x1="1462" y1="114" x2="1462" y2="956" stroke="#000000" stroke-dasharray="6 5"/>
+<rect x="1407" y="74" width="110" height="40" rx="4" fill="#ffffff" stroke="#000000"/><text x="1462" y="99" text-anchor="middle" font-weight="bold">CSDL SQLite</text>
+<line x1="1655" y1="114" x2="1655" y2="956" stroke="#000000" stroke-dasharray="6 5"/>
+<rect x="1577" y="74" width="157" height="40" rx="4" fill="#ffffff" stroke="#000000"/><text x="1655" y="99" text-anchor="middle" font-weight="bold">Kho embedding .npz</text>
+<line x1="1849" y1="114" x2="1849" y2="956" stroke="#000000" stroke-dasharray="6 5"/>
+<rect x="1794" y="74" width="110" height="40" rx="4" fill="#ffffff" stroke="#000000"/><text x="1849" y="99" text-anchor="middle" font-weight="bold">Mailer SMTP</text>
+<rect x="307" y="164" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<line x1="125" y1="164" x2="307" y2="164" stroke="#000000" marker-end="url(#solid)"/>
+<text x="219.5" y="158" text-anchor="middle">1: mở trang / thao tác</text>
+<rect x="498" y="210" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<line x1="314" y1="210" x2="498" y2="210" stroke="#000000" marker-end="url(#solid)"/>
+<text x="409.5" y="204" text-anchor="middle">2: gọi REST /api/* (cookie phiên)</text>
+<rect x="688" y="256" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<line x1="505" y1="256" x2="688" y2="256" stroke="#000000" marker-end="url(#solid)"/>
+<text x="600.0" y="250" text-anchor="middle">3: xác định người dùng</text>
+<rect x="1455" y="302" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<line x1="695" y1="302" x2="1455" y2="302" stroke="#000000" marker-end="url(#solid)"/>
+<text x="1078.5" y="296" text-anchor="middle">4: tra phiên (SHA-256 token)</text>
+<line x1="1462" y1="348" x2="702" y2="348" stroke="#000000" stroke-dasharray="6 4" marker-end="url(#open)"/>
+<text x="1078.5" y="342" text-anchor="middle">5: user</text>
+<line x1="695" y1="394" x2="512" y2="394" stroke="#000000" stroke-dasharray="6 4" marker-end="url(#open)"/>
+<text x="600.0" y="388" text-anchor="middle">6: user | khách</text>
+<rect x="877" y="440" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<line x1="505" y1="440" x2="877" y2="440" stroke="#000000" marker-end="url(#solid)"/>
+<text x="694.5" y="434" text-anchor="middle">7: gợi ý / tìm kiếm / phối đồ</text>
+<rect x="1455" y="486" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<line x1="884" y1="486" x2="1455" y2="486" stroke="#000000" marker-end="url(#solid)"/>
+<text x="1173.0" y="480" text-anchor="middle">8: đọc sản phẩm + tương tác</text>
+<rect x="1648" y="532" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<line x1="884" y1="532" x2="1648" y2="532" stroke="#000000" marker-end="url(#solid)"/>
+<text x="1269.5" y="526" text-anchor="middle">9: đọc vector CLIP</text>
+<rect x="1068" y="578" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<line x1="884" y1="578" x2="1068" y2="578" stroke="#000000" marker-end="url(#solid)"/>
+<text x="979.5" y="572" text-anchor="middle">10: mã hóa câu / ảnh truy vấn</text>
+<line x1="1075" y1="624" x2="891" y2="624" stroke="#000000" stroke-dasharray="6 4" marker-end="url(#open)"/>
+<text x="979.5" y="618" text-anchor="middle">11: vector 512 chiều</text>
+<line x1="884" y1="670" x2="512" y2="670" stroke="#000000" stroke-dasharray="6 4" marker-end="url(#open)"/>
+<text x="694.5" y="664" text-anchor="middle">12: danh sách + lý do</text>
+<rect x="1261" y="716" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<line x1="505" y1="716" x2="1261" y2="716" stroke="#000000" marker-end="url(#solid)"/>
+<text x="886.5" y="710" text-anchor="middle">13: giỏ hàng / đặt hàng / thanh toán</text>
+<rect x="1455" y="762" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<line x1="1268" y1="762" x2="1455" y2="762" stroke="#000000" marker-end="url(#solid)"/>
+<text x="1365.0" y="756" text-anchor="middle">14: ghi đơn, sự kiện, thông báo</text>
+<rect x="1842" y="808" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<line x1="1268" y1="808" x2="1842" y2="808" stroke="#000000" marker-end="url(#open)"/>
+<text x="1558.5" y="802" text-anchor="middle">15: email xác nhận / cập nhật</text>
+<line x1="505" y1="854" x2="321" y2="854" stroke="#000000" stroke-dasharray="6 4" marker-end="url(#open)"/>
+<text x="409.5" y="848" text-anchor="middle">16: JSON</text>
+<line x1="314" y1="900" x2="132" y2="900" stroke="#000000" stroke-dasharray="6 4" marker-end="url(#open)"/>
+<text x="219.5" y="894" text-anchor="middle">17: hiển thị (rèm 3D, tủ đồ 3D)</text>
+</svg>

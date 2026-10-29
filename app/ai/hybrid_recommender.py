@@ -1,16 +1,141 @@
 import json
+import threading
 import numpy as np
-from sqlalchemy import select
-from app.models import Interaction, Setting, RecommendationLog
+from sqlalchemy import func, select
+from app.models import Interaction, Product, Setting, RecommendationLog
 from app.config import settings
 from app.repositories.catalog import active_products, serialize_product
 from .als import ALSRecommender
-from .collaborative_filtering import CollaborativeFiltering
 from .content_recommender import load_embeddings, content_scores
-from .preprocessing import scale_scores
+from .model_config import ENGINES, behaviour_model, get_config
+from .preprocessing import normalize, scale_scores
+from .sequence import TransitionModel
+from .text_similarity import similarity as text_similarity, text_scores
+
+METHODS = ['hybrid', *ENGINES, 'clip']
+CF_ONLY = tuple(ENGINES)
+ACTIONS = {'purchase': 'mua', 'cart': 'thêm vào giỏ', 'favorite': 'yêu thích', 'view': 'xem'}
+ACTION_RANK = ['view', 'favorite', 'cart', 'purchase']
+
+_fitted = {'version': None, 'interactions': [], 'models': {}}
+_fitted_lock = threading.Lock()
+
+def fitted(db, ids, name, build):
+    """(interactions, model) for the current data. Interactions are read and each model is fitted once, then reused until
+    an interaction is added or removed (count, last id, last time and weight sum change) or the catalog changes.
+    Rows are immutable SQL rows, not ORM objects, so they are safe to share between request threads."""
+    version = (tuple(db.execute(select(func.count(Interaction.id), func.max(Interaction.id), func.max(Interaction.created_at),
+                                       func.sum(Interaction.interaction_weight))).one()), tuple(ids))
+    with _fitted_lock:
+        if _fitted['version'] != version:
+            rows = list(db.execute(select(Interaction.id, Interaction.user_id, Interaction.product_id, Interaction.interaction_type,
+                                          Interaction.interaction_weight, Interaction.created_at)))
+            _fitted.update(version=version, interactions=rows, models={})
+        interactions, models = _fitted['interactions'], _fitted['models']
+        if name not in models:
+            models[name] = build(interactions)
+        return interactions, models[name]
+
+def behaviour(db, config, method, ids):
+    model = behaviour_model(config, method)
+    # The key holds every setting the model is built from, so a changed configuration is fitted afresh.
+    return fitted(db, ids, ('behaviour', type(model).__name__, json.dumps(config, sort_keys=True)), lambda rows: model.fit(rows, ids))
+
+def transitions(db, ids):
+    return fitted(db, ids, ('markov',), lambda rows: TransitionModel().fit(rows, ids))[1]
 
 def combine_scores(cf, clip, alpha):
     return alpha * scale_scores(cf) + (1 - alpha) * scale_scores(clip)
+
+def contributions(products, cf, method, embeddings, profile, alpha):
+    """Which history item drives each candidate's score, using the model's own scoring terms.
+
+    Item-based CF scores are sum_h w_h * sim(h, i), CLIP scores grow with w_h * cos(e_h, e_i); ALS has no item-item term, so the
+    cosine of the learned item factors stands in. Hybrid blends both with the same effective alpha as the ranking.
+    Returns (history indices, raw similarity per signal, blended contribution matrix), or None without history.
+    """
+    history = np.flatnonzero(profile > 0)
+    if not len(history):
+        return None
+    weights = profile[history, None]
+    signals = {}
+    if method != 'clip':
+        if isinstance(cf, ALSRecommender):
+            factors = normalize(cf.item_factors)
+            signals['behaviour'] = factors[history] @ factors.T
+        else:
+            # Item-item weights of the model in use: cosine (CF), regression weights (EASE) or walk probabilities (RP3β).
+            signals['behaviour'] = cf.similarity[history].copy()
+    if method not in CF_ONLY and embeddings:
+        matrix = np.zeros((len(products), len(next(iter(embeddings.values())))), dtype=np.float32)
+        for i, p in enumerate(products):
+            if p.id in embeddings: matrix[i] = embeddings[p.id]
+        signals['visual'] = np.maximum(matrix[history] @ matrix.T, 0)
+    for similarity in signals.values():
+        # An item never explains itself (CLIP and ALS self-similarity is 1).
+        similarity[np.arange(len(history)), history] = 0
+    share = {'behaviour': alpha if 'visual' in signals else 1.0, 'visual': 1 - alpha if 'behaviour' in signals else 1.0}
+    blended = np.zeros((len(history), len(products)), dtype=np.float32)
+    for name, similarity in signals.items():
+        weighted = np.maximum(weights * similarity, 0)
+        top = weighted.max()
+        if top > 0:
+            blended += share[name] * weighted / top
+    return history, signals, blended
+
+def session_recommend(db, recent_ids, k=8):
+    """Next-item suggestions from the products viewed in this browser session, newest first; works for guests (cold start).
+
+    score(i) = α·scale(Σ_r γ^r · sim_CF(h_r, i)) + (1−α)·scale(Σ_r γ^r · cos_CLIP(h_r, i)) + w_M·scale(Σ_r γ^r · T(h_r, i)),
+    r = 0 for the last product viewed, T the next-product transition matrix (TransitionModel).
+    """
+    products = active_products(db)
+    index = {p.id: i for i, p in enumerate(products)}
+    recent = [index[pid] for pid in dict.fromkeys(recent_ids) if pid in index][:10]
+    if not recent:
+        return {'items': [], 'status': 'empty', 'message': 'Xem vài thiết kế để nhận gợi ý theo phiên.'}
+    config, alpha = get_config(db), get_alpha(db)
+    weights = np.array([config['gamma'] ** r for r in range(len(recent))], dtype=np.float32)[:, None]
+    ids = [p.id for p in products]
+    _, cf = behaviour(db, {**config, 'engine': 'collaborative'}, 'hybrid', ids)
+    item_behaviour = weights * np.maximum(cf.similarity[recent], 0)
+    # What shoppers chose next after the products just viewed (newest weighs most).
+    chain = weights * transitions(db, ids).transitions[recent]
+    embeddings = load_embeddings(db, products)
+    cosine = np.zeros((len(recent), len(products)), dtype=np.float32)
+    if embeddings:
+        matrix = np.zeros((len(products), len(next(iter(embeddings.values())))), dtype=np.float32)
+        for i, p in enumerate(products):
+            if p.id in embeddings: matrix[i] = embeddings[p.id]
+        cosine = np.maximum(matrix[recent] @ matrix.T, 0)
+    visual = weights * cosine
+    share = alpha if visual.any() else 1.0
+    if not item_behaviour.any():
+        share = 0.0
+    contribution = share * item_behaviour / max(float(item_behaviour.max()), 1e-9) + (1 - share) * visual / max(float(visual.max()), 1e-9)
+    behaviour_part, visual_part = share * scale_scores(item_behaviour.sum(0)), (1 - share) * scale_scores(visual.sum(0))
+    sequence_part = config['markov_weight'] * scale_scores(chain.sum(0))
+    scores = behaviour_part + visual_part + sequence_part
+    results = []
+    for i in sorted(range(len(products)), key=lambda i: (-float(scores[i]), products[i].id)):
+        product = products[i]
+        if i in recent or scores[i] <= 0 or not sum(v.stock for v in product.variants):
+            continue
+        if sequence_part[i] > max(behaviour_part[i], visual_part[i]):
+            row = int(np.argmax(chain[:, i]))
+            signal, similarity = 'sequence', chain[row, i] / weights[row, 0]
+        else:
+            row = int(np.argmax(contribution[:, i]))
+            signal = 'behaviour' if behaviour_part[i] >= visual_part[i] else 'visual'
+            similarity = cf.similarity[recent[row], i] if signal == 'behaviour' else cosine[row, i]
+        source = products[recent[row]]
+        results.append({**serialize_product(product), 'score': round(float(scores[i]), 5), 'reason': f'Vì bạn vừa xem “{source.name}”',
+                        'because': {'id': source.id, 'name': source.name, 'thumbnail': source.thumbnail, 'action': 'xem', 'signal': signal,
+                                    'similarity': round(float(similarity), 3)}})
+        if len(results) >= k:
+            break
+    return {'items': results, 'status': 'session', 'gamma': config['gamma'],
+            'message': f'Từ {len(recent)} thiết kế bạn vừa xem; món xem sau cùng được ưu tiên (γ = {config["gamma"]}).'}
 
 def get_alpha(db):
     setting = db.get(Setting, 'alpha')
@@ -19,14 +144,14 @@ def get_alpha(db):
 def recommend(db, user=None, method='hybrid', k=12, gender=None, max_price=None):
     products = active_products(db)
     ids = [p.id for p in products]
-    interactions = list(db.scalars(select(Interaction)))
-    # 'als' reuses the CF slot: same score scaling, fallback and wording, different model.
-    cf = (ALSRecommender() if method == 'als' else CollaborativeFiltering()).fit(interactions, ids)
-    embeddings = load_embeddings(db, products) if method not in ('collaborative', 'als') else {}
+    config = get_config(db)
+    # Every behaviour model fills the CF slot: same score scaling, fallback and wording. Hybrid uses the configured engine.
+    interactions, cf = behaviour(db, config, method, ids)
+    embeddings = load_embeddings(db, products) if method not in CF_ONLY else {}
     user_id = user.id if user else None
     history = [r for r in interactions if r.user_id == user_id]
     cf_scores = cf.scores(user_id)
-    clip_scores = content_scores(ids, embeddings, interactions, user_id)
+    clip_scores = content_scores(ids, embeddings, interactions, user_id, config['gamma'])
     alpha = get_alpha(db)
     effective_alpha = alpha * min(1, len({r.product_id for r in history}) / 5)
     if not np.any(clip_scores):
@@ -34,12 +159,21 @@ def recommend(db, user=None, method='hybrid', k=12, gender=None, max_price=None)
     if not np.any(cf_scores):
         effective_alpha = 0.0
     status = 'personalized'
-    if method in ('collaborative', 'als'):
+    profile = cf.profile(user_id)
+    # Hybrid adds what people chose next after the user's latest product (Markov) and how close the written
+    # descriptions are (TF-IDF), each with its configured weight on top of the CF/CLIP mix.
+    sequence_part = text_part = np.zeros(len(ids), dtype=np.float32)
+    sequence = None
+    if method == 'hybrid':
+        sequence = transitions(db, ids)
+        sequence_part = config['markov_weight'] * scale_scores(sequence.scores(user_id))
+        text_part = config['text_weight'] * scale_scores(text_scores(text_similarity(products), profile))
+    if method in CF_ONLY:
         scores = scale_scores(cf_scores)
     elif method == 'clip':
         scores = scale_scores(clip_scores)
     else:
-        scores = combine_scores(cf_scores, clip_scores, effective_alpha)
+        scores = combine_scores(cf_scores, clip_scores, effective_alpha) + sequence_part + text_part
     if not np.any(scores):
         scores = scale_scores(cf.popularity)
         status = 'popular_fallback'
@@ -55,6 +189,13 @@ def recommend(db, user=None, method='hybrid', k=12, gender=None, max_price=None)
             if preferences.get('budget') and product.price <= preferences['budget']:
                 scores[i] += 0.03
     purchased = {r.product_id for r in history if r.interaction_type == 'purchase'}
+    strongest = {}
+    for r in history:
+        if ACTION_RANK.index(r.interaction_type) >= ACTION_RANK.index(strongest.get(r.product_id, 'view')):
+            strongest[r.product_id] = r.interaction_type
+    explained = contributions(products, cf, method, embeddings, profile, effective_alpha) if status == 'personalized' else None
+    behaviour_part, visual_part = effective_alpha * scale_scores(cf_scores), (1 - effective_alpha) * scale_scores(clip_scores)
+    last_product = db.get(Product, sequence.last_product(user_id)) if sequence and sequence.last_product(user_id) else None
     ranked = sorted(range(len(products)), key=lambda i: (-float(scores[i]), products[i].id))
     results = []
     for i in ranked:
@@ -70,6 +211,28 @@ def recommend(db, user=None, method='hybrid', k=12, gender=None, max_price=None)
                 reason = 'Được người có sở thích tương tự quan tâm'
         elif preferences.get('style') == product.style:
             reason = 'Phù hợp phong cách bạn đã chọn'
+        if explained:
+            rows, signals, blended = explained
+            best = int(np.argmax(blended[:, i]))
+            if blended[best, i] > 0:
+                source = products[rows[best]]
+                # Raw similarities of the two signals are on different scales, so the dominant one is read off the ranking parts.
+                signal = next(iter(signals)) if len(signals) == 1 else 'behaviour' if behaviour_part[i] >= visual_part[i] else 'visual'
+                action = ACTIONS[strongest.get(source.id, 'view')]
+                data['because'] = {'id': source.id, 'name': source.name, 'thumbnail': source.thumbnail, 'action': action,
+                                   'signal': signal, 'similarity': round(float(signals[signal][best, i]), 3)}
+                reason = f'Vì bạn đã {action} “{source.name}”'
+        # When "what people chose next" is the strongest single reason, say so about the user's latest product.
+        if last_product and status == 'personalized' and sequence_part[i] > 0 and sequence_part[i] >= max(behaviour_part[i], visual_part[i], text_part[i]):
+            data['because'] = {'id': last_product.id, 'name': last_product.name, 'thumbnail': last_product.thumbnail, 'action': 'chọn',
+                               'signal': 'sequence', 'similarity': round(float(sequence.next_after(sequence.index[last_product.id])[i]), 3)}
+            reason = f'Người chọn “{last_product.name}” thường chọn tiếp món này'
+        if method == 'hybrid' and status == 'personalized':
+            # Behaviour = CF + next-product chain; content = CLIP + written description.
+            habits = float(behaviour_part[i] + sequence_part[i])
+            content = float(visual_part[i] + text_part[i])
+            if habits + content > 0:
+                data['parts'] = {'behaviour': round(habits / (habits + content), 3), 'visual': round(content / (habits + content), 3)}
         data.update(score=round(float(scores[i]), 5), reason=reason)
         results.append(data)
         if user:

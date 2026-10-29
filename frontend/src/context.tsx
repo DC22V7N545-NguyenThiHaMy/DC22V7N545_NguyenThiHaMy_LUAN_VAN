@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import { api, errorMessage } from './api';
+import { navigateWithTransition } from './hooks/transition';
 import { EMPTY_CART, type Cart, type Named, type Providers, type User } from './types';
 
 interface ModalState { content: ReactNode; small: boolean; label: string }
@@ -106,8 +107,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const go = useCallback((url: string, { replace = false, scroll = true }: GoOptions = {}) => {
     setModal(null);
-    navigate(url, { replace });
-    if (scroll) window.scrollTo(0, 0);
+    const target = new URL(url, window.location.href);
+    // Only a move to the home page goes behind the curtain (or cross-fades); every other move, including query-only
+    // changes (filters, sorting), stays instant so shopping and checkout are not slowed down by the effect.
+    // The scroll reset happens with the route change itself, so it is hidden by the curtain too.
+    const move = () => { navigate(url, { replace }); if (scroll) window.scrollTo(0, 0); };
+    if (target.pathname === '/' && target.pathname !== window.location.pathname) navigateWithTransition(move);
+    else move();
   }, [navigate]);
 
   const requireLogin = useCallback(() => {

@@ -1,7 +1,9 @@
-import type { AnchorHTMLAttributes, ReactNode } from 'react';
+import { useEffect, useRef, type AnchorHTMLAttributes, type ReactNode } from 'react';
 import { useApp } from '../context';
-import { colorHex, money } from '../format';
+import { colorHex, money, motionAllowed } from '../format';
 import { Icon } from '../icons';
+import { track, type Tracking } from '../track';
+import { Img } from './Img';
 import type { Product } from '../types';
 
 /** Internal link: client-side navigation for plain left clicks, normal browser behaviour otherwise. */
@@ -73,16 +75,80 @@ export function SectionHeading({ kicker, title, description, href = '/san-pham',
   );
 }
 
-interface CardOptions { reason?: boolean; score?: boolean; index?: number }
+interface CardOptions { reason?: boolean; score?: boolean; index?: number; tracking?: Tracking }
 
-export function ProductCard({ p, reason = false, score = false, index = 0, onQuick }: CardOptions & { p: Product; onQuick: (id: number) => void }) {
+/** Counts the card once when at least half of it has been on screen, and every click on it. */
+export function useTracking(tracking: Tracking | undefined, productId: number, position: number) {
+  const ref = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const node = ref.current;
+    if (!tracking || !node || typeof IntersectionObserver === 'undefined') return;
+    const observer = new IntersectionObserver(entries => {
+      if (entries.some(entry => entry.isIntersecting)) {
+        track(tracking, productId, 'impression', position);
+        observer.disconnect();
+      }
+    }, { threshold: 0.5 });
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [tracking?.slot, tracking?.method, productId, position]); // eslint-disable-line react-hooks/exhaustive-deps
+  const onClickCapture = tracking ? () => track(tracking, productId, 'click', position) : undefined;
+  return { ref, onClickCapture };
+}
+
+export function Because({ p }: { p: Product }) {
+  if (!p.because) return p.reason ? <p className="product-reason">✧ {p.reason}</p> : null;
+  const b = p.because;
+  return (
+    <div className="product-because">
+      <A href={`/san-pham/${b.id}`} className="because-source" aria-label={`Món gợi ý này đến từ ${b.name}`}>
+        <Img src={b.thumbnail} alt="" width={36} height={48} sizes="36px" />
+      </A>
+      {b.signal === 'sequence'
+        ? <p>Người chọn <b>{b.name}</b> thường chọn tiếp món này<small>Chuỗi mua kế tiếp · {Math.round(b.similarity * 100)}% lượt chuyển</small></p>
+        : <p>Vì bạn đã {b.action} <b>{b.name}</b><small>{b.signal === 'visual' ? 'Gần về hình ảnh & mô tả (CLIP)' : 'Thường được quan tâm cùng nhau'} · {Math.round(b.similarity * 100)}%</small></p>}
+      {p.parts && (
+        <div className="because-parts" title={`Hành vi ${Math.round(p.parts.behaviour * 100)}% · Nội dung ${Math.round(p.parts.visual * 100)}%`}>
+          <span style={{ width: `${p.parts.behaviour * 100}%` }} /><span style={{ width: `${p.parts.visual * 100}%` }} />
+          <small>Hành vi {Math.round(p.parts.behaviour * 100)}% · Nội dung {Math.round(p.parts.visual * 100)}%</small>
+        </div>
+      )}
+    </div>
+  );
+}
+
+const tiltAllowed = () => typeof window !== 'undefined' && window.matchMedia?.('(pointer: fine)').matches && motionAllowed();
+
+/** The photo leans toward the pointer like a card held in the hand; a soft light follows it. Mouse only, motion allowed. */
+function tilt(event: React.PointerEvent<HTMLDivElement>) {
+  if (!tiltAllowed()) return;
+  const el = event.currentTarget;
+  const rect = el.getBoundingClientRect();
+  const x = (event.clientX - rect.left) / rect.width;
+  const y = (event.clientY - rect.top) / rect.height;
+  el.style.setProperty('--tilt-x', `${((0.5 - y) * 9).toFixed(2)}deg`);
+  el.style.setProperty('--tilt-y', `${((x - 0.5) * 11).toFixed(2)}deg`);
+  el.style.setProperty('--glow-x', `${(x * 100).toFixed(1)}%`);
+  el.style.setProperty('--glow-y', `${(y * 100).toFixed(1)}%`);
+  el.classList.add('is-tilting');
+}
+
+function untilt(event: React.PointerEvent<HTMLDivElement>) {
+  const el = event.currentTarget;
+  el.classList.remove('is-tilting');
+  el.style.removeProperty('--tilt-x');
+  el.style.removeProperty('--tilt-y');
+}
+
+export function ProductCard({ p, reason = false, score = false, index = 0, tracking, onQuick }: CardOptions & { p: Product; onQuick: (id: number) => void }) {
   const { favorites, toggleFavorite } = useApp();
   const saved = favorites.has(p.id);
+  const tracked = useTracking(tracking, p.id, index);
   return (
-    <article className="product-card">
-      <div className={`product-photo ${p.thumbnail.includes('/catalog-') ? 'catalog-product-photo' : ''}`}>
+    <article className="product-card" ref={tracked.ref} onClickCapture={tracked.onClickCapture}>
+      <div className={`product-photo ${p.thumbnail.includes('/catalog-') ? 'catalog-product-photo' : ''}`} onPointerMove={tilt} onPointerLeave={untilt}>
         <A href={`/san-pham/${p.id}`} aria-label={`Xem ${p.name}`} style={{ display: 'block', height: '100%' }}>
-          <img src={p.thumbnail} alt={p.name} loading={index < 3 ? 'eager' : 'lazy'} width={600} height={800} />
+          <Img src={p.thumbnail} alt={p.name} loading={index < 3 ? 'eager' : 'lazy'} width={600} height={800} sizes="(max-width: 700px) 50vw, (max-width: 1100px) 34vw, 25vw" />
         </A>
         {p.original_price ? <span className="product-badge sale">−{Math.round((1 - p.price / p.original_price) * 100)}%</span> : p.is_new ? <span className="product-badge">MỚI VỀ</span> : null}
         <button className={`product-heart ${saved ? 'saved' : ''}`} data-favorite={p.id} aria-label={saved ? 'Bỏ yêu thích' : 'Yêu thích sản phẩm'} aria-pressed={saved} onClick={() => void toggleFavorite(p.id)}>
@@ -98,9 +164,10 @@ export function ProductCard({ p, reason = false, score = false, index = 0, onQui
         <div className="product-price">{money(p.price)}{p.original_price ? <span className="old-price">{money(p.original_price)}</span> : null}</div>
         <div className="swatches">
           <span className="swatch" style={{ background: colorHex[p.color] || '#b5ad98' }} title={p.color} />
-          <span style={{ fontSize: 7, color: '#97998a', marginLeft: 3 }}>{p.color}</span>
+          <span className="swatch-name">{p.color}</span>
         </div>
-        {reason && p.reason ? <p className="product-reason">✧ {p.reason}</p> : null}
+        {reason ? <Because p={p} /> : null}
+        {p.matched?.length ? <p className="product-matched">{p.matched.join(' · ')}</p> : null}
       </div>
     </article>
   );

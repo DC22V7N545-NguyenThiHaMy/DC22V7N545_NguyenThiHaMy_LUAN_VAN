@@ -3,15 +3,22 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#f8f7f3">
-  <meta name="description" content="VELASTYLE — Khám phá thời trang và tìm thấy phong cách của riêng bạn. Những thiết kế tinh tế, được tuyển chọn dành cho bạn.">
-  <title>VELASTYLE — Phong cách là chính bạn</title>
-  <link rel="icon" href="/static/images/favicon.svg" type="image/svg+xml">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#f5f0e8" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#141312" media="(prefers-color-scheme: dark)">
+  <meta name="description" content="NÉRA — Khám phá thời trang và tìm thấy phong cách của riêng bạn. Những thiết kế tinh tế, được tuyển chọn dành cho bạn.">
+  <script>try{var t=localStorage.getItem("vela_theme");if(t==="dark"||t==="light")document.documentElement.dataset.theme=t}catch(e){}</script>
+  <title>NÉRA — Khác biệt từ chính bạn</title>
+  <link rel="icon" href="/static/images/favicon.svg?v=4" type="image/svg+xml">
+  <link rel="icon" href="/static/images/favicon-32.png?v=4" type="image/png" sizes="32x32">
+  <link rel="apple-touch-icon" href="/static/images/favicon-180.png?v=4">
   <link rel="stylesheet" href="/static/css/fonts.css">
+  <link rel="stylesheet" href="/static/css/theme.css">
   <link rel="stylesheet" href="/static/css/style.css">
   <link rel="stylesheet" href="/static/css/experience.css">
   <link rel="stylesheet" href="/static/css/atelier.css">
   <link rel="stylesheet" href="/static/css/announcement.css">
+  <link rel="stylesheet" href="/static/css/modern.css">
   <script src="/static/js/announcement.js" defer></script>
   <script src="/static/js/atelier.js" defer></script>
   <script src="/static/js/experience.js" defer></script>
@@ -21,7 +28,7 @@
   <div class="navigation-progress" aria-hidden="true"></div>
   <a class="skip-link" href="#main">Chuyển đến nội dung</a>
   <div class="announcement announcement-vertical">
-    <a class="announcement-brand" href="/" data-link><span class="announcement-emblem" aria-hidden="true">✳</span><span><b>TUYỂN CHỌN VELA</b><i>Mặc điều bạn yêu. Yêu điều bạn mặc.</i></span></a>
+    <a class="announcement-brand" href="/" data-link><span class="announcement-emblem" aria-hidden="true">✳</span><span><b>TUYỂN CHỌN NÉRA</b><i>Mặc điều bạn yêu. Yêu điều bạn mặc.</i></span></a>
     <a class="announcement-ticker" id="announcement-ticker" href="/thong-tin/giao-hang" data-link>
       <span class="announcement-viewport"><span class="announcement-line"><span class="announcement-message-label">QUYỀN LỢI CỦA BẠN</span><span class="announcement-copy">Miễn phí vận chuyển từ 999.000đ</span><span class="announcement-detail">Thêm niềm vui trong tủ đồ</span><span class="announcement-message-cta">Xem chính sách</span><span class="announcement-arrow" aria-hidden="true">↗</span></span></span>
     </a>
@@ -30,7 +37,7 @@
   </div>
   <header class="header">
     <div class="header-inner">
-      <a href="/" class="wordmark" data-link aria-label="VELASTYLE — Trang chủ">VELASTYLE<span class="brand-star">✳</span></a>
+      <a href="/" class="wordmark" data-link aria-label="NÉRA — Trang chủ"><span class="logo-thin">NÉ</span><span class="logo-bold">RA</span><span class="brand-star">✳</span></a>
       <nav class="desktop-nav" aria-label="Menu chính">
         <a href="/" data-link data-nav="home">Trang chủ</a>
         <a href="/san-pham?sort=newest" data-link data-nav="new">Hàng mới</a>
@@ -52,8 +59,8 @@
   </header>
   <main id="main" tabindex="-1"><div class="initial-loading"><span class="loading-star">✳</span><p>Đang mở tủ đồ của bạn…</p></div></main>
   <footer class="footer">
-    <div class="footer-main container"><div class="footer-brand"><a href="/" class="wordmark" data-link>VELASTYLE<span class="brand-star">✳</span></a><p>Thời trang có thể thay đổi.<br>Phong cách là chính bạn.</p><span class="footer-signature">Được chọn bằng gu. Được hiểu bằng công nghệ.</span></div><div><h3>Khám phá</h3><a href="/san-pham?sort=newest" data-link>Thiết kế mới</a><a href="/san-pham?gender=Nữ" data-link>Thời trang nữ</a><a href="/san-pham?gender=Nam" data-link>Thời trang nam</a><a href="/danh-rieng-cho-ban" data-link>Dành riêng cho bạn</a></div><div><h3>Chúng mình ở đây</h3><a href="/thong-tin/ve-chung-toi" data-link>Về VELASTYLE</a><a href="/thong-tin/giao-hang" data-link>Giao hàng & đổi trả</a><a href="/thong-tin/kich-thuoc" data-link>Hướng dẫn kích thước</a><a href="/thong-tin/lien-he" data-link>Liên hệ & hỗ trợ</a></div><div class="footer-note"><span class="small-label">MỘT CHÚT CẢM HỨNG MỖI NGÀY</span><p>Mặc điều bạn yêu.<br>Yêu điều bạn mặc.</p><a href="/san-pham" data-link class="underlined">Tìm cảm hứng của bạn <span>↗</span></a></div></div>
-    <div class="footer-bottom container"><span>© 2026 VELASTYLE. Dự án thời trang & gợi ý cá nhân hóa.</span><a href="/thong-tin/bao-mat" data-link>Quyền riêng tư</a><span>Tiếng Việt · VND ₫</span></div>
+    <div class="footer-main container"><div class="footer-brand"><a href="/" class="wordmark" data-link><span class="logo-thin">NÉ</span><span class="logo-bold">RA</span><span class="brand-star">✳</span></a><p>Thời trang có thể thay đổi.<br>Khác biệt từ chính bạn.</p><span class="footer-signature">Được chọn bằng gu. Được hiểu bằng công nghệ.</span></div><div><h3>Khám phá</h3><a href="/san-pham?sort=newest" data-link>Thiết kế mới</a><a href="/san-pham?gender=Nữ" data-link>Thời trang nữ</a><a href="/san-pham?gender=Nam" data-link>Thời trang nam</a><a href="/danh-rieng-cho-ban" data-link>Dành riêng cho bạn</a></div><div><h3>Chúng mình ở đây</h3><a href="/thong-tin/ve-chung-toi" data-link>Về NÉRA</a><a href="/thong-tin/giao-hang" data-link>Giao hàng & đổi trả</a><a href="/thong-tin/kich-thuoc" data-link>Hướng dẫn kích thước</a><a href="/thong-tin/lien-he" data-link>Liên hệ & hỗ trợ</a></div><div class="footer-note"><span class="small-label">MỘT CHÚT CẢM HỨNG MỖI NGÀY</span><p>Mặc điều bạn yêu.<br>Yêu điều bạn mặc.</p><a href="/san-pham" data-link class="underlined">Tìm cảm hứng của bạn <span>↗</span></a></div></div>
+    <div class="footer-bottom container"><span>© 2026 NÉRA. Dự án thời trang & gợi ý cá nhân hóa.</span><a href="/thong-tin/bao-mat" data-link>Quyền riêng tư</a><span>Tiếng Việt · VND ₫</span></div>
   </footer>
   <div id="modal-root"></div>
   <div id="toast-root" class="toast-root" aria-live="polite" aria-atomic="true"></div>

@@ -1,4 +1,4 @@
-# CLAUDE.md — VELASTYLE
+# CLAUDE.md — NÉRA
 
 Quy tắc dùng chung cho mọi agent nằm trong AGENTS.md và được import nguyên văn bên dưới.
 File này chỉ bổ sung phần riêng của Claude Code.
@@ -26,7 +26,7 @@ File này chỉ bổ sung phần riêng của Claude Code.
 | `feature-planning` | tự động / `/feature-planning` | Cần plan trước khi code (feature, refactor, đổi schema/API) |
 | `feature-implementation` | tự động / `/feature-implementation` | Triển khai theo plan đã duyệt hoặc sửa nhỏ rõ ràng |
 | `testing` | tự động / `/testing` | Viết/chạy test, xác minh thay đổi |
-| `change-review` | tự động / `/change-review` | Review diff theo chuẩn VELASTYLE (bảo mật, kiến trúc, trùng lặp) |
+| `change-review` | tự động / `/change-review` | Review diff theo chuẩn NÉRA (bảo mật, kiến trúc, trùng lặp) |
 | `documentation` | tự động / `/documentation` | Đồng bộ README/docs/reference với code |
 | `feature-workflow` | **chỉ gọi tay** `/feature-workflow <mô tả>` | Chạy trọn quy trình có cổng duyệt plan |
 

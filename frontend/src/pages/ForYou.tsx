@@ -1,7 +1,10 @@
-import { useRef } from 'react';
+import { useMemo, useRef, useState } from 'react';
+import { RingStage } from '../components/Stages';
+import { use3D } from '../three/support';
 import { useLocation } from 'react-router';
 import { api } from '../api';
 import { A, Breadcrumb, EmptyState, ErrorState, ProductGrid } from '../components/common';
+import { Img } from '../components/Img';
 import { MuseExplainer, StyleQuiz } from '../components/modals';
 import { useQuickView } from '../components/ProductDetail';
 import { useApp } from '../context';
@@ -10,6 +13,7 @@ import { useAsync } from '../hooks/useAsync';
 import { useEditorialMotion } from '../hooks/useEditorialMotion';
 import { usePageReady } from '../hooks/usePageReady';
 import { Icon } from '../icons';
+import { visitorId, type Tracking } from '../track';
 import type { Product, Recommendations } from '../types';
 
 // "als" is served by the API and measured in the admin evaluation, but is not offered as a shopper-facing mode.
@@ -23,7 +27,7 @@ function MusePortrait({ product, index }: { product: Product; index: number }) {
   return (
     <A className={`muse-portrait muse-portrait-${index} ${product.thumbnail.includes('/catalog-') ? 'muse-catalog-portrait' : ''}`.trim()} href={`/san-pham/${product.id}`} aria-label={`Xem ${product.name}`}>
       <span className="muse-portrait-index">0{index + 1} / TUYỂN CHỌN</span>
-      <img src={product.thumbnail} alt={product.name} width={380} height={510} loading="eager" />
+      <Img src={product.thumbnail} alt={product.name} width={380} height={510} loading="eager" sizes="(max-width: 900px) 40vw, 300px" />
       <div className="muse-portrait-caption"><span>{product.name}</span><b>{money(product.price)}</b></div>
       <span className="muse-portrait-arrow"><Icon name="arrow-diagonal" /></span>
     </A>
@@ -35,14 +39,19 @@ export default function ForYou() {
   const { user, go, showModal } = useApp();
   const openQuick = useQuickView();
   const params = new URLSearchParams(search);
-  const method = params.get('method') || 'hybrid';
+  // Without an explicit choice the page asks for "auto": the server picks hybrid, or the shopper's arm when an A/B test runs.
+  const requested = params.get('method') || 'auto';
   const gender = params.get('gender') || '';
   const max = params.get('max_price') || '';
   const { data, error } = useAsync(
-    () => api<Recommendations>(`/recommendations/${method}?k=18&gender=${encodeURIComponent(gender)}${max ? '&max_price=' + max : ''}`),
-    [method, gender, max, user?.id],
+    () => api<Recommendations>(`/recommendations/${requested}?k=18&gender=${encodeURIComponent(gender)}${max ? '&max_price=' + max : ''}&visitor=${visitorId()}`),
+    [requested, gender, max, user?.id],
   );
+  const method = data?.method || (requested === 'auto' ? 'hybrid' : requested);
+  // Explicit choices are logged under their own method name and stay outside the A/B comparison.
+  const tracking = useMemo<Tracking>(() => ({ slot: requested === 'auto' ? 'for_you' : 'pick', method }), [requested, method]);
   const hero = useRef<HTMLElement>(null);
+  const [ring3D] = useState(use3D);
   useEditorialMotion(hero, '.muse-kicker,.muse-intro-line,.muse-hero h1,.muse-hero-copy>p,.muse-hero-actions,.muse-personal-signature,.muse-portrait', [data]);
   usePageReady(!!data, '/danh-rieng-cho-ban' + search);
 
@@ -68,7 +77,7 @@ export default function ForYou() {
       <Breadcrumb label="Dành riêng cho bạn" />
       <section ref={hero} className="for-you-hero muse-hero" aria-label="Tuyển chọn phong cách cá nhân">
         <div className="muse-hero-copy">
-          <div className="muse-kicker"><span><Icon name="sparkles" /> TUYỂN CHỌN RIÊNG CỦA {user ? firstName.toUpperCase() : 'BẠN'}</span><i>VELA / PHIÊN BẢN CÁ NHÂN</i></div>
+          <div className="muse-kicker"><span><Icon name="sparkles" /> TUYỂN CHỌN RIÊNG CỦA {user ? firstName.toUpperCase() : 'BẠN'}</span><i>NÉRA / PHIÊN BẢN CÁ NHÂN</i></div>
           <span className="muse-intro-line">Giữa hàng trăm lựa chọn, có những điều rất riêng.</span>
           <h1>{user ? <><span className="muse-title-lead">Một chút cảm hứng</span><br />cho <em>{firstName}.</em></> : <>Gu của bạn.<br /><em>Một phiên bản riêng.</em></>}</h1>
           <p>{personalized
@@ -85,16 +94,18 @@ export default function ForYou() {
           </div>
           <div className="muse-personal-signature">
             <span>{user ? firstName[0] : '✧'}</span>
-            <p>{personalized ? 'Tuyển chọn từ lịch sử tương tác của bạn' : 'Mỗi lựa chọn là một chút hiểu bạn hơn'}<small>{user ? 'Bạn chọn gu. VELA tìm cảm hứng.' : 'Đăng nhập để lưu tủ đồ phong cách của bạn.'}</small></p>
+            <p>{personalized ? 'Tuyển chọn từ lịch sử tương tác của bạn' : 'Mỗi lựa chọn là một chút hiểu bạn hơn'}<small>{user ? 'Bạn chọn gu. NÉRA tìm cảm hứng.' : 'Đăng nhập để lưu tủ đồ phong cách của bạn.'}</small></p>
             <i>✳</i>
           </div>
         </div>
-        <div className="muse-gallery" aria-label="Một vài thiết kế từ tuyển chọn">
+        <div className={`muse-gallery ${ring3D && data.items.length >= 3 ? 'has-ring' : ''}`.trim()} aria-label="Một vài thiết kế từ tuyển chọn">
           <div className="muse-orbit orbit-a" /><div className="muse-orbit orbit-b" />
           <span className="muse-spark muse-spark-one">✧</span><span className="muse-spark muse-spark-two">✳</span>
           <span className="muse-gallery-note">MỘT CHÚT CẢM HỨNG.<br />MỘT PHIÊN BẢN RẤT BẠN.</span>
-          {moodItems.length ? moodItems.map((p, i) => <MusePortrait key={p.id} product={p} index={i} />) : <img className="muse-empty-art" src="/static/images/wardrobe.jpg" alt="Một tủ đồ đầy cảm hứng" />}
-          <div className="muse-curated-seal"><span>ĐƯỢC CHỌN</span><b>bằng gu.</b><span>VELASTYLE</span></div>
+          {ring3D && data.items.length >= 3
+            ? <RingStage products={data.items.slice(0, 9)} />
+            : moodItems.length ? moodItems.map((p, i) => <MusePortrait key={p.id} product={p} index={i} />) : <Img className="muse-empty-art" src="/static/images/wardrobe.jpg" alt="Một tủ đồ đầy cảm hứng" sizes="(max-width: 900px) 100vw, 50vw" />}
+          <div className="muse-curated-seal"><span>ĐƯỢC CHỌN</span><b>bằng gu.</b><span>NÉRA</span></div>
         </div>
       </section>
       <div className="muse-style-pass">
@@ -107,7 +118,7 @@ export default function ForYou() {
       <section className="muse-selection" id="muse-selection">
         <div className="muse-selection-heading">
           <div><span className="small-label">BẠN CÓ THỂ SẼ YÊU NHỮNG ĐIỀU NÀY</span><h2>Một góc riêng, <em>đúng gu bạn.</em></h2></div>
-          <button className="muse-how-link" data-muse-about onClick={() => showModal(<MuseExplainer />, true, 'Cách VELA gợi ý phong cách')}><Icon name="sparkles" /> VELA chọn cho bạn thế nào?</button>
+          <button className="muse-how-link" data-muse-about onClick={() => showModal(<MuseExplainer />, true, 'Cách NÉRA gợi ý phong cách')}><Icon name="sparkles" /> NÉRA chọn cho bạn thế nào?</button>
         </div>
         <div className="recommendation-controls muse-controls">
           <div className="product-tabs muse-modes" aria-label="Chọn góc nhìn gợi ý">
@@ -137,7 +148,7 @@ export default function ForYou() {
         </div>
         <div className="muse-products">
           {data.items.length
-            ? <ProductGrid items={data.items} reason onQuick={openQuick} />
+            ? <ProductGrid items={data.items} reason tracking={tracking} onQuick={openQuick} />
             : <EmptyState title="Chừa một khoảng trống cho cảm hứng mới" description="Thử điều chỉnh phong cách hoặc mức giá để khám phá thêm nhé." button="Xem mọi gợi ý" href="/danh-rieng-cho-ban" />}
         </div>
         <div className="muse-closing">

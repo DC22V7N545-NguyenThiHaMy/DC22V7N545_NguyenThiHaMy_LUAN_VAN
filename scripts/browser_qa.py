@@ -13,7 +13,7 @@ if __name__ == '__main__':
         errors=[]
         page.on('pageerror', lambda error: errors.append(str(error)))
         page.goto('http://127.0.0.1:8010/',wait_until='networkidle')
-        page.get_by_role('heading',name='Phong cách. Là chính bạn.').wait_for()
+        page.get_by_role('heading',name='Khác biệt. Từ chính bạn.').wait_for()
         page.screenshot(path=str(OUTPUT/'desktop-home.png'),full_page=True)
         assert page.locator('#home-products .product-card').count()==6
         page.locator('[data-quick="1"]').first.click()

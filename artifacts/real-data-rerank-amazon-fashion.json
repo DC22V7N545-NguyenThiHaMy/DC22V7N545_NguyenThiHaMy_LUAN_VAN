@@ -1,0 +1,240 @@
+{
+  "generated": "2026-10-29",
+  "rule": "giữ vòng nếu NDCG@10 kiểm định tăng ≥ 1% (tương đối); dừng sau 2 vòng liên tiếp không đạt",
+  "history": [
+    {
+      "round": 5,
+      "idea": "Điểm xuất phát: mô hình cuối của real_data_boost (RP3β + CLIP + Markov + TF-IDF)",
+      "val_ndcg10": 0.09155275126642802,
+      "test_ndcg10": 0.10781745106287846,
+      "kept": true,
+      "blend": {
+        "rp3": [
+          0.7,
+          {
+            "alpha": 0.5,
+            "beta": 0.0,
+            "gamma": 0.7
+          }
+        ],
+        "clip": [
+          0.3,
+          {
+            "w_image": 0.6,
+            "gamma": 0.4,
+            "power": 6,
+            "topk": 0
+          }
+        ],
+        "markov": [
+          0.2,
+          {
+            "last": 1,
+            "gamma": 0.5,
+            "symmetric": 0.5
+          }
+        ],
+        "tfidf": [
+          0.2,
+          {
+            "power": 1,
+            "topk": 0,
+            "gamma": 0.7
+          }
+        ]
+      }
+    },
+    {
+      "round": 6,
+      "idea": "FashionCLIP thay / bổ sung CLIP gốc",
+      "val_ndcg10": 0.09195692468361752,
+      "val_gain": 0.004414650696987929,
+      "test_ndcg10": 0.1090320068597574,
+      "kept": false,
+      "blend": {
+        "rp3": [
+          0.7,
+          {
+            "alpha": 0.5,
+            "beta": 0.0,
+            "gamma": 0.7
+          }
+        ],
+        "clip": [
+          0.0,
+          {
+            "w_image": 0.6,
+            "gamma": 0.4,
+            "power": 6,
+            "topk": 0
+          }
+        ],
+        "markov": [
+          0.2,
+          {
+            "last": 1,
+            "gamma": 0.5,
+            "symmetric": 0.5
+          }
+        ],
+        "tfidf": [
+          0.2,
+          {
+            "power": 1,
+            "topk": 0,
+            "gamma": 0.7
+          }
+        ],
+        "fclip": [
+          0.3,
+          {
+            "w_image": 0.6,
+            "gamma": 0.4,
+            "power": 3,
+            "topk": 0
+          }
+        ]
+      }
+    },
+    {
+      "round": 7,
+      "idea": "Xếp hạng lại 100 ứng viên bằng gradient boosting (học trên tập kiểm định)",
+      "val_ndcg10": 0.08443611362743625,
+      "val_gain": -0.07773264637653124,
+      "test_ndcg10": 0.10233919513133388,
+      "kept": false,
+      "params": {
+        "max_iter": 150,
+        "learning_rate": 0.1,
+        "max_leaf_nodes": 15,
+        "l2_regularization": 1.0,
+        "random_state": 0
+      },
+      "features": [
+        "blend",
+        "rank",
+        "rp3",
+        "clip",
+        "markov",
+        "tfidf",
+        "ease",
+        "knn",
+        "popularity",
+        "trend",
+        "visual_last",
+        "same_leaf",
+        "same_top",
+        "history",
+        "has_image"
+      ]
+    }
+  ],
+  "final_blend": {
+    "rp3": [
+      0.7,
+      {
+        "alpha": 0.5,
+        "beta": 0.0,
+        "gamma": 0.7
+      }
+    ],
+    "clip": [
+      0.3,
+      {
+        "w_image": 0.6,
+        "gamma": 0.4,
+        "power": 6,
+        "topk": 0
+      }
+    ],
+    "markov": [
+      0.2,
+      {
+        "last": 1,
+        "gamma": 0.5,
+        "symmetric": 0.5
+      }
+    ],
+    "tfidf": [
+      0.2,
+      {
+        "power": 1,
+        "topk": 0,
+        "gamma": 0.7
+      }
+    ]
+  },
+  "reranker_kept": false,
+  "test": {
+    "start": {
+      "5": {
+        "hit_rate": 0.13315339631129106,
+        "ndcg": 0.09434892058463024,
+        "ndcg_ci95": [
+          0.08363382100271112,
+          0.10540436803105326
+        ],
+        "coverage": 0.8449888641425389
+      },
+      "10": {
+        "hit_rate": 0.17453891138101665,
+        "ndcg": 0.10781745106287846,
+        "ndcg_ci95": [
+          0.09679751926116782,
+          0.11884323945092092
+        ],
+        "coverage": 0.9639198218262807
+      },
+      "20": {
+        "hit_rate": 0.22672064777327935,
+        "ndcg": 0.12077839600867611,
+        "ndcg_ci95": [
+          0.11014349810606879,
+          0.13192230769127122
+        ],
+        "coverage": 0.9942093541202672
+      }
+    },
+    "final": {
+      "5": {
+        "hit_rate": 0.13315339631129106,
+        "ndcg": 0.09434892058463024,
+        "ndcg_ci95": [
+          0.08412060983345147,
+          0.10523927295131255
+        ],
+        "coverage": 0.8449888641425389
+      },
+      "10": {
+        "hit_rate": 0.17453891138101665,
+        "ndcg": 0.10781745106287846,
+        "ndcg_ci95": [
+          0.09714326938113824,
+          0.11881615766843301
+        ],
+        "coverage": 0.9639198218262807
+      },
+      "20": {
+        "hit_rate": 0.22672064777327935,
+        "ndcg": 0.12077839600867611,
+        "ndcg_ci95": [
+          0.1104819954422799,
+          0.13133072978824278
+        ],
+        "coverage": 0.9942093541202672
+      }
+    }
+  },
+  "final_minus_start_ndcg10": {
+    "mean": 0.0,
+    "ci95": [
+      0.0,
+      0.0
+    ]
+  },
+  "fashion_clip": {
+    "model": "patrickjohncyh/fashion-clip",
+    "license": "MIT"
+  },
+  "runtime_s": 552
+}

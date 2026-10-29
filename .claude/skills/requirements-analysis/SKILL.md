@@ -1,6 +1,6 @@
 ---
 name: requirements-analysis
-description: Phân tích yêu cầu tính năng cho VELASTYLE thành user stories, acceptance criteria, module bị ảnh hưởng và câu hỏi còn mở. Dùng khi người dùng đưa yêu cầu mới, mơ hồ, hoặc hỏi "phân tích", "cần làm gì để...", trước khi lập plan. Chỉ đọc, không sửa code.
+description: Phân tích yêu cầu tính năng cho NÉRA thành user stories, acceptance criteria, module bị ảnh hưởng và câu hỏi còn mở. Dùng khi người dùng đưa yêu cầu mới, mơ hồ, hoặc hỏi "phân tích", "cần làm gì để...", trước khi lập plan. Chỉ đọc, không sửa code.
 argument-hint: "<mô tả yêu cầu>"
 allowed-tools: Read, Grep, Glob
 ---

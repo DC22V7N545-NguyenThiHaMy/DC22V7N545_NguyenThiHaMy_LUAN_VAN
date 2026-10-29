@@ -35,3 +35,13 @@ def test_existing_database_without_alembic_is_adopted(tmp_path):
     assert version(engine) == head()
     with engine.connect() as connection:
         assert connection.execute(text("SELECT COUNT(*) FROM categories WHERE name = 'Legacy'")).scalar() == 1
+
+def test_brand_rename_updates_stored_demo_data(tmp_path):
+    engine = create_engine('sqlite:///' + (tmp_path / 'brand.db').as_posix())
+    Base.metadata.create_all(engine)
+    with engine.begin() as connection:
+        connection.execute(text("INSERT INTO brands (name, description) VALUES ('VELA Studio', 'Nhãn hàng phục vụ đồ án VELASTYLE.')"))
+    upgrade_database(engine)
+    with engine.connect() as connection:
+        row = connection.execute(text('SELECT name, description FROM brands')).one()
+    assert row == ('NÉRA Studio', 'Nhãn hàng phục vụ đồ án NÉRA.')

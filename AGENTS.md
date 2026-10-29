@@ -1,11 +1,11 @@
-# AGENTS.md — VELASTYLE
+# AGENTS.md — NÉRA
 
 Hướng dẫn chung cho mọi AI coding agent (Claude Code, Codex, ChatGPT có quyền đọc repo).
 Đây là **nguồn sự thật duy nhất** về quy tắc dự án. `CLAUDE.md` import file này; đừng chép lại nội dung sang nơi khác.
 
 ## 1. Dự án là gì
 
-VELASTYLE là **đồ án / luận văn**: website thời trang giao diện tiếng Việt kèm hệ gợi ý cá nhân hóa
+NÉRA là **đồ án / luận văn**: website thời trang giao diện tiếng Việt kèm hệ gợi ý cá nhân hóa
 (Collaborative Filtering + CLIP + Hybrid) và tìm kiếm bằng ảnh. Chạy local trên Windows, một tiến trình.
 
 Mục tiêu nghiệp vụ (theo README): trình diễn luồng mua sắm hoàn chỉnh (catalog → giỏ → đặt hàng **mô phỏng**),

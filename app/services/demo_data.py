@@ -47,7 +47,7 @@ def expand_demo(db):
         else:
             sizes = ['S','M','L','XL']
         price = int(entry['price'])
-        product = Product(name=entry['name'],description=entry['description'] + f"\nMẫu nguồn: {source_name}. Mã dữ liệu: FPI-{entry['source_id']}. Phân loại gốc: {article}. Ảnh minh họa từ catalog nguồn; VELASTYLE không liên kết với nhãn hàng.",
+        product = Product(name=entry['name'],description=entry['description'] + f"\nMẫu nguồn: {source_name}. Mã dữ liệu: FPI-{entry['source_id']}. Phân loại gốc: {article}. Ảnh minh họa từ catalog nguồn; NÉRA không liên kết với nhãn hàng.",
                           clip_text=entry['clip_text'],price=price,original_price=price+150000 if i%5==0 else None,
                           gender=gender,category_id=categories[category],brand_id=brands[brand],
                           color=entry['color'],material=entry['material'],style=entry['style'],thumbnail=thumbnail,

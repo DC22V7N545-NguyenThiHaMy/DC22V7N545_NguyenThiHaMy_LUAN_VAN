@@ -3,18 +3,33 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#f8f7f3">
-  <meta name="description" content="VELASTYLE — Khám phá thời trang và tìm thấy phong cách của riêng bạn. Những thiết kế tinh tế, được tuyển chọn dành cho bạn.">
-  <title>VELASTYLE — Phong cách là chính bạn</title>
-  <link rel="icon" href="/static/images/favicon.svg" type="image/svg+xml">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#f5f0e8" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#141312" media="(prefers-color-scheme: dark)">
+  <meta name="description" content="NÉRA — Khám phá thời trang và tìm thấy phong cách của riêng bạn. Những thiết kế tinh tế, được tuyển chọn dành cho bạn.">
+  <script>try{var t=localStorage.getItem("vela_theme");if(t==="dark"||t==="light")document.documentElement.dataset.theme=t}catch(e){}</script>
+  <title>NÉRA — Khác biệt từ chính bạn</title>
+  <link rel="icon" href="/static/images/favicon.svg?v=4" type="image/svg+xml">
+  <link rel="icon" href="/static/images/favicon-32.png?v=4" type="image/png" sizes="32x32">
+  <link rel="apple-touch-icon" href="/static/images/favicon-180.png?v=4">
   <link rel="stylesheet" href="/static/css/fonts.css">
+  <link rel="stylesheet" href="/static/css/theme.css">
   <link rel="stylesheet" href="/static/css/style.css">
   <link rel="stylesheet" href="/static/css/experience.css">
   <link rel="stylesheet" href="/static/css/atelier.css">
   <link rel="stylesheet" href="/static/css/announcement.css">
+  <link rel="stylesheet" href="/static/css/modern.css">
+  <link rel="stylesheet" href="/static/css/studio.css">
   <script type="module" src="/static/dist/app.js?v={{ version }}"></script>
 </head>
 <body>
+  <!-- Loading curtain: drawn shut until the shop is ready, then pulled open (Curtain.tsx). Plain HTML/CSS so it shows on the first paint. -->
+  <div id="preloader" aria-hidden="true">
+    <div class="preloader-velvet"></div>
+    <div class="preloader-mark"><span class="logo-thin">NÉ</span><span class="logo-bold">RA</span><span class="brand-star">✳</span></div>
+    <div class="preloader-thread"></div>
+  </div>
+  <noscript><style>#preloader{display:none}</style></noscript>
   <div id="root"></div>
 </body>
 </html>

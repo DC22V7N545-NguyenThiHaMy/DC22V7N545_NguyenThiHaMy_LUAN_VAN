@@ -1,6 +1,6 @@
 ---
 name: testing
-description: Xác định, viết và chạy test cho VELASTYLE (pytest + TestClient với SQLite tạm, node --check cho JS, QA Playwright tùy chọn) và báo cáo kết quả trung thực. Dùng khi cần kiểm chứng thay đổi, viết test mới, điều tra test fail, hoặc người dùng hỏi "test", "kiểm tra có chạy không".
+description: Xác định, viết và chạy test cho NÉRA (pytest + TestClient với SQLite tạm, node --check cho JS, QA Playwright tùy chọn) và báo cáo kết quả trung thực. Dùng khi cần kiểm chứng thay đổi, viết test mới, điều tra test fail, hoặc người dùng hỏi "test", "kiểm tra có chạy không".
 argument-hint: "[phạm vi: file test, module hoặc 'all']"
 ---
 

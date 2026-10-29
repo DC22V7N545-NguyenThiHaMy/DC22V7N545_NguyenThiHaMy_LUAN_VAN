@@ -1,4 +1,4 @@
-# Hướng dẫn làm việc với AI trong repo VELASTYLE
+# Hướng dẫn làm việc với AI trong repo NÉRA
 
 Dành cho người phát triển dùng Claude Code hoặc Codex/ChatGPT trên repo này.
 

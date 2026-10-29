@@ -1,4 +1,4 @@
-"""Optional final viewport and dashboard snapshots for the local VELA instance."""
+"""Optional final viewport and dashboard snapshots for the local NÉRA instance."""
 from pathlib import Path
 import json
 from playwright.sync_api import sync_playwright

@@ -6,7 +6,7 @@ from sqlalchemy import select, func, delete
 from sqlalchemy.exc import IntegrityError
 from app.database import get_db, SessionLocal
 from app.models import Product, ProductVariant, ProductImage, User, Order, Interaction, ProductEmbedding, ModelRun, ModelEvaluation, Setting, Category, Brand, now
-from app.schemas import ProductIn, TaxonomyIn, AISettings, OrderStatus
+from app.schemas import ProductIn, TaxonomyIn, AISettings, OrderStatus, Experiment, ModelSettings, VoucherIn, PaymentConfirm
 from app.services.auth import admin_user
 from app.repositories.catalog import serialize_product, active_products
 from app.routes.api import serialize_order
@@ -54,9 +54,11 @@ def create_product(payload: ProductIn, db=Depends(get_db)):
 
 @router.put('/products/{product_id}')
 def edit_product(product_id: int, payload: ProductIn, db=Depends(get_db)):
+    from app.services.commerce import notify_product_change
     validate_product(payload, db)
     product = db.get(Product, product_id)
     if not product or not product.active: raise HTTPException(404, 'Không tìm thấy sản phẩm.')
+    old_price, old_stock = product.price, sum(v.stock for v in product.variants)
     for key, value in payload.model_dump(exclude={'stock', 'sizes'}).items(): setattr(product, key, value)
     existing = {v.size: v for v in product.variants}
     for size in payload.sizes:
@@ -67,8 +69,11 @@ def edit_product(product_id: int, payload: ProductIn, db=Depends(get_db)):
     for size, variant in existing.items():
         if size not in payload.sizes: variant.stock = 0
     product.images = [ProductImage(image_path=payload.thumbnail, is_primary=True)]
+    db.flush()
+    # Shoppers who saved the product hear about a price drop or a restock (in-app + e-mail).
+    notified = notify_product_change(db, product, old_price, old_stock)
     db.commit()
-    return serialize_product(product)
+    return {**serialize_product(product), 'notified': notified}
 
 @router.delete('/products/{product_id}')
 def delete_product(product_id: int, db=Depends(get_db)):
@@ -120,6 +125,8 @@ def users(db=Depends(get_db)):
 
 @router.get('/orders')
 def orders(db=Depends(get_db)):
+    from app.services.commerce import expire_unpaid_orders
+    expire_unpaid_orders(db)
     return [serialize_order(o) for o in db.scalars(select(Order).order_by(Order.created_at.desc()))]
 
 @router.patch('/orders/{order_id}')
@@ -129,12 +136,88 @@ def update_order(order_id: int, payload: OrderStatus, db=Depends(get_db)):
     transitions = {'Đã xác nhận': ['Đang giao', 'Đã hủy'], 'Đang giao': ['Đã giao'], 'Đã giao': [], 'Đã hủy': []}
     if payload.status != order.status and payload.status not in transitions.get(order.status, []):
         raise HTTPException(409, 'Không thể chuyển sang trạng thái này.')
-    if payload.status == 'Đã hủy' and order.status != 'Đã hủy':
-        from sqlalchemy import update
-        for item in order.items:
-            db.execute(update(ProductVariant).where(ProductVariant.id == item.product_variant_id).values(stock=ProductVariant.stock + item.quantity))
-    order.status = payload.status; db.commit()
+    if payload.status != order.status:
+        from app.services.commerce import add_order_event, cancel_order
+        if payload.status == 'Đã hủy':
+            cancel_order(db, order, 'Cửa hàng đã hủy đơn và hoàn lại tồn kho.')
+        else:
+            notes = {'Đang giao': 'Đơn hàng đã được bàn giao cho đơn vị vận chuyển.', 'Đã giao': 'Giao hàng thành công. Cảm ơn bạn đã chọn NÉRA!'}
+            order.status = payload.status
+            # Cash on delivery is collected by the courier: a delivered COD order counts as paid.
+            if payload.status == 'Đã giao' and order.payment_method == 'cod':
+                order.payment_status = 'Đã thanh toán'
+            add_order_event(db, order, payload.status, notes.get(payload.status, ''), notify_customer=True)
+    db.commit()
+    db.refresh(order)
     return serialize_order(order)
+
+@router.patch('/orders/{order_id}/payment')
+def confirm_payment(order_id: int, payload: PaymentConfirm, db=Depends(get_db)):
+    """Manual confirmation for VietQR transfers, after checking the bank account for the order code."""
+    from app.services.commerce import add_order_event
+    order = db.get(Order, order_id)
+    if not order: raise HTTPException(404, 'Không tìm thấy đơn hàng.')
+    if order.payment_method != 'vietqr' or order.status == 'Đã hủy' or order.payment_status == 'Đã thanh toán':
+        raise HTTPException(409, 'Đơn này không chờ xác nhận chuyển khoản.')
+    if payload.paid:
+        order.payment_status = 'Đã thanh toán'
+        add_order_event(db, order, 'Đã thanh toán', f'Cửa hàng đã nhận chuyển khoản NERA{order.id:05d}.', notify_customer=True)
+    else:
+        order.payment_status = 'Chờ thanh toán'
+        add_order_event(db, order, 'Chưa nhận được chuyển khoản', f'Vui lòng kiểm tra lại giao dịch với nội dung NERA{order.id:05d}.', notify_customer=True)
+    db.commit()
+    db.refresh(order)
+    return serialize_order(order)
+
+@router.get('/analytics')
+def analytics(days: int = Query(30, ge=1, le=365), db=Depends(get_db)):
+    from app.services.analytics import shop_analytics
+    return shop_analytics(db, days)
+
+@router.get('/report.xlsx')
+def report(days: int = Query(30, ge=1, le=365), db=Depends(get_db)):
+    from fastapi.responses import Response
+    from app.services.analytics import report_xlsx
+    return Response(report_xlsx(db, days), media_type='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+                    headers={'Content-Disposition': f'attachment; filename="nera-bao-cao-{days}-ngay-{now():%Y%m%d}.xlsx"'})
+
+@router.get('/export/{kind}')
+def export(kind: str, db=Depends(get_db)):
+    from fastapi.responses import Response
+    from app.services.analytics import EXPORTS, export_csv
+    if kind not in EXPORTS: raise HTTPException(404, 'Không có loại dữ liệu này.')
+    return Response(export_csv(db, kind), media_type='text/csv; charset=utf-8',
+                    headers={'Content-Disposition': f'attachment; filename="nera-{kind}-{now():%Y%m%d}.csv"'})
+
+@router.get('/vouchers')
+def vouchers(db=Depends(get_db)):
+    from app.models import Voucher
+    return [serialize_voucher(v) for v in db.scalars(select(Voucher).order_by(Voucher.id))]
+
+def serialize_voucher(v):
+    return {'id': v.id, 'code': v.code, 'description': v.description, 'kind': v.kind, 'value': v.value, 'min_order': v.min_order,
+            'max_discount': v.max_discount, 'usage_limit': v.usage_limit, 'used_count': v.used_count, 'active': v.active}
+
+@router.post('/vouchers', status_code=201)
+def create_voucher(payload: VoucherIn, db=Depends(get_db)):
+    from app.models import Voucher
+    voucher = Voucher(**{**payload.model_dump(), 'code': payload.code.upper()})
+    db.add(voucher)
+    try: db.commit()
+    except IntegrityError:
+        db.rollback(); raise HTTPException(409, 'Mã này đã tồn tại.')
+    return serialize_voucher(voucher)
+
+@router.put('/vouchers/{voucher_id}')
+def edit_voucher(voucher_id: int, payload: VoucherIn, db=Depends(get_db)):
+    from app.models import Voucher
+    voucher = db.get(Voucher, voucher_id)
+    if not voucher: raise HTTPException(404, 'Không tìm thấy mã giảm giá.')
+    for key, value in {**payload.model_dump(), 'code': payload.code.upper()}.items(): setattr(voucher, key, value)
+    try: db.commit()
+    except IntegrityError:
+        db.rollback(); raise HTTPException(409, 'Mã này đã tồn tại.')
+    return serialize_voucher(voucher)
 
 @router.get('/interactions')
 def interactions(db=Depends(get_db)):
@@ -156,6 +239,29 @@ def ai_settings(payload: AISettings, db=Depends(get_db)):
     if not setting: setting = Setting(key='alpha'); db.add(setting)
     setting.value = str(payload.alpha); db.commit()
     return {'alpha': payload.alpha}
+
+@router.get('/ai/models')
+def model_settings(db=Depends(get_db)):
+    from app.ai.model_config import PRESETS, get_config
+    return {**get_config(db), 'presets': PRESETS}
+
+@router.put('/ai/models')
+def save_model_settings(payload: ModelSettings, db=Depends(get_db)):
+    from app.ai.model_config import save_config
+    return save_config(db, {'engine': payload.engine, 'gamma': payload.gamma, 'markov_weight': payload.markov_weight, 'text_weight': payload.text_weight,
+                            'als': {'factors': payload.als_factors, 'regularization': payload.als_regularization, 'confidence': payload.als_confidence},
+                            'ease': {'regularization': payload.ease_regularization},
+                            'rp3beta': {'alpha': payload.rp3_alpha, 'beta': payload.rp3_beta}})
+
+@router.get('/online')
+def online(days: int = Query(30, ge=1, le=365), db=Depends(get_db)):
+    from app.services.experiments import online_metrics
+    return online_metrics(db, days)
+
+@router.put('/experiment')
+def experiment(payload: Experiment, db=Depends(get_db)):
+    from app.services.experiments import save_experiment
+    return save_experiment(db, payload.enabled, payload.a, payload.b)
 
 def serialize_run(run):
     return {'id': run.id, 'kind': run.kind, 'status': run.status, 'message': run.message, 'result': json.loads(run.result), 'created_at': run.created_at.isoformat(), 'finished_at': run.finished_at.isoformat() if run.finished_at else None}

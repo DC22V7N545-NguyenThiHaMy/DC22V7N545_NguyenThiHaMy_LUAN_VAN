@@ -1,6 +1,6 @@
 ---
 name: feature-workflow
-description: Điều phối toàn bộ quy trình phát triển một feature VELASTYLE - phân tích, plan, cổng duyệt, triển khai, test, review, cập nhật docs, báo cáo. Chỉ chạy khi người dùng gọi /feature-workflow.
+description: Điều phối toàn bộ quy trình phát triển một feature NÉRA - phân tích, plan, cổng duyệt, triển khai, test, review, cập nhật docs, báo cáo. Chỉ chạy khi người dùng gọi /feature-workflow.
 argument-hint: "<mô tả feature>"
 disable-model-invocation: true
 ---

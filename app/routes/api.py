@@ -2,7 +2,7 @@ import io
 import json
 from pathlib import Path
 from datetime import timedelta
-from fastapi import APIRouter, Depends, HTTPException, UploadFile, File, Query
+from fastapi import APIRouter, Depends, HTTPException, UploadFile, File, Query, Request
 from PIL import Image, UnidentifiedImageError
 from sqlalchemy import select, func, delete, update, or_
 from sqlalchemy.orm import Session
@@ -10,8 +10,9 @@ from app.database import get_db
 from app.models import (Product, ProductVariant, Category, Brand,
                         Review, Interaction, Favorite, Cart, CartItem, Order, OrderItem)
 from app.schemas import *
-from app.services.auth import current_user, optional_user, admin_user, public_user
+from app.services.auth import ai_throttle, current_user, optional_user, admin_user, public_user
 from app.services.interactions import record
+from app.services.commerce import GATEWAYS, settle_payment
 from app.repositories.catalog import serialize_product, active_products
 from app.config import ROOT, settings
 
@@ -80,7 +81,26 @@ def product_detail(product_id: int, user=Depends(optional_user), db: Session = D
 @router.get('/products/{product_id}/reviews')
 def reviews(product_id: int, db: Session = Depends(get_db)):
     get_product(db, product_id)
-    return [{'id': r.id, 'name': r.user.full_name, 'rating': r.rating, 'comment': r.comment, 'simulated': r.simulated, 'created_at': r.created_at.isoformat()} for r in db.scalars(select(Review).where(Review.product_id == product_id).order_by(Review.created_at.desc()).limit(50))]
+    return [{'id': r.id, 'name': r.user.full_name, 'rating': r.rating, 'comment': r.comment, 'image': r.image_path, 'simulated': r.simulated, 'created_at': r.created_at.isoformat()} for r in db.scalars(select(Review).where(Review.product_id == product_id).order_by(Review.created_at.desc()).limit(50))]
+
+@router.post('/products/{product_id}/reviews/photo')
+async def review_photo(product_id: int, file: UploadFile = File(...), user=Depends(current_user), db: Session = Depends(get_db)):
+    import secrets
+    review = db.scalar(select(Review).where(Review.user_id == user.id, Review.product_id == product_id))
+    if not review: raise HTTPException(404, 'Hãy gửi đánh giá trước khi thêm ảnh.')
+    image = await read_image(file)
+    image.thumbnail((1200, 1600))
+    folder = ROOT / 'app/static/uploads/reviews'
+    folder.mkdir(parents=True, exist_ok=True)
+    # Re-encoded to JPEG under a random name: nothing from the uploaded file name or metadata is kept.
+    filename = secrets.token_hex(16) + '.jpg'
+    image.save(folder / filename, 'JPEG', quality=85)
+    old = review.image_path
+    review.image_path = '/static/uploads/reviews/' + filename
+    db.commit()
+    if old and old.startswith('/static/uploads/reviews/'):
+        (ROOT / 'app' / old.lstrip('/')).unlink(missing_ok=True)
+    return {'image': review.image_path}
 
 @router.post('/products/{product_id}/reviews')
 def add_review(product_id: int, payload: ReviewIn, user=Depends(current_user), db: Session = Depends(get_db)):
@@ -179,16 +199,76 @@ def remove_cart(item_id: int, user=Depends(current_user), db: Session = Depends(
     db.commit()
     return cart_payload(db, user.id)
 
+@router.get('/shipping/zones')
+def shipping_zones():
+    from app.services.commerce import FREE_SHIPPING_FROM, ZONES
+    return {'free_from': FREE_SHIPPING_FROM, 'zones': [{'key': key, 'label': label, 'fee': fee, 'days': days, 'provinces': provinces}
+                                                       for key, (label, fee, days, provinces) in ZONES.items()]}
+
+@router.get('/cart/voucher')
+def voucher_preview(code: str = Query(min_length=1, max_length=30), province: str = Query('', max_length=40), user=Depends(current_user), db: Session = Depends(get_db)):
+    from app.services.commerce import VoucherError, price_with_voucher, shipping_fee
+    subtotal = cart_payload(db, user.id)['total']
+    try:
+        voucher, discount, shipping_discount = price_with_voucher(db, code, subtotal, province or None)
+    except VoucherError as error:
+        raise HTTPException(422, str(error))
+    shipping = shipping_fee(subtotal, province or None)
+    return {'code': voucher.code, 'description': voucher.description, 'discount': discount, 'shipping_discount': shipping_discount,
+            'subtotal': subtotal, 'shipping': shipping, 'total': subtotal - discount + shipping - shipping_discount}
+
+def gateway_module(method):
+    from app.services import payos, vietqr
+    return {'vietqr': vietqr, 'payos': payos}[method]
+
+def online_payment(db, order):
+    """What the shopper needs to pay an order online: VietQR transfer details, or a payOS checkout link that closes at the
+    order's payment deadline. Past the deadline the order no longer holds its stock, so it cannot be paid."""
+    from app.services import payos, vietqr
+    from app.services.commerce import now, payment_deadline, unix_time
+    if not gateway_module(order.payment_method).configured():
+        raise HTTPException(503, f'{GATEWAYS[order.payment_method]} chưa được cấu hình.')
+    deadline = payment_deadline(order)
+    if deadline and now() >= deadline:
+        raise HTTPException(409, 'Đơn hàng đã quá hạn thanh toán và sẽ được hủy. Vui lòng đặt lại đơn mới.')
+    if order.payment_method == 'vietqr':
+        return {'vietqr': vietqr.payment_info(order)}
+    try:
+        url, code = payos.create_link(order, unix_time(deadline) if deadline else None)
+        order.payment_ref = str(code)
+        db.commit()
+        return {'payment_url': url}
+    except Exception as error:
+        import logging
+        logging.getLogger(__name__).warning('payOS link failed for order %s: %s', order.id, error)
+        raise HTTPException(502, 'Chưa kết nối được payOS. Bạn có thể thử thanh toán lại trong mục Đơn hàng.')
+
 @router.post('/orders', status_code=201)
 def checkout(payload: Checkout, user=Depends(current_user), db: Session = Depends(get_db)):
+    from app.services.commerce import VoucherError, add_order_event, claim_voucher, confirm_order, price_with_voucher, shipping_fee
     cart = user_cart(db, user.id)
     items = list(db.scalars(select(CartItem).where(CartItem.cart_id == cart.id)))
     if not items: raise HTTPException(400, 'Giỏ hàng của bạn đang trống.')
+    if payload.payment_method != 'cod' and not gateway_module(payload.payment_method).configured():
+        raise HTTPException(422, f'{GATEWAYS[payload.payment_method]} chưa được cấu hình. Vui lòng chọn thanh toán khi nhận hàng.')
     total = sum(item.quantity * item.variant.product.price for item in items)
-    shipping = 0 if total >= 999000 else 30000
-    order = Order(user_id=user.id, total_amount=total + shipping, **payload.model_dump())
+    shipping = shipping_fee(total, payload.province or None)
+    discount = shipping_discount = 0
+    voucher = None
+    if payload.voucher_code.strip():
+        try:
+            voucher, discount, shipping_discount = price_with_voucher(db, payload.voucher_code, total, payload.province or None)
+        except VoucherError as error:
+            raise HTTPException(409, str(error))
+    order = Order(user_id=user.id, total_amount=total - discount + shipping - shipping_discount, full_name=payload.full_name, phone=payload.phone,
+                  address=', '.join(filter(None, [payload.address.strip(), payload.province])), discount_amount=discount + shipping_discount, shipping_fee=shipping,
+                  voucher_code=voucher.code if voucher else None, payment_method=payload.payment_method,
+                  payment_status='Chờ thanh toán' if payload.payment_method != 'cod' else 'Thanh toán khi nhận hàng')
     db.add(order); db.flush()
+    if voucher and not claim_voucher(db, voucher):
+        db.rollback(); raise HTTPException(409, 'Mã giảm giá vừa hết lượt sử dụng.')
     # Conditional SQL updates protect against two checkouts consuming the same stock.
+    lines = []
     for item in items:
         if not item.variant.product.active:
             db.rollback(); raise HTTPException(409, 'Một sản phẩm đã ngừng bán. Vui lòng cập nhật giỏ hàng.')
@@ -196,19 +276,121 @@ def checkout(payload: Checkout, user=Depends(current_user), db: Session = Depend
         if changed.rowcount != 1:
             db.rollback(); raise HTTPException(409, 'Một sản phẩm vừa hết hàng. Vui lòng cập nhật giỏ hàng.')
         db.add(OrderItem(order_id=order.id, product_variant_id=item.product_variant_id, quantity=item.quantity, unit_price=item.variant.product.price))
+        lines.append((item.variant.product.name, item.variant.size, item.quantity, item.variant.product.price))
         record(db, user.id, item.variant.product_id, 'purchase')
         db.delete(item)
+    add_order_event(db, order, 'Đã xác nhận', f'Đặt hàng thành công{" · mã " + voucher.code if voucher else ""}.')
+    confirm_order(db, user, order, lines)
     db.commit()
-    return {'id': order.id, 'total': order.total_amount, 'status': order.status, 'simulated': True}
+    result = {'id': order.id, 'total': order.total_amount, 'status': order.status, 'discount': order.discount_amount, 'shipping': order.shipping_fee, 'simulated': True}
+    if order.payment_method != 'cod':
+        # The order is kept even when payOS is unreachable: the shopper can pay again from the order list.
+        try:
+            result.update(online_payment(db, order))
+        except HTTPException as error:
+            result['payment_error'] = error.detail
+    return result
 
 def serialize_order(order):
+    from app.services.commerce import payment_deadline
+    deadline = payment_deadline(order) if order.payment_status == 'Chờ thanh toán' and order.status == 'Đã xác nhận' else None
     return {'id': order.id, 'total': order.total_amount, 'status': order.status, 'full_name': order.full_name,
+            'pay_before': deadline.isoformat() if deadline else None,
             'phone': order.phone, 'address': order.address, 'created_at': order.created_at.isoformat(),
+            'discount': order.discount_amount or 0, 'shipping': order.shipping_fee or 0, 'voucher_code': order.voucher_code, 'payment_method': order.payment_method or 'cod',
+            'cancellable': order.status == 'Đã xác nhận' and order.payment_status != 'Đã thanh toán',
+            'payment_status': order.payment_status or 'Thanh toán khi nhận hàng',
+            'events': [{'status': e.status, 'note': e.note, 'created_at': e.created_at.isoformat()} for e in order.events],
             'items': [{'name': i.variant.product.name, 'thumbnail': i.variant.product.thumbnail, 'size': i.variant.size, 'quantity': i.quantity, 'unit_price': i.unit_price} for i in order.items]}
 
 @router.get('/orders')
 def orders(user=Depends(current_user), db: Session = Depends(get_db)):
+    from app.services.commerce import expire_unpaid_orders
+    # The background sweep runs every minute; sweeping here too means the list never shows a stale "awaiting payment".
+    expire_unpaid_orders(db)
     return [serialize_order(o) for o in db.scalars(select(Order).where(Order.user_id == user.id).order_by(Order.created_at.desc()))]
+
+def owned_order(db, user, order_id):
+    order = db.get(Order, order_id)
+    if not order or order.user_id != user.id: raise HTTPException(404, 'Không tìm thấy đơn hàng.')
+    return order
+
+@router.post('/orders/{order_id}/pay')
+def pay_again(order_id: int, user=Depends(current_user), db: Session = Depends(get_db)):
+    order = owned_order(db, user, order_id)
+    if order.payment_method not in GATEWAYS or order.payment_status == 'Đã thanh toán' or order.status == 'Đã hủy':
+        raise HTTPException(409, 'Đơn hàng này không cần thanh toán trực tuyến.')
+    return online_payment(db, order)
+
+@router.post('/orders/{order_id}/transferred')
+def report_transfer(order_id: int, user=Depends(current_user), db: Session = Depends(get_db)):
+    """VietQR has no callback: the shopper reports the transfer, the shop confirms when the money shows up in the account."""
+    from app.services.commerce import add_order_event
+    order = owned_order(db, user, order_id)
+    if order.payment_method != 'vietqr' or order.status == 'Đã hủy' or order.payment_status != 'Chờ thanh toán':
+        raise HTTPException(409, 'Đơn hàng không ở trạng thái chờ chuyển khoản.')
+    order.payment_status = 'Chờ xác nhận chuyển khoản'
+    add_order_event(db, order, 'Đã báo chuyển khoản', f'Nội dung chuyển khoản NERA{order.id:05d}; cửa hàng sẽ xác nhận khi nhận được tiền.')
+    db.commit()
+    db.refresh(order)
+    return serialize_order(order)
+
+@router.post('/orders/{order_id}/cancel')
+def cancel_own_order(order_id: int, user=Depends(current_user), db: Session = Depends(get_db)):
+    from app.services.commerce import cancel_order
+    order = owned_order(db, user, order_id)
+    # Only before shipping and before an online payment went through (a paid order needs a refund, handled by the shop).
+    if order.status != 'Đã xác nhận' or order.payment_status == 'Đã thanh toán':
+        raise HTTPException(409, 'Đơn hàng đã được xử lý hoặc đã thanh toán, vui lòng liên hệ cửa hàng để hủy.')
+    cancel_order(db, order, 'Khách hàng tự hủy đơn.', notify_customer=False)
+    db.commit()
+    db.refresh(order)
+    return serialize_order(order)
+
+@router.get('/payments/payos/return')
+def payos_return(orderCode: str = '', cancel: str = '', db: Session = Depends(get_db)):
+    # The browser return is not signed, so the status is read back from payOS before anything changes.
+    from fastapi.responses import RedirectResponse
+    from app.services import payos
+    order_id = payos.order_id(orderCode)
+    outcome = 'invalid'
+    if payos.configured() and order_id:
+        try:
+            status, amount = payos.payment_status(orderCode)
+            order, paid = settle_payment(db, 'payos', order_id, status == 'PAID', amount, f'{status} · {orderCode}')
+            outcome = 'success' if paid else 'failed' if order else 'invalid'
+        except Exception:
+            outcome = 'failed' if cancel == 'true' else 'invalid'
+    return RedirectResponse(f'/don-hang?payment={outcome}', 302)
+
+@router.post('/payments/payos/webhook')
+async def payos_webhook(request: Request, db: Session = Depends(get_db)):
+    from app.services import payos
+    try:
+        body = await request.json()
+    except ValueError:
+        raise HTTPException(400, 'Invalid body')
+    valid, paid, order_id, amount, reference = payos.verify_webhook(body if isinstance(body, dict) else {})
+    if not payos.configured() or not valid:
+        raise HTTPException(400, 'Invalid signature')
+    # payOS checks the webhook URL with a test call for an unknown order; acknowledge it without changing anything.
+    settle_payment(db, 'payos', order_id, paid, amount, reference)
+    return {'success': True}
+
+@router.get('/notifications')
+def notifications(user=Depends(current_user), db: Session = Depends(get_db)):
+    from app.models import Notification
+    rows = db.scalars(select(Notification).where(Notification.user_id == user.id).order_by(Notification.created_at.desc(), Notification.id.desc()).limit(30))
+    unread = db.scalar(select(func.count(Notification.id)).where(Notification.user_id == user.id, Notification.read.is_(False)))
+    return {'unread': unread, 'items': [{'id': n.id, 'kind': n.kind, 'title': n.title, 'body': n.body, 'read': n.read, 'product_id': n.product_id,
+                                         'order_id': n.order_id, 'created_at': n.created_at.isoformat()} for n in rows]}
+
+@router.post('/notifications/read')
+def notifications_read(user=Depends(current_user), db: Session = Depends(get_db)):
+    from app.models import Notification
+    db.execute(update(Notification).where(Notification.user_id == user.id, Notification.read.is_(False)).values(read=True))
+    db.commit()
+    return {'unread': 0}
 
 @router.get('/recommendations/similar/{product_id}')
 def similar(product_id: int, k: int = Query(6, ge=1, le=24), db: Session = Depends(get_db)):
@@ -222,11 +404,48 @@ def similar(product_id: int, k: int = Query(6, ge=1, le=24), db: Session = Depen
     ranked = sorted(((p, float(vectors[product_id] @ vectors[p.id])) for p in catalog if p.id != product_id and p.id in vectors), key=lambda v: -v[1])[:k]
     return {'items': [{**serialize_product(p), 'score': round(score, 5)} for p, score in ranked], 'status': 'clip', 'message': 'Tương tự về hình ảnh và mô tả, phân tích bởi CLIP.'}
 
+@router.get('/recommendations/outfit/{product_id}')
+def outfit(product_id: int, db: Session = Depends(get_db)):
+    from app.ai.outfit import complete_look
+    return complete_look(db, get_product(db, product_id))
+
+@router.get('/search/semantic', dependencies=[Depends(ai_throttle)])
+async def semantic(q: str = Query(min_length=2, max_length=150), k: int = Query(24, ge=1, le=48), db: Session = Depends(get_db)):
+    from app.ai.semantic_search import semantic_search
+    from starlette.concurrency import run_in_threadpool
+    # Encoding loads CLIP on first use; keep it off the event loop like image search.
+    return await run_in_threadpool(semantic_search, db, q, k)
+
+@router.get('/recommendations/session')
+def session(ids: str = Query('', max_length=200, pattern=r'^[0-9,]*$'), k: int = Query(8, ge=1, le=24), db: Session = Depends(get_db)):
+    from app.ai.hybrid_recommender import session_recommend
+    return session_recommend(db, [int(x) for x in ids.split(',') if x][:10], k)
+
 @router.get('/recommendations/{method}')
-def recommendations(method: str, k: int = Query(12, ge=1, le=48), gender: str = '', max_price: int | None = None, user=Depends(optional_user), db: Session = Depends(get_db)):
-    from app.ai.hybrid_recommender import recommend
-    if method not in ['hybrid', 'collaborative', 'als', 'clip']: raise HTTPException(404, 'Phương pháp không tồn tại.')
-    return recommend(db, user, method, k, gender or None, max_price)
+def recommendations(method: str, k: int = Query(12, ge=1, le=48), gender: str = '', max_price: int | None = None,
+                    visitor: str = Query('', max_length=36), user=Depends(optional_user), db: Session = Depends(get_db)):
+    from app.ai.hybrid_recommender import METHODS, recommend
+    from app.services.experiments import resolve
+    group = None
+    # "auto" is the A/B-tested default of the "for you" page; an explicit method is the shopper's own choice and is not part of the test.
+    if method == 'auto': method, group = resolve(db, user, visitor)
+    if method not in METHODS: raise HTTPException(404, 'Phương pháp không tồn tại.')
+    return {**recommend(db, user, method, k, gender or None, max_price), 'experiment_group': group}
+
+@router.post('/rec-events', status_code=202)
+def rec_events(payload: RecEventBatch, user=Depends(optional_user), db: Session = Depends(get_db)):
+    from app.models import RecEvent
+    from app.services.experiments import EXPERIMENT_SLOT, assign, get_experiment
+    known = set(db.scalars(select(Product.id).where(Product.id.in_({e.product_id for e in payload.events}))))
+    experiment = get_experiment(db)
+    # The group is recomputed on the server, never taken from the client.
+    group = assign(experiment, user.id if user else None, payload.visitor)
+    for e in payload.events:
+        if e.product_id in known:
+            db.add(RecEvent(user_id=user.id if user else None, visitor=payload.visitor, slot=e.slot, method=e.method, product_id=e.product_id,
+                            event=e.event, position=e.position, experiment_group=group if e.slot == EXPERIMENT_SLOT else None))
+    db.commit()
+    return {'ok': True}
 
 async def read_image(file):
     if file.content_type not in ['image/jpeg', 'image/png', 'image/webp']:
@@ -243,7 +462,7 @@ async def read_image(file):
     except (UnidentifiedImageError, OSError, Image.DecompressionBombError):
         raise HTTPException(422, 'Không thể đọc ảnh. Vui lòng chọn ảnh khác.')
 
-@router.post('/recommendations/image-search')
+@router.post('/recommendations/image-search', dependencies=[Depends(ai_throttle)])
 async def search_image(file: UploadFile = File(...), user=Depends(current_user), db: Session = Depends(get_db)):
     from app.ai.image_search import image_search
     from starlette.concurrency import run_in_threadpool
@@ -269,7 +488,7 @@ async def upload_image(file: UploadFile = File(...), user=Depends(admin_user)):
 @router.get('/info/{slug}')
 def info(slug: str):
     pages = {
-        've-chung-toi': ('Chúng mình là VELASTYLE', 'Thời trang đẹp bắt đầu từ cảm giác được là chính mình. VELASTYLE là nền tảng khám phá phong cách cá nhân, kết hợp tuyển chọn thiết kế và công nghệ gợi ý. Đây là dự án học thuật; toàn bộ đơn hàng và thanh toán được mô phỏng.'),
+        've-chung-toi': ('Chúng mình là NÉRA', 'Thời trang đẹp bắt đầu từ cảm giác được là chính mình. NÉRA là nền tảng khám phá phong cách cá nhân, kết hợp tuyển chọn thiết kế và công nghệ gợi ý. Đây là dự án học thuật; toàn bộ đơn hàng và thanh toán được mô phỏng.'),
         'giao-hang': ('Giao hàng & đổi trả', 'Trong bản mô phỏng: miễn phí giao hàng cho đơn từ 999.000đ, phí giao hàng 30.000đ cho đơn nhỏ hơn. Thời gian dự kiến 3–5 ngày làm việc. Hỗ trợ đổi sản phẩm trong 30 ngày nếu còn nguyên tem và chưa sử dụng. Dự án không phát sinh vận chuyển hoặc thanh toán thật.'),
         'bao-mat': ('Quyền riêng tư', 'Lịch sử xem, yêu thích, giỏ hàng và mua hàng được lưu trong SQLite để cá nhân hóa gợi ý. Mật khẩu được bảo vệ bằng Argon2, phiên đăng nhập dùng cookie HttpOnly. Ảnh tìm kiếm chỉ được xử lý trong bộ nhớ và không lưu. Dữ liệu thử nghiệm có nhãn mô phỏng.'),
         'lien-he': ('Luôn ở đây cùng bạn', 'Nếu cần hỗ trợ sử dụng, hãy xem hướng dẫn README đi kèm dự án hoặc liên hệ người quản trị bản cài đặt của bạn. Đây là website đồ án, chưa có bộ phận chăm sóc khách hàng thương mại.'),

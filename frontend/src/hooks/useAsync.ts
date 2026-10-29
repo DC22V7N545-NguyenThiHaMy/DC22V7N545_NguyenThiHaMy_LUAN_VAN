@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { notifyPageReady } from './transition';
 
 let pending = 0;
 // Drives the thin progress bar in experience.css while any page data is loading.
@@ -26,7 +27,7 @@ export function useAsync<T>(loader: () => Promise<T>, deps: unknown[]) {
     trackNavigation(1);
     loaderRef.current().then(
       result => { if (mine === token.current) { setData(result); setError(undefined); } },
-      err => { if (mine === token.current) setError(err instanceof Error ? err : new Error(String(err))); },
+      err => { if (mine === token.current) { setError(err instanceof Error ? err : new Error(String(err))); notifyPageReady(); } },
     ).finally(() => {
       trackNavigation(-1);
       if (mine === token.current) setLoading(false);

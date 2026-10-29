@@ -2,12 +2,13 @@ import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { useParams } from 'react-router';
 import { api, errorMessage } from '../../api';
 import { EmptyState, ErrorState } from '../../components/common';
+import { Img } from '../../components/Img';
 import { useApp } from '../../context';
-import { colorHex, formatDate, GENDERS, money, orderCode, STYLES } from '../../format';
+import { colorHex, formatDate, formatDay, GENDERS, money, num, orderCode, STYLES } from '../../format';
 import { useAsync } from '../../hooks/useAsync';
 import { usePageReady } from '../../hooks/usePageReady';
 import { Icon } from '../../icons';
-import type { AdminEvent, AdminUser, AIStatus, DatasetInfo, Dashboard, EvalRun, ModelRun, Named, Order, Product } from '../../types';
+import type { AdminEvent, AdminUser, AIStatus, Analytics, DatasetInfo, Dashboard, EvalRun, ModelConfig, ModelRun, Named, OnlineMetrics, Order, Product, Voucher } from '../../types';
 import { AuthPanel } from '../Auth';
 import { AdminHead, AdminShell, BarChart, eventLabels, methodLabels, ProductCell, RunList, Table } from './adminUi';
 
@@ -52,28 +53,152 @@ function Dashboard() {
   if (!d) return null;
   return (
     <>
-      <AdminHead title="Một ngày mới tại VELASTYLE." description="Tổng quan cửa hàng, tương tác và hệ gợi ý." />
-      <div className="admin-note">Dữ liệu thử nghiệm: {d.simulated_interactions} tương tác được mô phỏng. Đơn hàng và doanh thu là mô phỏng.</div>
+      <AdminHead title="Một ngày mới tại NÉRA." description="Tổng quan cửa hàng, tương tác và hệ gợi ý." />
+      <div className="admin-note">Dữ liệu thử nghiệm: {num(d.simulated_interactions)} tương tác được mô phỏng. Đơn hàng và doanh thu là mô phỏng.</div>
       <div className="admin-metrics">
-        {([['SẢN PHẨM', d.products, 'Thiết kế đang hoạt động'], ['NGƯỜI DÙNG', d.users, 'Gồm tài khoản mô phỏng'], ['ĐƠN HÀNG', d.orders, 'Đơn được lưu trong SQLite'], ['DOANH THU', money(d.revenue), 'Giá trị đơn hàng mô phỏng']] as [string, ReactNode, string][]).map(([label, value, hint]) => (
+        {([['SẢN PHẨM', num(d.products), 'Thiết kế đang hoạt động'], ['NGƯỜI DÙNG', num(d.users), 'Gồm tài khoản mô phỏng'], ['ĐƠN HÀNG', num(d.orders), 'Đơn được lưu trong SQLite'], ['DOANH THU', money(d.revenue), 'Giá trị đơn hàng mô phỏng']] as [string, ReactNode, string][]).map(([label, value, hint]) => (
           <article className="metric-card" key={label}><span className="small-label">{label}</span><strong>{value}</strong><p>{hint}</p></article>
         ))}
       </div>
       <div className="admin-panels">
         <article className="admin-panel">
           <h2>Tương tác với sản phẩm</h2>
-          <BarChart items={d.events.map(e => ({ label: eventLabels[e.name] || e.name, value: e.count }))} precision={0} />
-          <p style={{ marginTop: 20 }}>Tổng {d.interactions} tương tác được ghi nhận.</p>
+          <BarChart items={d.events.map(e => ({ label: eventLabels[e.name] || e.name, value: e.count }))} format={num} />
+          <p style={{ marginTop: 20 }}>Tổng {num(d.interactions)} tương tác được ghi nhận.</p>
         </article>
         <article className="admin-panel">
           <h2>Doanh thu theo ngày</h2>
-          {d.revenue_chart.length ? <BarChart items={d.revenue_chart.map(r => ({ label: r.date, value: r.total }))} precision={0} /> : <p>Chưa có đơn hàng. Biểu đồ sẽ xuất hiện sau khi đơn đầu tiên được tạo.</p>}
+          {d.revenue_chart.length ? <BarChart items={d.revenue_chart.map(r => ({ label: formatDay(r.date), value: r.total }))} format={money} /> : <p>Chưa có đơn hàng. Biểu đồ sẽ xuất hiện sau khi đơn đầu tiên được tạo.</p>}
         </article>
       </div>
+      <ShopAnalytics />
       <div className="admin-panel"><h2>Những thiết kế được quan tâm</h2>
-        <Table headers={['Thiết kế', 'Điểm tương tác', 'Giá']} rows={d.popular.map(p => [<ProductCell thumbnail={p.thumbnail} name={p.name} />, p.interactions_score, money(p.price)])} />
+        <Table headers={['Thiết kế', 'Điểm tương tác', 'Giá']} rows={d.popular.map(p => [<ProductCell thumbnail={p.thumbnail} name={p.name} />, num(p.interactions_score), money(p.price)])} />
       </div>
       <div className="admin-panel"><h2>Nhật ký mô hình gần nhất</h2><RunList runs={d.runs} /></div>
+    </>
+  );
+}
+
+const FUNNEL_LABELS: Record<string, string> = { view: 'Xem sản phẩm', favorite: 'Yêu thích', cart: 'Thêm vào giỏ', purchase: 'Mua hàng' };
+const EXPORT_KINDS: [string, string][] = [['orders', 'Đơn hàng'], ['products', 'Sản phẩm'], ['interactions', 'Tương tác'], ['evaluations', 'Kết quả đánh giá'], ['rec_events', 'Sự kiện gợi ý']];
+
+const PAYMENT_SHORT: Record<string, string> = { cod: 'COD', vietqr: 'VietQR', payos: 'payOS' };
+
+/** Conversion funnel, order value, vouchers, payments and revenue that followed a recommendation click; plus Excel exports. */
+function ShopAnalytics() {
+  const [days, setDays] = useState(30);
+  const { data: a } = useAsync(() => api<Analytics>(`/admin/analytics?days=${days}`), [days]);
+  if (!a) return null;
+  const top = a.funnel[0]?.users || 1;
+  return (
+    <>
+      <div className="analytics-head">
+        <h2>Kinh doanh & hiệu quả gợi ý</h2>
+        <label>Khoảng thời gian
+          <select value={days} onChange={event => setDays(+event.target.value)}>{[7, 30, 90, 365].map(d => <option key={d} value={d}>{d} ngày</option>)}</select>
+        </label>
+      </div>
+      <div className="admin-panels">
+        <article className="admin-panel">
+          <h2>Phễu chuyển đổi · {a.days} ngày</h2>
+          <BarChart items={a.funnel.map(s => ({ label: FUNNEL_LABELS[s.stage] || s.stage, value: s.users }))} format={v => `${num(v)} người (${(v / top * 100).toFixed(1)}%)`} />
+          <p style={{ marginTop: 16 }}>Số người dùng khác nhau ở từng bước; phần trăm so với bước xem sản phẩm.</p>
+        </article>
+        <article className="admin-panel">
+          <h2>Doanh thu & gợi ý · {a.days} ngày</h2>
+          <div className="ai-status-line"><span>Đơn hàng (không tính đơn hủy)</span><b>{num(a.orders)}</b></div>
+          <div className="ai-status-line"><span>Đơn bị hủy</span><b>{num(a.cancelled)} · {(a.cancel_rate * 100).toFixed(1)}%</b></div>
+          <div className="ai-status-line"><span>Phí vận chuyển thu</span><b>{money(a.shipping_total)}</b></div>
+          <div className="ai-status-line"><span>Doanh thu</span><b>{money(a.revenue)}</b></div>
+          <div className="ai-status-line"><span>Giá trị đơn trung bình</span><b>{money(a.average_order_value)}</b></div>
+          <div className="ai-status-line"><span>Tổng giảm giá từ voucher</span><b>{money(a.discount_total)}</b></div>
+          <div className="ai-status-line"><span>Doanh thu sau khi nhấp gợi ý (24 giờ)</span><b>{money(a.recommendation_revenue)} · {(a.recommendation_share * 100).toFixed(1)}%</b></div>
+          <div className="ai-status-line"><span>Thanh toán</span><b>{Object.entries(a.payments).map(([k, v]) => `${PAYMENT_SHORT[k] || k} ${v}`).join(' · ') || '—'}</b></div>
+          <div className="ai-status-line"><span>Mã đã dùng</span><b>{Object.entries(a.vouchers).map(([k, v]) => `${k} × ${v}`).join(' · ') || '—'}</b></div>
+          {a.simulated && <p className="form-hint">Có đơn hàng từ tài khoản mô phỏng trong giai đoạn này.</p>}
+        </article>
+      </div>
+      <div className="admin-panels">
+        <article className="admin-panel">
+          <h2>Doanh thu theo ngày · {a.days} ngày</h2>
+          {a.revenue_by_day.length ? <BarChart items={a.revenue_by_day.slice(-31).map(d => ({ label: formatDay(d.date), value: d.total }))} format={money} /> : <p>Chưa có đơn hàng trong giai đoạn này.</p>}
+        </article>
+        <article className="admin-panel">
+          <h2>Bán chạy nhất · {a.days} ngày</h2>
+          <Table headers={['Thiết kế', 'Đã bán', 'Doanh thu']} rows={a.top_products.map(p => [p.name, num(p.quantity), money(p.revenue)])} />
+        </article>
+      </div>
+      <article className="admin-panel">
+        <h2>Xuất báo cáo Excel</h2>
+        <p>Báo cáo .xlsx gồm 8 trang: tổng quan, doanh thu theo ngày, bán chạy, đơn hàng, sản phẩm, tương tác, kết quả đánh giá mô hình và sự kiện gợi ý. Có thể tải riêng từng bảng dạng CSV.</p>
+        <div className="export-buttons">
+          <a className="button primary small" href={`/api/admin/report.xlsx?days=${a.days}`} download><Icon name="upload" /> Báo cáo Excel ({a.days} ngày)</a>
+          {EXPORT_KINDS.map(([kind, label]) => <a key={kind} className="button outline small" href={`/api/admin/export/${kind}`} download>{label} (CSV)</a>)}
+        </div>
+      </article>
+    </>
+  );
+}
+
+const VOUCHER_KINDS: Record<string, string> = { percent: 'Giảm %', fixed: 'Giảm số tiền', shipping: 'Miễn phí vận chuyển' };
+
+function VoucherForm({ voucher, onSaved }: { voucher: Voucher | null; onSaved: () => void }) {
+  const { toast, closeModal } = useApp();
+  const [error, setError] = useState('');
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const v = Object.fromEntries(new FormData(event.currentTarget)) as Record<string, string>;
+    const optional = (value: string) => (value ? +value : null);
+    try {
+      await api(voucher ? `/admin/vouchers/${voucher.id}` : '/admin/vouchers', { method: voucher ? 'PUT' : 'POST', body: {
+        code: v.code, description: v.description, kind: v.kind, value: +v.value, min_order: +v.min_order || 0,
+        max_discount: optional(v.max_discount), usage_limit: optional(v.usage_limit), active: v.active === 'on',
+      } });
+      toast('Đã lưu mã giảm giá.');
+      closeModal();
+      onSaved();
+    } catch (err) {
+      setError(errorMessage(err));
+    }
+  }
+  return (
+    <form className="admin-form" onSubmit={submit}>
+      <h2>{voucher ? `Sửa mã ${voucher.code}` : 'Tạo mã giảm giá'}</h2>
+      <div className="field"><label htmlFor="v-code">Mã</label><input id="v-code" name="code" defaultValue={voucher?.code} required pattern="[A-Za-z0-9_\-]{3,30}" /></div>
+      <div className="field"><label htmlFor="v-desc">Mô tả</label><input id="v-desc" name="description" defaultValue={voucher?.description} maxLength={500} /></div>
+      <div className="field-row">
+        <div className="field"><label htmlFor="v-kind">Loại</label><select id="v-kind" name="kind" defaultValue={voucher?.kind || 'percent'}>{Object.entries(VOUCHER_KINDS).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></div>
+        <div className="field"><label htmlFor="v-value">Giá trị (% hoặc đ)</label><input id="v-value" name="value" type="number" min={1} defaultValue={voucher?.value} required /></div>
+      </div>
+      <div className="field-row">
+        <div className="field"><label htmlFor="v-min">Đơn tối thiểu (đ)</label><input id="v-min" name="min_order" type="number" min={0} defaultValue={voucher?.min_order ?? 0} /></div>
+        <div className="field"><label htmlFor="v-max">Giảm tối đa (đ)</label><input id="v-max" name="max_discount" type="number" min={1} defaultValue={voucher?.max_discount ?? ''} /></div>
+        <div className="field"><label htmlFor="v-limit">Số lượt</label><input id="v-limit" name="usage_limit" type="number" min={1} defaultValue={voucher?.usage_limit ?? ''} placeholder="Không giới hạn" /></div>
+      </div>
+      <label className="filter-option"><input type="checkbox" name="active" defaultChecked={voucher?.active ?? true} /> Đang áp dụng</label>
+      <button type="submit" className="button primary wide">Lưu mã <Icon name="check" /></button>
+      <div className="form-error">{error}</div>
+    </form>
+  );
+}
+
+function VouchersSection() {
+  const { showModal } = useApp();
+  const { data: vouchers, error, reload } = useSection('ma-giam-gia', () => api<Voucher[]>('/admin/vouchers'));
+  if (error) return <ErrorState error={error} />;
+  if (!vouchers) return null;
+  const edit = (v: Voucher | null) => showModal(<VoucherForm voucher={v} onSaved={reload} />, true);
+  const value = (v: Voucher) => (v.kind === 'percent' ? `${v.value}%${v.max_discount ? ` (tối đa ${money(v.max_discount)})` : ''}` : v.kind === 'fixed' ? money(v.value) : `Ship tối đa ${money(v.value)}`);
+  return (
+    <>
+      <AdminHead title="Mã giảm giá" description={`${vouchers.length} mã · áp dụng ở bước đặt hàng, đếm lượt dùng an toàn khi nhiều người đặt cùng lúc.`}
+        action={<button className="button primary small" onClick={() => edit(null)}><Icon name="plus" /> Tạo mã</button>} />
+      <Table headers={['Mã', 'Loại', 'Giá trị', 'Đơn tối thiểu', 'Đã dùng', 'Trạng thái', '']} rows={vouchers.map(v => [
+        <b>{v.code}</b>, VOUCHER_KINDS[v.kind], value(v), money(v.min_order), `${v.used_count}${v.usage_limit ? ' / ' + v.usage_limit : ''}`,
+        <span className="status-pill">{v.active ? 'Đang áp dụng' : 'Tạm dừng'}</span>,
+        <button className="table-action" onClick={() => edit(v)}>Sửa</button>,
+      ])} />
     </>
   );
 }
@@ -160,7 +285,7 @@ function ProductsSection() {
   const archive = (id: number) => showModal(
     <>
       <h2>Ngừng bán thiết kế này?</h2>
-      <p style={{ fontSize: 12, color: 'var(--muted)', marginBottom: 25 }}>Thiết kế sẽ được lưu trữ để giữ nguyên lịch sử đơn hàng.</p>
+      <p className="modal-note" style={{ marginBottom: 25 }}>Thiết kế sẽ được lưu trữ để giữ nguyên lịch sử đơn hàng.</p>
       <button className="button primary" data-confirm-archive={id} onClick={async () => {
         try { await api('/admin/products/' + id, { method: 'DELETE' }); closeModal(); toast('Đã ngừng bán thiết kế.'); reload(); } catch (err) { toast(errorMessage(err), true); }
       }}>Xác nhận ngừng bán</button>
@@ -260,15 +385,26 @@ function OrdersSection() {
     <>
       <h2>Đơn hàng #{o.id}</h2>
       <p>{o.full_name} · {o.phone}</p>
-      <p style={{ fontSize: 11, color: 'var(--muted)', margin: '8px 0 20px' }}>{o.address}</p>
-      {o.items.map((i, index) => <div className="order-line" key={index}><img src={i.thumbnail} alt="" /><div>{i.name}<br /><span>{i.size} · {i.quantity} × {money(i.unit_price)}</span></div></div>)}
+      <p className="modal-note" style={{ margin: '8px 0 20px' }}>{o.address}</p>
+      {o.items.map((i, index) => <div className="order-line" key={index}><Img src={i.thumbnail} alt="" sizes="64px" /><div>{i.name}<br /><span>{i.size} · {i.quantity} × {money(i.unit_price)}</span></div></div>)}
+      <p className="modal-note">{PAYMENT_SHORT[o.payment_method || 'cod']} · {o.payment_status} · vận chuyển {money(o.shipping || 0)}{o.voucher_code ? ` · mã ${o.voucher_code} −${money(o.discount || 0)}` : ''}</p>
+      {o.events?.length ? <ol className="order-timeline">{o.events.map((e, i) => <li key={i} className={i === o.events!.length - 1 ? 'current' : ''}><b>{e.status}</b><time>{formatDate(e.created_at)}</time>{e.note && <p>{e.note}</p>}</li>)}</ol> : null}
       <p className="order-card-total">Tổng cộng: {money(o.total)}</p>
     </>, true);
   return (
     <>
       <AdminHead title="Những lựa chọn đã được gửi gắm" description="Quản lý và cập nhật trạng thái đơn hàng mô phỏng." />
-      <Table headers={['Mã đơn', 'Người nhận', 'Tổng tiền', 'Ngày tạo', 'Trạng thái', 'Chi tiết']} rows={orders.map(o => [
-        '#' + orderCode(o.id), o.full_name, money(o.total), formatDate(o.created_at),
+      <Table headers={['Mã đơn', 'Người nhận', 'Tổng tiền', 'Thanh toán', 'Ngày tạo', 'Trạng thái', 'Chi tiết']} rows={orders.map(o => [
+        '#' + orderCode(o.id), o.full_name, money(o.total),
+        <span className="payment-cell">{PAYMENT_SHORT[o.payment_method || 'cod']} · {o.payment_status}
+          {o.payment_method === 'vietqr' && o.status !== 'Đã hủy' && o.payment_status !== 'Đã thanh toán' && (
+            <button className="table-action" onClick={async () => {
+              if (!window.confirm(`Đã thấy khoản chuyển với nội dung NERA${String(o.id).padStart(5, '0')} trong tài khoản?`)) return;
+              try { await api(`/admin/orders/${o.id}/payment`, { method: 'PATCH', body: { paid: true } }); toast('Đã xác nhận thanh toán.'); reload(); } catch (err) { toast(errorMessage(err), true); }
+            }}>Xác nhận đã nhận tiền</button>
+          )}
+        </span>,
+        formatDate(o.created_at),
         <select data-order-status={o.id} aria-label={`Trạng thái đơn ${o.id}`} defaultValue={o.status} onChange={async event => {
           try { await api('/admin/orders/' + o.id, { method: 'PATCH', body: { status: event.target.value } }); toast('Đã cập nhật trạng thái đơn hàng.'); } catch (err) { toast(errorMessage(err), true); reload(); }
         }}>{['Đã xác nhận', 'Đang giao', 'Đã giao', 'Đã hủy'].map(s => <option key={s}>{s}</option>)}</select>,
@@ -349,8 +485,87 @@ function AiSection({ section }: { section: 'ai' | 'cai-dat' }) {
           </form>
         </article>
       </div>
+      <ModelPanel />
       <article className="admin-panel"><h2>Nhật ký thực thi</h2><div id="ai-runs"><RunList runs={runs} /></div></article>
     </>
+  );
+}
+
+const ENGINE_HELP: Record<string, string> = {
+  collaborative: 'Cosine giữa các cột của ma trận user–item. Đơn giản, giải thích được.',
+  als: 'Phân rã ma trận ẩn (Hu–Koren–Volinsky). Cần dữ liệu nhiều hơn để vượt CF.',
+  ease: 'Hồi quy tuyến tính item–item dạng đóng (Steck 2019). Mạnh trên dữ liệu thưa.',
+  rp3beta: 'Bước đi ngẫu nhiên 3 bước user → item → user → item, phạt món phổ biến theo β.',
+};
+
+/** Which behaviour model powers Hybrid, its hyperparameters and the recency decay γ. */
+function ModelPanel() {
+  const { toast } = useApp();
+  const { data: config, reload } = useAsync(() => api<ModelConfig>('/admin/ai/models'), []);
+  const [engine, setEngine] = useState<string | null>(null);
+  useEffect(() => { if (config) setEngine(config.engine); }, [config]);
+  if (!config || !engine) return null;
+
+  async function store(c: Omit<ModelConfig, 'presets'>, message: string) {
+    try {
+      await api('/admin/ai/models', { method: 'PUT', body: {
+        engine: c.engine, gamma: c.gamma, markov_weight: c.markov_weight, text_weight: c.text_weight, als_factors: c.als.factors,
+        als_regularization: c.als.regularization, als_confidence: c.als.confidence,
+        ease_regularization: c.ease.regularization, rp3_alpha: c.rp3beta.alpha, rp3_beta: c.rp3beta.beta,
+      } });
+      toast(message);
+      reload();
+    } catch (err) {
+      toast(errorMessage(err), true);
+    }
+  }
+  function save(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const v = Object.fromEntries(new FormData(event.currentTarget)) as Record<string, string>;
+    void store({
+      engine: v.engine, gamma: +v.gamma, markov_weight: +v.markov_weight, text_weight: +v.text_weight,
+      als: { factors: +v.als_factors, regularization: +v.als_regularization, confidence: +v.als_confidence },
+      ease: { regularization: +v.ease_regularization }, rp3beta: { alpha: +v.rp3_alpha, beta: +v.rp3_beta },
+    }, 'Đã lưu cấu hình mô hình. Gợi ý mới dùng cấu hình này ngay; chạy lại Đánh giá mô hình để so sánh.');
+  }
+  const field = (name: string, label: string, value: number, step: string, min: number, max: number) => (
+    <label key={name}>{label}<input type="number" name={name} defaultValue={value} step={step} min={min} max={max} required /></label>
+  );
+  return (
+    <article className="admin-panel model-panel">
+      <h2>Quản lý mô hình</h2>
+      <p>Chọn mô hình hành vi dùng trong Hybrid và trang chủ, tinh chỉnh siêu tham số và trọng số độ mới γ. Món tương tác thứ n tính từ món gần nhất được nhân γⁿ: γ = 1 coi mọi món như nhau, γ nhỏ ưu tiên phiên duyệt hiện tại. Cấu hình tốt nhất phụ thuộc dữ liệu. Trên dữ liệu Amazon Fashion thật, RP3β cộng chuỗi mua kế tiếp và độ giống mô tả thắng (NDCG@10 0,108). Trên tương tác mô phỏng của cửa hàng, cấu hình gốc tốt hơn, vì thứ tự mua và mô tả ở đó không mang tín hiệu.</p>
+      {config.presets && (
+        <div className="ai-task-buttons model-presets">
+          <button type="button" className="button outline small" onClick={() => void store(config.presets!.original, 'Đã dùng cấu hình gốc (CF + CLIP).')}>Cấu hình gốc</button>
+          <button type="button" className="button outline small" onClick={() => void store(config.presets!.amazon, 'Đã dùng cấu hình tối ưu trên dữ liệu thật Amazon.')}>Tối ưu cho dữ liệu thật (Amazon)</button>
+        </div>
+      )}
+      <form className="model-form" onSubmit={save} key={JSON.stringify(config)}>
+        <label>Mô hình hành vi cho Hybrid
+          <select name="engine" value={engine} onChange={event => setEngine(event.target.value)}>
+            {Object.keys(ENGINE_HELP).map(key => <option key={key} value={key}>{methodLabels[key]}</option>)}
+          </select>
+          <small>{ENGINE_HELP[engine]}</small>
+        </label>
+        {field('gamma', 'Trọng số độ mới γ', config.gamma, '0.05', 0.05, 1)}
+        <fieldset><legend>Thêm vào Hybrid</legend>
+          {field('markov_weight', 'Chuỗi mua kế tiếp (Markov)', config.markov_weight, '0.05', 0, 1)}
+          {field('text_weight', 'Độ giống mô tả (TF-IDF)', config.text_weight, '0.05', 0, 1)}
+        </fieldset>
+        <fieldset><legend>ALS</legend>
+          {field('als_factors', 'Số chiều ẩn', config.als.factors, '1', 2, 256)}
+          {field('als_regularization', 'Điều chuẩn λ', config.als.regularization, 'any', 0.001, 1000)}
+          {field('als_confidence', 'Độ tin cậy c', config.als.confidence, 'any', 0.001, 200)}
+        </fieldset>
+        <fieldset><legend>EASE</legend>{field('ease_regularization', 'Điều chuẩn λ', config.ease.regularization, 'any', 0.001, 100000)}</fieldset>
+        <fieldset><legend>RP3β</legend>
+          {field('rp3_alpha', 'Số mũ α', config.rp3beta.alpha, '0.05', 0.1, 2)}
+          {field('rp3_beta', 'Phạt phổ biến β', config.rp3beta.beta, '0.05', 0, 1)}
+        </fieldset>
+        <div className="ai-task-buttons"><button type="submit" className="button primary small">Lưu cấu hình mô hình <Icon name="check" /></button></div>
+      </form>
+    </article>
   );
 }
 
@@ -381,7 +596,7 @@ function EvaluationSection() {
   const metricKeys = ['precision_at_k', 'recall_at_k', 'ndcg_at_k', 'hit_rate_at_k', 'coverage'] as const;
   return (
     <>
-      <AdminHead title="Hiểu điều gì thực sự phù hợp." description="So sánh bốn mô hình bằng chỉ số tính từ kết quả xếp hạng thực tế."
+      <AdminHead title="Hiểu điều gì thực sự phù hợp." description="So sánh sáu mô hình (bốn mô hình hành vi, CLIP, Hybrid) bằng chỉ số tính từ kết quả xếp hạng thực tế."
         action={<div style={{ display: 'flex', gap: 9 }}>
           <select id="evaluation-k" aria-label="Chọn K" style={{ background: 'transparent', border: '1px solid var(--line)', padding: 7 }} value={k} onChange={event => setK(+event.target.value)}>{[5, 10, 20].map(v => <option key={v} value={v}>K = {v}</option>)}</select>
           <button className="button primary small" data-ai-task="evaluate" disabled={busy} onClick={() => void run()}><Icon name="chart" /> Chạy đánh giá</button>
@@ -390,11 +605,11 @@ function EvaluationSection() {
         <EmptyState title="Chưa có kết quả đánh giá" description="Tạo đầy đủ embedding CLIP rồi chạy đánh giá. Hệ thống không hiển thị chỉ số khi chưa có dữ liệu hợp lệ." button="" icon="chart" />
       ) : (
         <>
-          <div className="admin-note">{r.simulated ? 'Kết quả trên tương tác MÔ PHỎNG, không phải thực nghiệm khách hàng thật. ' : ''}{r.users} người dùng · {r.train_interactions} tương tác train · α = {r.alpha} · {formatDate(last.created_at)}</div>
+          <div className="admin-note">{r.simulated ? 'Kết quả trên tương tác MÔ PHỎNG, không phải thực nghiệm khách hàng thật. ' : ''}{num(r.users)} người dùng · {num(r.train_interactions)} tương tác train · α = {r.alpha}{r.engine ? ` · Hybrid dùng ${methodLabels[r.engine] || r.engine}` : ''}{r.gamma !== undefined ? ` · γ = ${r.gamma}` : ''} · {formatDate(last.created_at)}</div>
           <div className="evaluation-chart-grid">
             {([['precision_at_k', 'Precision@K'], ['recall_at_k', 'Recall@K'], ['ndcg_at_k', 'NDCG@K'], ['inference_time_ms', 'Thời gian suy luận (ms)']] as const).map(([key, label]) => (
               <article className="admin-panel" key={key}><h2>{label}</h2>
-                <BarChart items={r.results.map(v => ({ label: methodLabels[v.model_name] || v.model_name, value: v[key] }))} percent={key !== 'inference_time_ms'} precision={key === 'inference_time_ms' ? 3 : 1} />
+                <BarChart items={r.results.map(v => ({ label: (methodLabels[v.model_name] || v.model_name).replace(' (phân rã ma trận)', ''), value: v[key] })).map(i => ({ ...i, label: i.label.replace(/ \(.*\)$/, '') }))} percent={key !== 'inference_time_ms'} precision={key === 'inference_time_ms' ? 3 : 1} />
               </article>
             ))}
           </div>
@@ -413,6 +628,87 @@ function EvaluationSection() {
   );
 }
 
+const SLOT_LABELS: Record<string, string> = {
+  for_you: 'Dành riêng cho bạn (tự động)', pick: 'Dành riêng cho bạn (tự chọn)', home: 'Trang chủ', similar: 'Sản phẩm tương tự', outfit: 'Hoàn thiện set đồ', search: 'Tìm kiếm',
+  session: 'Vì bạn vừa xem',
+};
+const ONLINE_METHODS: Record<string, string> = { ...methodLabels, keyword: 'Từ khóa', semantic: 'Ngữ nghĩa (CLIP)', outfit: 'Phối đồ', session: 'Theo phiên (γ)' };
+const pct = (value: number) => (value * 100).toFixed(2) + '%';
+
+function OnlineSection() {
+  const { toast } = useApp();
+  const { data: m, error, reload } = useSection('online', () => api<OnlineMetrics>('/admin/online'));
+  const [busy, setBusy] = useState(false);
+  if (error) return <ErrorState error={error} />;
+  if (!m) return null;
+
+  async function save(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const values = Object.fromEntries(new FormData(event.currentTarget)) as Record<string, string>;
+    setBusy(true);
+    try {
+      await api('/admin/experiment', { method: 'PUT', body: { enabled: values.enabled === 'on', a: values.a, b: values.b } });
+      toast('Đã lưu cấu hình thí nghiệm A/B.');
+      reload();
+    } catch (err) {
+      toast(errorMessage(err), true);
+    } finally {
+      setBusy(false);
+    }
+  }
+  const arms = m.arms;
+  const test = arms?.test;
+  return (
+    <>
+      <AdminHead title="Người dùng thật nói gì?" description={`Đánh giá online từ lượt hiển thị và lượt nhấp trong ${m.days} ngày gần nhất, bổ sung cho đánh giá offline.`} />
+      <div className="admin-note">
+        Mỗi thẻ gợi ý được tính 1 lượt hiển thị khi ≥ 50% thẻ xuất hiện trên màn hình (mỗi lượt xem trang), 1 lượt nhấp khi người dùng bấm vào thẻ.
+        Chuyển đổi = sau khi nhấp, cùng tài khoản thêm sản phẩm đó vào giỏ hoặc mua trong 24 giờ. {num(m.total_events)} sự kiện{m.simulated ? ' (có dữ liệu mô phỏng)' : ''}.
+      </div>
+      <div className="online-panels">
+        <article className="admin-panel">
+          <h2>Thí nghiệm A/B</h2>
+          <p>Người dùng (hoặc trình duyệt của khách) được chia ngẫu nhiên nhưng cố định vào nhóm A hoặc B. Trang “Dành riêng cho bạn” ở chế độ tự động dùng phương pháp của nhóm. Đổi phương pháp hoặc bật lại sẽ bắt đầu một lượt thí nghiệm mới.</p>
+          <form className="experiment-form" onSubmit={save}>
+            <label className="filter-option"><input type="checkbox" name="enabled" defaultChecked={m.experiment.enabled} /> Đang chạy thí nghiệm</label>
+            <label>Nhóm A<select name="a" defaultValue={m.experiment.a}>{Object.entries(methodLabels).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
+            <label>Nhóm B<select name="b" defaultValue={m.experiment.b}>{Object.entries(methodLabels).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
+            <button className="button primary small" type="submit" disabled={busy}>Lưu cấu hình <Icon name="check" /></button>
+          </form>
+          {m.experiment.started_at && <p className="form-hint">Lượt hiện tại bắt đầu {formatDate(m.experiment.started_at)}.</p>}
+        </article>
+        <article className="admin-panel">
+          <h2>Kết quả theo nhóm</h2>
+          {arms ? (
+            <>
+              <Table headers={['Nhóm', 'Phương pháp', 'Người xem', 'Hiển thị', 'Nhấp', 'CTR', 'Chuyển đổi']} rows={(['A', 'B'] as const).map(g => [
+                g, ONLINE_METHODS[arms[g].method] || arms[g].method, num(arms[g].visitors), num(arms[g].impressions), num(arms[g].clicks), pct(arms[g].ctr), `${num(arms[g].conversions)} (${pct(arms[g].conversion_rate)})`,
+              ])} />
+              <p style={{ marginTop: 14 }}>
+                {test
+                  ? <>Kiểm định z hai tỉ lệ cho CTR: z = {test.z}, p = {test.p_value}. {test.p_value < 0.05 ? 'Khác biệt có ý nghĩa thống kê ở mức 5%.' : 'Chưa đủ bằng chứng để kết luận nhóm nào tốt hơn (p ≥ 0,05).'}</>
+                  : 'Cần có lượt hiển thị ở cả hai nhóm để kiểm định.'}
+              </p>
+              <p className="form-hint">Kiểm định coi mỗi lượt hiển thị là độc lập; lượt của cùng một người có tương quan nên p-value chỉ mang tính tham khảo khi ít người dùng.</p>
+            </>
+          ) : <p>Chưa bật thí nghiệm nào. Bật thí nghiệm để so sánh hai phương pháp trên người dùng thật.</p>}
+        </article>
+      </div>
+      <article className="admin-panel">
+        <h2>Hiệu quả theo vị trí gợi ý</h2>
+        {m.slots.length ? (
+          <>
+            <BarChart items={m.slots.map(s => ({ label: `${SLOT_LABELS[s.slot] || s.slot} · ${ONLINE_METHODS[s.method] || s.method}`, value: s.ctr }))} percent precision={2} />
+            <Table headers={['Vị trí', 'Phương pháp', 'Người xem', 'Hiển thị', 'Nhấp', 'CTR', 'Chuyển đổi']} rows={m.slots.map(s => [
+              SLOT_LABELS[s.slot] || s.slot, ONLINE_METHODS[s.method] || s.method, num(s.visitors), num(s.impressions), num(s.clicks), pct(s.ctr), `${num(s.conversions)} (${pct(s.conversion_rate)})`,
+            ])} />
+          </>
+        ) : <EmptyState title="Chưa có lượt hiển thị nào" description="Dữ liệu xuất hiện khi người dùng duyệt các dải gợi ý, tìm kiếm hoặc xem phối đồ." button="" icon="eye" />}
+      </article>
+    </>
+  );
+}
+
 function DatasetSection() {
   const { data: d, error } = useSection('dataset', () => api<DatasetInfo>('/admin/dataset'));
   if (error) return <ErrorState error={error} />;
@@ -422,13 +718,13 @@ function DatasetSection() {
       <AdminHead title="Dữ liệu tốt, gợi ý có ý nghĩa." description="Nguồn dữ liệu, trạng thái ảnh và nhập catalog." />
       <div className="admin-metrics">
         {([['SẢN PHẨM', d.products], ['ẢNH HỢP LỆ', d.valid_images], ['TÀI KHOẢN MÔ PHỎNG', d.simulated_users], ['TƯƠNG TÁC MÔ PHỎNG', d.simulated_interactions]] as [string, number][]).map(([label, value]) => (
-          <article className="metric-card" key={label}><span className="small-label">{label}</span><strong>{value}</strong></article>
+          <article className="metric-card" key={label}><span className="small-label">{label}</span><strong>{num(value)}</strong></article>
         ))}
       </div>
       <article className="admin-panel">
         <h2>Nguồn dữ liệu</h2>
         <p>{d.source}</p>
-        <p style={{ marginTop: 13 }}>Catalog hiện có {d.products} thiết kế có ảnh riêng, {d.simulated_users} tài khoản và {d.simulated_interactions} tương tác mô phỏng. Ảnh và metadata nguồn được lưu trong manifest; giá, thông tin mua hàng và lịch sử seed là minh họa.</p>
+        <p style={{ marginTop: 13 }}>Catalog hiện có {num(d.products)} thiết kế có ảnh riêng, {num(d.simulated_users)} tài khoản và {num(d.simulated_interactions)} tương tác mô phỏng. Ảnh và metadata nguồn được lưu trong manifest; giá, thông tin mua hàng và lịch sử seed là minh họa.</p>
       </article>
       <article className="admin-panel">
         <h2>Nhập dữ liệu CSV trên máy</h2>
@@ -453,9 +749,11 @@ function Section({ section }: { section: string }) {
     case 'danh-muc': case 'thuong-hieu': return <TaxonomySection section={section} />;
     case 'nguoi-dung': return <UsersSection />;
     case 'don-hang': return <OrdersSection />;
+    case 'ma-giam-gia': return <VouchersSection />;
     case 'tuong-tac': return <InteractionsSection />;
     case 'ai': case 'cai-dat': return <AiSection section={section} />;
     case 'danh-gia': return <EvaluationSection />;
+    case 'online': return <OnlineSection />;
     case 'dataset': return <DatasetSection />;
     default: return <Missing />;
   }

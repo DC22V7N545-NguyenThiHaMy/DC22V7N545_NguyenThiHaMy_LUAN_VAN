@@ -1,6 +1,6 @@
 ---
 name: documentation
-description: Tạo hoặc cập nhật tài liệu VELASTYLE (README.md, docs/architecture, docs/design, .claude/reference) cho khớp với code thực tế. Dùng khi thay đổi làm đổi hành vi, endpoint, schema, lệnh chạy hoặc khi người dùng yêu cầu viết/cập nhật tài liệu.
+description: Tạo hoặc cập nhật tài liệu NÉRA (README.md, docs/architecture, docs/design, .claude/reference) cho khớp với code thực tế. Dùng khi thay đổi làm đổi hành vi, endpoint, schema, lệnh chạy hoặc khi người dùng yêu cầu viết/cập nhật tài liệu.
 argument-hint: "[phạm vi: file docs hoặc thay đổi vừa làm]"
 ---
 

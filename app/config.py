@@ -8,6 +8,8 @@ class Settings(BaseSettings):
     cookie_secure: bool = False
     clip_model: str = 'openai/clip-vit-base-patch32'
     clip_device: str = 'cpu'
+    # Load CLIP and fingerprint the catalog in a background thread at startup, so the first text/image search is fast.
+    clip_warmup: bool = True
     hybrid_alpha: float = 0.5
     cors_origins: str = ''
     cookie_samesite: str = 'lax'
@@ -26,6 +28,21 @@ class Settings(BaseSettings):
     google_client_secret: str = ''
     google_redirect_uri: str = 'http://127.0.0.1:8010/api/auth/google/callback'
     frontend: str = 'react'
+    # VietQR bank transfer to a personal account (optional): bank code or BIN (e.g. MB, VCB, 970422), account number, holder name.
+    vietqr_bank: str = ''
+    vietqr_account_no: str = ''
+    vietqr_account_name: str = ''
+    # payOS payment links (optional, individuals can register at my.payos.vn). The webhook needs a public URL;
+    # on a local machine the return page reads the status back from payOS instead.
+    payos_client_id: str = ''
+    payos_api_key: str = ''
+    payos_checksum_key: str = ''
+    payos_return_url: str = 'http://127.0.0.1:8010/api/payments/payos/return'
+    payos_cancel_url: str = 'http://127.0.0.1:8010/api/payments/payos/return?cancel=true'
+    # VietQR / payOS orders hold their stock for this long; still unpaid afterwards they are cancelled. 0 turns expiry off.
+    payment_timeout_minutes: int = 30
+    # AI endpoints that run CLIP on the CPU (image and text search): requests per minute per client address.
+    ai_rate_limit_per_minute: int = 30
 
     @property
     def cors_origin_list(self):

@@ -1,6 +1,6 @@
 ---
 name: feature-implementation
-description: Triển khai code VELASTYLE (FastAPI/SQLAlchemy/JS thuần) đúng kiến trúc và rules, bám theo plan đã duyệt trong .claude/plans/ nếu có. Dùng khi người dùng yêu cầu "làm", "triển khai", "sửa", "thêm" một thay đổi code cụ thể hoặc thực hiện plan đã approved.
+description: Triển khai code NÉRA (FastAPI/SQLAlchemy/JS thuần) đúng kiến trúc và rules, bám theo plan đã duyệt trong .claude/plans/ nếu có. Dùng khi người dùng yêu cầu "làm", "triển khai", "sửa", "thêm" một thay đổi code cụ thể hoặc thực hiện plan đã approved.
 argument-hint: "<đường dẫn plan hoặc mô tả thay đổi nhỏ>"
 ---
 

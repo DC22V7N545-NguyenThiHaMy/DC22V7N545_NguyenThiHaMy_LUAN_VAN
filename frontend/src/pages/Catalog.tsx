@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { useLocation } from 'react-router';
 import { api } from '../api';
 import { Breadcrumb, EmptyState, ErrorState, ProductGrid } from '../components/common';
@@ -8,7 +8,8 @@ import { colorHex, money } from '../format';
 import { useAsync } from '../hooks/useAsync';
 import { usePageReady } from '../hooks/usePageReady';
 import { Icon } from '../icons';
-import type { ProductPage } from '../types';
+import type { Tracking } from '../track';
+import type { ProductPage, SemanticResult } from '../types';
 
 const PRICES: [string, string][] = [['', 'Tất cả mức giá'], ['700000', 'Dưới 700.000đ'], ['1000000', 'Dưới 1.000.000đ'], ['1500000', 'Dưới 1.500.000đ'], ['2500000', 'Dưới 2.500.000đ']];
 const SORTS: [string, string][] = [['featured', 'Tuyển chọn nổi bật'], ['newest', 'Mới nhất'], ['popular', 'Được yêu thích nhất'], ['price-asc', 'Giá: thấp đến cao'], ['price-desc', 'Giá: cao đến thấp']];
@@ -32,11 +33,19 @@ export default function Catalog() {
   const params = new URLSearchParams(search);
   const [filtersOpen, setFiltersOpen] = useState(false);
 
-  const { data, error } = useAsync(() => {
+  const q = params.get('q') || '';
+  const semantic = params.get('ai') === '1' && q.length >= 2;
+  const { data, error } = useAsync(async (): Promise<ProductPage & { meaning?: SemanticResult }> => {
+    if (semantic) {
+      const meaning = await api<SemanticResult>(`/search/semantic?q=${encodeURIComponent(q)}&k=24`);
+      return { items: meaning.items, total: meaning.items.length, page: 1, pages: 1, meaning };
+    }
     const apiParams = new URLSearchParams(search);
+    apiParams.delete('ai');
     apiParams.set('limit', '12');
     return api<ProductPage>('/products?' + apiParams);
   }, [search]);
+  const tracking = useMemo<Tracking | undefined>(() => (q ? { slot: 'search', method: semantic ? 'semantic' : 'keyword' } : undefined), [q, semantic]);
   usePageReady(!!data, '/san-pham' + search);
 
   useEffect(() => {
@@ -61,7 +70,7 @@ export default function Catalog() {
   const gender = params.get('gender') || '';
   const style = params.get('style') || '';
   const current = +(params.get('page') || 1);
-  const chips = [...params.entries()].filter(([key, value]) => !['sort', 'page', 'q'].includes(key) && value).map(([key, value]) => {
+  const chips = [...params.entries()].filter(([key, value]) => !['sort', 'page', 'q', 'ai'].includes(key) && value).map(([key, value]) => {
     const name = key === 'category' ? categories.find(c => c.id === +value)?.name
       : key === 'brand' ? brands.find(b => b.id === +value)?.name
       : key === 'max_price' ? 'Dưới ' + money(+value)
@@ -79,7 +88,7 @@ export default function Catalog() {
     <section className="container page-space">
       <Breadcrumb label="Bộ sưu tập" />
       <div className="page-intro">
-        <span className="small-label">BỘ SƯU TẬP VELASTYLE</span>
+        <span className="small-label">BỘ SƯU TẬP NÉRA</span>
         <h1>{pageTitle(params)}</h1>
         <p>Những thiết kế được tuyển chọn để đồng hành cùng bạn, từ ngày thường đến những dịp đặc biệt.</p>
         <div className="catalog-editorial"><div><span>CHỌN CÓ CHỦ ĐÍCH. MẶC CÓ PHONG CÁCH.</span><p>Một thiết kế đúng gu có thể làm đẹp cả một ngày.</p></div><span>✳</span></div>
@@ -146,14 +155,34 @@ export default function Catalog() {
         </aside>
         <button className="filter-scrim" data-studio-action="close-filters" aria-label="Đóng bộ lọc" onClick={() => setFiltersOpen(false)} />
         <div>
-          <form className="catalog-search" id="catalog-search" key={'q' + (params.get('q') || '')} onSubmit={event => {
+          <form className={`catalog-search ${params.get('ai') === '1' ? 'ai-mode' : ''}`.trim()} id="catalog-search" key={'q' + q} onSubmit={event => {
             event.preventDefault();
             updateQuery({ q: String(new FormData(event.currentTarget).get('q') || '').trim(), page: '' });
           }}>
             <Icon name="search" />
-            <input name="q" placeholder="Tìm thiết kế bạn yêu…" defaultValue={params.get('q') || ''} aria-label="Tìm trong bộ sưu tập" />
+            <input name="q" placeholder={params.get('ai') === '1' ? 'Mô tả món bạn muốn, ví dụ: váy trắng đi biển…' : 'Tìm thiết kế bạn yêu…'} defaultValue={q} aria-label="Tìm trong bộ sưu tập" />
+            <button type="button" className="ai-search-toggle" aria-pressed={params.get('ai') === '1'} data-action="toggle-ai-search"
+              title="Tìm theo ý nghĩa câu mô tả bằng CLIP" onClick={event => {
+                const typed = String(new FormData(event.currentTarget.form!).get('q') || '').trim();
+                updateQuery({ ai: params.get('ai') === '1' ? '' : '1', q: typed, page: '' });
+              }}><Icon name="sparkles" /> AI hiểu ý</button>
             <button className="icon-btn" type="submit" aria-label="Tìm kiếm"><Icon name="arrow" /></button>
           </form>
+          {data.meaning && (
+            <div className="semantic-meaning" aria-live="polite">
+              <span className="small-label">NÉRA HIỂU LÀ</span>
+              <div className="semantic-terms">
+                {data.meaning.terms.map(t => <span key={t.vi + t.en}><b>{t.vi}</b> → {t.en}</span>)}
+                {!data.meaning.terms.length && <span>Chưa nhận ra từ khóa thời trang nào. Thử mô tả loại đồ, màu sắc hoặc dịp mặc.</span>}
+              </div>
+              <p>
+                {data.meaning.status === 'clip'
+                  ? <>Xếp hạng bằng độ tương đồng văn bản–hình ảnh CLIP với câu lệnh <code>{data.meaning.prompt}</code>{Object.keys(data.meaning.filters).length ? ', ưu tiên ' : ''}</>
+                  : 'CLIP chưa sẵn sàng; đang lọc theo thuộc tính nhận ra được'}
+                {[data.meaning.filters.category, data.meaning.filters.color && 'màu ' + data.meaning.filters.color.toLowerCase(), data.meaning.filters.audience && 'cho ' + data.meaning.filters.audience.toLowerCase(), data.meaning.filters.style && 'phong cách ' + data.meaning.filters.style.toLowerCase()].filter(Boolean).join(', ')}.
+              </p>
+            </div>
+          )}
           <div className="catalog-toolbar">
             <p>{data.total} thiết kế {params.size ? 'phù hợp' : 'trong bộ sưu tập'}</p>
             <button className="filter-mobile-toggle" data-action="toggle-filters" aria-expanded={filtersOpen} onClick={() => setFiltersOpen(open => !open)}><Icon name="filter" /> Bộ lọc</button>
@@ -168,8 +197,11 @@ export default function Catalog() {
             </div>
           )}
           {data.items.length
-            ? <ProductGrid items={data.items} catalog onQuick={openQuick} />
+            ? <ProductGrid items={data.items} catalog tracking={tracking} onQuick={openQuick} />
             : <EmptyState title="Chưa tìm thấy thiết kế phù hợp" description="Thử đổi từ khóa hoặc bớt một vài bộ lọc để khám phá thêm nhé." button="Xem tất cả" href="/san-pham" icon="search" />}
+          {!data.items.length && q && !semantic && (
+            <p className="semantic-suggest">Từ khóa không khớp tên sản phẩm? <button type="button" className="underlined" onClick={() => updateQuery({ ai: '1', page: '' })}><Icon name="sparkles" /> Thử tìm “{q}” bằng AI</button></p>
+          )}
           {data.pages > 1 && (
             <div className="pagination">
               {Array.from({ length: data.pages }, (_, i) => {

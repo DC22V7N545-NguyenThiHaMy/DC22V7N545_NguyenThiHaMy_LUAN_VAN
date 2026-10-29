@@ -1,6 +1,6 @@
 ---
 name: feature-planning
-description: Lập kế hoạch triển khai VELASTYLE vào .claude/plans/ theo template 14 mục (luồng dữ liệu, thay đổi API/DB, file ảnh hưởng, rủi ro, test). Dùng khi cần plan trước khi code một feature, refactor lớn, đổi schema DB hoặc contract API, hoặc khi người dùng nói "lập kế hoạch", "plan". Không sửa code ứng dụng.
+description: Lập kế hoạch triển khai NÉRA vào .claude/plans/ theo template 14 mục (luồng dữ liệu, thay đổi API/DB, file ảnh hưởng, rủi ro, test). Dùng khi cần plan trước khi code một feature, refactor lớn, đổi schema DB hoặc contract API, hoặc khi người dùng nói "lập kế hoạch", "plan". Không sửa code ứng dụng.
 argument-hint: "<tên feature hoặc đường dẫn bản phân tích>"
 allowed-tools: Read, Grep, Glob
 ---

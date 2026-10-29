@@ -2,6 +2,7 @@ import hashlib
 import logging
 import re
 import threading
+from stat import S_ISREG
 import numpy as np
 from PIL import Image
 from sqlalchemy import select
@@ -63,21 +64,47 @@ def embedding_dir():
         return 'data/embeddings'
     return 'data/embeddings/' + re.sub(r'[^a-z0-9]+', '-', settings.clip_model.lower()).strip('-')
 
+_resolved = {}
+
+def _contained(thumbnail):
+    # Catalog paths are constrained to static images/uploads; never resolve a client path. resolve() is slow on Windows
+    # and the answer only depends on the string, so it is memoised; whether the file exists is still checked every time.
+    if thumbnail not in _resolved:
+        if len(_resolved) > 20000:
+            _resolved.clear()
+        path = (ROOT / 'app' / thumbnail.lstrip('/')).resolve() if thumbnail.startswith(('/static/images/', '/static/uploads/')) else None
+        _resolved[thumbnail] = path if path and path.is_relative_to((ROOT / 'app/static').resolve()) else None
+    return _resolved[thumbnail]
+
+def _image(product):
+    """(path, stat) of the product's image file, or (None, None) when it is outside static or missing; one stat call."""
+    path = _contained(product.thumbnail)
+    try:
+        stat = path.stat() if path else None
+    except OSError:
+        return None, None
+    return (path, stat) if stat and S_ISREG(stat.st_mode) else (None, None)
+
 def image_path(product):
-    # Catalog paths are constrained to static images/uploads; never resolve a client path.
-    if not product.thumbnail.startswith(('/static/images/', '/static/uploads/')):
-        return None
-    path = (ROOT / 'app' / product.thumbnail.lstrip('/')).resolve()
-    root = (ROOT / 'app/static').resolve()
-    return path if path.is_relative_to(root) and path.is_file() else None
+    return _image(product)[0]
+
+_fingerprints = {}
 
 def fingerprint(product):
-    path = image_path(product)
+    path, stat = _image(product)
     metadata = '|'.join(str(getattr(product, key)) for key in ['name', 'description', 'clip_text', 'color', 'material', 'style', 'thumbnail'])
+    # Hashing every catalog image on each request is the slow part of loading embeddings; the value is memoised per image
+    # file version (mtime + size), so a replaced image or edited metadata still produces a new fingerprint.
+    key = (settings.clip_model, metadata, str(path), stat.st_mtime_ns if stat else None, stat.st_size if stat else None)
+    if key in _fingerprints:
+        return _fingerprints[key]
     digest = hashlib.sha256((settings.clip_model + metadata).encode())
     if path:
         digest.update(path.read_bytes())
-    return digest.hexdigest()
+    if len(_fingerprints) > 20000:
+        _fingerprints.clear()
+    _fingerprints[key] = digest.hexdigest()
+    return _fingerprints[key]
 
 def generate_embeddings(db, products):
     encoder = get_encoder()

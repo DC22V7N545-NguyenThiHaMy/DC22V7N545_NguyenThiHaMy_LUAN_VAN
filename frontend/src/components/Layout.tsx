@@ -7,11 +7,15 @@ import { money, motionAllowed } from '../format';
 import { Icon } from '../icons';
 import type { ProductPage } from '../types';
 import { A } from './common';
+import { CurtainLayer, openPreloader } from './Curtain';
+import { RibbonBackdrop } from './RibbonBackdrop';
+import { Img } from './Img';
+import { useTheme } from '../hooks/useTheme';
 
 const MESSAGES = [
   { label: 'QUYỀN LỢI CỦA BẠN', text: 'Miễn phí vận chuyển từ 999.000đ', detail: 'Thêm niềm vui trong tủ đồ', cta: 'Xem chính sách', href: '/thong-tin/giao-hang' },
   { label: 'MUA SẮM THẢNH THƠI', text: 'An tâm đổi trả trong vòng 30 ngày', detail: 'Thoải mái chọn điều bạn yêu', cta: 'Tìm hiểu thêm', href: '/thong-tin/giao-hang' },
-  { label: 'CẢM HỨNG MỚI', text: 'Chào một mùa phong cách rất riêng', detail: 'Khám phá tuyển chọn thu–đông của VELA', cta: 'Xem bộ sưu tập', href: '/san-pham?sort=newest' },
+  { label: 'CẢM HỨNG MỚI', text: 'Chào một mùa phong cách rất riêng', detail: 'Khám phá tuyển chọn thu–đông của NÉRA', cta: 'Xem bộ sưu tập', href: '/san-pham?sort=newest' },
   { label: 'DÀNH RIÊNG CHO BẠN', text: 'Một tủ đồ ngày càng hiểu gu của bạn', detail: 'Gợi ý từ những điều bạn quan tâm', cta: 'Tìm gu của tôi', href: '/danh-rieng-cho-ban' },
   { label: 'TÌM BẰNG HÌNH ẢNH', text: 'Thấy một thiết kế khiến bạn rung động?', detail: 'Tìm những lựa chọn đồng điệu từ một tấm ảnh', cta: 'Thử khám phá', href: '/tim-bang-anh' },
   { label: 'GÓC NHỎ PHONG CÁCH', text: 'Giữ những món đồ bạn yêu ở lại lâu hơn', detail: 'Cẩm nang phối đồ & chăm sóc tủ đồ', cta: 'Đọc cảm hứng', href: '/cam-hung' },
@@ -61,7 +65,7 @@ function Announcement() {
     <div className="announcement announcement-vertical" ref={bar}
       onMouseEnter={() => setHovered(true)} onMouseLeave={() => setHovered(false)}
       onFocus={() => setFocused(true)} onBlur={() => setFocused(!!bar.current?.contains(document.activeElement))}>
-      <A className="announcement-brand" href="/"><span className="announcement-emblem" aria-hidden="true">✳</span><span><b>TUYỂN CHỌN VELA</b><i>Mặc điều bạn yêu. Yêu điều bạn mặc.</i></span></A>
+      <A className="announcement-brand" href="/"><span className="announcement-emblem" aria-hidden="true">✳</span><span><b>TUYỂN CHỌN NÉRA</b><i>Mặc điều bạn yêu. Yêu điều bạn mặc.</i></span></A>
       <A className="announcement-ticker" id="announcement-ticker" href={message.href}>
         <span className="announcement-viewport">
           <span className="announcement-line" ref={line}>
@@ -98,14 +102,23 @@ function activeNav(pathname: string, params: URLSearchParams) {
 }
 
 function Header({ scrolled }: { scrolled: boolean }) {
-  const { cart, favorites, go } = useApp();
+  const { cart, favorites, go, user } = useApp();
   const location = useLocation();
+  // Unread notifications, refreshed on every navigation while signed in.
+  const [unread, setUnread] = useState(0);
+  useEffect(() => {
+    if (!user) { setUnread(0); return; }
+    let live = true;
+    api<{ unread: number }>('/notifications').then(n => { if (live) setUnread(n.unread); }).catch(() => undefined);
+    return () => { live = false; };
+  }, [user?.id, location.pathname]); // eslint-disable-line react-hooks/exhaustive-deps
   const [searchOpen, setSearchOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [query, setQuery] = useState('');
   const [suggestions, setSuggestions] = useState<ProductPage['items'] | null>(null);
   const input = useRef<HTMLInputElement>(null);
   const version = useRef(0);
+  const { theme, toggle } = useTheme();
   const nav = activeNav(decodeURI(location.pathname), new URLSearchParams(location.search));
 
   // Panels close whenever the route changes, like the old go().
@@ -144,7 +157,7 @@ function Header({ scrolled }: { scrolled: boolean }) {
   return (
     <header className={`header ${scrolled ? 'header-scrolled' : ''}`.trim()}>
       <div className="header-inner">
-        <A href="/" className="wordmark" aria-label="VELASTYLE — Trang chủ">VELASTYLE<span className="brand-star">✳</span></A>
+        <A href="/" className="wordmark" aria-label="NÉRA — Trang chủ"><span className="logo-thin">NÉ</span><span className="logo-bold">RA</span><span className="brand-star">✳</span></A>
         <nav className="desktop-nav" aria-label="Menu chính">
           {link('home', '/', 'Trang chủ')}
           {link('new', '/san-pham?sort=newest', 'Hàng mới')}
@@ -155,7 +168,13 @@ function Header({ scrolled }: { scrolled: boolean }) {
         </nav>
         <div className="header-actions">
           <button className="icon-btn" data-action="search" aria-label="Tìm kiếm" title="Tìm kiếm" onClick={() => setSearchOpen(open => !open)}><Icon name="search" /></button>
+          <button className="icon-btn theme-toggle" data-action="theme" aria-label={theme === 'dark' ? 'Chuyển sang giao diện sáng' : 'Chuyển sang giao diện tối'} title={theme === 'dark' ? 'Giao diện sáng' : 'Giao diện tối'} aria-pressed={theme === 'dark'} onClick={toggle}><Icon name={theme === 'dark' ? 'sun' : 'moon'} /></button>
           <A className="icon-btn" href="/tai-khoan" aria-label="Tài khoản" title="Tài khoản"><Icon name="user" /></A>
+          {user && (
+            <A className="icon-btn bell-nav" href="/thong-bao" aria-label={unread ? `Thông báo, ${unread} chưa đọc` : 'Thông báo'} title="Thông báo">
+              <Icon name="bell" />{unread > 0 && <span className="cart-count bell-count">{unread > 9 ? '9+' : unread}</span>}
+            </A>
+          )}
           <A className="icon-btn favorite-nav" href="/yeu-thich" aria-label="Yêu thích" title="Yêu thích"><Icon name="heart" /><span className="dot-counter" id="favorite-count" style={{ display: favorites.size ? 'block' : 'none' }} /></A>
           <A className="icon-btn bag-nav" href="/gio-hang" aria-label="Giỏ hàng" title="Giỏ hàng"><Icon name="bag" /><span className="cart-count" id="cart-count">{cart.count}</span></A>
           <button className="icon-btn mobile-menu-button" data-action="mobile-menu" aria-label="Mở menu" onClick={() => setMenuOpen(open => !open)}><Icon name="menu" /></button>
@@ -178,7 +197,7 @@ function Header({ scrolled }: { scrolled: boolean }) {
             {suggestions && (
               <div className="suggestion-list">
                 {suggestions.length ? suggestions.map(p => (
-                  <A key={p.id} href={`/san-pham/${p.id}`}><img src={p.thumbnail} alt="" /><span>{p.name}<small>{p.category}</small></span><b>{money(p.price)}</b><Icon name="arrow-diagonal" /></A>
+                  <A key={p.id} href={`/san-pham/${p.id}`}><Img src={p.thumbnail} alt="" sizes="64px" /><span>{p.name}<small>{p.category}</small></span><b>{money(p.price)}</b><Icon name="arrow-diagonal" /></A>
                 )) : <p>Chưa có thiết kế phù hợp. Thử “đầm”, “quần” hoặc một màu bạn yêu.</p>}
               </div>
             )}
@@ -188,6 +207,7 @@ function Header({ scrolled }: { scrolled: boolean }) {
       <nav className="mobile-nav" id="mobile-nav" hidden={!menuOpen} aria-label="Menu di động">
         <A href="/san-pham?sort=newest">Hàng mới về</A><A href="/san-pham?gender=Nữ">Thời trang nữ</A><A href="/san-pham?gender=Nam">Thời trang nam</A>
         <A href="/san-pham?gender=Unisex">Unisex</A><A href="/san-pham?gender=Phụ kiện">Phụ kiện</A><A href="/danh-rieng-cho-ban">✧ Dành riêng cho bạn</A><A href="/tim-bang-anh">Tìm kiếm bằng hình ảnh</A>
+        <button className="theme-toggle-row" onClick={toggle}><Icon name={theme === 'dark' ? 'sun' : 'moon'} /> {theme === 'dark' ? 'Giao diện sáng' : 'Giao diện tối'}</button>
       </nav>
     </header>
   );
@@ -197,19 +217,29 @@ function Footer() {
   return (
     <footer className="footer">
       <div className="footer-main container">
-        <div className="footer-brand"><A href="/" className="wordmark">VELASTYLE<span className="brand-star">✳</span></A><p>Thời trang có thể thay đổi.<br />Phong cách là chính bạn.</p><span className="footer-signature">Được chọn bằng gu. Được hiểu bằng công nghệ.</span></div>
+        <div className="footer-brand"><A href="/" className="wordmark"><span className="logo-thin">NÉ</span><span className="logo-bold">RA</span><span className="brand-star">✳</span></A><p>Thời trang có thể thay đổi.<br />Khác biệt từ chính bạn.</p><span className="footer-signature">Được chọn bằng gu. Được hiểu bằng công nghệ.</span></div>
         <div><h3>Khám phá</h3><A href="/san-pham?sort=newest">Thiết kế mới</A><A href="/san-pham?gender=Nữ">Thời trang nữ</A><A href="/san-pham?gender=Nam">Thời trang nam</A><A href="/danh-rieng-cho-ban">Dành riêng cho bạn</A></div>
-        <div><h3>Chúng mình ở đây</h3><A href="/thong-tin/ve-chung-toi">Về VELASTYLE</A><A href="/thong-tin/giao-hang">Giao hàng & đổi trả</A><A href="/thong-tin/kich-thuoc">Hướng dẫn kích thước</A><A href="/thong-tin/lien-he">Liên hệ & hỗ trợ</A></div>
+        <div><h3>Chúng mình ở đây</h3><A href="/thong-tin/ve-chung-toi">Về NÉRA</A><A href="/thong-tin/giao-hang">Giao hàng & đổi trả</A><A href="/thong-tin/kich-thuoc">Hướng dẫn kích thước</A><A href="/thong-tin/lien-he">Liên hệ & hỗ trợ</A></div>
         <div className="footer-note"><span className="small-label">MỘT CHÚT CẢM HỨNG MỖI NGÀY</span><p>Mặc điều bạn yêu.<br />Yêu điều bạn mặc.</p><A href="/san-pham" className="underlined">Tìm cảm hứng của bạn <span>↗</span></A></div>
       </div>
-      <div className="footer-bottom container"><span>© 2026 VELASTYLE. Dự án thời trang & gợi ý cá nhân hóa.</span><A href="/thong-tin/bao-mat">Quyền riêng tư</A><span>Tiếng Việt · VND ₫</span></div>
+      <div className="footer-bottom container"><span>© 2026 NÉRA. Dự án thời trang & gợi ý cá nhân hóa.</span><A href="/thong-tin/bao-mat">Quyền riêng tư</A><span>Tiếng Việt · VND ₫</span></div>
     </footer>
   );
 }
 
 export function Layout({ children }: { children: ReactNode }) {
   const { ready, bootError } = useApp();
+  const { pathname } = useLocation();
   const [scrollY, setScrollY] = useState(0);
+  // Admin keeps its original look; shopper pages get the studio layer. Home, product and for-you pages carry their own 3D.
+  const admin = pathname.startsWith('/quan-tri');
+  const ownScene = pathname === '/' || /^\/san-pham\/\d+/.test(pathname) || pathname === '/danh-rieng-cho-ban';
+  useEffect(() => {
+    document.body.classList.toggle('studio', !admin);
+    document.body.classList.toggle('route-admin', admin);
+  }, [admin]);
+  // The loading curtain in react.html opens as soon as the shop can show something (or explain why it cannot).
+  useEffect(() => { if (ready || bootError) openPreloader(); }, [ready, bootError]);
 
   useEffect(() => {
     let queued = false;
@@ -236,11 +266,12 @@ export function Layout({ children }: { children: ReactNode }) {
           </section>
         </main>
       ) : ready ? (
-        <main id="main" tabIndex={-1}>{children}</main>
+        <main id="main" tabIndex={-1}>{!admin && !ownScene && <RibbonBackdrop />}{children}</main>
       ) : (
         <main id="main" tabIndex={-1}><div className="initial-loading"><span className="loading-star">✳</span><p>Đang mở tủ đồ của bạn…</p></div></main>
       )}
       <Footer />
+      <CurtainLayer />
       <button className={`back-top icon-btn ${scrollY > 400 ? 'back-top-visible' : ''}`.trim()} data-action="back-top" aria-label="Lên đầu trang" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}><Icon name="arrow-up" /></button>
     </>
   );

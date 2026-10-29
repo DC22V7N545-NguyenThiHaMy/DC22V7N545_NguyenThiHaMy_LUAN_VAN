@@ -2,10 +2,11 @@ import { useState } from 'react';
 import { api, errorMessage } from '../api';
 import { useApp } from '../context';
 import { Icon } from '../icons';
+import { Img } from './Img';
 import type { User } from '../types';
 
 export function ZoomPhoto({ src, alt, caption }: { src: string; alt: string; caption: string }) {
-  return <div className="zoom-photo"><img src={src} alt={alt} /><span>{caption}</span></div>;
+  return <div className="zoom-photo"><Img src={src} alt={alt} sizes="(max-width: 900px) 100vw, 900px" /><span>{caption}</span></div>;
 }
 
 export function SizeGuide() {
@@ -98,7 +99,7 @@ export function MuseExplainer() {
       <h2>Một chút hiểu bạn,<br />thêm nhiều cảm hứng.</h2>
       <p>Không có một khuôn mẫu chung cho tất cả. Bạn có thể khám phá cùng một catalog từ ba góc nhìn.</p>
       {items.map(([name, title, text]) => <div key={title}><Icon name={name} /><section><h3>{title}</h3><p>{text}</p></section></div>)}
-      <small>Khi chưa có đủ tín hiệu, VELA sử dụng tuyển chọn phổ biến và sở thích bạn đã chọn. Gợi ý là gợi mở để bạn khám phá; điểm xếp hạng không phải xác suất bạn sẽ yêu thích sản phẩm.</small>
+      <small>Khi chưa có đủ tín hiệu, NÉRA sử dụng tuyển chọn phổ biến và sở thích bạn đã chọn. Gợi ý là gợi mở để bạn khám phá; điểm xếp hạng không phải xác suất bạn sẽ yêu thích sản phẩm.</small>
     </div>
   );
 }

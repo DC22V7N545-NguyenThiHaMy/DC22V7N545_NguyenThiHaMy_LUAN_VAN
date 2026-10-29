@@ -1,3 +1,4 @@
+import re
 from sqlalchemy import select, func
 from app.models import Product, Review, now
 
@@ -15,3 +16,13 @@ def serialize_product(product, db=None):
 
 def active_products(db):
     return list(db.scalars(select(Product).where(Product.active.is_(True)).order_by(Product.id)))
+
+def audience(product):
+    """Who a product is for: shoes and accessories are stored as 'Phụ kiện', so read the name ('… nữ …') or the English clip_text."""
+    if product.gender in ('Nữ', 'Nam', 'Unisex'):
+        return product.gender
+    words = set(re.findall(r'\w+', product.name.lower()))
+    if 'unisex' in words: return 'Unisex'
+    if 'nữ' in words or re.search(r'\bwomen\b', product.clip_text or '', re.I): return 'Nữ'
+    if 'nam' in words or re.search(r'\bmen\b', product.clip_text or '', re.I): return 'Nam'
+    return None

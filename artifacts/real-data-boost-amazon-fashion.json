@@ -1,0 +1,333 @@
+{
+  "generated": "2026-10-29",
+  "rule": "giữ vòng nếu NDCG@10 kiểm định tăng ≥ 1% (tương đối); dừng sau 2 vòng liên tiếp không đạt",
+  "validation_users": 1219,
+  "test_users": 2223,
+  "history": [
+    {
+      "round": 0,
+      "idea": "Điểm xuất phát: Hybrid RP3β + CLIP-kNN (α = 0,7), có dữ liệu thêm",
+      "val_ndcg10": 0.08647018275900552,
+      "test_ndcg10": 0.10451952458821583,
+      "kept": true,
+      "blend": {
+        "rp3": [
+          0.7,
+          {
+            "alpha": 0.5,
+            "beta": 0.0,
+            "gamma": 0.7
+          }
+        ],
+        "clip": [
+          0.3,
+          {
+            "w_image": 0.6,
+            "gamma": 0.4,
+            "power": 6,
+            "topk": 0
+          }
+        ]
+      }
+    },
+    {
+      "round": 1,
+      "idea": "Lưới tham số mịn cho RP3β (α, β, γ)",
+      "val_ndcg10": 0.08717667253473085,
+      "val_gain": 0.008170328235506797,
+      "test_ndcg10": 0.10216544377887606,
+      "kept": false,
+      "blend": {
+        "rp3": [
+          0.7,
+          {
+            "alpha": 0.6,
+            "beta": 0.0,
+            "gamma": 0.6
+          }
+        ],
+        "clip": [
+          0.3,
+          {
+            "w_image": 0.6,
+            "gamma": 0.4,
+            "power": 6,
+            "topk": 0
+          }
+        ]
+      },
+      "seconds": 22
+    },
+    {
+      "round": 2,
+      "idea": "Chuỗi chuyển tiếp Markov (món mua trước → món mua sau)",
+      "val_ndcg10": 0.08993043467528135,
+      "val_gain": 0.040016706405254586,
+      "test_ndcg10": 0.10527392348030618,
+      "kept": true,
+      "blend": {
+        "rp3": [
+          0.7,
+          {
+            "alpha": 0.5,
+            "beta": 0.0,
+            "gamma": 0.7
+          }
+        ],
+        "clip": [
+          0.3,
+          {
+            "w_image": 0.6,
+            "gamma": 0.4,
+            "power": 6,
+            "topk": 0
+          }
+        ],
+        "markov": [
+          0.2,
+          {
+            "last": 1,
+            "gamma": 0.5,
+            "symmetric": 0.5
+          }
+        ]
+      },
+      "seconds": 41
+    },
+    {
+      "round": 3,
+      "idea": "Đặc trưng văn bản TF-IDF (tiêu đề, danh mục, mô tả)",
+      "val_ndcg10": 0.09155275126642802,
+      "val_gain": 0.018039683639965644,
+      "test_ndcg10": 0.10781745106287846,
+      "kept": true,
+      "blend": {
+        "rp3": [
+          0.7,
+          {
+            "alpha": 0.5,
+            "beta": 0.0,
+            "gamma": 0.7
+          }
+        ],
+        "clip": [
+          0.3,
+          {
+            "w_image": 0.6,
+            "gamma": 0.4,
+            "power": 6,
+            "topk": 0
+          }
+        ],
+        "markov": [
+          0.2,
+          {
+            "last": 1,
+            "gamma": 0.5,
+            "symmetric": 0.5
+          }
+        ],
+        "tfidf": [
+          0.2,
+          {
+            "power": 1,
+            "topk": 0,
+            "gamma": 0.7
+          }
+        ]
+      },
+      "seconds": 28
+    },
+    {
+      "round": 4,
+      "idea": "Trọng số theo thời gian khi huấn luyện (bán rã)",
+      "val_ndcg10": 0.09155275126642802,
+      "val_gain": 0.0,
+      "test_ndcg10": 0.10781745106287846,
+      "kept": false,
+      "blend": {
+        "rp3": [
+          0.7,
+          {
+            "alpha": 0.5,
+            "beta": 0.0,
+            "gamma": 0.7
+          }
+        ],
+        "clip": [
+          0.3,
+          {
+            "w_image": 0.6,
+            "gamma": 0.4,
+            "power": 6,
+            "topk": 0
+          }
+        ],
+        "markov": [
+          0.2,
+          {
+            "last": 1,
+            "gamma": 0.5,
+            "symmetric": 0.5
+          }
+        ],
+        "tfidf": [
+          0.2,
+          {
+            "power": 1,
+            "topk": 0,
+            "gamma": 0.7
+          }
+        ]
+      },
+      "seconds": 2
+    },
+    {
+      "round": 5,
+      "idea": "Độ phổ biến gần đây (xu hướng)",
+      "val_ndcg10": 0.09155275126642802,
+      "val_gain": 0.0,
+      "test_ndcg10": 0.10781745106287846,
+      "kept": false,
+      "blend": {
+        "rp3": [
+          0.7,
+          {
+            "alpha": 0.5,
+            "beta": 0.0,
+            "gamma": 0.7
+          }
+        ],
+        "clip": [
+          0.3,
+          {
+            "w_image": 0.6,
+            "gamma": 0.4,
+            "power": 6,
+            "topk": 0
+          }
+        ],
+        "markov": [
+          0.2,
+          {
+            "last": 1,
+            "gamma": 0.5,
+            "symmetric": 0.5
+          }
+        ],
+        "tfidf": [
+          0.2,
+          {
+            "power": 1,
+            "topk": 0,
+            "gamma": 0.7
+          }
+        ]
+      },
+      "seconds": 5
+    }
+  ],
+  "final_blend": {
+    "rp3": [
+      0.7,
+      {
+        "alpha": 0.5,
+        "beta": 0.0,
+        "gamma": 0.7
+      }
+    ],
+    "clip": [
+      0.3,
+      {
+        "w_image": 0.6,
+        "gamma": 0.4,
+        "power": 6,
+        "topk": 0
+      }
+    ],
+    "markov": [
+      0.2,
+      {
+        "last": 1,
+        "gamma": 0.5,
+        "symmetric": 0.5
+      }
+    ],
+    "tfidf": [
+      0.2,
+      {
+        "power": 1,
+        "topk": 0,
+        "gamma": 0.7
+      }
+    ]
+  },
+  "test": {
+    "start": {
+      "5": {
+        "hit_rate": 0.1273054430949168,
+        "ndcg": 0.09096581416971342,
+        "ndcg_ci95": [
+          0.08002057617865407,
+          0.10173698424231803
+        ],
+        "coverage": 0.8262806236080178
+      },
+      "10": {
+        "hit_rate": 0.16914080071974807,
+        "ndcg": 0.10451952458821583,
+        "ndcg_ci95": [
+          0.0935738325327873,
+          0.11515137483812685
+        ],
+        "coverage": 0.9492204899777282
+      },
+      "20": {
+        "hit_rate": 0.21997300944669365,
+        "ndcg": 0.11731250506318296,
+        "ndcg_ci95": [
+          0.10682921182734816,
+          0.128628303916502
+        ],
+        "coverage": 0.9861915367483296
+      }
+    },
+    "final": {
+      "5": {
+        "hit_rate": 0.13315339631129106,
+        "ndcg": 0.09434892058463024,
+        "ndcg_ci95": [
+          0.08412060983345147,
+          0.10523927295131255
+        ],
+        "coverage": 0.8449888641425389
+      },
+      "10": {
+        "hit_rate": 0.17453891138101665,
+        "ndcg": 0.10781745106287846,
+        "ndcg_ci95": [
+          0.09714326938113824,
+          0.11881615766843301
+        ],
+        "coverage": 0.9639198218262807
+      },
+      "20": {
+        "hit_rate": 0.22672064777327935,
+        "ndcg": 0.12077839600867611,
+        "ndcg_ci95": [
+          0.1104819954422799,
+          0.13133072978824278
+        ],
+        "coverage": 0.9942093541202672
+      }
+    }
+  },
+  "final_minus_start_ndcg10": {
+    "mean": 0.003297926474662641,
+    "ci95": [
+      -0.00025983431003679405,
+      0.006858284244728315
+    ]
+  },
+  "runtime_s": 103
+}

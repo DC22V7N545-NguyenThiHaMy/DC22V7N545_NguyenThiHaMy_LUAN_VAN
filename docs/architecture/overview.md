@@ -1,4 +1,4 @@
-# Kiến trúc VELASTYLE
+# Kiến trúc NÉRA
 
 Rút từ mã nguồn ngày 25/10/2026. Thuật toán và cách chạy chi tiết xem `README.md`; thuật ngữ xem `.claude/reference/glossary.md`.
 
@@ -49,6 +49,19 @@ Trình duyệt ──► FastAPI (app/main.py)
 | `ai/hybrid_recommender.py` | Kết hợp điểm, fallback, cold-start, lọc, lý do, ghi `RecommendationLog` |
 | `ai/evaluation.py` | Temporal split chống leakage, metrics xếp hạng, latency |
 | `ai/image_search.py` | Tìm theo ảnh tải lên bằng vector ảnh CLIP |
+| `ai/semantic_search.py` | Tìm bằng câu mô tả: bảng thuật ngữ Việt → Anh, CLIP văn bản–ảnh, cộng điểm thuộc tính, fallback lọc thuộc tính |
+| `ai/outfit.py` | Hoàn thiện set đồ: ô bổ trợ theo danh mục, CLIP + hài hòa màu + phong cách |
+| `services/experiments.py` | A/B test (gán nhóm SHA-256, phương pháp theo nhóm), CTR, chuyển đổi 24 giờ, kiểm định z |
+| `ai/model_config.py` | Cấu hình mô hình hành vi (CF / ALS / EASE / RP3β), siêu tham số, γ, trọng số Markov / TF-IDF, lưu trong `settings['model_config']`; hai cấu hình chọn sẵn `original` và `amazon` |
+| `ai/sequence.py` | Markov bậc 1: xác suất món kế tiếp sau món gần nhất của người dùng |
+| `ai/text_similarity.py` | Độ giống TF-IDF giữa mô tả sản phẩm (tên, mô tả, thuộc tính), có cache |
+| `services/commerce.py` | Voucher (tính giảm, đếm lượt nguyên tử), dòng thời gian đơn, ghi nhận thanh toán, tự hủy đơn quá hạn thanh toán (`expire_unpaid_orders`, chạy mỗi phút ở luồng nền trong `main.py`), thông báo và email, báo giảm giá / có hàng lại |
+| `services/vietqr.py` | Thông tin chuyển khoản + ảnh QR (img.vietqr.io) cho tài khoản cá nhân; xác nhận thủ công |
+| `services/payos.py` | payOS: tạo link (HMAC-SHA256, hết hạn theo hạn thanh toán của đơn), đọc lại trạng thái, hủy link, kiểm tra chữ ký webhook |
+| `services/analytics.py` | Phễu chuyển đổi, doanh thu theo ngày / theo gợi ý, top sản phẩm, xuất CSV và báo cáo .xlsx |
+| `services/xlsx.py` | Bộ ghi .xlsx tối giản (SpreadsheetML trong zip), không dependency |
+| `frontend/src/compare.ts` | Danh sách so sánh (tối đa 3) trong trình duyệt |
+| `frontend/src/track.ts` | Ghi lượt hiển thị/nhấp theo lô gửi `/api/rec-events`, ID khách ngẫu nhiên |
 | `frontend/src/` | Giao diện React/TypeScript: `App.tsx` (route), `context.tsx` (user, giỏ, modal, toast), `api.ts`, `pages/*` (trang), `components/*`, `hooks/*`; build → `static/dist/app.js` |
 | `static/js/app.js` | (Dự phòng) Router SPA JS thuần cũ, `state`, `api()`, mọi trang |
 | `static/js/experience.js` | Trang chủ trình chiếu, quiz phong cách, zoom, hướng dẫn size, gợi ý tìm kiếm, journal |
@@ -63,7 +76,9 @@ Trình duyệt ──► FastAPI (app/main.py)
 | Catalog | `categories`, `brands`, `products` (active, price > 0), `product_images`, `product_variants` (unique product+size+color, stock ≥ 0) |
 | Mua sắm | `carts` (1/user), `cart_items` (quantity > 0), `orders`, `order_items` (unit_price chụp lúc mua) |
 | Tín hiệu | `interactions`, `favorites` (unique user+product), `reviews` (unique user+product, rating 1–5, simulated) |
-| AI | `product_embeddings` (fingerprint, path .npz, model_version), `recommendation_logs`, `model_runs`, `model_evaluations`, `settings` (key/value, vd `alpha`) |
+| AI | `product_embeddings` (fingerprint, path .npz, model_version), `recommendation_logs`, `model_runs`, `model_evaluations`, `settings` (key/value, vd `alpha`, `ab_test`) |
+| Thương mại (0004, 0005, 0006) | `orders` + `discount_amount`, `voucher_code`, `payment_method`, `payment_status`, `shipping_fee`, `payment_ref`; `order_events`; `vouchers`; `notifications`; `reviews.image_path` |
+| Đánh giá online | `rec_events` (user hoặc visitor, slot, method, product, impression/click, vị trí, nhóm A/B; revision Alembic 0003) |
 
 File không nằm trong DB: `data/embeddings/product-<id>.npz` (`image`, `text`, `combined`), `data/embeddings/cf.npz` (snapshot similarity).
 
@@ -95,7 +110,26 @@ Quyền: **P** = công khai, **O** = tùy chọn đăng nhập, **U** = cần đ
 | PATCH/DELETE | `/api/cart/{item_id}` | U | kiểm tra quyền sở hữu |
 | GET/POST | `/api/orders` | U | checkout trừ kho có điều kiện trong một transaction |
 | GET | `/api/recommendations/similar/{id}` | P | CLIP hoặc `category_fallback` |
-| GET | `/api/recommendations/{hybrid,collaborative,clip}` | O | k, gender, max_price |
+| GET | `/api/recommendations/{hybrid,collaborative,als,clip,auto}` | O | k, gender, max_price, visitor; `auto` = phương pháp theo nhóm A/B (mặc định hybrid); mỗi món có `because` và (hybrid) `parts` |
+| GET | `/api/recommendations/outfit/{id}` | P | hoàn thiện set đồ, `status` = `clip` hoặc `rules` |
+| GET | `/api/search/semantic` | P | q (2–150 ký tự), k; `status` = `clip` hoặc `attribute_fallback` |
+| POST | `/api/rec-events` | O | ≤ 60 sự kiện/lần, nhóm A/B tính lại ở server |
+| GET/PUT | `/api/admin/online` · `/api/admin/experiment` | A | chỉ số online; bật/tắt và chọn hai phương pháp A/B |
+| GET | `/api/recommendations/session` | P | `ids` = món vừa xem (mới nhất trước, ≤ 10), gợi ý theo phiên cho cả khách |
+| GET/PUT | `/api/admin/ai/models` | A | mô hình hành vi của Hybrid, siêu tham số, γ |
+| GET | `/api/shipping/zones` | P | 4 vùng giao hàng, phí, thời gian, 34 tỉnh/thành |
+| GET | `/api/cart/voucher` | U | xem trước mức giảm của một mã trên giỏ hiện tại (`province` để tính ship) |
+| POST | `/api/orders` | U | thêm `province`, `voucher_code`, `payment_method` (`cod` / `vietqr` / `payos`); trả `vietqr` hoặc `payment_url`. GET trả thêm `pay_before` cho đơn chờ thanh toán; quá hạn thì 409 khi thanh toán lại và đơn tự hủy |
+| GET / POST | `/api/search/semantic` · `/api/recommendations/image-search` | P / U | giới hạn `AI_RATE_LIMIT_PER_MINUTE` lần/phút mỗi IP, vượt quá trả 429 |
+| POST | `/api/orders/{id}/pay` | U | lấy lại mã VietQR hoặc tạo link payOS mới cho đơn chưa thanh toán |
+| POST | `/api/orders/{id}/transferred` · `/cancel` | U | báo đã chuyển khoản VietQR; tự hủy đơn chưa giao, chưa thanh toán |
+| GET / POST | `/api/payments/payos/return` · `/webhook` | P | return: hỏi lại payOS; webhook: kiểm tra chữ ký + số tiền; đánh dấu đã thanh toán một lần |
+| PATCH | `/api/admin/orders/{id}/payment` | A | xác nhận đã nhận chuyển khoản VietQR |
+| GET | `/api/admin/report.xlsx` | A | báo cáo Excel 8 trang theo `days` |
+| GET/POST | `/api/notifications` · `/api/notifications/read` | U | 30 thông báo gần nhất, số chưa đọc |
+| POST | `/api/products/{id}/reviews/photo` | U | ảnh cho đánh giá của chính mình |
+| GET/POST/PUT | `/api/admin/vouchers[/{id}]` | A | quản lý mã giảm giá |
+| GET | `/api/admin/analytics` · `/api/admin/export/{orders,products,interactions,evaluations,rec_events}` | A | thống kê; CSV cho Excel |
 | POST | `/api/recommendations/image-search` | U | 503 nếu CLIP/embedding chưa sẵn |
 | POST | `/api/admin/uploads` | A | re-encode JPEG, tên ngẫu nhiên |
 | GET | `/api/info/{slug}` | P | trang thông tin tĩnh |

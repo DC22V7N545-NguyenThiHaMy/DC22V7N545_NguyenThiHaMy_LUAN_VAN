@@ -14,7 +14,7 @@
   const messages=[
     {label:'QUYỀN LỢI CỦA BẠN',text:'Miễn phí vận chuyển từ 999.000đ',detail:'Thêm niềm vui trong tủ đồ',cta:'Xem chính sách',href:'/thong-tin/giao-hang'},
     {label:'MUA SẮM THẢNH THƠI',text:'An tâm đổi trả trong vòng 30 ngày',detail:'Thoải mái chọn điều bạn yêu',cta:'Tìm hiểu thêm',href:'/thong-tin/giao-hang'},
-    {label:'CẢM HỨNG MỚI',text:'Chào một mùa phong cách rất riêng',detail:'Khám phá tuyển chọn thu–đông của VELA',cta:'Xem bộ sưu tập',href:'/san-pham?sort=newest'},
+    {label:'CẢM HỨNG MỚI',text:'Chào một mùa phong cách rất riêng',detail:'Khám phá tuyển chọn thu–đông của NÉRA',cta:'Xem bộ sưu tập',href:'/san-pham?sort=newest'},
     {label:'DÀNH RIÊNG CHO BẠN',text:'Một tủ đồ ngày càng hiểu gu của bạn',detail:'Gợi ý từ những điều bạn quan tâm',cta:'Tìm gu của tôi',href:'/danh-rieng-cho-ban'},
     {label:'TÌM BẰNG HÌNH ẢNH',text:'Thấy một thiết kế khiến bạn rung động?',detail:'Tìm những lựa chọn đồng điệu từ một tấm ảnh',cta:'Thử khám phá',href:'/tim-bang-anh'},
     {label:'GÓC NHỎ PHONG CÁCH',text:'Giữ những món đồ bạn yêu ở lại lâu hơn',detail:'Cẩm nang phối đồ & chăm sóc tủ đồ',cta:'Đọc cảm hứng',href:'/cam-hung'}

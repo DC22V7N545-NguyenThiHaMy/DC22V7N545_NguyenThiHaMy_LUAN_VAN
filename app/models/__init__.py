@@ -132,8 +132,56 @@ class Order(Base):
     full_name: Mapped[str] = mapped_column(String(100))
     phone: Mapped[str] = mapped_column(String(20))
     address: Mapped[str] = mapped_column(Text)
+    # Added in revision 0004: voucher discount and payment (cod = pay on delivery, vietqr = bank transfer, payos = payOS link).
+    discount_amount: Mapped[int] = mapped_column(Integer, default=0)
+    # Added in revision 0005: shipping charged for the order's province zone.
+    shipping_fee: Mapped[int] = mapped_column(Integer, default=0)
+    voucher_code: Mapped[str | None] = mapped_column(String(30), nullable=True)
+    payment_method: Mapped[str] = mapped_column(String(10), default='cod')
+    payment_status: Mapped[str] = mapped_column(String(30), default='Thanh toán khi nhận hàng')
+    # Added in revision 0006: orderCode of the latest payOS link, so an expiring order can be checked with payOS first.
+    payment_ref: Mapped[str | None] = mapped_column(String(40), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=now)
     items: Mapped[list['OrderItem']] = relationship(cascade='all, delete-orphan')
+    events: Mapped[list['OrderEvent']] = relationship(cascade='all, delete-orphan', order_by='OrderEvent.id')
+
+class OrderEvent(Base):
+    """Order timeline: one row per status or payment change."""
+    __tablename__ = 'order_events'
+    id: Mapped[int] = mapped_column(primary_key=True)
+    order_id: Mapped[int] = mapped_column(ForeignKey('orders.id', ondelete='CASCADE'), index=True)
+    status: Mapped[str] = mapped_column(String(30))
+    note: Mapped[str] = mapped_column(Text, default='')
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=now)
+
+class Voucher(Base):
+    __tablename__ = 'vouchers'
+    __table_args__ = (CheckConstraint('value > 0'), CheckConstraint("kind IN ('percent', 'fixed', 'shipping')"))
+    id: Mapped[int] = mapped_column(primary_key=True)
+    code: Mapped[str] = mapped_column(String(30), unique=True, index=True)
+    description: Mapped[str] = mapped_column(Text, default='')
+    # percent: value % off the subtotal (capped by max_discount); fixed: value đ off; shipping: free shipping up to value đ.
+    kind: Mapped[str] = mapped_column(String(10))
+    value: Mapped[int] = mapped_column(Integer)
+    min_order: Mapped[int] = mapped_column(Integer, default=0)
+    max_discount: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    usage_limit: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    used_count: Mapped[int] = mapped_column(Integer, default=0)
+    expires_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    active: Mapped[bool] = mapped_column(Boolean, default=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=now)
+
+class Notification(Base):
+    __tablename__ = 'notifications'
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey('users.id', ondelete='CASCADE'), index=True)
+    product_id: Mapped[int | None] = mapped_column(ForeignKey('products.id'), nullable=True)
+    order_id: Mapped[int | None] = mapped_column(ForeignKey('orders.id'), nullable=True)
+    kind: Mapped[str] = mapped_column(String(20))
+    title: Mapped[str] = mapped_column(String(200))
+    body: Mapped[str] = mapped_column(Text, default='')
+    read: Mapped[bool] = mapped_column(Boolean, default=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=now, index=True)
 
 class OrderItem(Base):
     __tablename__ = 'order_items'
@@ -152,6 +200,7 @@ class Review(Base):
     product_id: Mapped[int] = mapped_column(ForeignKey('products.id'), index=True)
     rating: Mapped[int] = mapped_column(Integer)
     comment: Mapped[str] = mapped_column(Text)
+    image_path: Mapped[str | None] = mapped_column(Text, nullable=True)
     simulated: Mapped[bool] = mapped_column(Boolean, default=False)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=now)
     user: Mapped[User] = relationship()
@@ -173,6 +222,22 @@ class RecommendationLog(Base):
     recommendation_method: Mapped[str] = mapped_column(String(30))
     score: Mapped[float] = mapped_column(Float)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=now)
+
+class RecEvent(Base):
+    """Online evaluation log: a recommended product shown (impression) or clicked, with its slot, method and A/B group."""
+    __tablename__ = 'rec_events'
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int | None] = mapped_column(ForeignKey('users.id'), index=True, nullable=True)
+    # Random per-browser id, so guests can be counted and assigned to an A/B group without an account.
+    visitor: Mapped[str] = mapped_column(String(36), index=True)
+    slot: Mapped[str] = mapped_column(String(20))
+    method: Mapped[str] = mapped_column(String(30))
+    product_id: Mapped[int] = mapped_column(ForeignKey('products.id'))
+    event: Mapped[str] = mapped_column(String(12))
+    position: Mapped[int] = mapped_column(Integer, default=0)
+    experiment_group: Mapped[str | None] = mapped_column(String(1), nullable=True)
+    simulated: Mapped[bool] = mapped_column(Boolean, default=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=now, index=True)
 
 class ModelRun(Base):
     __tablename__ = 'model_runs'

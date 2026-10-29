@@ -69,6 +69,37 @@ class Checkout(BaseModel):
     full_name: str = Field(min_length=2, max_length=100)
     phone: str = Field(pattern=r'^0\d{9,10}$')
     address: str = Field(min_length=10, max_length=500)
+    # Optional for older clients (they get the flat shipping estimate); when given it must be one of the 34 provinces.
+    province: str = Field(default='', max_length=40)
+    voucher_code: str = Field(default='', max_length=30)
+    payment_method: Literal['cod', 'vietqr', 'payos'] = 'cod'
+
+    @field_validator('province')
+    @classmethod
+    def known_province(cls, value):
+        from app.services.commerce import PROVINCES
+        if value and value not in PROVINCES:
+            raise ValueError('Vui lòng chọn tỉnh/thành phố nhận hàng')
+        return value
+
+class PaymentConfirm(BaseModel):
+    paid: bool
+
+class VoucherIn(BaseModel):
+    code: str = Field(pattern=r'^[A-Za-z0-9_-]{3,30}$')
+    description: str = Field(default='', max_length=500)
+    kind: Literal['percent', 'fixed', 'shipping']
+    value: int = Field(gt=0, le=100000000)
+    min_order: int = Field(default=0, ge=0, le=100000000)
+    max_discount: int | None = Field(default=None, gt=0)
+    usage_limit: int | None = Field(default=None, gt=0)
+    active: bool = True
+
+    @model_validator(mode='after')
+    def percent_range(self):
+        if self.kind == 'percent' and self.value > 100:
+            raise ValueError('Phần trăm giảm phải từ 1 đến 100')
+        return self
 
 class ReviewIn(BaseModel):
     rating: int = Field(ge=1, le=5)
@@ -100,6 +131,42 @@ class TaxonomyIn(BaseModel):
 
 class AISettings(BaseModel):
     alpha: float = Field(ge=0, le=1)
+
+RecMethod = Literal['hybrid', 'collaborative', 'als', 'ease', 'rp3beta', 'clip']
+
+class ModelSettings(BaseModel):
+    engine: Literal['collaborative', 'als', 'ease', 'rp3beta']
+    gamma: float = Field(ge=0.05, le=1)
+    als_factors: int = Field(ge=2, le=256)
+    als_regularization: float = Field(gt=0, le=1000)
+    als_confidence: float = Field(gt=0, le=200)
+    ease_regularization: float = Field(gt=0, le=100000)
+    rp3_alpha: float = Field(ge=0.1, le=2)
+    rp3_beta: float = Field(ge=0, le=1)
+    markov_weight: float = Field(default=0.2, ge=0, le=1)
+    text_weight: float = Field(default=0.2, ge=0, le=1)
+
+class RecEventIn(BaseModel):
+    slot: Literal['for_you', 'pick', 'home', 'similar', 'outfit', 'search', 'session']
+    method: str = Field(pattern=r'^[a-z_]{2,30}$')
+    product_id: int
+    event: Literal['impression', 'click']
+    position: int = Field(default=0, ge=0, le=200)
+
+class RecEventBatch(BaseModel):
+    visitor: str = Field(pattern=r'^[A-Za-z0-9-]{8,36}$')
+    events: list[RecEventIn] = Field(min_length=1, max_length=60)
+
+class Experiment(BaseModel):
+    enabled: bool
+    a: RecMethod = 'hybrid'
+    b: RecMethod = 'collaborative'
+
+    @model_validator(mode='after')
+    def different_arms(self):
+        if self.a == self.b:
+            raise ValueError('Hai nhóm A/B phải dùng hai phương pháp khác nhau')
+        return self
 
 class OrderStatus(BaseModel):
     status: Literal['Đã xác nhận', 'Đang giao', 'Đã giao', 'Đã hủy']

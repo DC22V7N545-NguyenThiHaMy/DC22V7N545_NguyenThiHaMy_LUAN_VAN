@@ -1,4 +1,5 @@
 import logging
+import threading
 from contextlib import asynccontextmanager
 from urllib.parse import urlparse
 from fastapi import FastAPI, Request
@@ -21,9 +22,39 @@ async def lifespan(app):
     with SessionLocal() as db:
         db.execute(update(ModelRun).where(ModelRun.status == 'running').values(status='failed', message='Tác vụ bị gián đoạn khi máy chủ khởi động lại.', finished_at=now()))
         db.commit()
+    if settings.clip_warmup:
+        threading.Thread(target=warm_up_clip, daemon=True).start()
+    stop = threading.Event()
+    if settings.payment_timeout_minutes > 0:
+        threading.Thread(target=sweep_unpaid_orders, args=(stop,), daemon=True).start()
     yield
+    stop.set()
 
-app = FastAPI(title='VELASTYLE • API thời trang & gợi ý', version='1.0.0', lifespan=lifespan)
+def sweep_unpaid_orders(stop, every=60):
+    """Once a minute: cancel online orders whose payment window closed, so their stock goes back on sale."""
+    from app.services.commerce import expire_unpaid_orders
+    while not stop.wait(every):
+        try:
+            with SessionLocal() as db:
+                if cancelled := expire_unpaid_orders(db):
+                    logging.getLogger(__name__).info('Cancelled %s unpaid order(s) past the payment deadline', cancelled)
+        except Exception:
+            logging.getLogger(__name__).exception('Unpaid-order sweep failed')
+
+def warm_up_clip():
+    # Only worth it when embeddings exist; failures are logged and the first request simply loads the model itself.
+    from app.ai.content_recommender import load_embeddings
+    from app.repositories.catalog import active_products
+    try:
+        with SessionLocal() as db:
+            if load_embeddings(db, active_products(db), kind='image'):
+                from app.ai.clip_encoder import get_encoder
+                get_encoder()
+                logging.getLogger(__name__).info('CLIP warm-up finished')
+    except Exception:
+        logging.getLogger(__name__).exception('CLIP warm-up failed')
+
+app = FastAPI(title='NÉRA • API thời trang & gợi ý', version='1.0.0', lifespan=lifespan)
 
 @app.middleware('http')
 async def security_headers(request: Request, call_next):
@@ -62,6 +93,8 @@ templates = Jinja2Templates(directory=ROOT / 'app/templates')
 @app.get('/thanh-toan')
 @app.get('/tai-khoan')
 @app.get('/don-hang')
+@app.get('/thong-bao')
+@app.get('/so-sanh')
 @app.get('/tim-bang-anh')
 @app.get('/quan-tri')
 @app.get('/quan-tri/{section}')

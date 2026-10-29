@@ -26,7 +26,8 @@ def unverified_error(email):
 
 @router.get('/providers')
 def providers():
-    return {'google': google_oauth.configured(), 'email_delivery': mailer.configured()}
+    from app.services import payos, vietqr
+    return {'google': google_oauth.configured(), 'email_delivery': mailer.configured(), 'vietqr': vietqr.configured(), 'payos': payos.configured()}
 
 @router.post('/register', status_code=202)
 def register(payload: Register, request: Request, db: Session = Depends(get_db)):

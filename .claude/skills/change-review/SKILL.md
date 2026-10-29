@@ -1,6 +1,6 @@
 ---
 name: change-review
-description: Review thay đổi trong repo VELASTYLE (git diff hoặc file chỉ định) theo chuẩn dự án - lỗi logic, bảo mật (CSRF, phân quyền, upload, XSS qua esc), hiệu năng gợi ý, code trùng lặp, vi phạm kiến trúc và style. Dùng khi người dùng yêu cầu review, kiểm tra chất lượng, hoặc sau khi triển khai xong trước khi báo hoàn thành.
+description: Review thay đổi trong repo NÉRA (git diff hoặc file chỉ định) theo chuẩn dự án - lỗi logic, bảo mật (CSRF, phân quyền, upload, XSS qua esc), hiệu năng gợi ý, code trùng lặp, vi phạm kiến trúc và style. Dùng khi người dùng yêu cầu review, kiểm tra chất lượng, hoặc sau khi triển khai xong trước khi báo hoàn thành.
 argument-hint: "[file/thư mục hoặc để trống = git diff]"
 allowed-tools: Read, Grep, Glob, Bash(git diff:*), Bash(git status:*), Bash(git log:*), Bash(git show:*)
 ---

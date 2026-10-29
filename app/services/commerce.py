@@ -1,0 +1,182 @@
+"""Vouchers, order timeline, payment settlement and expiry, customer notifications (in-app, plus e-mail through services/mailer)."""
+import logging
+from datetime import timedelta, timezone
+from sqlalchemy import func, select, update
+from app.config import settings
+from app.models import Favorite, Notification, Order, OrderEvent, ProductVariant, User, Voucher, now
+from app.services.mailer import send_mail
+
+log = logging.getLogger(__name__)
+GATEWAYS = {'vietqr': 'VietQR', 'payos': 'payOS'}
+# A payment started just before the deadline (bank app open, payOS processing) gets this long to arrive before the order is cancelled.
+PAYMENT_GRACE_MINUTES = 5
+FREE_SHIPPING_FROM = 999000
+SHIPPING_FEE = 30000  # estimate shown in the cart before the shopper picks a province
+# Shipping zones from a warehouse in Ho Chi Minh City; the 34 provinces and cities in force since 1 July 2025.
+ZONES = {
+    'local': ('Nội thành TP.HCM', 20000, '1–2 ngày', ['TP. Hồ Chí Minh']),
+    'south': ('Miền Nam', 30000, '2–3 ngày', ['Đồng Nai', 'Tây Ninh', 'Vĩnh Long', 'Đồng Tháp', 'Cà Mau', 'An Giang', 'Cần Thơ', 'Lâm Đồng']),
+    'central': ('Miền Trung & Tây Nguyên', 35000, '3–4 ngày', ['Đà Nẵng', 'Huế', 'Quảng Trị', 'Quảng Ngãi', 'Gia Lai', 'Khánh Hòa', 'Đắk Lắk',
+                                                            'Thanh Hóa', 'Nghệ An', 'Hà Tĩnh']),
+    'north': ('Miền Bắc', 40000, '3–5 ngày', ['Hà Nội', 'Hải Phòng', 'Quảng Ninh', 'Bắc Ninh', 'Hưng Yên', 'Ninh Bình', 'Phú Thọ', 'Thái Nguyên',
+                                              'Tuyên Quang', 'Lào Cai', 'Cao Bằng', 'Lạng Sơn', 'Lai Châu', 'Điện Biên', 'Sơn La']),
+}
+PROVINCES = {province: zone for zone, (_, _, _, provinces) in ZONES.items() for province in provinces}
+
+def shipping_quote(subtotal, province=None):
+    """(fee, zone label, delivery estimate). Free from 999.000đ; without a province, the flat cart estimate."""
+    zone = PROVINCES.get(province or '')
+    label, fee, days = (ZONES[zone][:3] if zone else ('Ước tính', SHIPPING_FEE, '2–5 ngày'))
+    return (0 if subtotal >= FREE_SHIPPING_FROM or subtotal == 0 else fee), label, days
+DEMO_VOUCHERS = [
+    ('NERA10', 'Giảm 10% (tối đa 100.000đ) cho đơn từ 500.000đ. Mã minh họa.', 'percent', 10, 500000, 100000),
+    ('CHAOBAN', 'Giảm 50.000đ cho đơn từ 300.000đ. Mã minh họa.', 'fixed', 50000, 300000, None),
+    ('FREESHIP', 'Miễn phí vận chuyển (tối đa 30.000đ). Mã minh họa.', 'shipping', 30000, 0, None),
+]
+
+def shipping_fee(subtotal, province=None):
+    return shipping_quote(subtotal, province)[0]
+
+def ensure_demo_vouchers(db):
+    if not db.scalar(select(func.count(Voucher.id))):
+        for code, description, kind, value, min_order, max_discount in DEMO_VOUCHERS:
+            db.add(Voucher(code=code, description=description, kind=kind, value=value, min_order=min_order, max_discount=max_discount))
+        db.commit()
+
+class VoucherError(ValueError):
+    pass
+
+def price_with_voucher(db, code, subtotal, province=None):
+    """Return (voucher, item discount, shipping discount) for a code, or raise VoucherError with a shopper-facing reason."""
+    voucher = db.scalar(select(Voucher).where(Voucher.code == code.strip().upper()))
+    if not voucher or not voucher.active:
+        raise VoucherError('Mã giảm giá không tồn tại hoặc đã ngừng áp dụng.')
+    if voucher.expires_at and voucher.expires_at < now():
+        raise VoucherError('Mã giảm giá đã hết hạn.')
+    if voucher.usage_limit is not None and voucher.used_count >= voucher.usage_limit:
+        raise VoucherError('Mã giảm giá đã hết lượt sử dụng.')
+    if subtotal < voucher.min_order:
+        raise VoucherError(f'Mã áp dụng cho đơn từ {voucher.min_order:,}đ.'.replace(',', '.'))
+    shipping = shipping_fee(subtotal, province)
+    if voucher.kind == 'shipping':
+        return voucher, 0, min(shipping, voucher.value)
+    discount = subtotal * voucher.value // 100 if voucher.kind == 'percent' else voucher.value
+    if voucher.max_discount:
+        discount = min(discount, voucher.max_discount)
+    return voucher, min(discount, subtotal), 0
+
+def claim_voucher(db, voucher):
+    """Count one use atomically, so two checkouts cannot both take the last use. Returns False when it ran out meanwhile."""
+    changed = db.execute(update(Voucher).where(Voucher.id == voucher.id, (Voucher.usage_limit.is_(None)) | (Voucher.used_count < Voucher.usage_limit))
+                         .values(used_count=Voucher.used_count + 1))
+    return changed.rowcount == 1
+
+def notify(db, user, kind, title, body, product_id=None, order_id=None, email=True):
+    db.add(Notification(user_id=user.id, kind=kind, title=title, body=body, product_id=product_id, order_id=order_id))
+    if email and not user.simulated:
+        try:
+            send_mail(user.email, f'NÉRA · {title}', body)
+        except Exception:
+            # The in-app notification is the record; a mail outage must not block the change that triggered it.
+            log.exception('Notification e-mail to user %s failed', user.id)
+
+def add_order_event(db, order, status, note='', notify_customer=False):
+    db.add(OrderEvent(order_id=order.id, status=status, note=note))
+    if notify_customer:
+        user = db.get(User, order.user_id)
+        code = f'NERA{order.id:05d}'
+        notify(db, user, 'order', f'Đơn {code}: {status}', f'Đơn hàng {code} của bạn vừa chuyển sang trạng thái “{status}”. {note}'.strip(), order_id=order.id)
+
+def cancel_order(db, order, note, notify_customer=True):
+    """Cancel an order: return its stock, give the voucher use back and record the change on the timeline."""
+    for item in order.items:
+        db.execute(update(ProductVariant).where(ProductVariant.id == item.product_variant_id).values(stock=ProductVariant.stock + item.quantity))
+    if order.voucher_code:
+        db.execute(update(Voucher).where(Voucher.code == order.voucher_code, Voucher.used_count > 0).values(used_count=Voucher.used_count - 1))
+    order.status = 'Đã hủy'
+    add_order_event(db, order, 'Đã hủy', note, notify_customer=notify_customer)
+
+def payment_deadline(order):
+    """When an online order stops holding its stock (naive UTC), or None for cash on delivery / expiry turned off."""
+    if order.payment_method not in GATEWAYS or settings.payment_timeout_minutes <= 0:
+        return None
+    return order.created_at + timedelta(minutes=settings.payment_timeout_minutes)
+
+def unix_time(moment):
+    return moment.replace(tzinfo=timezone.utc).timestamp()
+
+def settle_payment(db, method, order_id, paid, amount, reference):
+    """Apply a trusted payment result once; returns (order, paid) or (None, False) when it does not match an order."""
+    order = db.get(Order, order_id) if order_id else None
+    if not order or order.payment_method != method or amount != order.total_amount:
+        return None, False
+    if paid and order.payment_status != 'Đã thanh toán':
+        order.payment_status = 'Đã thanh toán'
+        note = f'{GATEWAYS[method]} · mã giao dịch {reference}'.strip()
+        if order.status == 'Đã hủy':
+            # Money arrived for an order that had already expired: keep the record so the shop can refund it.
+            note += ' · đơn đã hủy trước đó, cửa hàng sẽ liên hệ hoàn tiền.'
+        add_order_event(db, order, 'Đã thanh toán', note, notify_customer=True)
+        db.commit()
+    elif not paid and order.payment_status == 'Chờ thanh toán':
+        add_order_event(db, order, 'Thanh toán chưa thành công', f'{GATEWAYS[method]} · {reference}'.strip())
+        db.commit()
+    return order, paid
+
+def expire_unpaid_orders(db):
+    """Cancel online orders still waiting for payment after the deadline plus grace: stock and voucher use go back, the
+    shopper is told. A transfer the shopper reported ("Chờ xác nhận chuyển khoản") waits for the shop instead.
+    A payOS order is first read back from payOS: one paid with a missed webhook is settled, not cancelled, and when payOS
+    cannot be reached the order is left for the next round. Returns the number of orders cancelled."""
+    from app.services import payos
+    if settings.payment_timeout_minutes <= 0:
+        return 0
+    cutoff = now() - timedelta(minutes=settings.payment_timeout_minutes + PAYMENT_GRACE_MINUTES)
+    expired = list(db.scalars(select(Order).where(Order.payment_method.in_(list(GATEWAYS)), Order.payment_status == 'Chờ thanh toán',
+                                                  Order.status == 'Đã xác nhận', Order.created_at < cutoff)))
+    cancelled = 0
+    for order in expired:
+        if order.payment_method == 'payos' and order.payment_ref and payos.configured():
+            try:
+                status, amount = payos.payment_status(order.payment_ref)
+            except Exception as error:
+                log.warning('payOS status for expiring order %s unavailable: %s', order.id, error)
+                continue
+            if status == 'PAID':
+                settle_payment(db, 'payos', order.id, True, amount, f'{status} · {order.payment_ref}')
+                continue
+            try:
+                payos.cancel_link(order.payment_ref, 'Quá hạn thanh toán')
+            except Exception as error:  # the link expires on its own at the deadline anyway
+                log.info('payOS link of order %s not cancelled: %s', order.id, error)
+        cancel_order(db, order, f'Quá hạn thanh toán {settings.payment_timeout_minutes} phút: đơn tự hủy, hàng đã được hoàn kho.')
+        cancelled += 1
+    db.commit()
+    return cancelled
+
+def confirm_order(db, user, order, lines):
+    """In-app notice plus a confirmation e-mail listing what was ordered."""
+    code = f'NERA{order.id:05d}'
+    money = lambda v: f'{v:,}đ'.replace(',', '.')
+    body = '\n'.join([f'Cảm ơn bạn đã chọn NÉRA! Đơn {code} đã được ghi nhận.', '',
+                      *[f'• {name} · size {size} × {quantity}: {money(price * quantity)}' for name, size, quantity, price in lines], '',
+                      f'Phí vận chuyển: {money(order.shipping_fee or 0)}', *([f'Giảm giá ({order.voucher_code}): −{money(order.discount_amount)}'] if order.discount_amount else []),
+                      f'Tổng thanh toán: {money(order.total_amount)} · {order.payment_status}', f'Giao đến: {order.full_name}, {order.address}'])
+    notify(db, user, 'order', f'Đặt hàng thành công · {code}', body, order_id=order.id)
+
+def notify_product_change(db, product, old_price, old_stock):
+    """Tell everyone who saved the product when its price drops or it comes back in stock."""
+    new_stock = sum(v.stock for v in product.variants)
+    messages = []
+    if product.price < old_price:
+        messages.append(('price_drop', f'{product.name} vừa giảm giá',
+                         f'Thiết kế bạn yêu thích “{product.name}” giảm từ {old_price:,}đ còn {product.price:,}đ.'.replace(',', '.')))
+    if old_stock == 0 and new_stock > 0:
+        messages.append(('back_in_stock', f'{product.name} đã có hàng trở lại', f'Thiết kế bạn yêu thích “{product.name}” đã có hàng trở lại. Nhanh tay nhé!'))
+    if not messages:
+        return 0
+    users = list(db.scalars(select(User).join(Favorite, Favorite.user_id == User.id).where(Favorite.product_id == product.id)))
+    for user in users:
+        for kind, title, body in messages:
+            notify(db, user, kind, title, body, product_id=product.id)
+    return len(users) * len(messages)

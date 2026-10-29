@@ -1,0 +1,129 @@
+/* =====================================================================================
+   NÉRA Studio: the shopper-facing redesign (loaded last, React UI only, never on /quan-tri).
+   Same palette and logo as before; new structure built around one motif, fabric on a rail:
+   a floating capsule header, satin ribbons behind page titles, cards that lean like held fabric swatches,
+   the product photo as draped cloth, a turning window display for picks, and a velvet footer.
+   Everything is scoped to body.studio, which the layout sets on every non-admin route.
+   ===================================================================================== */
+
+body.studio { --studio-radius: 22px; --studio-shadow: 0 1px 0 color-mix(in oklab, var(--ink) 6%, transparent), 0 28px 60px -42px rgb(28 27 26 / 0.45); }
+
+/* Header: a capsule floating over the page instead of a full-width bar. */
+body.studio .header { background: transparent; border: 0; box-shadow: none; padding: 10px clamp(8px, 2vw, 22px) 0; }
+body.studio .header-inner { background: color-mix(in oklab, var(--bg) 78%, transparent); backdrop-filter: blur(16px) saturate(1.2); -webkit-backdrop-filter: blur(16px) saturate(1.2);
+  border: 1px solid color-mix(in oklab, var(--ink) 10%, transparent); border-radius: 22px; padding-block: 12px; padding-inline: clamp(14px, 2.4vw, 30px);
+  box-shadow: 0 18px 40px -30px rgb(28 27 26 / 0.45); transition: padding 0.3s ease, box-shadow 0.3s ease; }
+body.studio .header-scrolled .header-inner { padding-block: 8px; box-shadow: 0 22px 46px -28px rgb(28 27 26 / 0.55); }
+body.studio .header .wordmark { font-size: 32px; }
+@media (max-width: 700px) { body.studio .header .wordmark { font-size: 26px; } body.studio .header-inner { border-radius: 18px; } }
+body.studio .desktop-nav a { border-radius: 999px; padding: 8px 14px; }
+body.studio .desktop-nav a.active, body.studio .desktop-nav a:hover { background: color-mix(in oklab, var(--ink) 7%, transparent); }
+
+/* Satin ribbons behind the title band of secondary pages. */
+/* Positioned for the ribbon band; clip (not hidden) keeps sticky elements working and trims decorations that poke past the edge. No isolation: the mobile filter drawer must stack above the header. */
+body.studio #main { position: relative; overflow-x: clip; }
+body.studio .ribbon-backdrop { position: absolute; left: 0; right: 0; top: -40px; height: clamp(320px, 48vh, 480px); z-index: -1; pointer-events: none;
+  -webkit-mask-image: linear-gradient(180deg, #000 45%, transparent); mask-image: linear-gradient(180deg, #000 45%, transparent); }
+body.studio .ribbon-backdrop canvas { width: 100%; height: 100%; display: block; }
+body.studio .ribbon-backdrop.is-still { background:
+  radial-gradient(60% 70% at 78% 38%, color-mix(in oklab, var(--beige-deep) 55%, transparent), transparent 70%),
+  radial-gradient(40% 50% at 18% 20%, color-mix(in oklab, var(--beige-deep) 30%, transparent), transparent 70%); }
+
+/* Page titles: large, set on the ribbons, left-aligned with a narrow measure. */
+body.studio .page-intro { padding-top: clamp(28px, 6vw, 72px); padding-bottom: 18px; max-width: 54rem; }
+body.studio .page-intro h1 { font-size: clamp(46px, 7.4vw, 112px); line-height: 0.96; letter-spacing: -0.03em; margin: 10px 0 18px; text-wrap: balance; }
+body.studio .page-intro p { font-size: 17px; line-height: 1.6; max-width: 36rem; color: var(--muted); }
+body.studio .breadcrumb { position: relative; }
+
+/* Section headings: the title carries the section; the long description sits beside it on wide screens. */
+body.studio .section-heading h2 { font-size: clamp(36px, 4.6vw, 64px); line-height: 1; letter-spacing: -0.02em; }
+
+/* Product cards: photo-first swatches that lean toward the pointer with a soft light following it. */
+body.studio .product-card { background: transparent; border: 0; box-shadow: none; }
+body.studio .product-photo { border-radius: var(--studio-radius); overflow: hidden; transform: perspective(900px) rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg));
+  transition: transform 0.6s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.6s ease; box-shadow: var(--studio-shadow); will-change: transform; }
+body.studio .product-photo.is-tilting { transition-duration: 0.12s, 0.3s; box-shadow: 0 1px 0 color-mix(in oklab, var(--ink) 6%, transparent), 0 40px 70px -40px rgb(28 27 26 / 0.55); }
+body.studio .product-photo::after { content: ''; position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity 0.4s ease;
+  background: radial-gradient(420px circle at var(--glow-x, 50%) var(--glow-y, 30%), rgb(255 255 255 / 0.28), transparent 45%); }
+body.studio .product-photo.is-tilting::after { opacity: 1; }
+body.studio .product-info { padding: 14px 4px 0; }
+body.studio .product-name { font-size: 15px; }
+@media (prefers-reduced-motion: reduce) { body.studio .product-photo { transform: none; transition: none; } }
+
+/* Catalog: an editorial, staggered grid; every second column drops so the wall reads like garments on a rail. */
+@media (min-width: 1001px) {
+  body.studio .catalog-grid { column-gap: 28px; row-gap: 46px; }
+  body.studio .catalog-grid > .product-card:nth-child(3n + 2) { translate: 0 42px; }
+  body.studio .catalog-grid { padding-bottom: 42px; }
+}
+body.studio .filter-sidebar:not(.mobile-open) { background: color-mix(in oklab, var(--white) 70%, transparent); border-radius: var(--studio-radius); padding: 18px; border: 1px solid var(--line); }
+body.studio .catalog-search { border-radius: 999px; background: var(--white); padding-inline: 18px; border: 1px solid var(--line); box-shadow: var(--studio-shadow); }
+
+/* Product page: the photo becomes draped cloth in a soft spotlight; the plain image stays underneath until it is ready. */
+body.studio .detail-image { position: relative; border-radius: 28px; background:
+  radial-gradient(70% 60% at 50% 42%, color-mix(in oklab, var(--white) 85%, transparent), transparent 70%),
+  color-mix(in oklab, var(--beige-deep) 32%, var(--bg)); overflow: hidden; }
+body.studio .detail-image > picture img, body.studio .detail-image > img { transition: opacity 0.5s ease; }
+body.studio .detail-image:has(.garment-stage.is-ready) > picture img, body.studio .detail-image:has(.garment-stage.is-ready) > img { opacity: 0; }
+.garment-stage { position: absolute; inset: 0; z-index: 1; }
+.garment-stage canvas { width: 100%; height: 100%; display: block; cursor: grab; touch-action: pan-y; }
+.garment-stage canvas:active { cursor: grabbing; }
+body.studio .detail-image .image-zoom-hint, body.studio .detail-image .product-badge { z-index: 2; }
+body.studio .detail-copy h1 { font-size: clamp(38px, 4.4vw, 64px); line-height: 1; letter-spacing: -0.02em; }
+
+/* For-you: the picks turn in a window display. */
+.muse-gallery.has-ring { min-height: 560px; }
+.muse-gallery.has-ring .muse-orbit, .muse-gallery.has-ring .muse-spark, .muse-gallery.has-ring .muse-gallery-note, .muse-gallery.has-ring .muse-curated-seal { display: none; }
+.ring-stage { position: absolute; inset: 0; display: flex; flex-direction: column; }
+.ring-canvas { flex: 1; min-height: 0; }
+.ring-canvas canvas { width: 100%; height: 100%; display: block; cursor: grab; touch-action: pan-y; }
+.ring-footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0 8px 12px; }
+.ring-footer p { margin: 0; display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 14px; color: var(--muted); }
+.ring-footer a { color: var(--ink); font-weight: 600; text-decoration: none; }
+
+/* Paper panels: carts, orders, summaries and account blocks sit on the page like cards of heavy paper. */
+body.studio :is(.order-summary, .order-card, .account-side, .cart-item, .review-section, .semantic-meaning, .outfit-piece, .compare-scroll, .empty-state) {
+  border-radius: var(--studio-radius); box-shadow: var(--studio-shadow); }
+body.studio :is(.order-summary, .account-side) { background: var(--white); }
+body.studio .checkout-layout form, body.studio .auth-card { background: var(--white); border-radius: 28px; padding: clamp(18px, 3vw, 36px); box-shadow: var(--studio-shadow); }
+
+/* Footer: a velvet band closing every page, with the wordmark large. */
+body.studio .footer { background:
+    linear-gradient(180deg, rgb(255 255 255 / 0.03), transparent 30%),
+    repeating-linear-gradient(90deg, var(--velvet-deep) 0, var(--velvet) 2.2%, var(--velvet-light) 3.4%, var(--velvet) 4.6%, var(--velvet-deep) 6.6%);
+  color: #e9e2d6; border-radius: 36px 36px 0 0; margin-top: 64px; }
+body.studio .footer :is(a, p, span, h3, small, .small-label) { color: #e9e2d6; }
+body.studio .footer :is(a:hover) { color: #ffffff; }
+body.studio .footer .wordmark { color: #f5f0e8; font-size: clamp(40px, 6vw, 72px); }
+body.studio .footer .wordmark .brand-star { color: #d8c8b5; }
+body.studio .footer-bottom { border-top-color: rgb(233 226 214 / 0.18); }
+body.studio .footer .underlined { border-bottom-color: rgb(233 226 214 / 0.5); }
+
+/* Review fixes. */
+/* The capsule nav marks the current page with its pill only; the old underline is not drawn on top of the text. */
+body.studio .desktop-nav a::after, body.studio .desktop-nav a::before { display: none; }
+body.studio .desktop-nav a.active { border-bottom-color: transparent; text-decoration: none; }
+/* The ring sits on the dark for-you hero: caption and links in ivory. */
+.muse-hero .ring-footer p { color: rgb(245 240 232 / 0.75); }
+.muse-hero .ring-footer a { color: #f5f0e8; }
+.muse-hero .wardrobe-nudge button { color: #f5f0e8; border-color: rgb(245 240 232 / 0.4); background: rgb(28 27 26 / 0.35); }
+/* Narrow screens: the ribbons ride higher and quieter so they never cross the page title. */
+@media (max-width: 700px) {
+  body.studio .ribbon-backdrop { top: -150px; height: 360px; opacity: 0.6; }
+  .muse-gallery.has-ring { min-height: 440px; }
+}
+/* style.css colours the footer columns with an equally specific selector; this one wins on the velvet. */
+body.studio .footer .footer-main a { color: #ddd5c8; }
+body.studio .footer .footer-main a:hover { color: #ffffff; }
+/* The cart badge sits half outside its icon; keep it inside the capsule (and the viewport) at every width. */
+body.studio .header-actions { padding-right: 8px; }
+/* Room for the signed-in icon set (bell included): the pill padding replaces the old wide gaps between nav items. */
+body.studio .desktop-nav { gap: clamp(0px, 0.5vw, 8px); }
+body.studio .desktop-nav a { padding: 8px clamp(8px, 0.9vw, 14px); }
+body.studio .header-inner { padding-inline: clamp(14px, 1.8vw, 26px); }
+/* Small laptops: a smaller wordmark and tighter pills keep logo, menu and all icons inside the capsule. */
+@media (max-width: 1180px) and (min-width: 1001px) {
+  body.studio .header .wordmark { font-size: 26px; }
+  body.studio .desktop-nav a { padding: 8px 7px; letter-spacing: 0.08em; }
+  body.studio .header-actions { gap: 4px; }
+}

@@ -5,10 +5,11 @@ import numpy as np
 from sqlalchemy import select
 from app.models import Interaction
 from app.repositories.catalog import active_products
-from .als import ALSRecommender
-from .collaborative_filtering import CollaborativeFiltering
 from .content_recommender import load_embeddings, content_scores
 from .hybrid_recommender import combine_scores, get_alpha
+from .model_config import ENGINES, behaviour_model, get_config
+from .sequence import TransitionModel
+from .text_similarity import similarity as text_similarity, text_scores
 from .preprocessing import scale_scores
 
 def ranking_metrics(ranked, relevant, k):
@@ -49,10 +50,16 @@ def evaluate(db, k=10):
     vectors = load_embeddings(db, products)
     if len(vectors) != len(products):
         raise ValueError('Cần tạo đầy đủ embedding CLIP trước khi so sánh công bằng cả ba phương pháp.')
-    model = CollaborativeFiltering().fit(train, ids)
-    als_model = ALSRecommender().fit(train, ids)
+    config = get_config(db)
+    # One fitted model per behaviour method, all on the same train split and with the configured hyperparameters and gamma.
+    models = {name: behaviour_model(config, name).fit(train, ids) for name in ENGINES}
+    model = models['collaborative']
+    engine = models[config['engine']]
+    # The same extra terms as the live Hybrid: next-product chain and written-description similarity, fitted on train only.
+    sequence = TransitionModel().fit(train, ids)
+    text_S = text_similarity(products)
     alpha = get_alpha(db)
-    metrics = {method: [] for method in ['collaborative', 'als', 'clip', 'hybrid']}
+    metrics = {method: [] for method in [*ENGINES, 'clip', 'hybrid']}
     coverage = {method: set() for method in metrics}
     latency = {method: [] for method in metrics}
     valid = set(ids)
@@ -62,19 +69,18 @@ def evaluate(db, k=10):
         # Every unseen catalog item is a negative candidate; identical candidates for all methods.
         for method in metrics:
             start = time.perf_counter()
-            if method == 'collaborative':
-                scores = scale_scores(model.scores(uid))
-            elif method == 'als':
-                scores = scale_scores(als_model.scores(uid))
+            if method in models:
+                scores = scale_scores(models[method].scores(uid))
             elif method == 'clip':
-                scores = scale_scores(content_scores(ids, vectors, train, uid))
+                scores = scale_scores(content_scores(ids, vectors, train, uid, config['gamma']))
             else:
-                cfs = model.scores(uid)
-                clips = content_scores(ids, vectors, train, uid)
+                cfs = engine.scores(uid)
+                clips = content_scores(ids, vectors, train, uid, config['gamma'])
                 effective = alpha * min(1, len(seen) / 5)
                 if not np.any(clips): effective = 1
                 if not np.any(cfs): effective = 0
-                scores = combine_scores(cfs, clips, effective)
+                scores = (combine_scores(cfs, clips, effective) + config['markov_weight'] * scale_scores(sequence.scores(uid))
+                          + config['text_weight'] * scale_scores(text_scores(text_S, engine.profile(uid))))
             if not np.any(scores):
                 scores = scale_scores(model.popularity)
             ordered = sorted(range(len(ids)), key=lambda i: (-float(scores[i]), ids[i]))
@@ -91,4 +97,5 @@ def evaluate(db, k=10):
         results.append(result)
     return {'results': results, 'users': len(metrics['hybrid']), 'train_interactions': len(train), 'test_interactions': len(tests),
             'simulated': any(r.simulated for r in rows), 'protocol': 'Leave-last-item-out theo thời gian; loại mọi tương tác của sản phẩm test khỏi train; cùng toàn bộ catalog chưa xem làm tập ứng viên; không negative sampling.',
-            'latency_scope': 'Chấm điểm và xếp hạng trên CPU; không tính tải model, I/O và tạo embedding.', 'alpha': alpha}
+            'latency_scope': 'Chấm điểm và xếp hạng trên CPU; không tính tải model, I/O và tạo embedding.', 'alpha': alpha,
+            'engine': config['engine'], 'gamma': config['gamma']}

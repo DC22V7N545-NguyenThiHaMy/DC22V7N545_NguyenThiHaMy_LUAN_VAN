@@ -30,7 +30,12 @@ Không có formatter/linter cấu hình. Quy ước dưới đây rút ra từ c
 
 ## CSS
 
-- Dùng biến trong `:root` của `style.css`/`experience.css` (`--olive`, `--ink`, `--line`…); xem [docs/design/ui-guidelines.md](../../docs/design/ui-guidelines.md).
+- Dùng biến trong `:root` của `style.css`/`experience.css` (`--accent`, `--accent-text`, `--ink`, `--line`…; bảng màu kem / đen than / be); xem [docs/design/ui-guidelines.md](../../docs/design/ui-guidelines.md).
+- **Cỡ chữ tối thiểu 11px** (12px cho chữ đọc liền); không đặt `font-size` nhỏ hơn.
+- **Màu chữ phải đạt tương phản WCAG AA (4,5:1)** trên nền của nó, ở cả giao diện sáng và tối. Màu chữ/nền/viền trong CSS là biến `--cN` do `theme.css` định nghĩa (giá trị sáng + giá trị tối); thêm màu mới thì thêm biến vào cả hai khối trong `theme.css`, không dùng hex trực tiếp cho chữ hoặc nền.
+- Giao diện tối: `theme.css` (theo hệ điều hành hoặc nút chuyển ở header, lưu `vela_theme`); chỉnh riêng cho tối đặt trong `modern.css`.
+- CSS hiện đại (text-wrap, view transitions, focus ring, `<picture>`) nằm ở `modern.css`, nạp cuối cùng.
+- Ảnh JPG mới trong `app/static/images/` cần chạy `python scripts/optimize_images.py` để có biến thể AVIF/WebP; chưa chạy thì `<Img>` tự dùng JPG gốc.
 - Thêm style vào file tương ứng với khu vực (`atelier.css` cho banner/“Dành cho bạn”, `experience.css` cho hiệu ứng, `style.css` cho nền tảng).
 
 ## Chung

@@ -13,8 +13,8 @@ from app.services.mailer import send_mail
 log = logging.getLogger(__name__)
 MAX_ATTEMPTS = 5
 MESSAGES = {
-    'verify': ('Mã xác nhận tài khoản VELASTYLE', 'Mã xác nhận email của bạn là: {code}\n\nMã có hiệu lực trong {minutes} phút. Nếu bạn không đăng ký tài khoản VELASTYLE, hãy bỏ qua email này.'),
-    'reset': ('Đặt lại mật khẩu VELASTYLE', 'Mã đặt lại mật khẩu của bạn là: {code}\n\nMã có hiệu lực trong {minutes} phút. Nếu bạn không yêu cầu đặt lại mật khẩu, hãy bỏ qua email này; mật khẩu hiện tại vẫn được giữ nguyên.'),
+    'verify': ('Mã xác nhận tài khoản NÉRA', 'Mã xác nhận email của bạn là: {code}\n\nMã có hiệu lực trong {minutes} phút. Nếu bạn không đăng ký tài khoản NÉRA, hãy bỏ qua email này.'),
+    'reset': ('Đặt lại mật khẩu NÉRA', 'Mã đặt lại mật khẩu của bạn là: {code}\n\nMã có hiệu lực trong {minutes} phút. Nếu bạn không yêu cầu đặt lại mật khẩu, hãy bỏ qua email này; mật khẩu hiện tại vẫn được giữ nguyên.'),
 }
 
 def _hash(email, purpose, code):

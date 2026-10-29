@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1214" height="674" viewBox="0 0 1214 674" font-family="Arial, Helvetica, sans-serif" font-size="13">
+<style>text{paint-order:stroke;stroke:#ffffff;stroke-width:4px;stroke-linejoin:round;fill:#000000}</style>
+<defs><marker id="solid" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#000000"/></marker><marker id="open" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M0,0 L10,5 L0,10" fill="none" stroke="#000000" stroke-width="1.4"/></marker></defs>
+<rect width="1214" height="674" fill="#ffffff"/>
+<rect x="6" y="6" width="1202" height="662" fill="none" stroke="#000000" stroke-width="1"/>
+<path d="M6,6 H197 V20 L185,30 H6 z" fill="#ffffff" stroke="#000000"/><text x="14" y="23" font-weight="bold">sd 01 Khởi động máy chủ</text>
+<line x1="125" y1="114" x2="125" y2="634" stroke="#000000" stroke-dasharray="6 5"/>
+<rect x="65" y="74" width="120" height="40" rx="4" fill="#ffffff" stroke="#000000"/><text x="125" y="99" text-anchor="middle" font-weight="bold">Quản trị viên</text>
+<line x1="315" y1="114" x2="315" y2="634" stroke="#000000" stroke-dasharray="6 5"/>
+<rect x="244" y="74" width="142" height="40" rx="4" fill="#ffffff" stroke="#000000"/><text x="315" y="99" text-anchor="middle" font-weight="bold">FastAPI (routes)</text>
+<line x1="508" y1="114" x2="508" y2="634" stroke="#000000" stroke-dasharray="6 5"/>
+<rect x="430" y="74" width="157" height="40" rx="4" fill="#ffffff" stroke="#000000"/><text x="508" y="99" text-anchor="middle" font-weight="bold">Alembic migrations</text>
+<line x1="702" y1="114" x2="702" y2="634" stroke="#000000" stroke-dasharray="6 5"/>
+<rect x="647" y="74" width="110" height="40" rx="4" fill="#ffffff" stroke="#000000"/><text x="702" y="99" text-anchor="middle" font-weight="bold">CSDL SQLite</text>
+<line x1="892" y1="114" x2="892" y2="634" stroke="#000000" stroke-dasharray="6 5"/>
+<rect x="836" y="74" width="112" height="40" rx="4" fill="#ffffff" stroke="#000000"/><text x="892" y="99" text-anchor="middle" font-weight="bold">CLIP encoder</text>
+<line x1="1085" y1="114" x2="1085" y2="634" stroke="#000000" stroke-dasharray="6 5"/>
+<rect x="1007" y="74" width="157" height="40" rx="4" fill="#ffffff" stroke="#000000"/><text x="1085" y="99" text-anchor="middle" font-weight="bold">Kho embedding .npz</text>
+<rect x="308" y="164" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<line x1="125" y1="164" x2="308" y2="164" stroke="#000000" marker-end="url(#solid)"/>
+<text x="220.0" y="158" text-anchor="middle">1: start.ps1 → uvicorn app.main</text>
+<rect x="501" y="210" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<line x1="315" y1="210" x2="501" y2="210" stroke="#000000" marker-end="url(#solid)"/>
+<text x="411.5" y="204" text-anchor="middle">2: upgrade_database()</text>
+<rect x="695" y="256" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<line x1="508" y1="256" x2="695" y2="256" stroke="#000000" marker-end="url(#solid)"/>
+<text x="605.0" y="250" text-anchor="middle">3: create_all + ALTER cũ</text>
+<rect x="695" y="302" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<line x1="508" y1="302" x2="695" y2="302" stroke="#000000" marker-end="url(#solid)"/>
+<text x="605.0" y="296" text-anchor="middle">4: alembic upgrade head (0001→0005)</text>
+<line x1="702" y1="348" x2="515" y2="348" stroke="#000000" stroke-dasharray="6 4" marker-end="url(#open)"/>
+<text x="605.0" y="342" text-anchor="middle">5: phiên bản CSDL</text>
+<line x1="508" y1="394" x2="322" y2="394" stroke="#000000" stroke-dasharray="6 4" marker-end="url(#open)"/>
+<text x="411.5" y="388" text-anchor="middle">6: sẵn sàng</text>
+<rect x="695" y="440" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<line x1="315" y1="440" x2="695" y2="440" stroke="#000000" marker-end="url(#solid)"/>
+<text x="508.5" y="434" text-anchor="middle">7: đánh dấu tác vụ dở dang = thất bại</text>
+<rect x="885" y="486" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<line x1="315" y1="486" x2="885" y2="486" stroke="#000000" marker-end="url(#open)"/>
+<text x="603.5" y="480" text-anchor="middle">8: luồng nền: nạp CLIP (CLIP_WARMUP)</text>
+<rect x="1078" y="532" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<line x1="892" y1="532" x2="1078" y2="532" stroke="#000000" marker-end="url(#solid)"/>
+<text x="988.5" y="526" text-anchor="middle">9: kiểm tra embedding hợp lệ</text>
+<line x1="315" y1="578" x2="132" y2="578" stroke="#000000" stroke-dasharray="6 4" marker-end="url(#open)"/>
+<text x="220.0" y="572" text-anchor="middle">10: lắng nghe 127.0.0.1:8010</text>
+</svg>
