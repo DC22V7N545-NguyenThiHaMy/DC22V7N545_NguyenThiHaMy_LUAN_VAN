@@ -126,7 +126,7 @@ function SessionRail() {
   return (
     <section className="container section session-section">
       <SectionHeading kicker="VÌ BẠN VỪA XEM" title={<>Tiếp nối <em>cảm hứng vừa rồi.</em></>} description={data.message} href={null} />
-      <ProductGrid items={data.items} reason tracking={SESSION_TRACKING} className="four-column" onQuick={openQuick} />
+      <ProductGrid items={data.items} reason source="session" tracking={SESSION_TRACKING} className="four-column" onQuick={openQuick} />
     </section>
   );
 }
@@ -136,9 +136,12 @@ function HomeProducts({ total }: { total: number }) {
   const openQuick = useQuickView();
   const query = homeTab === 'Tất cả' ? '' : `&gender=${encodeURIComponent(homeTab)}`;
   const { data, loading } = useAsync(
-    () => (user ? api<Recommendations>('/recommendations/hybrid?k=6' + query) : api<ProductPage>('/products?limit=6' + query)) as Promise<{ items: Product[] }>,
+    () => (user ? api<Recommendations>('/recommendations/hybrid?k=6' + query) : api<ProductPage>('/products?limit=6' + query)) as Promise<{ items: Product[]; status?: string }>,
     [homeTab, user?.id],
   );
+  // Only a signed-in shopper with enough history gets personal picks; everyone else sees the shop's own selection, said plainly.
+  const personal = !!user && data?.status === 'personalized';
+  const fallback = !!user && !!data && data.status !== 'personalized';
   const grid = useRef<HTMLDivElement>(null);
   const first = useRef(true);
   useEffect(() => {
@@ -150,6 +153,12 @@ function HomeProducts({ total }: { total: number }) {
 
   return (
     <>
+      {/* A signed-in shopper's heading waits for the answer, so it never flashes the wrong kind of list. */}
+      {(!user || data) && (personal
+        ? <SectionHeading kicker="GỢI Ý CÁ NHÂN · HYBRID" title={<>Những lựa chọn <em>dành cho bạn</em> <span className="sparkle">✧</span></>} description="Từ những gì bạn đã xem, lưu và mua, kết hợp với hình ảnh và mô tả sản phẩm. Mỗi thẻ ghi rõ vì sao nó xuất hiện." href="/danh-rieng-cho-ban" label="Xem tất cả gợi ý" />
+        : <SectionHeading kicker={fallback ? 'ĐANG ĐƯỢC QUAN TÂM · CHƯA CÁ NHÂN HÓA' : 'TUYỂN CHỌN BỞI NÉRA'} title={<>Những lựa chọn <em>nổi bật</em></>}
+            description={fallback ? 'Bạn chưa có đủ lịch sử để NÉRA cá nhân hóa, nên đây là những thiết kế được quan tâm chung. Xem hoặc lưu vài món, gợi ý riêng sẽ xuất hiện ở đây.' : <>Tuyển chọn chung của NÉRA, giống nhau với mọi người. Gợi ý riêng theo gu của bạn nằm ở <A href="/danh-rieng-cho-ban" className="underlined">Dành cho bạn</A>.</>}
+            label="Xem tất cả thiết kế" />)}
       <div className="product-tabs">
         {['Tất cả', 'Nữ', 'Nam', 'Unisex', 'Phụ kiện'].map(tab => (
           <button key={tab} className={`tab-button ${homeTab === tab ? 'active' : ''}`} data-home-tab={tab} onClick={() => setHomeTab(tab)}>{TAB_LABEL[tab] ?? tab}</button>
@@ -158,7 +167,7 @@ function HomeProducts({ total }: { total: number }) {
       </div>
       <div id="home-products" ref={grid} aria-busy={loading || undefined}>
         {data && (data.items.length
-          ? <ProductGrid items={data.items} reason={!!user} tracking={user ? HOME_TRACKING : undefined} onQuick={openQuick} />
+          ? <ProductGrid items={data.items} reason={!!user} source={personal ? 'hybrid' : fallback ? 'popular' : undefined} tracking={user ? HOME_TRACKING : undefined} onQuick={openQuick} />
           : <EmptyState title="Một chút cảm hứng mới đang đến" description="Hãy ghé các bộ sưu tập khác nhé." />)}
       </div>
     </>
@@ -210,13 +219,12 @@ export default function Home() {
         </div>
       </section>
       <section className="container section selected-section" id="selected">
-        <SectionHeading kicker="TUYỂN CHỌN BỞI NÉRA" title={<>Những lựa chọn <em>dành cho bạn</em> <span className="sparkle">✧</span></>} description={<>Đẹp một cách tự nhiên. Được chọn một cách tinh tế.<br />Khám phá những thiết kế có thể trở thành món đồ yêu thích tiếp theo.</>} label="Xem tất cả thiết kế" />
         <HomeProducts total={summary.total} />
         <div className="section-bottom"><A href="/san-pham" className="button outline round">Xem thêm trong tủ đồ NÉRA <Icon name="arrow" /></A></div>
       </section>
       <SessionRail />
       <section className="season-story">
-        <div className="story-image"><Img src="/static/images/dress-garden.jpg" alt="Thiết kế đầm hoa trong nắng" loading="lazy" sizes="(max-width: 900px) 100vw, 50vw" /><span className="story-caption">MỘT KHOẢNG TRỜI, MỘT CHÚT RIÊNG.</span></div>
+        <div className="story-image" data-parallax="24"><Img src="/static/images/dress-garden.jpg" alt="Thiết kế đầm hoa trong nắng" loading="lazy" sizes="(max-width: 900px) 100vw, 50vw" /><span className="story-caption">MỘT KHOẢNG TRỜI, MỘT CHÚT RIÊNG.</span></div>
         <div className="story-copy">
           <span className="small-label">CÂU CHUYỆN CỦA MÙA</span><span className="story-decoration" aria-hidden="true">✳</span>
           <h2>Chậm một nhịp.<br /><em>Đẹp theo cách riêng.</em></h2>

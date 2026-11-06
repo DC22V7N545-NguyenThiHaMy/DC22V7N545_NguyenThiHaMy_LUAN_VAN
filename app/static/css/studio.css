@@ -1,8 +1,8 @@
 /* =====================================================================================
    NÉRA Studio: the shopper-facing redesign (loaded last, React UI only, never on /quan-tri).
-   Same palette and logo as before; new structure built around one motif, fabric on a rail:
-   a floating capsule header, satin ribbons behind page titles, cards that lean like held fabric swatches,
-   the product photo as draped cloth, a turning window display for picks, and a velvet footer.
+   Modern Atelier (06–07/11/2026): editorial and product-first. Warm ivory page, white surfaces, graphite text; the wine
+   accent is kept for actions and the current choice; dark plum closes the page top (announcement) and bottom (footer).
+   3D only where it shows the clothes (home rail, product cloth, for-you ring), never behind text.
    Everything is scoped to body.studio, which the layout sets on every non-admin route.
    ===================================================================================== */
 
@@ -19,24 +19,18 @@ body.studio .header .wordmark { font-size: 32px; }
 body.studio .desktop-nav a { border-radius: 999px; padding: 8px 14px; }
 body.studio .desktop-nav a.active, body.studio .desktop-nav a:hover { background: color-mix(in oklab, var(--ink) 7%, transparent); }
 
-/* Satin ribbons behind the title band of secondary pages. */
-/* Positioned for the ribbon band; clip (not hidden) keeps sticky elements working and trims decorations that poke past the edge. No isolation: the mobile filter drawer must stack above the header. */
+/* clip (not hidden) keeps sticky elements working and trims decorations that poke past the edge. No isolation: the mobile filter drawer must stack above the header. */
 body.studio #main { position: relative; overflow-x: clip; }
-body.studio .ribbon-backdrop { position: absolute; left: 0; right: 0; top: -40px; height: clamp(320px, 48vh, 480px); z-index: -1; pointer-events: none;
-  -webkit-mask-image: linear-gradient(180deg, #000 45%, transparent); mask-image: linear-gradient(180deg, #000 45%, transparent); }
-body.studio .ribbon-backdrop canvas { width: 100%; height: 100%; display: block; }
-body.studio .ribbon-backdrop.is-still { background:
-  radial-gradient(60% 70% at 78% 38%, color-mix(in oklab, var(--beige-deep) 55%, transparent), transparent 70%),
-  radial-gradient(40% 50% at 18% 20%, color-mix(in oklab, var(--beige-deep) 30%, transparent), transparent 70%); }
 
-/* Page titles: large, set on the ribbons, left-aligned with a narrow measure. */
-body.studio .page-intro { padding-top: clamp(28px, 6vw, 72px); padding-bottom: 18px; max-width: 54rem; }
-body.studio .page-intro h1 { font-size: clamp(46px, 7.4vw, 112px); line-height: 0.96; letter-spacing: -0.03em; margin: 10px 0 18px; text-wrap: balance; }
-body.studio .page-intro p { font-size: 17px; line-height: 1.6; max-width: 36rem; color: var(--muted); }
-body.studio .breadcrumb { position: relative; }
+/* Page titles: a compact head (eyebrow, one title line, one line of help) so the page's own content starts in the first screen. */
+body.studio .page-space { padding-top: clamp(14px, 2vw, 24px); }
+body.studio .page-intro { padding-top: clamp(10px, 1.6vw, 22px); padding-bottom: clamp(16px, 2vw, 26px); max-width: 52rem; }
+body.studio .page-intro h1 { font-size: clamp(34px, 4.2vw, 60px); line-height: 1.14; letter-spacing: -0.015em; margin: 6px 0 12px; text-wrap: balance; }
+body.studio .page-intro p { font-size: 15px; line-height: 1.6; max-width: 40rem; color: var(--muted); margin: 0; }
+body.studio .breadcrumb { position: relative; margin: 0; }
 
 /* Section headings: the title carries the section; the long description sits beside it on wide screens. */
-body.studio .section-heading h2 { font-size: clamp(36px, 4.6vw, 64px); line-height: 1; letter-spacing: -0.02em; }
+body.studio .section-heading h2 { font-size: clamp(30px, 3.4vw, 48px); line-height: 1; letter-spacing: -0.015em; }
 
 /* Product cards: photo-first swatches that lean toward the pointer with a soft light following it. */
 body.studio .product-card { background: transparent; border: 0; box-shadow: none; }
@@ -50,11 +44,9 @@ body.studio .product-info { padding: 14px 4px 0; }
 body.studio .product-name { font-size: 15px; }
 @media (prefers-reduced-motion: reduce) { body.studio .product-photo { transform: none; transition: none; } }
 
-/* Catalog: an editorial, staggered grid; every second column drops so the wall reads like garments on a rail. */
+/* Catalog: a roomy grid; every row lines up. */
 @media (min-width: 1001px) {
   body.studio .catalog-grid { column-gap: 28px; row-gap: 46px; }
-  body.studio .catalog-grid > .product-card:nth-child(3n + 2) { translate: 0 42px; }
-  body.studio .catalog-grid { padding-bottom: 42px; }
 }
 body.studio .filter-sidebar:not(.mobile-open) { background: color-mix(in oklab, var(--white) 70%, transparent); border-radius: var(--studio-radius); padding: 18px; border: 1px solid var(--line); }
 body.studio .catalog-search { border-radius: 999px; background: var(--white); padding-inline: 18px; border: 1px solid var(--line); box-shadow: var(--studio-shadow); }
@@ -85,19 +77,92 @@ body.studio .detail-copy h1 { font-size: clamp(38px, 4.4vw, 64px); line-height: 
 body.studio :is(.order-summary, .order-card, .account-side, .cart-item, .review-section, .semantic-meaning, .outfit-piece, .compare-scroll, .empty-state) {
   border-radius: var(--studio-radius); box-shadow: var(--studio-shadow); }
 body.studio :is(.order-summary, .account-side) { background: var(--white); }
+/* The profile form has no surface of its own, so it must not clip: rounded and overflow-hidden, it cut into the corner of the button sitting on its edge. */
+body.studio .profile-form { overflow: visible; border-radius: 0; }
+/* Account menu: a card holding a dark name tag (who is signed in), then the menu in named groups with the current page marked. */
+body.studio .account-layout { grid-template-columns: 288px minmax(0, 1fr); gap: clamp(28px, 3.4vw, 50px); }
+body.studio .account-side { display: block; padding: 10px; border: 1px solid var(--line); align-self: start; }
+/* The tag stays dark in both themes, so its text is a fixed ivory, like the for-you display. */
+body.studio .account-tag { display: grid; grid-template-columns: 52px minmax(0, 1fr); align-items: center; gap: 14px 12px; padding: 20px 18px 18px; border-radius: 14px;
+  background: var(--velvet); }
+body.studio .account-tag .avatar { grid-row: auto; width: 52px; height: 52px; margin: 0; background: var(--velvet-sheen); color: var(--velvet-deep); font-size: 24px; }
+/* The photo is the button: a small camera badge on its edge says it can be changed. */
+body.studio .account-avatar { position: relative; display: block; justify-self: start; padding: 0; border-radius: 50%; cursor: pointer; }
+body.studio .account-avatar:focus-visible { outline: 2px solid #f5f0e8; outline-offset: 2px; }
+body.studio .account-avatar-badge { position: absolute; right: -4px; bottom: -4px; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--white); color: var(--ink); border: 2px solid var(--velvet); box-sizing: border-box; }
+body.studio .account-avatar-badge svg { width: 13px; height: 13px; }
+body.studio .account-avatar:hover .account-avatar-badge { background: var(--velvet-sheen); color: var(--velvet-deep); }
+body.studio .avatar { overflow: hidden; }
+body.studio .avatar img { display: block; width: 100%; height: 100%; object-fit: cover; }
+body.studio .header-avatar { display: block; width: 26px; height: 26px; border-radius: 50%; object-fit: cover; box-shadow: 0 0 0 1px var(--line); }
+/* Avatar dialog: the preview and the crop stage are the centre of it, the actions sit underneath. */
+body.studio .avatar-dialog { display: grid; justify-items: center; gap: 14px; text-align: center; }
+body.studio .avatar-dialog h2 { margin: 0; }
+body.studio .avatar-dialog-note { margin: 0; max-width: 34ch; font-size: 13px; }
+body.studio .avatar-dialog .form-error:empty { display: none; }
+body.studio .avatar-preview { width: 140px; height: 140px; margin: 0; background: var(--c35); font-size: 56px; }
+body.studio .avatar-dialog-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 4px; }
+/* The crop stage is square; the dim ring outside the circle shows what will be cut away. */
+body.studio .avatar-stage { position: relative; width: min(260px, 100%); aspect-ratio: 1; overflow: hidden; border-radius: 14px; background: var(--c4); cursor: grab; touch-action: none; user-select: none; }
+body.studio .avatar-stage:active { cursor: grabbing; }
+body.studio .avatar-stage:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 2px; }
+body.studio .avatar-stage img { position: absolute; max-width: none; pointer-events: none; }
+body.studio .avatar-stage::after { content: ''; position: absolute; inset: 0; border-radius: 50%; box-shadow: 0 0 0 200px rgb(30 20 13 / 0.55), inset 0 0 0 1px rgb(255 255 255 / 0.7); pointer-events: none; }
+body.studio .avatar-zoom { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 12px; width: min(260px, 100%); font-size: 13px; color: var(--muted); }
+body.studio .avatar-zoom input { width: 100%; accent-color: var(--brand); }
+@media (pointer: coarse) { body.studio .avatar-keys-hint { display: none; } }
+@media (max-width: 600px) { .modal-overlay:has(.avatar-dialog) { padding: 12px; } .modal:has(.avatar-dialog) { padding: 28px 16px 20px; } }
+body.studio .account-tag h3 { margin: 0; color: #f5f0e8; font-size: 15px; font-weight: 600; line-height: 1.35; overflow-wrap: anywhere; }
+body.studio .account-tag p { margin: 0; color: #e8d5bf; font-size: 13px; line-height: 1.45; }
+body.studio .account-id p { margin-top: 2px; overflow-wrap: anywhere; }
+body.studio .account-tag .account-email { grid-column: 1 / -1; overflow-wrap: anywhere; }
+body.studio .account-side nav { display: grid; gap: 14px; margin: 16px 0 0; padding: 0 2px 2px; }
+body.studio .account-group { display: grid; gap: 2px; }
+body.studio .account-group-label { padding: 0 12px 4px; color: var(--muted); font-size: 12px; font-weight: 600; }
+body.studio .account-group-end { padding-top: 10px; border-top: 1px solid var(--line); }
+body.studio .account-side nav :is(a, button) { width: 100%; min-height: 44px; box-sizing: border-box; padding: 8px 12px; gap: 12px; border-radius: 10px; color: var(--ink); font-size: 14px; line-height: 1.3; }
+body.studio .account-side nav svg { flex: none; width: 18px; height: 18px; color: var(--muted); }
+body.studio .account-side nav :is(a, button):hover { background: color-mix(in oklab, var(--ink) 5%, transparent); }
+body.studio .account-side nav a[aria-current=page] { background: var(--blush); color: var(--accent-text); font-weight: 600; }
+body.studio .account-side nav a[aria-current=page] svg { color: var(--accent-text); }
+/* The ring stays inside the row, clear of the group labels and the card edge. */
+:root body.studio .account-side nav :is(a, button):focus-visible { outline-offset: -2px; }
+@media (max-width: 1000px) { body.studio .account-layout { grid-template-columns: 248px minmax(0, 1fr); gap: 24px; } }
+/* Narrow column: the avatar sits above the name, leaving the name its full width. */
+@media (max-width: 800px) {
+  body.studio .account-layout { grid-template-columns: 216px minmax(0, 1fr); gap: 20px; }
+  body.studio .account-tag { padding: 16px; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  body.studio .account-tag .avatar { width: 44px; height: 44px; font-size: 21px; }
+}
+/* Phone: a short name strip and the menu as one row of pills that scrolls sideways, so the page itself starts in the first screen. */
+@media (max-width: 600px) {
+  body.studio .account-layout { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+  body.studio .account-side { padding: 6px; }
+  body.studio .account-tag { grid-template-columns: 36px minmax(0, 1fr); gap: 4px 10px; padding: 10px 12px; border-radius: 12px; }
+  body.studio .account-tag .avatar { width: 36px; height: 36px; font-size: 17px; }
+  body.studio .account-tag .account-email { grid-column: 2; font-size: 12px; }
+  body.studio .account-avatar-badge { width: 18px; height: 18px; right: -3px; bottom: -3px; }
+  body.studio .account-avatar-badge svg { width: 10px; height: 10px; }
+  body.studio .account-side nav { position: relative; display: flex; flex-wrap: nowrap; gap: 6px; margin: 8px 0 0; padding: 0 0 2px; overflow-x: auto; scrollbar-width: none; }
+  body.studio .account-group { display: contents; }
+  body.studio .account-group-label { display: none; }
+  body.studio .account-group-end { padding-top: 0; border-top: 0; }
+  body.studio .account-side nav :is(a, button) { flex: none; width: auto; min-height: 38px; padding: 6px 12px; gap: 6px; font-size: 13px; white-space: nowrap; border: 1px solid var(--line); border-radius: 999px; }
+  body.studio .account-side nav svg { width: 15px; height: 15px; }
+  body.studio .account-side nav a[aria-current=page] { background: var(--brand); border-color: var(--brand); color: var(--on-brand); }
+  body.studio .account-side nav a[aria-current=page] svg { color: var(--on-brand); }
+}
 body.studio .checkout-layout form, body.studio .auth-card { background: var(--white); border-radius: 28px; padding: clamp(18px, 3vw, 36px); box-shadow: var(--studio-shadow); }
 
-/* Footer: a velvet band closing every page, with the wordmark large. */
-body.studio .footer { background:
-    linear-gradient(180deg, rgb(255 255 255 / 0.03), transparent 30%),
-    repeating-linear-gradient(90deg, var(--velvet-deep) 0, var(--velvet) 2.2%, var(--velvet-light) 3.4%, var(--velvet) 4.6%, var(--velvet-deep) 6.6%);
-  color: #e9e2d6; border-radius: 36px 36px 0 0; margin-top: 64px; }
-body.studio .footer :is(a, p, span, h3, small, .small-label) { color: #e9e2d6; }
-body.studio .footer :is(a:hover) { color: #ffffff; }
-body.studio .footer .wordmark { color: #f5f0e8; font-size: clamp(40px, 6vw, 72px); }
-body.studio .footer .wordmark .brand-star { color: #d8c8b5; }
-body.studio .footer-bottom { border-top-color: rgb(233 226 214 / 0.18); }
-body.studio .footer .underlined { border-bottom-color: rgb(233 226 214 / 0.5); }
+/* Footer: a dark plum band closing every page, ivory text, champagne star. Plum stays dark in both themes. */
+body.studio .footer { background: var(--plum); color: var(--on-plum); border-top: 0; border-radius: 0; margin-top: 72px; }
+body.studio .footer :is(p, span, small) { color: var(--on-plum-soft); }
+body.studio .footer :is(h3, .small-label) { color: var(--on-plum); }
+body.studio .footer .wordmark { color: var(--on-plum); font-size: clamp(30px, 3.6vw, 44px); }
+body.studio .footer .wordmark .brand-star { color: var(--champagne); }
+body.studio .footer .footer-note p { color: var(--on-plum); }
+body.studio .footer-bottom { border-top-color: color-mix(in oklab, var(--on-plum) 16%, transparent); }
+body.studio .footer .underlined { color: var(--on-plum); border-bottom-color: color-mix(in oklab, var(--on-plum) 45%, transparent); }
 
 /* Review fixes. */
 /* The capsule nav marks the current page with its pill only; the old underline is not drawn on top of the text. */
@@ -107,14 +172,13 @@ body.studio .desktop-nav a.active { border-bottom-color: transparent; text-decor
 .muse-hero .ring-footer p { color: rgb(245 240 232 / 0.75); }
 .muse-hero .ring-footer a { color: #f5f0e8; }
 .muse-hero .wardrobe-nudge button { color: #f5f0e8; border-color: rgb(245 240 232 / 0.4); background: rgb(28 27 26 / 0.35); }
-/* Narrow screens: the ribbons ride higher and quieter so they never cross the page title. */
-@media (max-width: 700px) {
-  body.studio .ribbon-backdrop { top: -150px; height: 360px; opacity: 0.6; }
-  .muse-gallery.has-ring { min-height: 440px; }
-}
-/* style.css colours the footer columns with an equally specific selector; this one wins on the velvet. */
-body.studio .footer .footer-main a { color: #ddd5c8; }
-body.studio .footer .footer-main a:hover { color: #ffffff; }
+@media (max-width: 700px) { .muse-gallery.has-ring { min-height: 440px; } }
+/* style.css colours the footer columns with an equally specific selector; this one wins. */
+body.studio .footer .footer-main a { color: var(--on-plum); }
+body.studio .footer .footer-main a:hover { color: var(--on-plum-accent); }
+body.studio .footer .footer-bottom a { color: var(--on-plum-soft); }
+body.studio .footer .footer-bottom a:hover { color: var(--on-plum-accent); }
+body.studio .footer a:focus-visible { outline: 2px solid var(--on-plum-accent); outline-offset: 2px; }
 /* The cart badge sits half outside its icon; keep it inside the capsule (and the viewport) at every width. */
 body.studio .header-actions { padding-right: 8px; }
 /* Room for the signed-in icon set (bell included): the pill padding replaces the old wide gaps between nav items. */
@@ -127,3 +191,387 @@ body.studio .header-inner { padding-inline: clamp(14px, 1.8vw, 26px); }
   body.studio .desktop-nav a { padding: 8px 7px; letter-spacing: 0.08em; }
   body.studio .header-actions { gap: 4px; }
 }
+
+/* Each cart line is a card here, so its content needs room inside, like the review card. */
+body.studio .cart-item { padding: clamp(12px, 1.6vw, 18px); background: var(--white); border: 1px solid var(--line); margin-bottom: 14px; align-items: start; }
+
+/* The review block is a card here, so its content needs room inside; the rows are divided by a straight line, not rounded. */
+body.studio .review-section { padding: clamp(20px, 3vw, 36px); background: var(--white); border: 1px solid var(--line); }
+body.studio .review-section .review-item { border-radius: 0; }
+body.studio .review-section .review-item:last-of-type { margin-bottom: 14px; }
+
+/* Just above the mobile menu breakpoint the full menu and all header icons have to share very little width. */
+@media (min-width: 801px) and (max-width: 960px) {
+  :root body.studio .header .wordmark { font-size: 21px; letter-spacing: 0.2em; }
+  :root body.studio .desktop-nav { gap: 0; }
+  :root body.studio .desktop-nav a { font-size: 13px; padding: 7px 5px; }
+  :root body.studio .header-inner { padding-inline: 12px; }
+  :root body.studio .header-actions { gap: 0; padding-right: 0; }
+}
+
+/* Alignment pass. Text lines up with the photo or card above it; a row of controls shares one height; rules are straight;
+   small icons sit on the text line. `:root` keeps these ahead of the theme layer. */
+/* Product card: everything starts at the photo's left edge and ends at its right edge. */
+:root body.studio .product-info { padding-inline: 0; }
+:root body.studio .product-because { justify-self: stretch; width: 100%; max-width: none; box-sizing: border-box; grid-column: 1 / -1; }
+/* Rules that only have a top or bottom edge must not curve up at the ends. */
+:root body.studio :is(.benefit-strip, .faq-item) { border-radius: 0; }
+/* Product page: the photo starts level with the text beside it and stays in view while the text scrolls (top: 112px was meant for sticky). */
+:root body.studio .detail-image { top: 0; }
+@media (min-width: 1001px) { :root body.studio .page-space > .product-detail > .detail-image { position: sticky; top: 112px; align-self: start; } }
+:root body.studio .detail-label > span[style] { margin-left: 10px; margin-right: auto; }
+:root body.studio .outfit-total { align-items: baseline; }
+/* Forms: inputs and selects are one height; a native select insets its text about 4px, so its padding gives that back. */
+:root body.studio .field :is(input:not([type=file], [type=checkbox], [type=radio]), select), :root body.studio .voucher-field input { height: 46px; box-sizing: border-box; padding-block: 0; border-radius: 12px; }
+:root body.studio .field select { padding-left: 10px; }
+:root body.studio .voucher-field { align-items: stretch; }
+:root body.studio .voucher-field .button { min-height: 46px; }
+:root body.studio .payment-option:has(input:checked) { border-color: var(--brand); box-shadow: 0 0 0 1px var(--brand); }
+/* Icons on the text line. */
+:root body.studio .order-summary > p:last-child:has(svg) { display: flex; align-items: center; justify-content: center; gap: 6px; }
+:root body.studio .order-summary > p:last-child:has(svg) svg { flex: none; width: 16px; height: 16px; }
+:root body.studio .page-intro p svg { width: 18px; height: 18px; vertical-align: -4px; }
+/* Order card: the status is a pill with its text centred, not a box stretched to the height of the heading. */
+:root body.studio .order-card-head { align-items: baseline; gap: 16px; }
+:root body.studio .order-status { display: inline-flex; align-items: center; flex: none; padding: 3px 12px; line-height: 1.5; border-radius: 999px; white-space: nowrap; }
+/* Journal cards: the link sits on one line across a row, however long the title; tags match the other pills. */
+:root body.studio .journal-card { display: flex; flex-direction: column; align-items: flex-start; }
+:root body.studio .journal-card > * { max-width: 100%; }
+:root body.studio .journal-card > .journal-photo { align-self: stretch; }
+:root body.studio .journal-card > a.underlined { margin-top: auto; }
+:root body.studio .journal-photo > span { border-radius: 999px; }
+/* Quiz banner: the text link is centred on the button beside it. */
+:root body.studio .quiz-copy { align-items: baseline; }
+:root body.studio .quiz-copy .quiz-direct { margin-top: 0; }
+
+:root body.studio .editor-note { border-radius: 0; }
+
+/* Vietnamese marks need room: at line-height 1 a descender on one line ran into the accent on the next. */
+:root body.studio h1 { line-height: 1.24; }
+:root body.studio .section-heading h2 { line-height: 1.24; }
+:root body.studio .page-intro .small-label { display: block; margin-bottom: 12px; }
+/* The colour dot sits on the text line; product swatches carry a ring, so they start 3px in to keep it at the photo's edge. */
+:root body.studio .detail-label { align-items: center; }
+:root body.studio .product-info .swatches { padding-left: 3px; }
+
+/* Hero footer: the slide number starts on the same edge as the text above it, and shares a baseline with its label. */
+@media (min-width: 601px) {
+  :root body.studio .atelier-hero { --hero-inset: clamp(24px, 3vw, 43px); }
+  :root body.studio .atelier-hero .atelier-cover-copy { padding-left: var(--hero-inset); }
+  :root body.studio .atelier-hero .hero-slider-controls { padding-left: var(--hero-inset); }
+}
+:root body.studio .atelier-hero .cover-current { align-items: baseline; }
+/* Playfair's default old-style digits bob above and below the line; lining digits keep numbers level everywhere in the shop. */
+:root body.studio, :root body.studio * { font-variant-numeric: lining-nums; } /* on every element: the `font:` shorthand in older rules resets it */
+
+/* Second alignment pass, from the whole-site audit. */
+/* Tab underlines and other one-sided rules stay straight. */
+:root body.studio .auth-tabs button { border-radius: 0; }
+/* Search panel: a proper field, with a focus ring that follows its corners. */
+:root body.studio #search-input { height: 42px; padding: 0 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--white); }
+:root body.studio #search-input:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 0; }
+/* Large titles need room for Vietnamese marks. */
+:root body.studio .wardrobe-title { line-height: 1.16; }
+/* Rows of text sit on one baseline. */
+:root body.studio :is(.muse-kicker, .catalog-toolbar) { align-items: baseline; }
+:root body.studio .order-payment { align-items: center; }
+:root body.studio .voucher-field .underlined { align-self: center; }
+/* Hero tabs on a phone: same top and height even when one label wraps. */
+@media (max-width: 600px) { :root body.studio .hero-dots { align-items: stretch; } }
+/* "For you" hero: the seal and the side note collide with the fanned cards once the hero narrows. */
+@media (max-width: 1000px) { :root body.studio :is(.muse-curated-seal, .muse-gallery-note) { display: none; } }
+/* Notifications keep the line breaks of their message. */
+:root body.studio .notification-list p { white-space: pre-line; }
+@media (max-width: 600px) { :root body.studio .product-because { padding: 10px; } }
+:root body.studio .quiz-mini-label { color: var(--ink); }
+
+/* Sign-in and sign-up: photo and form start level, however long the form is. */
+:root body.studio .auth-page { align-items: start; }
+/* The old price beside a price comparison stays readable in both themes. */
+:root body.studio .compare-scroll small { color: var(--muted); font-weight: 400; }
+/* The second orbit in the quiz banner ran through its label. */
+:root body.studio .quiz-orbit.orbit-two { display: none; }
+
+/* The first orbit also crossed the quiz label; the star alone carries the panel. On a phone, style-card values line up even when a label wraps. */
+:root body.studio .quiz-orbit.orbit-one { display: none; }
+@media (max-width: 600px) { :root body.studio .muse-style-pass > div { display: flex; flex-direction: column; justify-content: flex-end; } }
+
+/* No banding: an 8-bit screen cannot draw a faint colour change across a large area smoothly, it shows bands and blocks.
+   Large surfaces are flat colours, shadows are small and tight, and the header does not blur what scrolls under it. */
+:root body.studio .wardrobe { background: var(--bg); }
+:root body.studio .footer { background: var(--plum); }
+:root body.studio .preloader-velvet { background: var(--velvet); }
+:root body.studio .header-inner { background: var(--white); -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: var(--studio-shadow); }
+:root body.studio .header-scrolled .header-inner { box-shadow: var(--studio-shadow); }
+:root body.studio .product-photo.is-tilting { box-shadow: 0 2px 4px rgb(61 39 24 / 0.12), 0 10px 20px -10px rgb(61 39 24 / 0.22); }
+:root body.studio .outfit-piece:not(.outfit-anchor):hover { box-shadow: var(--studio-shadow); }
+:root body.studio .wardrobe-row a { box-shadow: var(--studio-shadow); }
+:root body.studio .product-photo::after { background: none; }
+/* Catalog photos are JPEGs with compression noise around the product; lifting near-white to white keeps it from showing as blotches on the white card. */
+:root body.studio :is(.catalog-product-photo > a > img, .catalog-product-photo > a > picture > img, .catalog-detail-photo > img, .catalog-detail-photo > picture > img, .muse-catalog-portrait img) { filter: brightness(1.03) contrast(1.04); }
+
+/* studio.css declares the big soft shadow on body.studio, ahead of the theme token; the tight one wins here. The outer header must not blur either. */
+:root body.studio { --studio-shadow: 0 1px 2px rgb(61 39 24 / 0.1), 0 4px 12px -6px rgb(61 39 24 / 0.16); }
+:root body.studio .header { -webkit-backdrop-filter: none; backdrop-filter: none; }
+:root body.studio .cover-inset { box-shadow: 0 2px 6px rgb(0 0 0 / 0.18); }
+
+/* ---- Modern Atelier (06/11/2026) ------------------------------------------------------------------------------------
+   Announcement: a slim dark plum strip, one ivory message and its blush link, centred; the counter and pause sit right. */
+:root body.studio .announcement.announcement-vertical { height: 34px; padding: 0 clamp(12px, 2.4vw, 32px); grid-template-columns: minmax(0, 1fr) auto;
+  gap: 12px; background: var(--plum); border-bottom: 0; }
+:root body.studio .announcement.announcement-vertical > .announcement-ticker { color: var(--on-plum); padding-left: 64px; }
+:root body.studio .announcement-copy { font-size: 13px; font-weight: 500; letter-spacing: 0.01em; color: var(--on-plum); }
+:root body.studio .announcement-message-cta { display: inline; font-size: 12.5px; color: var(--on-plum-accent); border-bottom: 1px solid color-mix(in oklab, var(--on-plum-accent) 55%, transparent); line-height: 1.5; }
+:root body.studio .announcement-playback { border-left: 0; padding-left: 0; gap: 8px; }
+:root body.studio .announcement-counter { color: var(--on-plum-soft); }
+:root body.studio .announcement-counter > b { color: var(--on-plum); }
+:root body.studio .announcement-counter > i { color: var(--on-plum-soft); }
+:root body.studio .announcement-toggle { color: var(--on-plum); border-color: color-mix(in oklab, var(--on-plum) 35%, transparent); width: 22px; height: 22px; }
+:root body.studio .announcement-toggle:hover { background: color-mix(in oklab, var(--on-plum) 12%, transparent); }
+:root body.studio .announcement-ticker:focus-visible, :root body.studio .announcement-toggle:focus-visible { outline: 2px solid var(--on-plum-accent); outline-offset: -3px; }
+@media (max-width: 700px) {
+  :root body.studio .announcement.announcement-vertical { height: 32px; }
+  :root body.studio .announcement.announcement-vertical > .announcement-ticker { padding-left: 0; justify-content: flex-start; }
+  :root body.studio .announcement-line { justify-content: flex-start; }
+  :root body.studio .announcement-message-cta { display: none; }
+}
+
+/* Catalog: search, count, filters and sort sit right under the title; the first row of products is in the first screen. */
+:root body.studio .catalog-layout { margin-top: 0; }
+:root body.studio .catalog-search { margin-bottom: 14px; }
+:root body.studio .catalog-toolbar { margin-bottom: 18px; }
+@media (max-width: 600px) {
+  :root body.studio .catalog-toolbar { display: flex; flex-wrap: nowrap; align-items: center; gap: 8px; }
+  :root body.studio .catalog-toolbar > p { margin-right: auto; white-space: nowrap; }
+  :root body.studio .catalog-count-tail { display: none; }
+  :root body.studio .catalog-toolbar select { max-width: 46vw; }
+}
+/* A compare table with room left shows the empty places, so it is clear more can be added. */
+:root body.studio .compare-slot { display: grid; place-items: center; aspect-ratio: 3 / 4; width: 100%; max-width: 200px; border: 1px dashed color-mix(in oklab, var(--ink) 22%, transparent);
+  border-radius: 14px; color: var(--muted); font-size: 13px; font-weight: 400; text-align: center; padding: 12px; box-sizing: border-box; background: var(--stone); }
+
+/* Empty states that show what the feature gives you: a short how-to, a preview of the result, and a way to start now. */
+:root body.studio .showcase-empty { display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); gap: clamp(20px, 3vw, 44px); align-items: center;
+  padding: clamp(20px, 3vw, 36px); border: 1px solid var(--line); border-radius: var(--studio-radius); background: var(--white); }
+:root body.studio .showcase-empty h2 { font: 400 clamp(24px, 2.4vw, 32px)/1.2 var(--serif); margin: 6px 0 10px; }
+:root body.studio .showcase-empty > div > p { color: var(--muted); font-size: 15px; line-height: 1.6; margin: 0 0 18px; max-width: 34rem; }
+:root body.studio .showcase-steps { list-style: none; counter-reset: step; display: grid; gap: 12px; margin: 0 0 22px; padding: 0; }
+:root body.studio .showcase-steps li { counter-increment: step; display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: 12px; align-items: baseline; font-size: 14px; line-height: 1.5; }
+:root body.studio .showcase-steps li::before { content: counter(step, decimal-leading-zero); font-size: 12px; font-weight: 600; color: var(--accent-text); letter-spacing: 0.04em; }
+:root body.studio .showcase-steps b { font-weight: 600; }
+:root body.studio .showcase-preview { border: 1px dashed color-mix(in oklab, var(--ink) 22%, transparent); border-radius: 16px; padding: 14px; background: var(--stone); }
+:root body.studio .showcase-preview table { width: 100%; border-collapse: collapse; font-size: 13px; }
+:root body.studio .showcase-preview th { text-align: left; font-weight: 500; color: var(--muted); padding: 9px 10px 9px 0; width: 32%; }
+:root body.studio .showcase-preview td { padding: 9px 6px; border-top: 1px solid var(--line); }
+:root body.studio .showcase-preview thead td { border-top: 0; padding-bottom: 10px; }
+:root body.studio .showcase-preview tbody th { border-top: 1px solid var(--line); }
+:root body.studio .showcase-preview .ghost-photo { aspect-ratio: 3 / 4; border-radius: 10px; background: color-mix(in oklab, var(--ink) 6%, var(--white)); display: grid; place-items: center; color: var(--ink); font-size: 12px; }
+:root body.studio .showcase-preview .ghost-line { display: block; height: 8px; border-radius: 99px; background: color-mix(in oklab, var(--ink) 9%, transparent); }
+:root body.studio .showcase-preview .ghost-best { background: color-mix(in oklab, var(--brand) 55%, transparent); }
+:root body.studio .showcase-preview figcaption { font-size: 12px; color: var(--muted); margin-top: 10px; }
+@media (max-width: 800px) { :root body.studio .showcase-empty { grid-template-columns: minmax(0, 1fr); } }
+
+/* "Start here" picks under an empty state, or under a compare table that still has room. */
+:root body.studio .starter-picks { margin-top: clamp(28px, 4vw, 48px); }
+:root body.studio .starter-picks-head { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; margin-bottom: 16px; }
+:root body.studio .starter-picks-head h2 { font: 400 clamp(22px, 2vw, 28px)/1.2 var(--serif); margin: 0; }
+:root body.studio .starter-picks-head p { margin: 4px 0 0; color: var(--muted); font-size: 14px; }
+:root body.studio .starter-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: clamp(12px, 1.6vw, 22px); list-style: none; margin: 0; padding: 0; }
+:root body.studio .starter-card { display: grid; gap: 8px; }
+:root body.studio .starter-card .starter-photo { display: block; aspect-ratio: 3 / 4; overflow: hidden; border-radius: 14px; background: var(--photo-ground); border: 1px solid var(--line); }
+:root body.studio .starter-card .starter-photo img { width: 100%; height: 100%; object-fit: cover; }
+:root body.studio .starter-card .starter-name { font-size: 14px; line-height: 1.35; color: var(--ink); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+:root body.studio .starter-card .starter-price { font-size: 13px; color: var(--accent-text); font-weight: 600; }
+:root body.studio .starter-card .button { justify-content: center; min-height: 40px; }
+@media (max-width: 800px) { :root body.studio .starter-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* Cart and checkout: title, bag and steps on one line; the form starts in the first screen. */
+:root body.studio .checkout-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 14px 32px; padding: clamp(10px, 1.6vw, 20px) 0 clamp(18px, 2vw, 26px); }
+:root body.studio .checkout-head h1 { font: 400 clamp(28px, 3vw, 40px)/1.18 var(--serif); letter-spacing: -0.01em; margin: 0 0 6px; }
+:root body.studio .checkout-head p { margin: 0; color: var(--muted); font-size: 15px; }
+:root body.studio .checkout-head .checkout-steps { margin: 0; max-width: none; justify-content: flex-start; gap: 6px; }
+:root body.studio .checkout-steps::before { display: none; }
+:root body.studio .checkout-steps li { flex-direction: row; gap: 8px; font-size: 13px; color: var(--muted); white-space: nowrap; }
+:root body.studio .checkout-steps li + li::before { content: ''; width: 28px; height: 1px; background: var(--line); margin-right: 6px; }
+:root body.studio .checkout-steps li > span { width: 26px; height: 26px; font-size: 11px; background: var(--white); border-color: var(--line); }
+:root body.studio .checkout-steps li.done > span { background: var(--white); color: var(--ink); border-color: var(--ink); }
+:root body.studio .checkout-steps li.active > span { background: var(--brand); color: var(--on-brand); border-color: var(--brand); }
+:root body.studio .checkout-steps li.active { color: var(--accent-text); font-weight: 600; }
+:root body.studio .checkout-steps li.done { color: var(--ink); }
+:root body.studio .checkout-section-title { font: 400 21px/1.3 var(--serif); margin: 26px 0 12px; }
+:root body.studio .checkout-section-title:first-child { margin-top: 0; }
+:root body.studio .order-summary h2 { font: 400 22px/1.3 var(--serif); margin-bottom: 16px; }
+:root body.studio .summary-items { list-style: none; margin: 0 0 14px; padding: 0 0 4px; display: grid; gap: 10px; }
+:root body.studio .summary-items li { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 12px; align-items: center; font-size: 14px; line-height: 1.35; }
+:root body.studio .summary-items img { width: 44px; height: 58px; object-fit: cover; border-radius: 8px; border: 1px solid var(--line); }
+:root body.studio .summary-items small { display: block; color: var(--muted); font-size: 12.5px; margin-top: 2px; }
+:root body.studio .checkout-mobile-bar { display: none; }
+@media (max-width: 800px) {
+  :root body.studio .checkout-steps li:not(.active) { font-size: 0; gap: 0; }
+  :root body.studio .checkout-steps li + li::before { width: 16px; margin-right: 4px; }
+  :root body.studio .checkout-steps li:not(.active) + li::before, :root body.studio .checkout-steps li.active + li::before { margin-left: 4px; }
+  /* The summary follows the long form on a phone, so the total and the order button ride along at the bottom. */
+  :root body.studio .checkout-mobile-bar { position: sticky; bottom: 0; z-index: 20; display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    margin: 20px calc(-1 * clamp(16px, 4vw, 24px)) 0; padding: 10px clamp(16px, 4vw, 24px) calc(10px + env(safe-area-inset-bottom)); background: var(--white); border-top: 1px solid var(--line); }
+  :root body.studio .checkout-mobile-bar span { display: grid; font-size: 12px; color: var(--muted); }
+  :root body.studio .checkout-mobile-bar b { font-size: 17px; color: var(--ink); font-variant-numeric: tabular-nums; }
+  :root body.studio .checkout-mobile-bar .button { min-height: 46px; padding-inline: 20px; }
+  :root body.studio .checkout-layout form { border-radius: 18px; }
+}
+
+/* Image search: the drop zone and the sample photos side by side, so the page shows what it does before any upload. */
+:root body.studio .image-search-start { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: clamp(18px, 3vw, 40px); align-items: stretch; }
+:root body.studio .image-search-start > .upload-area { margin: 0; min-height: 0; border-radius: var(--studio-radius); background: var(--stone); }
+:root body.studio .image-search-start:not(:has(.image-samples)) { grid-template-columns: minmax(0, 1fr); }
+:root body.studio .image-samples h2 { font: 400 clamp(21px, 2vw, 26px)/1.25 var(--serif); margin: 0 0 4px; }
+:root body.studio .image-samples > p { margin: 0 0 14px; color: var(--muted); font-size: 14px; }
+:root body.studio .image-samples ul { list-style: none; margin: 0 0 22px; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+:root body.studio .image-samples button { display: grid; gap: 6px; width: 100%; padding: 0; border: 0; background: none; color: var(--ink); font-size: 12.5px; line-height: 1.3; text-align: left; cursor: pointer; }
+:root body.studio .image-samples img { width: 100%; aspect-ratio: 4 / 5; object-fit: cover; border-radius: 12px; border: 1px solid var(--line); transition: transform 0.25s ease; }
+:root body.studio .image-samples button:hover img { transform: translateY(-2px); }
+:root body.studio .image-samples button:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 3px; border-radius: 12px; }
+@media (max-width: 900px) { :root body.studio .image-search-start { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 600px) { :root body.studio .image-samples ul { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* Empty states inside the account column have less width: one column until the screen is wide. */
+:root body.studio .showcase-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+@media (max-width: 1200px) { :root body.studio .account-layout .showcase-empty { grid-template-columns: minmax(0, 1fr); } }
+:root body.studio .notification-examples { margin: 0; }
+:root body.studio .notification-examples li { background: var(--white); }
+/* The back-to-top button rides above the checkout bar instead of covering its button. */
+@media (max-width: 800px) { :root body.studio:has(.checkout-mobile-bar) .back-top { bottom: 88px; } }
+
+/* 404: not a dead end. Search, the main sections, then designs people love. */
+:root body.studio .lost-page .page-intro code { font: 500 0.92em/1 var(--sans); padding: 2px 6px; border-radius: 6px; background: var(--stone); border: 1px solid var(--line); overflow-wrap: anywhere; }
+:root body.studio .lost-search { max-width: 720px; display: flex; align-items: center; gap: 10px; min-height: 54px; }
+:root body.studio .lost-search input { flex: 1; min-width: 0; border: 0; background: none; font-size: 15px; outline: none; }
+:root body.studio .lost-search:focus-within { outline: 2px solid var(--accent-text); outline-offset: 2px; }
+:root body.studio .lost-shortcuts { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 0; }
+:root body.studio .lost-picks { margin-top: clamp(32px, 5vw, 56px); }
+:root body.studio .lost-picks h2 { font: 400 clamp(22px, 2vw, 28px)/1.2 var(--serif); margin: 0 0 18px; }
+@media (min-width: 1001px) { :root body.studio .lost-picks .product-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+/* On the 404 the search box answers the line above it ("thử tìm…"), so it sits close under it. */
+:root body.studio .lost-page .page-intro { padding-bottom: 0; margin-bottom: 24px; }
+
+/* ---- Typography (07/11/2026) -----------------------------------------------------------------------------------------
+   Serif (Playfair Display) for editorial headings; sans (Be Vietnam Pro) for menus, forms, prices and admin.
+   Hero headings at most ~88px on a desktop and 48–56px on a phone; page titles (catalogue) 52–60px on a desktop.
+   Reading text 15px with line-height 1.65; interface text 13.5–15px; uppercase labels and metadata at least 12px.
+   The base stylesheets set most text at 11–12px; these rules lift it. */
+:root body.studio { font-size: 15px; line-height: 1.6; }
+:root body.studio .wardrobe-title { font-size: clamp(48px, 6.1vw, 88px); }
+
+/* Reading text. The three display paragraphs (hero lead, rail name, photo caption) keep their own sizes. */
+:root body.studio main p:not(.wardrobe-name, .wardrobe-copy > p, .hero-image-label > p) { font-size: 15px; line-height: 1.65; }
+:root body.studio main :is(.accordion-content, .article-body, .info-page, .faq-item) :is(p, li) { font-size: 15px; line-height: 1.7; }
+:root body.studio main :is(.outfit-notes li, .showcase-steps li, dd) { font-size: 14px; line-height: 1.55; }
+/* Hints and metadata under a line of text: secondary, still readable. */
+:root body.studio main :is(.form-hint, .voucher-hint, .product-reason, .detail-stock, .recommendation-note, .cart-shipping-note, .order-summary > p, .catalog-toolbar > p, .product-because p) { font-size: 13.5px; line-height: 1.55; }
+:root body.studio main :is(figcaption, time, .outfit-total small, .because-parts small, .review-item .demo-review-tag, .detail-rating, .quantity-hint, .image-zoom-hint) { font-size: 12.5px; }
+
+/* Interface text: buttons, form labels and controls, filters, tabs, summaries. Inputs are 16px so phones do not zoom in. */
+:root body.studio .button { font-size: 14px; }
+:root body.studio .button.small { font-size: 13.5px; }
+:root body.studio .field label, :root body.studio .detail-label, :root body.studio .detail-label > :is(span, a), :root body.studio .filter-group h3 { font-size: 14px; }
+:root body.studio :is(.field input, .field select, .field textarea, .voucher-field input, .catalog-search input, #search-input, .lost-search input) { font-size: 16px; }
+:root body.studio :is(.filter-option, .filter-clear, .tab-button, .pagination button, .page-description, .auth-tabs button, .auth-links button, .muse-preference-link, .muse-how-link, .cover-personal-link, .quiz-direct, .outfit-swap, .ai-search-toggle) { font-size: 14px; }
+:root body.studio :is(.size-button, .quantity-control span, .quick-view, .cart-item-total button) { font-size: 13.5px; }
+:root body.studio main :is(details > summary, .faq-item summary) { font-size: 15px; }
+:root body.studio :is(.summary-line, .summary-line span, .order-line > div, .order-payment span, .detail-meta span, dt, .benefit-strip > div, .detail-perks > div) { font-size: 14px; }
+:root body.studio :is(.cart-item h3, .cart-item h3 a, .outfit-name, .starter-name) { font-size: 15px; }
+:root body.studio main a.underlined, :root body.studio main button.underlined { font-size: 14px; }
+
+/* Prices: graphite sans, a size up from the old 12px; the old price stays quieter. */
+:root body.studio :is(.product-price, .starter-price, .outfit-price, .cart-item-total, .order-card-total, .order-card-total b) { font-size: 15px; font-family: var(--sans); }
+:root body.studio .product-price .old-price { font-size: 13px; }
+
+/* Labels and metadata: uppercase eyebrows, breadcrumbs, badges, card meta. */
+:root body.studio :is(.small-label, .breadcrumb, .breadcrumb a, .breadcrumb span, .product-category, .swatch-name, .product-badge, .order-status, .account-group-label, .story-caption, .story-edition, .cover-edition span, .eyebrow, .muse-kicker span, .muse-kicker i, .article-byline, .collection-count, .outfit-slot, .style-pass-title, .quiz-mini-label, .wardrobe-count, .rail-controls span) { font-size: 12px; }
+:root body.studio :is(.cover-current-label, .cover-catalog-count span, .cover-image-topline span, .hero-image-label > span, .cover-vertical-label, .hero-slide-number span,
+  .article-cta > span, .demo-review-tag, .auth-divider span, .journal-photo > span, .outfit-swap small, .muse-style-pass small, .muse-style-pass button span, .style-tile b, .swatches .swatch-name) { font-size: 12px; }
+:root body.studio main :is(p small, .muse-intro-line) { font-size: 13.5px; }
+:root body.studio :is(.cover-footnote b, .cover-footnote span, .hero-dot b, .cover-catalog-count span) { font-size: 12.5px; }
+:root body.studio :is(.hero-dot small, .cover-inset i) { font-size: 12px; }
+/* experience.css pins the colour name at 11px with !important; only another !important lifts it. */
+:root body.studio .swatches > span:last-child { font-size: 12px !important; }
+:root body.studio :is(.filter-mobile-toggle, .detail-label a.text-button) { font-size: 14px; }
+:root body.studio .showcase-steps li > span { font-size: inherit; }
+@media (max-width: 600px) {
+  :root body.studio { font-size: 14.5px; }
+  :root body.studio main p:not(.wardrobe-name, .wardrobe-copy > p, .hero-image-label > p) { font-size: 14.5px; }
+}
+
+/* ---- Where a recommendation comes from (07/11/2026) ------------------------------------------------------------------
+   Every card of a recommendation list names its source: Hybrid, CF (behaviour), CLIP (image and text), this session,
+   "similar", or "popular · not personalised". The dot's shape and colour back up the words, never replace them. */
+:root body.studio .rec-source { grid-column: 1 / -1; justify-self: start; display: inline-flex; align-items: center; gap: 6px; margin-top: 8px; padding: 2px 9px 2px 7px;
+  border: 1px solid var(--line); border-radius: 999px; background: var(--white); font-size: 12px; line-height: 1.6; color: var(--ink); white-space: nowrap; }
+:root body.studio .rec-source i { flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--muted); }
+:root body.studio .rec-hybrid i { background: var(--brand); }
+:root body.studio .rec-cf i { background: var(--ink); }
+:root body.studio :is(.rec-clip, .rec-similar) i { background: var(--champagne); border-radius: 2px; transform: rotate(45deg); }
+:root body.studio .rec-session i { background: transparent; border: 1.5px solid var(--ink); }
+:root body.studio :is(.rec-popular, .rec-category) { border-style: dashed; color: var(--muted); }
+:root body.studio :is(.rec-popular, .rec-category) i { background: transparent; border: 1.5px dashed var(--muted); }
+
+/* For-you status: personal or not, and why, right above the list. */
+:root body.studio .rec-status { display: flex; align-items: center; gap: 14px; margin: 0 0 16px; padding: 14px 18px; border: 1px solid var(--line); border-radius: 16px; background: var(--white); }
+:root body.studio .rec-status > div { flex: 1; min-width: 0; }
+:root body.studio .rec-status b { display: block; font-size: 15px; color: var(--ink); }
+:root body.studio .rec-status p { margin: 2px 0 0; font-size: 14px; line-height: 1.55; color: var(--muted); }
+:root body.studio .rec-status-mark { flex: none; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: var(--blush); color: var(--accent-text); }
+:root body.studio .rec-status-mark svg { width: 17px; height: 17px; }
+:root body.studio .rec-status.is-fallback { border-style: dashed; }
+:root body.studio .rec-status.is-fallback .rec-status-mark { background: var(--stone); color: var(--muted); border: 1px dashed var(--line); }
+:root body.studio .rec-status .button { flex: none; }
+@media (max-width: 700px) { :root body.studio .rec-status { flex-wrap: wrap; } :root body.studio .rec-status .button { width: 100%; justify-content: center; } }
+
+/* Recommendation history on the for-you page: folded by default, one row per design with its source. */
+:root body.studio .rec-history { margin: 28px 0 0; border: 1px solid var(--line); border-radius: 16px; background: var(--white); }
+:root body.studio .rec-history summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 20px; cursor: pointer; list-style: none; }
+:root body.studio .rec-history summary::-webkit-details-marker { display: none; }
+:root body.studio .rec-history summary b { display: block; font-size: 15px; }
+:root body.studio .rec-history summary small { display: block; font-size: 13.5px; color: var(--muted); }
+:root body.studio .rec-history summary svg { width: 18px; height: 18px; transform: rotate(90deg); transition: transform 0.2s; }
+:root body.studio .rec-history[open] summary svg { transform: rotate(-90deg); }
+:root body.studio .rec-history summary:focus-visible { outline: 2px solid var(--accent-text); outline-offset: -2px; border-radius: 16px; }
+:root body.studio .rec-history ul { list-style: none; margin: 0; padding: 4px 20px 18px; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px 20px; }
+:root body.studio .rec-history li { display: grid; grid-template-columns: 54px minmax(0, 1fr); gap: 12px; align-items: center; padding-top: 12px; border-top: 1px solid var(--line); }
+:root body.studio .rec-history-photo img { width: 54px; height: 72px; object-fit: cover; border-radius: 8px; border: 1px solid var(--line); display: block; }
+:root body.studio .rec-history-name { display: block; font-size: 14px; color: var(--ink); line-height: 1.35; }
+:root body.studio .rec-history-meta { display: block; font-size: 12.5px; color: var(--muted); }
+:root body.studio .rec-history .rec-source { margin-top: 4px; }
+
+/* Accessibility pass (axe-core, 07/11/2026). The hero tabs were dimmed to 95%, which took their labels under 4.5:1. */
+:root body.studio .atelier-hero .hero-dot { opacity: 1; }
+:root body.studio :is(.rec-clipText, .rec-clipImage) i { background: var(--champagne); border-radius: 2px; transform: rotate(45deg); }
+
+/* ---- Editorial motion (P3, 07/11/2026) --------------------------------------------------------------------------------
+   Small and never in the way: parallax on two large editorial photos (desktop with a mouse), photos that open as they
+   scroll into view, a lighter card lean with a slow zoom, a cart badge that bumps when it changes, arrows that lean
+   forward on hover. Everything here is off with prefers-reduced-motion. */
+@media (prefers-reduced-motion: no-preference) {
+  /* Parallax: the photo is scaled up a touch so its drift never shows the frame's edge. */
+  :root body.studio :is([data-parallax] > img, [data-parallax] > picture > img) { translate: 0 var(--parallax, 0px); scale: 1.06; will-change: translate; }
+  /* Photos open upward from their bottom edge. */
+  :root body.studio .image-reveal { clip-path: inset(14% 0 0 0); transition: clip-path 1.1s cubic-bezier(.16, 1, .3, 1); }
+  :root body.studio .image-reveal.is-revealed { clip-path: inset(0 0 0 0); }
+  /* Product cards: the photo zooms slowly while the card leans. */
+  :root body.studio .product-photo :is(img, picture img) { transition: scale 0.9s cubic-bezier(.16, 1, .3, 1); }
+  :root body.studio .product-card:hover .product-photo :is(img, picture img) { scale: 1.04; }
+  :root body.studio :is(.journal-photo, .category-card, .style-tile) :is(img, picture img) { transition: scale 1s cubic-bezier(.16, 1, .3, 1); }
+  :root body.studio :is(.journal-photo, .category-card, .style-tile):hover :is(img, picture img) { scale: 1.04; }
+  /* Micro-interactions. */
+  :root body.studio .cart-count { animation: count-bump 0.45s cubic-bezier(.16, 1, .3, 1); }
+  :root body.studio .button > svg:last-child:not(:first-child), :root body.studio .underlined svg:last-child { transition: translate 0.25s ease; }
+  :root body.studio .button:hover > svg:last-child:not(:first-child), :root body.studio .underlined:hover svg:last-child { translate: 3px 0; }
+}
+@keyframes count-bump { 0% { scale: 0.6; } 60% { scale: 1.18; } 100% { scale: 1; } }
+/* The article photo now sits in a frame (for parallax and the reveal): the frame takes its size and rounding. */
+/* The home hero is left out on purpose: its frame is overflow: visible so the inset photo can overlap its edge, and it already drifts with the pointer. */
+:root body.studio .article-hero-frame { border-radius: var(--studio-radius); margin-bottom: 50px; overflow: hidden; }
+@media (max-width: 600px) { :root body.studio .article-hero-frame { margin-bottom: 32px; } }
+:root body.studio .article-hero-frame .article-hero { display: block; width: 100%; margin-bottom: 0; object-fit: cover; }
+/* The brand marquee is a band, not an action: dark plum with ivory text, like the announcement strip, so wine stays for actions. */
+:root body.studio .brand-marquee { background: var(--plum); color: var(--on-plum); }
+:root body.studio .brand-marquee i { color: var(--champagne); }

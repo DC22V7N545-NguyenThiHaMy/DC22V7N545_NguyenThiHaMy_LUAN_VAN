@@ -73,5 +73,5 @@ def revoke_sessions(db, user_id):
 def public_user(user):
     import json
     return {'id': user.id, 'full_name': user.full_name, 'email': user.email, 'username': user.username, 'phone': user.phone,
-            'role': user.role, 'google_linked': bool(user.google_sub), 'has_password': bool(user.password_hash),
+            'avatar': user.avatar_path, 'role': user.role, 'google_linked': bool(user.google_sub), 'has_password': bool(user.password_hash),
             'preferences': json.loads(user.preferences)}

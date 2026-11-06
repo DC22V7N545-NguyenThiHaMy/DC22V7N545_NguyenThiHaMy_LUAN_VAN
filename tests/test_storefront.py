@@ -1,3 +1,5 @@
+import json
+import re
 from sqlalchemy import select, func
 from app.database import SessionLocal
 from app.models import Product, ProductVariant, Review, Interaction, Order
@@ -12,6 +14,25 @@ def test_storefront_counts_and_style_filters(client):
     data=client.get('/api/products',params={'style':'Nữ tính','sale':'true'}).json()
     assert data['items']
     assert all(p['style']=='Nữ tính' and p['original_price']>p['price'] for p in data['items'])
+
+def test_lazy_chunks_share_the_versioned_bundle(client):
+    # Chunks import "./app.js" unversioned; unmapped, that starts a second app copy, possibly a stale cached one.
+    html=client.get('/don-hang').text
+    entry=re.search(r'<script type="module" src="([^"]+)"',html)
+    import_map=re.search(r'<script type="importmap">(.+?)</script>',html)
+    assert entry and import_map and import_map.start()<entry.start()
+    assert re.fullmatch(r'/static/dist/app\.js\?v=\d+',entry.group(1))
+    assert json.loads(import_map.group(1))['imports']['/static/dist/app.js']==entry.group(1)
+
+def test_unknown_address_shows_the_shop_404_page(client):
+    # A browser gets the shop (whose catch-all route draws the "lost" page) with a real 404 status.
+    page=client.get('/khong-ton-tai',headers={'accept':'text/html,application/xhtml+xml'})
+    assert page.status_code==404 and page.headers['content-type'].startswith('text/html')
+    assert '<div id="root">' in page.text
+    # API calls, static files and non-browser clients keep the JSON answer.
+    for path,accept in [('/khong-ton-tai','application/json'),('/api/khong-co','text/html'),('/static/khong-co.css','text/html')]:
+        result=client.get(path,headers={'accept':accept})
+        assert result.status_code==404 and result.json()=={'detail':'Not Found'}
 
 def test_editorial_pages_have_real_content(client):
     articles=client.get('/api/journal').json()

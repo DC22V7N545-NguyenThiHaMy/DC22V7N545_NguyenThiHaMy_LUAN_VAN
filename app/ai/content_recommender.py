@@ -34,6 +34,20 @@ def load_embeddings(db, products, kind='combined'):
             vectors[p.id] = vector.copy()
     return vectors
 
+def embedding_health(db, products):
+    """Which products have a usable CLIP embedding, and why the others do not (for the admin AI page)."""
+    from datetime import datetime
+    metas = {m.product_id: m for m in db.scalars(select(ProductEmbedding).where(ProductEmbedding.product_id.in_([p.id for p in products])))}
+    vectors = load_embeddings(db, products)
+    missing = [p for p in products if p.id not in metas]
+    stale = [p for p in products if p.id in metas and p.id not in vectors]
+    dimension = len(next(iter(vectors.values()))) if vectors else 0
+    updated = max((m.updated_at for m in metas.values() if m.updated_at), default=None)
+    return {'valid': len(vectors), 'total': len(products), 'missing': len(missing), 'stale': len(stale),
+            'text_only': sum(1 for p in products if p.id in vectors and not metas[p.id].image_available),
+            'dimension': dimension, 'model': settings.clip_model, 'updated_at': updated.isoformat() if isinstance(updated, datetime) else None,
+            'needs_update': [{'id': p.id, 'name': p.name, 'reason': 'Chưa tạo' if p in missing else 'Ảnh, mô tả hoặc mô hình đã đổi'} for p in (missing + stale)[:6]]}
+
 def content_scores(product_ids, embeddings, interactions, user_id, gamma=1.0):
     profile, weight_sum = None, 0
     # Daily caps consistent with CF, preventing refresh spam from dominating a profile.

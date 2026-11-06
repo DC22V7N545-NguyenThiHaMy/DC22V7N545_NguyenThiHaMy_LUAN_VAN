@@ -2,11 +2,17 @@
    Colour variables (--cN, dark theme) live in theme.css, generated from the original CSS by mapping its
    olive greens to warm neutrals. This file holds everything that is not a plain colour swap. */
 
-h1, h2, h3, .hero h1, .page-intro h1, .section-heading h2, .announcement-copy { text-wrap: balance; }
+h1, h2, h3, .hero h1, .page-intro h1, .section-heading h2 { text-wrap: balance; }
+/* The announcement ribbon is one line high: its messages never wrap (text-wrap would override white-space: nowrap),
+   a message too long for the space ends in an ellipsis instead. */
+.announcement-line, .announcement-line > span { white-space: nowrap; text-wrap: nowrap; }
+@media (max-width: 900px) { .announcement-message-cta { display: none; } }
 p, li, .detail-description, .review-item p, .accordion-content p, .article-body p { text-wrap: pretty; }
 
 /* <picture> wrappers around product and editorial photos must not take part in layout. */
 picture { display: contents; }
+/* With the wrapper gone its <source> tags would become grid items and take cells ahead of the image. */
+picture > source { display: none; }
 
 :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
   outline: 2px solid color-mix(in oklab, var(--accent-text) 85%, transparent);
@@ -39,7 +45,6 @@ picture { display: contents; }
 .modal-note { font-size: 12px; color: var(--muted); }
 
 /* Layout fixes after raising the type scale floor to 11px. */
-.announcement-brand > span:last-child { gap: 1px; line-height: 1.25; }
 .cover-current-label { white-space: nowrap; }
 @media (max-width: 700px) { .cover-vertical-label { display: none; } }
 @media (max-width: 380px) { .header-actions .theme-toggle { display: none; } }
@@ -80,7 +85,7 @@ picture { display: contents; }
 .desktop-nav a, .mobile-nav a { text-transform: uppercase; letter-spacing: var(--tracking); font-size: 12px; font-weight: 500; }
 .small-label, .eyebrow, .product-category, .breadcrumb { letter-spacing: 0.16em; }
 .product-category { text-transform: uppercase; font-size: 11px; }
-.announcement-copy, .announcement-message-label { letter-spacing: 0.08em; }
+.announcement-copy { letter-spacing: 0.08em; }
 
 /* Headlines: large, short, light. */
 .page-intro h1, .section-heading h2, .atelier-cover-copy h1, .detail-copy h1 { font-weight: 400; letter-spacing: -0.01em; }
@@ -88,7 +93,7 @@ picture { display: contents; }
 /* Announcement bar: charcoal-to-taupe gradient with ivory text. */
 .announcement.announcement-vertical { background: var(--bar-gradient); border-bottom: 0; }
 .announcement.announcement-vertical, .announcement a { color: #f5f0e8; }
-.announcement-brand i, .announcement-counter { color: #ece4d6; }
+.announcement-counter { color: #ece4d6; }
 .announcement-counter > i { color: #e0d6c5; }
 
 /* Buttons and chips: pills. Charcoal primary keeps the contrast. */
@@ -141,21 +146,11 @@ picture { display: contents; }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) img { filter: brightness(0.94) contrast(1.02); }
   :root:not([data-theme="light"]) ::selection { background: #6f604f; color: #fff; }
-  :root:not([data-theme="light"]) .button.primary { background: #ece4d6; border-color: #ece4d6; color: #14110f; }
-  :root:not([data-theme="light"]) .button.primary:hover { background: #fff; border-color: #fff; }
-  :root:not([data-theme="light"]) .button.outline { border-color: #ece4d6; color: #ece4d6; }
-  :root:not([data-theme="light"]) .button.outline:hover { background: #ece4d6; color: #14110f; }
   :root:not([data-theme="light"]) .cover-watermark { color: rgba(255, 255, 255, 0.05); }
-  :root:not([data-theme="light"]) .admin-sidebar a.active { color: #f5f0e8; }
 }
 :root[data-theme="dark"] img { filter: brightness(0.94) contrast(1.02); }
 :root[data-theme="dark"] ::selection { background: #6f604f; color: #fff; }
-:root[data-theme="dark"] .button.primary { background: #ece4d6; border-color: #ece4d6; color: #14110f; }
-:root[data-theme="dark"] .button.primary:hover { background: #fff; border-color: #fff; }
-:root[data-theme="dark"] .button.outline { border-color: #ece4d6; color: #ece4d6; }
-:root[data-theme="dark"] .button.outline:hover { background: #ece4d6; color: #14110f; }
 :root[data-theme="dark"] .cover-watermark { color: rgba(255, 255, 255, 0.05); }
-:root[data-theme="dark"] .admin-sidebar a.active { color: #f5f0e8; }
 :root[data-theme="dark"] .modal-overlay { background: rgba(0, 0, 0, 0.6); }
 
 /* Contrast for small labels found by the axe audit (WCAG AA 4.5:1). */
@@ -326,8 +321,6 @@ picture { display: contents; }
 .voucher-field { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .voucher-field input { flex: 1 1 180px; min-width: 0; padding: 11px 14px; border: 1px solid var(--line); border-radius: 999px; background: var(--white); color: var(--ink); font: inherit; letter-spacing: 0.06em; }
 .voucher-ok { display: flex; gap: 6px; align-items: center; margin-top: 8px; font-size: 13px; color: var(--mint-ink); }
-:root[data-theme="dark"] .voucher-ok { color: var(--mint); }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .voucher-ok { color: var(--mint); } }
 .voucher-ok svg { width: 15px; height: 15px; }
 .voucher-hint { display: flex; gap: 6px; align-items: center; justify-content: center; font-size: 12px; color: var(--muted); margin-top: 10px; }
 .voucher-hint svg { width: 15px; height: 15px; }
@@ -340,6 +333,14 @@ picture { display: contents; }
 .payment-option:has(input:checked) { border-color: var(--ink); box-shadow: 0 0 0 1px var(--ink); }
 .payment-option.disabled { cursor: not-allowed; opacity: 0.75; }
 .payment-option input { margin-top: 3px; }
+.payment-option { align-items: center; }
+.payment-option input { margin-top: 0; }
+/* Method badges keep a white card in both themes so the brand colours stay legible. */
+.payment-logo { flex: none; display: inline-grid; place-items: center; width: 96px; height: 40px; padding: 4px 6px; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
+/* The global icon rule (svg: no fill, currentColor stroke) would outline the lettering in the theme's text colour. */
+.payment-logo svg { width: 100%; height: 100%; display: block; fill: none; stroke: none; }
+.payment-logo.small { width: 64px; height: 26px; padding: 2px 4px; border-radius: 6px; vertical-align: middle; margin-right: 4px; }
+.payment-option.disabled .payment-logo { filter: grayscale(1); opacity: 0.6; }
 .payment-option b { display: block; font-weight: 600; font-size: 14px; }
 .payment-option small { display: block; font-size: 12px; color: var(--muted); margin-top: 2px; }
 
@@ -430,7 +431,7 @@ picture { display: contents; }
 
 /* Wardrobe: copy on the left, the rail bleeding off the right edge. */
 .wardrobe { position: relative; display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); align-items: center;
-  min-height: min(760px, calc(100svh - 120px)); overflow: hidden;
+  column-gap: clamp(24px, 4vw, 72px); min-height: min(760px, calc(100svh - 120px)); overflow: hidden;
   background:
     radial-gradient(70% 60% at 72% 62%, color-mix(in oklab, var(--beige-deep) 42%, transparent), transparent 70%),
     linear-gradient(180deg, transparent 76%, color-mix(in oklab, var(--beige-deep) 22%, transparent) 100%); }
@@ -442,9 +443,34 @@ picture { display: contents; }
 .wardrobe-stage { position: relative; height: min(700px, 74svh); min-width: 0; }
 .wardrobe-stage canvas { width: 100%; height: 100%; display: block; touch-action: pan-y; cursor: grab; }
 .wardrobe-stage canvas:active { cursor: grabbing; }
-.wardrobe-footer { position: absolute; left: 0; right: clamp(16px, 4vw, 56px); bottom: clamp(14px, 3vw, 32px); display: flex; align-items: center; justify-content: space-between; gap: 12px; pointer-events: none; }
-.wardrobe-caption { margin: 0; font-size: 14px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 4px 14px; min-height: 1.5em; }
-.wardrobe-caption b { color: var(--ink); font-weight: 600; }
+/* Under the rail, centred on it: the front garment's number, name, price and a way in, between the two arrows. Above the
+   canvas, whose fade mask gives it a stacking layer of its own. */
+.wardrobe-footer { position: absolute; z-index: 1; left: 0; right: 0; bottom: clamp(12px, 2.4vw, 28px); display: flex; align-items: center; justify-content: center;
+  gap: clamp(14px, 2.4vw, 36px); pointer-events: none; }
+.wardrobe-caption { margin: 0; font-size: 14px; color: var(--muted); }
+.wardrobe-info { pointer-events: auto; display: grid; justify-items: center; gap: 6px; text-align: center; width: min(24rem, 58vw); min-height: 88px; align-content: center; }
+.wardrobe-count { font-size: 11px; letter-spacing: 0.22em; color: var(--muted); font-variant-numeric: tabular-nums; }
+.wardrobe-name { margin: 0; font-family: 'Playfair Display', serif; font-weight: 400; font-size: clamp(21px, 1.9vw, 27px); line-height: 1.2; color: var(--ink);
+  text-wrap: balance; }
+.wardrobe-hint { margin: 0; font-size: 14px; color: var(--muted); }
+.wardrobe-meta { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 6px 16px; }
+.wardrobe-price { font-size: 15px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.wardrobe-cta { display: inline-flex; align-items: center; gap: 8px; padding: 7px 14px 7px 16px; border-radius: 999px; font-size: 13px; font-weight: 600;
+  color: var(--ink); border: 1px solid color-mix(in oklab, var(--ink) 28%, transparent); transition: background-color .25s ease, color .25s ease, border-color .25s ease; }
+.wardrobe-cta svg { width: 14px; height: 14px; transition: transform .25s ease; }
+.wardrobe-cta:hover { background: var(--brand); border-color: var(--brand); color: var(--on-brand); }
+.wardrobe-cta:hover svg { transform: translateX(2px); }
+.wardrobe-arrow { pointer-events: auto; flex: none; width: 44px; height: 44px; border-radius: 50%; border: 1px solid color-mix(in oklab, var(--ink) 26%, transparent);
+  background: var(--bg); color: var(--ink); display: grid; place-items: center; cursor: pointer; transition: border-color .25s ease; }
+.wardrobe-arrow:hover { border-color: var(--ink); }
+.wardrobe-arrow svg { width: 18px; height: 18px; }
+.wardrobe-prev svg { transform: rotate(180deg); }
+/* Pinned by the 3D scene to the garment under the mouse. */
+.wardrobe-explore { position: absolute; left: 0; top: 0; z-index: 2; pointer-events: none; display: inline-flex; align-items: center; gap: 8px; white-space: nowrap;
+  padding: 9px 16px; border-radius: 999px; background: color-mix(in oklab, var(--bg) 92%, transparent); color: var(--ink); font-size: 12px; font-weight: 600;
+  letter-spacing: 0.04em; box-shadow: var(--studio-shadow, 0 4px 12px -6px rgb(0 0 0 / 0.2)); opacity: 0; transition: opacity .25s ease; }
+.wardrobe-explore svg { width: 13px; height: 13px; }
+.wardrobe-explore[data-show="true"] { opacity: 1; }
 .wardrobe-nudge { display: flex; gap: 8px; pointer-events: auto; }
 .wardrobe-nudge button { width: 44px; height: 44px; border-radius: 50%; border: 1px solid color-mix(in oklab, var(--ink) 30%, transparent); background: color-mix(in oklab, var(--bg) 70%, transparent);
   color: var(--ink); display: grid; place-items: center; cursor: pointer; backdrop-filter: blur(6px); }
@@ -465,10 +491,11 @@ picture { display: contents; }
   .wardrobe { grid-template-columns: 1fr; min-height: 0; }
   .wardrobe-copy { padding: 36px 16px 8px; }
   .wardrobe-copy p { margin-bottom: 22px; font-size: 16px; }
-  .wardrobe-stage { height: 440px; }
-  .wardrobe-footer { left: 16px; right: 16px; }
+  .wardrobe-stage { height: 480px; }
+  .wardrobe-footer { left: 16px; right: 16px; gap: 10px; }
+  .wardrobe-info { width: auto; flex: 1; min-width: 0; }
 }
-@media (max-width: 420px) { .wardrobe-stage { height: 380px; } .wardrobe-actions .button { flex: 1 1 auto; justify-content: center; } }
+@media (max-width: 420px) { .wardrobe-stage { height: 440px; } .wardrobe-actions .button { flex: 1 1 auto; justify-content: center; } }
 
 /* The rail runs out of frame on the left: let it fade instead of stopping at a hard edge. */
-@media (min-width: 901px) { .wardrobe-3d canvas { -webkit-mask-image: linear-gradient(90deg, transparent, #000 9%); mask-image: linear-gradient(90deg, transparent, #000 9%); } }
+@media (min-width: 901px) { .wardrobe-3d canvas { -webkit-mask-image: linear-gradient(90deg, transparent, #000 14%); mask-image: linear-gradient(90deg, transparent, #000 14%); } }

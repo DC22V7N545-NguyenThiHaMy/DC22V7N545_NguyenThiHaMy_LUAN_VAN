@@ -25,9 +25,26 @@ def dashboard(db=Depends(get_db)):
     revenue = db.execute(select(func.date(Order.created_at), func.sum(Order.total_amount)).where(Order.status != 'Đã hủy').group_by(func.date(Order.created_at)).order_by(func.date(Order.created_at)).limit(30)).all()
     popular = db.execute(select(Product, func.sum(Interaction.interaction_weight).label('score')).join(Interaction, Interaction.product_id == Product.id).group_by(Product.id).order_by(func.sum(Interaction.interaction_weight).desc()).limit(5)).all()
     return {**counts, 'alpha': get_alpha(db), 'simulated_interactions': db.scalar(select(func.count(Interaction.id)).where(Interaction.simulated.is_(True))),
-            'events': [{'name': name, 'count': count} for name, count in events], 'revenue_chart': [{'date': date, 'total': total} for date, total in revenue],
+            'events': [{'name': name, 'count': count} for name, count in events], 'revenue_chart': [{'date': str(date), 'total': total} for date, total in revenue],
             'popular': [{**serialize_product(p), 'interactions_score': float(score)} for p, score in popular],
-            'runs': [serialize_run(r) for r in db.scalars(select(ModelRun).order_by(ModelRun.id.desc()).limit(10))]}
+            'runs': [serialize_run(r) for r in db.scalars(select(ModelRun).order_by(ModelRun.id.desc()).limit(10))],
+            'attention': attention(db)}
+
+LOW_STOCK = 5  # units left across all sizes
+
+def attention(db):
+    """What the shop owner should act on today: orders to hand to the carrier, transfers to confirm, designs running out,
+    designs the CLIP recommenders cannot use yet."""
+    from app.ai.content_recommender import load_embeddings
+    products = active_products(db)
+    stock = func.coalesce(func.sum(ProductVariant.stock), 0)
+    low = select(Product.id, Product.name, Product.thumbnail, stock.label('stock')).outerjoin(ProductVariant, ProductVariant.product_id == Product.id)         .where(Product.active.is_(True)).group_by(Product.id).having(stock <= LOW_STOCK)
+    return {'to_ship': db.scalar(select(func.count(Order.id)).where(Order.status == 'Đã xác nhận')),
+            'transfers': db.scalar(select(func.count(Order.id)).where(Order.status != 'Đã hủy', Order.payment_status == 'Chờ xác nhận chuyển khoản')),
+            'low_stock_count': db.scalar(select(func.count()).select_from(low.subquery())),
+            'low_stock': [{'id': i, 'name': n, 'thumbnail': t, 'stock': int(q)} for i, n, t, q in db.execute(low.order_by(stock, Product.name).limit(5))],
+            'low_stock_limit': LOW_STOCK,
+            'embeddings_missing': len(products) - len(load_embeddings(db, products))}
 
 @router.get('/products')
 def products(db=Depends(get_db)):
@@ -230,8 +247,10 @@ def ai_status(db=Depends(get_db)):
     from app.ai.content_recommender import load_embeddings
     products = active_products(db)
     vectors = load_embeddings(db, products)
+    from app.ai.content_recommender import embedding_health
     return {'model': settings.clip_model, 'device': settings.clip_device, 'products': len(products), 'embeddings': len(vectors), 'ready': bool(vectors), 'alpha': get_alpha(db),
-            'runs': [serialize_run(r) for r in db.scalars(select(ModelRun).order_by(ModelRun.id.desc()).limit(15))]}
+            'runs': [serialize_run(r) for r in db.scalars(select(ModelRun).order_by(ModelRun.id.desc()).limit(15))],
+            'embedding_health': embedding_health(db, products)}
 
 @router.put('/ai/settings')
 def ai_settings(payload: AISettings, db=Depends(get_db)):
@@ -324,4 +343,29 @@ def dataset(db=Depends(get_db)):
             'simulated_users': db.scalar(select(func.count(User.id)).where(User.simulated.is_(True))),
             'simulated_interactions': db.scalar(select(func.count(Interaction.id)).where(Interaction.simulated.is_(True))),
             'source': 'Catalog gồm ảnh biên tập Unsplash và 240 sản phẩm Fashion Product Images có ảnh gốc riêng. Metadata nguồn lưu trong catalog-manifest.json, nguồn ảnh và giấy phép trong catalog-provenance.json. Giá, chất liệu, đánh giá mẫu, đơn hàng và tương tác seed được gắn nhãn minh họa/mô phỏng.',
-            'csv_columns': ['name', 'description', 'price', 'gender', 'color', 'material', 'style', 'thumbnail', 'category', 'brand', 'clip_text']}
+            'csv_columns': ['name', 'description', 'price', 'gender', 'color', 'material', 'style', 'thumbnail', 'category', 'brand', 'clip_text'],
+            'health': data_health(db, products)}
+
+COLD_USER = 5  # distinct products a shopper needs before Hybrid trusts behaviour fully (effective α in hybrid_recommender)
+
+def data_health(db, products):
+    """How much signal the recommenders have: real versus simulated behaviour, coverage of users and items, sparsity."""
+    from datetime import timedelta
+    from app.ai.content_recommender import load_embeddings
+    ids = {p.id for p in products}
+    rows = db.execute(select(Interaction.user_id, Interaction.product_id, Interaction.simulated, Interaction.created_at)).all()
+    real = [r for r in rows if not r.simulated]
+    per_user = {}
+    for r in rows:
+        if r.product_id in ids:
+            per_user.setdefault(r.user_id, set()).add(r.product_id)
+    pairs = sum(len(v) for v in per_user.values())
+    items = set().union(*per_user.values()) if per_user else set()
+    since = now() - timedelta(days=30)
+    return {'interactions': len(rows), 'real_interactions': len(real), 'simulated_interactions': len(rows) - len(real),
+            'real_last_30d': sum(1 for r in real if r.created_at and r.created_at >= since),
+            'users_with_history': len(per_user), 'real_users_with_history': len({r.user_id for r in real}),
+            'cold_users': sum(1 for v in per_user.values() if len(v) < COLD_USER), 'cold_user_limit': COLD_USER,
+            'items_with_history': len(items), 'items_total': len(ids),
+            'density': round(pairs / max(1, len(per_user) * len(ids)), 4),
+            'embeddings': len(load_embeddings(db, products))}

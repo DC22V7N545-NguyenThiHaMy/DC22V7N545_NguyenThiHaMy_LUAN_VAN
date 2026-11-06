@@ -1,28 +1,34 @@
 <!doctype html>
+{#- Shopper pages wear the studio layer from the first paint (the preloader too). The brown theme covers shop and admin. #}
+{%- set studio = not request.url.path.startswith('/quan-tri') %}
 <html lang="vi">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="color-scheme" content="light dark">
-  <meta name="theme-color" content="#f5f0e8" media="(prefers-color-scheme: light)">
-  <meta name="theme-color" content="#141312" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#1e140d" media="(prefers-color-scheme: dark)">
   <meta name="description" content="NÉRA — Khám phá thời trang và tìm thấy phong cách của riêng bạn. Những thiết kế tinh tế, được tuyển chọn dành cho bạn.">
   <script>try{var t=localStorage.getItem("vela_theme");if(t==="dark"||t==="light")document.documentElement.dataset.theme=t}catch(e){}</script>
   <title>NÉRA — Khác biệt từ chính bạn</title>
   <link rel="icon" href="/static/images/favicon.svg?v=4" type="image/svg+xml">
   <link rel="icon" href="/static/images/favicon-32.png?v=4" type="image/png" sizes="32x32">
   <link rel="apple-touch-icon" href="/static/images/favicon-180.png?v=4">
-  <link rel="stylesheet" href="/static/css/fonts.css">
-  <link rel="stylesheet" href="/static/css/theme.css">
-  <link rel="stylesheet" href="/static/css/style.css">
-  <link rel="stylesheet" href="/static/css/experience.css">
-  <link rel="stylesheet" href="/static/css/atelier.css">
-  <link rel="stylesheet" href="/static/css/announcement.css">
-  <link rel="stylesheet" href="/static/css/modern.css">
-  <link rel="stylesheet" href="/static/css/studio.css">
+  <link rel="stylesheet" href="/static/css/fonts.css?v={{ version }}">
+  <link rel="stylesheet" href="/static/css/theme.css?v={{ version }}">
+  <link rel="stylesheet" href="/static/css/style.css?v={{ version }}">
+  <link rel="stylesheet" href="/static/css/experience.css?v={{ version }}">
+  <link rel="stylesheet" href="/static/css/atelier.css?v={{ version }}">
+  <link rel="stylesheet" href="/static/css/announcement.css?v={{ version }}">
+  <link rel="stylesheet" href="/static/css/modern.css?v={{ version }}">
+  <link rel="stylesheet" href="/static/css/studio.css?v={{ version }}">
+  <link rel="stylesheet" href="/static/css/brown.css?v={{ version }}">
+  <link rel="stylesheet" href="/static/css/admin.css?v={{ version }}">
+  {#- Lazy chunks import "./app.js" with no version. Without this map that is a second URL: a second copy of the app starts, and a stale cached one can draw over the current one. #}
+  <script type="importmap">{"imports":{"/static/dist/app.js":"/static/dist/app.js?v={{ version }}"}}</script>
   <script type="module" src="/static/dist/app.js?v={{ version }}"></script>
 </head>
-<body>
+<body{% if studio %} class="studio"{% endif %}>
   <!-- Loading curtain: drawn shut until the shop is ready, then pulled open (Curtain.tsx). Plain HTML/CSS so it shows on the first paint. -->
   <div id="preloader" aria-hidden="true">
     <div class="preloader-velvet"></div>

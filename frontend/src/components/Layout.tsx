@@ -8,20 +8,20 @@ import { Icon } from '../icons';
 import type { ProductPage } from '../types';
 import { A } from './common';
 import { CurtainLayer, openPreloader } from './Curtain';
-import { RibbonBackdrop } from './RibbonBackdrop';
 import { Img } from './Img';
+import { useParallax } from '../hooks/useParallax';
 import { useTheme } from '../hooks/useTheme';
 
 const MESSAGES = [
-  { label: 'QUYỀN LỢI CỦA BẠN', text: 'Miễn phí vận chuyển từ 999.000đ', detail: 'Thêm niềm vui trong tủ đồ', cta: 'Xem chính sách', href: '/thong-tin/giao-hang' },
-  { label: 'MUA SẮM THẢNH THƠI', text: 'An tâm đổi trả trong vòng 30 ngày', detail: 'Thoải mái chọn điều bạn yêu', cta: 'Tìm hiểu thêm', href: '/thong-tin/giao-hang' },
-  { label: 'CẢM HỨNG MỚI', text: 'Chào một mùa phong cách rất riêng', detail: 'Khám phá tuyển chọn thu–đông của NÉRA', cta: 'Xem bộ sưu tập', href: '/san-pham?sort=newest' },
-  { label: 'DÀNH RIÊNG CHO BẠN', text: 'Một tủ đồ ngày càng hiểu gu của bạn', detail: 'Gợi ý từ những điều bạn quan tâm', cta: 'Tìm gu của tôi', href: '/danh-rieng-cho-ban' },
-  { label: 'TÌM BẰNG HÌNH ẢNH', text: 'Thấy một thiết kế khiến bạn rung động?', detail: 'Tìm những lựa chọn đồng điệu từ một tấm ảnh', cta: 'Thử khám phá', href: '/tim-bang-anh' },
-  { label: 'GÓC NHỎ PHONG CÁCH', text: 'Giữ những món đồ bạn yêu ở lại lâu hơn', detail: 'Cẩm nang phối đồ & chăm sóc tủ đồ', cta: 'Đọc cảm hứng', href: '/cam-hung' },
+  { text: 'Miễn phí vận chuyển từ 999.000đ', cta: 'Xem chính sách', href: '/thong-tin/giao-hang' },
+  { text: 'An tâm đổi trả trong vòng 30 ngày', cta: 'Tìm hiểu thêm', href: '/thong-tin/giao-hang' },
+  { text: 'Chào một mùa phong cách rất riêng', cta: 'Xem bộ sưu tập', href: '/san-pham?sort=newest' },
+  { text: 'Một tủ đồ ngày càng hiểu gu của bạn', cta: 'Tìm gu của tôi', href: '/danh-rieng-cho-ban' },
+  { text: 'Thấy một thiết kế khiến bạn rung động?', cta: 'Tìm bằng hình ảnh', href: '/tim-bang-anh' },
+  { text: 'Giữ những món đồ bạn yêu ở lại lâu hơn', cta: 'Đọc cảm hứng', href: '/cam-hung' },
 ];
 
-/** One message at a time, rotating upward without moving the header. */
+/** A slim stone strip: one message at a time, rotating upward without moving the header. */
 function Announcement() {
   const [index, setIndex] = useState(0);
   const [paused, setPaused] = useState(false);
@@ -65,25 +65,16 @@ function Announcement() {
     <div className="announcement announcement-vertical" ref={bar}
       onMouseEnter={() => setHovered(true)} onMouseLeave={() => setHovered(false)}
       onFocus={() => setFocused(true)} onBlur={() => setFocused(!!bar.current?.contains(document.activeElement))}>
-      <A className="announcement-brand" href="/"><span className="announcement-emblem" aria-hidden="true">✳</span><span><b>TUYỂN CHỌN NÉRA</b><i>Mặc điều bạn yêu. Yêu điều bạn mặc.</i></span></A>
       <A className="announcement-ticker" id="announcement-ticker" href={message.href}>
         <span className="announcement-viewport">
           <span className="announcement-line" ref={line}>
-            <span className="announcement-message-label">{message.label}</span>
             <span className="announcement-copy">{message.text}</span>
-            <span className="announcement-detail">{message.detail}</span>
             <span className="announcement-message-cta">{message.cta}</span>
-            <span className="announcement-arrow" aria-hidden="true">↗</span>
           </span>
         </span>
       </A>
-      <div className="announcement-links">
-        <A href="/thong-tin/giao-hang"><span aria-hidden="true">↶</span> Đổi trả trong 30 ngày</A>
-        <span className="announcement-divider" aria-hidden="true" />
-        <A href="/san-pham?sort=newest">Khám phá bộ sưu tập <span aria-hidden="true">↗</span></A>
-      </div>
       <div className="announcement-playback">
-        <span className="announcement-counter" aria-hidden="true"><b>{String(index + 1).padStart(2, '0')}</b><i>/</i>06</span>
+        <span className="announcement-counter" aria-hidden="true"><b>{String(index + 1).padStart(2, '0')}</b><i>/</i>{String(MESSAGES.length).padStart(2, '0')}</span>
         <button className="announcement-toggle" type="button" aria-pressed={paused} aria-label={paused ? 'Tiếp tục dòng thông báo' : 'Tạm dừng dòng thông báo'} onClick={() => setPaused(p => !p)}>{paused ? '▷' : 'Ⅱ'}</button>
       </div>
     </div>
@@ -119,7 +110,8 @@ function Header({ scrolled }: { scrolled: boolean }) {
   const input = useRef<HTMLInputElement>(null);
   const version = useRef(0);
   const { theme, toggle } = useTheme();
-  const nav = activeNav(decodeURI(location.pathname), new URLSearchParams(location.search));
+  // The paths it compares are plain ASCII, so the raw pathname will do (decoding a malformed one would throw).
+  const nav = activeNav(location.pathname, new URLSearchParams(location.search));
 
   // Panels close whenever the route changes, like the old go().
   useEffect(() => { setSearchOpen(false); setMenuOpen(false); }, [location.pathname, location.search]);
@@ -169,14 +161,14 @@ function Header({ scrolled }: { scrolled: boolean }) {
         <div className="header-actions">
           <button className="icon-btn" data-action="search" aria-label="Tìm kiếm" title="Tìm kiếm" onClick={() => setSearchOpen(open => !open)}><Icon name="search" /></button>
           <button className="icon-btn theme-toggle" data-action="theme" aria-label={theme === 'dark' ? 'Chuyển sang giao diện sáng' : 'Chuyển sang giao diện tối'} title={theme === 'dark' ? 'Giao diện sáng' : 'Giao diện tối'} aria-pressed={theme === 'dark'} onClick={toggle}><Icon name={theme === 'dark' ? 'sun' : 'moon'} /></button>
-          <A className="icon-btn" href="/tai-khoan" aria-label="Tài khoản" title="Tài khoản"><Icon name="user" /></A>
+          <A className="icon-btn" href="/tai-khoan" aria-label="Tài khoản" title="Tài khoản">{user?.avatar ? <img className="header-avatar" src={user.avatar} alt="" width={26} height={26} /> : <Icon name="user" />}</A>
           {user && (
             <A className="icon-btn bell-nav" href="/thong-bao" aria-label={unread ? `Thông báo, ${unread} chưa đọc` : 'Thông báo'} title="Thông báo">
               <Icon name="bell" />{unread > 0 && <span className="cart-count bell-count">{unread > 9 ? '9+' : unread}</span>}
             </A>
           )}
           <A className="icon-btn favorite-nav" href="/yeu-thich" aria-label="Yêu thích" title="Yêu thích"><Icon name="heart" /><span className="dot-counter" id="favorite-count" style={{ display: favorites.size ? 'block' : 'none' }} /></A>
-          <A className="icon-btn bag-nav" href="/gio-hang" aria-label="Giỏ hàng" title="Giỏ hàng"><Icon name="bag" /><span className="cart-count" id="cart-count">{cart.count}</span></A>
+          <A className="icon-btn bag-nav" href="/gio-hang" aria-label="Giỏ hàng" title="Giỏ hàng"><Icon name="bag" /><span className="cart-count" id="cart-count" key={cart.count}>{cart.count}</span></A>
           <button className="icon-btn mobile-menu-button" data-action="mobile-menu" aria-label="Mở menu" onClick={() => setMenuOpen(open => !open)}><Icon name="menu" /></button>
         </div>
       </div>
@@ -230,10 +222,10 @@ function Footer() {
 export function Layout({ children }: { children: ReactNode }) {
   const { ready, bootError } = useApp();
   const { pathname } = useLocation();
+  useParallax();
   const [scrollY, setScrollY] = useState(0);
-  // Admin keeps its original look; shopper pages get the studio layer. Home, product and for-you pages carry their own 3D.
+  // Admin keeps its own look; shopper pages get the studio layer.
   const admin = pathname.startsWith('/quan-tri');
-  const ownScene = pathname === '/' || /^\/san-pham\/\d+/.test(pathname) || pathname === '/danh-rieng-cho-ban';
   useEffect(() => {
     document.body.classList.toggle('studio', !admin);
     document.body.classList.toggle('route-admin', admin);
@@ -266,7 +258,7 @@ export function Layout({ children }: { children: ReactNode }) {
           </section>
         </main>
       ) : ready ? (
-        <main id="main" tabIndex={-1}>{!admin && !ownScene && <RibbonBackdrop />}{children}</main>
+        <main id="main" tabIndex={-1}>{children}</main>
       ) : (
         <main id="main" tabIndex={-1}><div className="initial-loading"><span className="loading-star">✳</span><p>Đang mở tủ đồ của bạn…</p></div></main>
       )}

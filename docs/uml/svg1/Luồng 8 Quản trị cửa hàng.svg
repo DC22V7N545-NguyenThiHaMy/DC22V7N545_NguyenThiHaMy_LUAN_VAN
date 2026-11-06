@@ -1,0 +1,122 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1737" height="1846" viewBox="0 0 1737 1846" font-family="Arial, Helvetica, sans-serif" font-size="13">
+<style>text{paint-order:stroke;stroke:#ffffff;stroke-width:4px;stroke-linejoin:round;fill:#000000}</style>
+<defs><marker id="solid" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#000000"/></marker><marker id="open" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M0,0 L10,5 L0,10" fill="none" stroke="#000000" stroke-width="1.4"/></marker></defs>
+<rect width="1737" height="1846" fill="#ffffff"/>
+<rect x="6" y="6" width="1725" height="1834" fill="none" stroke="#000000"/>
+<path d="M6,6 H233 V20 L221,30 H6 z" fill="#ffffff" stroke="#000000"/><text x="14" y="23" font-weight="bold">sd Luồng 8 Quản trị cửa hàng</text>
+<line x1="125" y1="114" x2="125" y2="1822" stroke="#000000" stroke-dasharray="6 5"/>
+<rect x="65" y="74" width="120" height="40" rx="4" fill="#ffffff" stroke="#000000"/><text x="125" y="99" text-anchor="middle" font-weight="bold">Quản trị viên</text>
+<line x1="314" y1="114" x2="314" y2="1822" stroke="#000000" stroke-dasharray="6 5"/>
+<rect x="247" y="74" width="135" height="40" rx="4" fill="#ffffff" stroke="#000000"/><text x="314" y="99" text-anchor="middle" font-weight="bold">Giao diện React</text>
+<line x1="505" y1="114" x2="505" y2="1822" stroke="#000000" stroke-dasharray="6 5"/>
+<rect x="434" y="74" width="142" height="40" rx="4" fill="#ffffff" stroke="#000000"/><text x="505" y="99" text-anchor="middle" font-weight="bold">FastAPI (routes)</text>
+<line x1="698" y1="114" x2="698" y2="1822" stroke="#000000" stroke-dasharray="6 5"/>
+<rect x="620" y="74" width="157" height="40" rx="4" fill="#ffffff" stroke="#000000"/><text x="698" y="99" text-anchor="middle" font-weight="bold">Dịch vụ thương mại</text>
+<line x1="892" y1="114" x2="892" y2="1822" stroke="#000000" stroke-dasharray="6 5"/>
+<rect x="837" y="74" width="110" height="40" rx="4" fill="#ffffff" stroke="#000000"/><text x="892" y="99" text-anchor="middle" font-weight="bold">Thống kê</text>
+<line x1="1082" y1="114" x2="1082" y2="1822" stroke="#000000" stroke-dasharray="6 5"/>
+<rect x="1026" y="74" width="112" height="40" rx="4" fill="#ffffff" stroke="#000000"/><text x="1082" y="99" text-anchor="middle" font-weight="bold">Bộ ghi Excel</text>
+<line x1="1271" y1="114" x2="1271" y2="1822" stroke="#000000" stroke-dasharray="6 5"/>
+<rect x="1204" y="74" width="135" height="40" rx="4" fill="#ffffff" stroke="#000000"/><text x="1271" y="99" text-anchor="middle" font-weight="bold">CSDL PostgreSQL</text>
+<line x1="1462" y1="114" x2="1462" y2="1822" stroke="#000000" stroke-dasharray="6 5"/>
+<rect x="1407" y="74" width="110" height="40" rx="4" fill="#ffffff" stroke="#000000"/><text x="1462" y="99" text-anchor="middle" font-weight="bold">Mailer SMTP</text>
+<rect x="307" y="192" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<line x1="125" y1="192" x2="307" y2="192" stroke="#000000" marker-end="url(#solid)"/>
+<text x="219.5" y="186" text-anchor="middle">1: tải ảnh, điền thông tin</text>
+<rect x="498" y="238" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<line x1="314" y1="238" x2="498" y2="238" stroke="#000000" marker-end="url(#solid)"/>
+<text x="409.5" y="232" text-anchor="middle">2: POST /api/admin/uploads</text>
+<rect x="498" y="284" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<path d="M512,284 H545 V302 H512" fill="none" stroke="#000000" marker-end="url(#solid)"/>
+<text x="551" y="297">3: kiểm tra + nén JPEG tên ngẫu nhiên</text>
+<rect x="498" y="330" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<line x1="314" y1="330" x2="498" y2="330" stroke="#000000" marker-end="url(#solid)"/>
+<text x="409.5" y="324" text-anchor="middle">4: POST / PUT /api/admin/products</text>
+<rect x="1264" y="376" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<line x1="505" y1="376" x2="1264" y2="376" stroke="#000000" marker-end="url(#solid)"/>
+<text x="888.0" y="370" text-anchor="middle">5: kiểm tra danh mục, thương hiệu, ảnh</text>
+<rect x="1264" y="422" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<line x1="505" y1="422" x2="1264" y2="422" stroke="#000000" marker-end="url(#solid)"/>
+<text x="888.0" y="416" text-anchor="middle">6: lưu sản phẩm + biến thể size</text>
+<rect x="307" y="468" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<line x1="125" y1="468" x2="307" y2="468" stroke="#000000" marker-end="url(#solid)"/>
+<text x="219.5" y="462" text-anchor="middle">7: Ngừng bán</text>
+<rect x="498" y="514" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<line x1="314" y1="514" x2="498" y2="514" stroke="#000000" marker-end="url(#solid)"/>
+<text x="409.5" y="508" text-anchor="middle">8: DELETE /admin/products/{id}</text>
+<rect x="1264" y="560" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<line x1="505" y1="560" x2="1264" y2="560" stroke="#000000" marker-end="url(#solid)"/>
+<text x="888.0" y="554" text-anchor="middle">9: active = false (xóa mềm)</text>
+<rect x="307" y="656" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<line x1="125" y1="656" x2="307" y2="656" stroke="#000000" marker-end="url(#solid)"/>
+<text x="219.5" y="650" text-anchor="middle">10: đổi trạng thái đơn</text>
+<rect x="498" y="702" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<line x1="314" y1="702" x2="498" y2="702" stroke="#000000" marker-end="url(#solid)"/>
+<text x="409.5" y="696" text-anchor="middle">11: PATCH /api/admin/orders/{id}</text>
+<rect x="498" y="748" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<path d="M512,748 H545 V766 H512" fill="none" stroke="#000000" marker-end="url(#solid)"/>
+<text x="551" y="761">12: kiểm tra chuyển trạng thái hợp lệ</text>
+<rect x="691" y="794" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<line x1="505" y1="794" x2="691" y2="794" stroke="#000000" marker-end="url(#solid)"/>
+<text x="601.5" y="788" text-anchor="middle">13: add_order_event / cancel_order</text>
+<rect x="1264" y="840" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<line x1="698" y1="840" x2="1264" y2="840" stroke="#000000" marker-end="url(#solid)"/>
+<text x="984.5" y="834" text-anchor="middle">14: sự kiện + thông báo (COD giao xong = đã thanh toán)</text>
+<rect x="1455" y="886" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<line x1="698" y1="886" x2="1455" y2="886" stroke="#000000" marker-end="url(#open)"/>
+<text x="1080.0" y="880" text-anchor="middle">15: email báo khách</text>
+<line x1="505" y1="932" x2="321" y2="932" stroke="#000000" stroke-dasharray="6 4" marker-end="url(#open)"/>
+<text x="409.5" y="926" text-anchor="middle">16: đơn + dòng thời gian</text>
+<rect x="307" y="1028" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<line x1="125" y1="1028" x2="307" y2="1028" stroke="#000000" marker-end="url(#solid)"/>
+<text x="219.5" y="1022" text-anchor="middle">17: tạo / sửa mã (%, số tiền, freeship)</text>
+<rect x="498" y="1074" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<line x1="314" y1="1074" x2="498" y2="1074" stroke="#000000" marker-end="url(#solid)"/>
+<text x="409.5" y="1068" text-anchor="middle">18: POST / PUT /api/admin/vouchers</text>
+<rect x="498" y="1120" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<path d="M512,1120 H545 V1138 H512" fill="none" stroke="#000000" marker-end="url(#solid)"/>
+<text x="551" y="1133">19: kiểm tra loại, giá trị, % ≤ 100</text>
+<rect x="1264" y="1166" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<line x1="505" y1="1166" x2="1264" y2="1166" stroke="#000000" marker-end="url(#solid)"/>
+<text x="888.0" y="1160" text-anchor="middle">20: lưu (mã duy nhất)</text>
+<line x1="505" y1="1212" x2="321" y2="1212" stroke="#000000" stroke-dasharray="6 4" marker-end="url(#open)"/>
+<text x="409.5" y="1206" text-anchor="middle">21: danh sách + số lượt đã dùng</text>
+<rect x="307" y="1308" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<line x1="125" y1="1308" x2="307" y2="1308" stroke="#000000" marker-end="url(#solid)"/>
+<text x="219.5" y="1302" text-anchor="middle">22: chọn 7 / 30 / 90 / 365 ngày</text>
+<rect x="498" y="1354" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<line x1="314" y1="1354" x2="498" y2="1354" stroke="#000000" marker-end="url(#solid)"/>
+<text x="409.5" y="1348" text-anchor="middle">23: GET /api/admin/analytics?days</text>
+<rect x="885" y="1400" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<line x1="505" y1="1400" x2="885" y2="1400" stroke="#000000" marker-end="url(#solid)"/>
+<text x="698.5" y="1394" text-anchor="middle">24: shop_analytics</text>
+<rect x="1264" y="1446" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<line x1="892" y1="1446" x2="1264" y2="1446" stroke="#000000" marker-end="url(#solid)"/>
+<text x="1081.5" y="1440" text-anchor="middle">25: đơn, tương tác, rec_events</text>
+<rect x="885" y="1492" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<path d="M899,1492 H932 V1510 H899" fill="none" stroke="#000000" marker-end="url(#solid)"/>
+<text x="938" y="1505">26: phễu, doanh thu theo ngày, top sản phẩm, doanh thu từ gợi ý</text>
+<line x1="505" y1="1538" x2="321" y2="1538" stroke="#000000" stroke-dasharray="6 4" marker-end="url(#open)"/>
+<text x="409.5" y="1532" text-anchor="middle">27: số liệu</text>
+<rect x="307" y="1584" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<line x1="125" y1="1584" x2="307" y2="1584" stroke="#000000" marker-end="url(#solid)"/>
+<text x="219.5" y="1578" text-anchor="middle">28: Báo cáo Excel</text>
+<rect x="498" y="1630" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<line x1="314" y1="1630" x2="498" y2="1630" stroke="#000000" marker-end="url(#solid)"/>
+<text x="409.5" y="1624" text-anchor="middle">29: GET /api/admin/report.xlsx?days</text>
+<rect x="1075" y="1676" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<line x1="505" y1="1676" x2="1075" y2="1676" stroke="#000000" marker-end="url(#solid)"/>
+<text x="793.5" y="1670" text-anchor="middle">30: workbook(8 trang)</text>
+<line x1="1082" y1="1722" x2="512" y2="1722" stroke="#000000" stroke-dasharray="6 4" marker-end="url(#open)"/>
+<text x="793.5" y="1716" text-anchor="middle">31: tệp .xlsx</text>
+<line x1="505" y1="1768" x2="321" y2="1768" stroke="#000000" stroke-dasharray="6 4" marker-end="url(#open)"/>
+<text x="409.5" y="1762" text-anchor="middle">32: tải xuống</text>
+<rect x="16" y="140" width="1705" height="448" fill="none" stroke="#000000" stroke-width="1.2"/>
+<path d="M16,140 H158 V156 L148,164 H16 z" fill="#ffffff" stroke="#000000" stroke-width="1.2"/><text x="24" y="157" font-weight="bold">Quản lý sản phẩm</text>
+<rect x="16" y="604" width="1705" height="356" fill="none" stroke="#000000" stroke-width="1.2"/>
+<path d="M16,604 H210 V620 L200,628 H16 z" fill="#ffffff" stroke="#000000" stroke-width="1.2"/><text x="24" y="621" font-weight="bold">Cập nhật trạng thái đơn</text>
+<rect x="16" y="976" width="1705" height="264" fill="none" stroke="#000000" stroke-width="1.2"/>
+<path d="M16,976 H180 V992 L170,1000 H16 z" fill="#ffffff" stroke="#000000" stroke-width="1.2"/><text x="24" y="993" font-weight="bold">Quản lý mã giảm giá</text>
+<rect x="16" y="1256" width="1705" height="540" fill="none" stroke="#000000" stroke-width="1.2"/>
+<path d="M16,1256 H262 V1272 L252,1280 H16 z" fill="#ffffff" stroke="#000000" stroke-width="1.2"/><text x="24" y="1273" font-weight="bold">Thống kê và xuất báo cáo Excel</text>
+</svg>

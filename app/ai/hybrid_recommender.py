@@ -29,7 +29,7 @@ def fitted(db, ids, name, build):
     with _fitted_lock:
         if _fitted['version'] != version:
             rows = list(db.execute(select(Interaction.id, Interaction.user_id, Interaction.product_id, Interaction.interaction_type,
-                                          Interaction.interaction_weight, Interaction.created_at)))
+                                          Interaction.interaction_weight, Interaction.created_at).order_by(Interaction.id)))
             _fitted.update(version=version, interactions=rows, models={})
         interactions, models = _fitted['interactions'], _fitted['models']
         if name not in models:
@@ -236,7 +236,9 @@ def recommend(db, user=None, method='hybrid', k=12, gender=None, max_price=None)
         data.update(score=round(float(scores[i]), 5), reason=reason)
         results.append(data)
         if user:
-            db.add(RecommendationLog(user_id=user.id, product_id=product.id, recommendation_method=method, score=float(scores[i])))
+            # A fallback list is the same for everyone, so it is logged as "popular", not under the requested method.
+            logged = method if status == 'personalized' else 'popular'
+            db.add(RecommendationLog(user_id=user.id, product_id=product.id, recommendation_method=logged, score=float(scores[i])))
         if len(results) >= k:
             break
     db.commit()

@@ -1,6 +1,6 @@
 # NÉRA — Khác biệt từ chính bạn
 
-Website thời trang **giao diện tiếng Việt**, FastAPI + React/TypeScript (Vite) + SQLite. Phong cách thiết kế Modern Minimalist Luxury (kem, trắng, đen than, be; bo tròn, gradient từ màu thương hiệu, nhiều khoảng trắng; có giao diện tối), ảnh thời trang thật, lưới sản phẩm theo mẫu tham khảo, responsive máy tính và điện thoại. Chạy trực tiếp Windows (Docker là tùy chọn), không cần GPU; Node.js chỉ cần khi sửa giao diện (bản build đã có sẵn).
+Website thời trang **giao diện tiếng Việt**, FastAPI + React/TypeScript (Vite) + PostgreSQL. Phong cách thiết kế Modern Minimalist Luxury (kem, trắng, đen than, be; bo tròn, gradient từ màu thương hiệu, nhiều khoảng trắng; có giao diện tối), ảnh thời trang thật, lưới sản phẩm theo mẫu tham khảo, responsive máy tính và điện thoại. Chạy trực tiếp Windows (Docker là tùy chọn), không cần GPU; Node.js chỉ cần khi sửa giao diện (bản build đã có sẵn).
 
 ## Chạy trên Windows
 
@@ -36,6 +36,7 @@ Tài khoản mẫu chỉ phục vụ phát triển local. Đổi mật khẩu/x�
 
 - **Docker** (chưa được chạy thử trong repo này, cần Docker Desktop): `docker compose up --build` rồi mở <http://localhost:8010>. Image dùng PyTorch bản CPU; `data/` và ảnh upload nằm trong volume. Embedding CLIP chưa có sẵn trong image, hãy tạo ở trang quản trị **Gợi ý & mô hình AI**.
 - **CI**: `.github/workflows/ci.yml` chạy `pytest`, kiểm tra migration khớp model (`alembic check`) và `node --check` cho JS khi push.
+- **Cơ sở dữ liệu**: PostgreSQL 17, xem và truy vấn bằng pgAdmin 4. Tạo role `nera` và database `nera` (UTF-8, ICU `vi-VN`), rồi đặt trong `.env`: `DATABASE_URL=postgresql+psycopg://nera:MAT_KHAU@127.0.0.1:5432/nera`. Chuyển từ file SQLite cũ một lần: tắt server, chạy `.\.venv\Scripts\python.exe scripts/migrate_sqlite_to_postgres.py` trước khi chạy `start.ps1` (script mở SQLite chỉ đọc, từ chối database đích đã có dữ liệu, đối chiếu rồi mới commit). Vẫn chạy được không cần máy chủ bằng `DATABASE_URL=sqlite:///./data/velastyle.db`.
 - **Migration**: schema do `app/services/migrations.py::upgrade_database()` quản lý (tạo bảng, ALTER cũ, rồi Alembic). Khi sửa model, tạo revision: `.\.venv\Scripts\python.exe -m alembic revision --autogenerate -m "mô tả"`, xem lại file trong `db_migrations/versions/` (phải idempotent), rồi chạy lại server hoặc `scripts/init_db.py`. DB cũ chưa có bảng `alembic_version` được nhận tự động; sao lưu `data/velastyle.db` trước khi nâng cấp.
 - Phát triển: `pip install -r requirements-dev.txt` (kèm `httpx2` cho TestClient của Starlette).
 
@@ -68,6 +69,7 @@ Banner trang chủ và trang **Dành riêng cho bạn** được thiết kế ri
 
 - Trang chủ, menu, tìm kiếm, trang catalog có lọc giới tính, danh mục, thương hiệu, giá, màu, size; sắp xếp và phân trang.
 - Chi tiết thiết kế, xem nhanh, chọn size, đánh giá, danh sách yêu thích, lịch sử tương tác và hồ sơ sở thích.
+- Ảnh đại diện: thêm, đổi hoặc xóa từ trang tài khoản, kéo và thu phóng trong khung tròn trước khi lưu. Máy chủ lưu lại thành JPEG vuông 512×512 dưới tên ngẫu nhiên, bỏ metadata của ảnh gốc.
 - Đăng ký với tên, tên đăng nhập, email, số điện thoại, mật khẩu và nhập lại mật khẩu; xác nhận email bằng mã 6 số (hết hạn 10 phút, gửi lại tối thiểu sau 2 phút). Đăng nhập bằng email hoặc tên đăng nhập; quên mật khẩu nhận mã qua email; đăng nhập/đăng ký bằng Google (OAuth 2.0). Mật khẩu Argon2; phiên đăng nhập ngẫu nhiên lưu hash trong SQLite, cookie HttpOnly/SameSite. Không dùng mật khẩu hoặc user ID do client khai báo để thay quyền truy cập.
 - Cấu hình SMTP và Google trong `.env` (xem `.env.example`). Chưa cấu hình SMTP thì mã xác nhận được ghi trong cửa sổ chạy server (chế độ dev). Tài khoản có sẵn trước bản này được coi là đã xác nhận email.
 - Giỏ hàng lưu trong database, cập nhật số lượng, xóa, tính vận chuyển, đặt hàng **mô phỏng**, lịch sử đơn. Giảm tồn kho có điều kiện trong cùng transaction; hủy đơn có hoàn tồn kho và kiểm soát chuyển trạng thái.
@@ -75,7 +77,7 @@ Banner trang chủ và trang **Dành riêng cho bạn** được thiết kế ri
 - Tìm bằng ảnh tải lên qua CLIP thật. Kiểm tra định dạng, dung lượng 5 MB và độ phân giải 25 MP. Không lưu ảnh tìm kiếm.
 - Quản trị sản phẩm (tải ảnh thật, thêm/sửa/ngừng bán), CRUD danh mục/thương hiệu, danh sách người dùng, đơn hàng, tương tác, dataset và cấu hình AI.
 - Tạo embedding, xây lại CF, chạy đánh giá ở background thread; trả ID tác vụ để giao diện thăm dò trạng thái và xem lỗi. Tác vụ bị ngắt khi khởi động lại được đánh dấu thất bại.
-- Dashboard và biểu đồ lấy số liệu từ SQLite; chỉ hiển thị đánh giá khi đã chạy thực tế.
+- Dashboard và biểu đồ lấy số liệu từ cơ sở dữ liệu; chỉ hiển thị đánh giá khi đã chạy thực tế.
 
 ### Tính năng AI mở rộng
 
@@ -100,6 +102,7 @@ Banner trang chủ và trang **Dành riêng cho bạn** được thiết kế ri
   - **Hạn thanh toán**: đơn VietQR/payOS giữ hàng trong `PAYMENT_TIMEOUT_MINUTES` phút (mặc định 30). Trang Đơn hàng hiện "Thanh toán trước HH:MM"; link payOS đóng đúng hạn đó (`expiredAt`). Sau hạn cộng thêm 5 phút ân hạn, đơn chưa thanh toán tự hủy: hoàn kho, trả lượt voucher, báo cho khách. Việc dọn chạy mỗi phút ở luồng nền và mỗi lần mở danh sách đơn.
     - Đơn payOS được hỏi lại payOS trước khi hủy: nếu đã trả tiền mà webhook bị lỡ thì chuyển sang "Đã thanh toán"; nếu không gọi được payOS thì để lại cho lượt sau.
     - Đơn khách đã báo "Tôi đã chuyển khoản" không tự hủy, chờ cửa hàng xác nhận.
+  - Một đơn payOS không bao giờ có hai link cùng trả được: hủy đơn (khách, cửa hàng hoặc quá hạn) thì đóng link payOS. "Thanh toán lại" hỏi payOS trước: link cũ đã trả thì ghi nhận đơn đã thanh toán, chưa trả thì đóng link cũ rồi mới tạo link mới.
 - **Theo dõi đơn hàng**: email xác nhận khi đặt hàng (liệt kê món, phí ship, giảm giá, tổng). Mỗi lần đổi trạng thái hoặc thanh toán được ghi vào dòng thời gian (`order_events`) và báo cho khách (trong ứng dụng và qua email; tài khoản mô phỏng không nhận email). Khách **tự hủy đơn** khi đơn chưa giao và chưa thanh toán trực tuyến: kho và lượt voucher được trả lại. Đơn COD được tính là đã thanh toán khi chuyển sang “Đã giao”.
 - **Thông báo** (chuông trên thanh đầu trang, trang `/thong-bao`): báo khi đơn đổi trạng thái, khi thiết kế yêu thích giảm giá hoặc có hàng trở lại.
 - **Đánh giá kèm ảnh**: mỗi đánh giá một ảnh, kiểm tra và nén lại như ảnh tải lên, lưu ở `static/uploads/reviews/`.
@@ -132,7 +135,7 @@ Khi chưa có embedding, trang mua sắm vẫn chạy; API ghi rõ fallback ph�
 
 ```mermaid
 flowchart LR
-    A[Xem / thích / giỏ / mua] --> B[SQLite: tương tác có trọng số]
+    A[Xem / thích / giỏ / mua] --> B[PostgreSQL: tương tác có trọng số]
     B --> C[Ma trận thưa user–item]
     C --> D[Cosine item–item CF]
     E[Ảnh và văn bản sản phẩm] --> F[CLIP 512 chiều]
@@ -149,7 +152,7 @@ CF sử dụng SciPy CSR và cosine similarity giữa vector tương tác của 
 
 `Hybrid = α × scale(CF) + (1 − α) × scale(CLIP)`, với `scale(x) = max(x, 0) / max(x)`. α mặc định 0,5, điều chỉnh trên admin. α hiệu dụng giảm khi dưới 5 sản phẩm tương tác; thành phần không có tín hiệu được bỏ. Sản phẩm đã mua bị loại khỏi gợi ý, nhưng vẫn tìm được trong catalog. Không đủ tín hiệu thì trả fallback được ghi rõ trong API.
 
-CF được tính từ lịch sử SQLite hiện tại nên tương tác mới có tác dụng ngay. Lệnh xây lại CF cũng lưu snapshot ma trận similarity cho báo cáo. Với catalog lớn, nên chuyển sang model cache có version và job queue riêng thay vì xây ma trận nhỏ mỗi request như bản local này.
+CF được tính từ lịch sử tương tác hiện tại nên tương tác mới có tác dụng ngay. Lệnh xây lại CF cũng lưu snapshot ma trận similarity cho báo cáo. Với catalog lớn, nên chuyển sang model cache có version và job queue riêng thay vì xây ma trận nhỏ mỗi request như bản local này.
 
 ## Đánh giá có kiểm soát
 
@@ -193,7 +196,7 @@ $env:RUN_CLIP_TESTS = '1'
 .\.venv\Scripts\python.exe -m pytest -q
 ```
 
-Kiểm thử dùng SQLite tạm riêng, không tác động database đang sử dụng. Bao phủ auth, quyền admin, CSRF khác origin, CRUD, filter/sort, giỏ/đặt hàng/tồn kho, debounce, favorite, cold-start, CF, công thức hybrid, cosine, chống leakage, chỉ số xếp hạng và API gợi ý. Tích hợp CLIP kiểm tra vector ảnh/văn bản thật và chuẩn L2.
+Kiểm thử mặc định dùng SQLite tạm riêng, không tác động database đang sử dụng. Chạy trên PostgreSQL: đặt `TEST_DATABASE_URL` trỏ tới database có tên kết thúc bằng `_test` (database này bị xóa sạch khi chạy test). Bao phủ auth, quyền admin, CSRF khác origin, CRUD, filter/sort, giỏ/đặt hàng/tồn kho, debounce, favorite, cold-start, CF, công thức hybrid, cosine, chống leakage, chỉ số xếp hạng và API gợi ý. Tích hợp CLIP kiểm tra vector ảnh/văn bản thật và chuẩn L2.
 
 Kiểm tra trình duyệt tùy chọn (Chrome cài sẵn trên Windows):
 
@@ -211,4 +214,4 @@ Kiểm tra trình duyệt tùy chọn (Chrome cài sẵn trên Windows):
 
 API không tin user ID do client truyền; luôn lấy người dùng từ session. Frontend dùng Fetch API và server API thật. Jinja2 escape template, JavaScript escape dữ liệu trước khi render. Image path bị giới hạn trong thư mục static; upload được giải mã và mã hóa lại JPEG với tên ngẫu nhiên. Không cho frontend tự ghi sự kiện purchase/cart/favorite giả qua `/api/interactions`.
 
-Database `data/velastyle.db`, ảnh upload, cache model, `.env` và NumPy embeddings không đưa vào Git. Giao diện React đã được build sẵn vào `app/static/dist`; chỉ cần Node.js khi sửa `frontend/src`. `COOKIE_SECURE=true` khi dùng HTTPS. Đây là bản local một tiến trình; chưa thiết kế cho nhiều worker, payment thật, khôi phục mật khẩu qua email hoặc huấn luyện phân tán. Không xuất bản lên Sites vì runtime Sites không hỗ trợ backend Python/PyTorch theo yêu cầu.
+File database `data/velastyle*.db`, bản xuất `data/*.sql`, ảnh upload, cache model, `.env` và NumPy embeddings không đưa vào Git. Giao diện React đã được build sẵn vào `app/static/dist`; chỉ cần Node.js khi sửa `frontend/src`. `COOKIE_SECURE=true` khi dùng HTTPS. Đây là bản local một tiến trình; chưa thiết kế cho nhiều worker, payment thật, khôi phục mật khẩu qua email hoặc huấn luyện phân tán. Không xuất bản lên Sites vì runtime Sites không hỗ trợ backend Python/PyTorch theo yêu cầu.

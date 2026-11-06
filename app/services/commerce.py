@@ -87,8 +87,20 @@ def add_order_event(db, order, status, note='', notify_customer=False):
         code = f'NERA{order.id:05d}'
         notify(db, user, 'order', f'Đơn {code}: {status}', f'Đơn hàng {code} của bạn vừa chuyển sang trạng thái “{status}”. {note}'.strip(), order_id=order.id)
 
+def close_payos_link(order, reason):
+    """Close the order's open payOS link, so a cancelled or replaced order can no longer be paid. Best effort: payOS
+    refuses for a link that is already paid, cancelled or expired, and an unreachable payOS must not block the change."""
+    from app.services import payos
+    if order.payment_method != 'payos' or not order.payment_ref or order.payment_status == 'Đã thanh toán' or not payos.configured():
+        return
+    try:
+        payos.cancel_link(order.payment_ref, reason)
+    except Exception as error:
+        log.info('payOS link of order %s not closed: %s', order.id, error)
+
 def cancel_order(db, order, note, notify_customer=True):
-    """Cancel an order: return its stock, give the voucher use back and record the change on the timeline."""
+    """Cancel an order: return its stock, give the voucher use back, close its payOS link and record the change on the timeline."""
+    close_payos_link(order, 'Đơn hàng đã hủy')
     for item in order.items:
         db.execute(update(ProductVariant).where(ProductVariant.id == item.product_variant_id).values(stock=ProductVariant.stock + item.quantity))
     if order.voucher_code:
@@ -145,10 +157,7 @@ def expire_unpaid_orders(db):
             if status == 'PAID':
                 settle_payment(db, 'payos', order.id, True, amount, f'{status} · {order.payment_ref}')
                 continue
-            try:
-                payos.cancel_link(order.payment_ref, 'Quá hạn thanh toán')
-            except Exception as error:  # the link expires on its own at the deadline anyway
-                log.info('payOS link of order %s not cancelled: %s', order.id, error)
+        # cancel_order also closes the payOS link (it expires on its own at the deadline anyway).
         cancel_order(db, order, f'Quá hạn thanh toán {settings.payment_timeout_minutes} phút: đơn tự hủy, hàng đã được hoàn kho.')
         cancelled += 1
     db.commit()

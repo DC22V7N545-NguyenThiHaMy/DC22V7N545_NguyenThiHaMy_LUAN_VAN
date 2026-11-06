@@ -3,25 +3,52 @@ import { RingStage } from '../components/Stages';
 import { use3D } from '../three/support';
 import { useLocation } from 'react-router';
 import { api } from '../api';
-import { A, Breadcrumb, EmptyState, ErrorState, ProductGrid } from '../components/common';
+import { A, Breadcrumb, EmptyState, ErrorState, ProductGrid, RecSourceTag, REC_SOURCES, type RecSource } from '../components/common';
 import { Img } from '../components/Img';
 import { MuseExplainer, StyleQuiz } from '../components/modals';
 import { useQuickView } from '../components/ProductDetail';
 import { useApp } from '../context';
-import { money, motionAllowed } from '../format';
+import { formatDate, money, motionAllowed } from '../format';
 import { useAsync } from '../hooks/useAsync';
 import { useEditorialMotion } from '../hooks/useEditorialMotion';
 import { usePageReady } from '../hooks/usePageReady';
 import { Icon } from '../icons';
 import { visitorId, type Tracking } from '../track';
-import type { Product, Recommendations } from '../types';
+import type { Product, RecHistory, Recommendations } from '../types';
 
 // "als" is served by the API and measured in the admin evaluation, but is not offered as a shopper-facing mode.
+// Each mode names its technique, so behaviour (CF), image/text closeness (CLIP) and their mix (Hybrid) are told apart.
 const MODES: [string, string, string, string][] = [
-  ['hybrid', 'sparkles', 'Gợi ý kết hợp', 'Hành vi gặp gỡ phong cách'],
-  ['collaborative', 'heart', 'Cùng gu với bạn', 'Cảm hứng từ những người cùng gu'],
-  ['clip', 'eye', 'Cảm hứng tương đồng', 'Đồng điệu từ hình ảnh & mô tả'],
+  ['hybrid', 'sparkles', 'Kết hợp · Hybrid', 'Hành vi của bạn và hình ảnh sản phẩm, xếp hạng chung'],
+  ['collaborative', 'heart', 'Theo hành vi · CF', 'Điều người có lịch sử giống bạn đã xem, lưu, mua'],
+  ['clip', 'eye', 'Theo hình ảnh · CLIP', 'Dáng, màu, chất liệu gần món bạn quan tâm'],
 ];
+const METHOD_SOURCE: Record<string, RecSource> = { hybrid: 'hybrid', clip: 'clip' };
+const pct = (value: number) => `${Math.round(value * 100)}%`;
+const LOGGED_SOURCE = (method: string): RecSource => (method === 'popular' ? 'popular' : METHOD_SOURCE[method] ?? 'cf');
+
+/** What NÉRA recommended to this shopper lately, and by which method: the same labels as the cards above. */
+function RecommendationHistory() {
+  const { data } = useAsync(() => api<RecHistory>('/recommendations/history?k=12'), []);
+  if (!data?.items.length) return null;
+  return (
+    <details className="rec-history">
+      <summary><span><b>Lịch sử gợi ý của bạn</b><small>{data.items.length} thiết kế gần nhất NÉRA đã gợi ý, kèm cách gợi ý</small></span><Icon name="arrow" /></summary>
+      <ul>
+        {data.items.map(p => (
+          <li key={p.id}>
+            <A href={`/san-pham/${p.id}`} className="rec-history-photo" tabIndex={-1} aria-hidden="true"><Img src={p.thumbnail} alt="" width={72} height={96} sizes="72px" /></A>
+            <div>
+              <A href={`/san-pham/${p.id}`} className="rec-history-name">{p.name}</A>
+              <span className="rec-history-meta">{money(p.price)} · {formatDate(p.recommended_at)}</span>
+              <RecSourceTag source={LOGGED_SOURCE(p.method)} />
+            </div>
+          </li>
+        ))}
+      </ul>
+    </details>
+  );
+}
 
 function MusePortrait({ product, index }: { product: Product; index: number }) {
   return (
@@ -67,6 +94,8 @@ export default function ForYou() {
   const prefs = user?.preferences || {};
   const firstName = user?.full_name.split(' ')[0] || '';
   const personalized = !!user && data.status === 'personalized';
+  // A fallback list is the same for everyone: it is labelled "popular", never as a personal pick.
+  const source: RecSource = personalized ? METHOD_SOURCE[method] ?? 'cf' : 'popular';
   const moodItems = data.items.slice(0, 3);
   const gu = prefs.style || 'Đang khám phá';
   const budget = max ? money(+max) : prefs.budget ? money(prefs.budget) : 'Tự do lựa chọn';
@@ -77,7 +106,7 @@ export default function ForYou() {
       <Breadcrumb label="Dành riêng cho bạn" />
       <section ref={hero} className="for-you-hero muse-hero" aria-label="Tuyển chọn phong cách cá nhân">
         <div className="muse-hero-copy">
-          <div className="muse-kicker"><span><Icon name="sparkles" /> TUYỂN CHỌN RIÊNG CỦA {user ? firstName.toUpperCase() : 'BẠN'}</span><i>NÉRA / PHIÊN BẢN CÁ NHÂN</i></div>
+          <div className="muse-kicker"><span><Icon name="sparkles" /> {personalized ? `TUYỂN CHỌN RIÊNG CỦA ${firstName.toUpperCase()}` : 'GỢI Ý CÁ NHÂN HÓA'}</span><i>NÉRA / {personalized ? 'PHIÊN BẢN CÁ NHÂN' : 'ĐANG CHỜ TÍN HIỆU CỦA BẠN'}</i></div>
           <span className="muse-intro-line">Giữa hàng trăm lựa chọn, có những điều rất riêng.</span>
           <h1>{user ? <><span className="muse-title-lead">Một chút cảm hứng</span><br />cho <em>{firstName}.</em></> : <>Gu của bạn.<br /><em>Một phiên bản riêng.</em></>}</h1>
           <p>{personalized
@@ -129,8 +158,24 @@ export default function ForYou() {
             ))}
           </div>
         </div>
+        <div className={`rec-status ${personalized ? 'is-personal' : 'is-fallback'}`} role="status">
+          <span className="rec-status-mark" aria-hidden="true"><Icon name={personalized ? 'sparkles' : 'heart'} /></span>
+          <div>
+            <b>{personalized ? 'Đã cá nhân hóa từ lịch sử của bạn' : 'Chưa cá nhân hóa'}</b>
+            <p>{personalized
+              ? REC_SOURCES[source].hint
+              : !user
+                ? 'Bạn chưa đăng nhập, nên đây là những thiết kế được quan tâm nhiều — giống nhau với mọi người, không phải gợi ý riêng.'
+                : `Bạn chưa có đủ lượt xem, lưu hoặc mua để NÉRA hiểu gu. Đây là những thiết kế được quan tâm nhiều${prefs.style ? `, ưu tiên phong cách “${prefs.style}” bạn đã chọn` : ''}.`}
+              {personalized && method === 'hybrid' && <> Tỉ trọng lúc này: hành vi {pct(data.effective_alpha)} · hình ảnh {pct(1 - data.effective_alpha)}{data.effective_alpha < data.alpha ? ' (lịch sử còn ít nên nghiêng về hình ảnh)' : ''}.</>}
+              {method !== 'collaborative' && !data.clip_ready ? ' CLIP đang chờ được chuẩn bị.' : ''}
+            </p>
+          </div>
+          {!personalized && (user
+            ? <button type="button" className="button outline small" onClick={quiz}>Kể NÉRA nghe gu của bạn</button>
+            : <A className="button outline small" href="/tai-khoan">Đăng nhập để cá nhân hóa</A>)}
+        </div>
         <div className="muse-filter-row">
-          <p className="recommendation-note"><span className="muse-live-dot" />{data.message}{method !== 'collaborative' && method !== 'als' && !data.clip_ready ? ' · CLIP đang chờ được chuẩn bị.' : ''}</p>
           <div className="muse-selects">
             <label><Icon name="filter" />
               <select id="recommend-gender" aria-label="Danh mục gợi ý" value={gender} onChange={event => updateQuery({ gender: event.target.value })}>
@@ -148,9 +193,10 @@ export default function ForYou() {
         </div>
         <div className="muse-products">
           {data.items.length
-            ? <ProductGrid items={data.items} reason tracking={tracking} onQuick={openQuick} />
+            ? <ProductGrid items={data.items} reason source={source} tracking={tracking} onQuick={openQuick} />
             : <EmptyState title="Chừa một khoảng trống cho cảm hứng mới" description="Thử điều chỉnh phong cách hoặc mức giá để khám phá thêm nhé." button="Xem mọi gợi ý" href="/danh-rieng-cho-ban" />}
         </div>
+        {user && <RecommendationHistory />}
         <div className="muse-closing">
           <span>✧</span>
           <div><h3>Gu của bạn luôn có thể thay đổi.</h3><p>Thử một điều mới. Lưu một thiết kế bạn yêu. Chúng mình sẽ tiếp tục lắng nghe.</p></div>

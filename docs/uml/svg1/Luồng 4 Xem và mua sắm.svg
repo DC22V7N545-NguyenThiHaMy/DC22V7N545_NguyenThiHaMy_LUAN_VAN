@@ -1,0 +1,195 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="2183" height="3100" viewBox="0 0 2183 3100" font-family="Arial, Helvetica, sans-serif" font-size="13">
+<style>text{paint-order:stroke;stroke:#ffffff;stroke-width:4px;stroke-linejoin:round;fill:#000000}</style>
+<defs><marker id="solid" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#000000"/></marker><marker id="open" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M0,0 L10,5 L0,10" fill="none" stroke="#000000" stroke-width="1.4"/></marker></defs>
+<rect width="2183" height="3100" fill="#ffffff"/>
+<rect x="6" y="6" width="2171" height="3088" fill="none" stroke="#000000"/>
+<path d="M6,6 H212 V20 L200,30 H6 z" fill="#ffffff" stroke="#000000"/><text x="14" y="23" font-weight="bold">sd Luồng 4 Xem và mua sắm</text>
+<line x1="125" y1="114" x2="125" y2="3076" stroke="#000000" stroke-dasharray="6 5"/>
+<rect x="70" y="74" width="110" height="40" rx="4" fill="#ffffff" stroke="#000000"/><text x="125" y="99" text-anchor="middle" font-weight="bold">Khách hàng</text>
+<line x1="315" y1="114" x2="315" y2="3076" stroke="#000000" stroke-dasharray="6 5"/>
+<rect x="255" y="74" width="120" height="40" rx="4" fill="#ffffff" stroke="#000000"/><text x="315" y="99" text-anchor="middle" font-weight="bold">Quản trị viên</text>
+<line x1="538" y1="114" x2="538" y2="3076" stroke="#000000" stroke-dasharray="6 5"/>
+<rect x="430" y="74" width="216" height="40" rx="4" fill="#ffffff" stroke="#000000"/><text x="538" y="99" text-anchor="middle" font-weight="bold">Trình duyệt (localStorage)</text>
+<line x1="760" y1="114" x2="760" y2="3076" stroke="#000000" stroke-dasharray="6 5"/>
+<rect x="693" y="74" width="135" height="40" rx="4" fill="#ffffff" stroke="#000000"/><text x="760" y="99" text-anchor="middle" font-weight="bold">Giao diện React</text>
+<line x1="951" y1="114" x2="951" y2="3076" stroke="#000000" stroke-dasharray="6 5"/>
+<rect x="880" y="74" width="142" height="40" rx="4" fill="#ffffff" stroke="#000000"/><text x="951" y="99" text-anchor="middle" font-weight="bold">WebGL (three.js)</text>
+<line x1="1141" y1="114" x2="1141" y2="3076" stroke="#000000" stroke-dasharray="6 5"/>
+<rect x="1070" y="74" width="142" height="40" rx="4" fill="#ffffff" stroke="#000000"/><text x="1141" y="99" text-anchor="middle" font-weight="bold">FastAPI (routes)</text>
+<line x1="1334" y1="114" x2="1334" y2="3076" stroke="#000000" stroke-dasharray="6 5"/>
+<rect x="1256" y="74" width="157" height="40" rx="4" fill="#ffffff" stroke="#000000"/><text x="1334" y="99" text-anchor="middle" font-weight="bold">Dịch vụ thương mại</text>
+<line x1="1527" y1="114" x2="1527" y2="3076" stroke="#000000" stroke-dasharray="6 5"/>
+<rect x="1460" y="74" width="135" height="40" rx="4" fill="#ffffff" stroke="#000000"/><text x="1527" y="99" text-anchor="middle" font-weight="bold">Bộ gợi ý Hybrid</text>
+<line x1="1717" y1="114" x2="1717" y2="3076" stroke="#000000" stroke-dasharray="6 5"/>
+<rect x="1650" y="74" width="135" height="40" rx="4" fill="#ffffff" stroke="#000000"/><text x="1717" y="99" text-anchor="middle" font-weight="bold">CSDL PostgreSQL</text>
+<line x1="1908" y1="114" x2="1908" y2="3076" stroke="#000000" stroke-dasharray="6 5"/>
+<rect x="1853" y="74" width="110" height="40" rx="4" fill="#ffffff" stroke="#000000"/><text x="1908" y="99" text-anchor="middle" font-weight="bold">Mailer SMTP</text>
+<rect x="753" y="192" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<line x1="125" y1="192" x2="753" y2="192" stroke="#000000" marker-end="url(#solid)"/>
+<text x="442.5" y="186" text-anchor="middle">1: chọn bộ lọc / sắp xếp / trang</text>
+<rect x="1134" y="238" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<line x1="760" y1="238" x2="1134" y2="238" stroke="#000000" marker-end="url(#solid)"/>
+<text x="950.5" y="232" text-anchor="middle">2: GET /api/products?gender&amp;category&amp;color&amp;size&amp;sort</text>
+<rect x="1710" y="284" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<line x1="1141" y1="284" x2="1710" y2="284" stroke="#000000" marker-end="url(#solid)"/>
+<text x="1429.0" y="278" text-anchor="middle">3: truy vấn có điều kiện + đếm</text>
+<line x1="1717" y1="330" x2="1148" y2="330" stroke="#000000" stroke-dasharray="6 4" marker-end="url(#open)"/>
+<text x="1429.0" y="324" text-anchor="middle">4: sản phẩm</text>
+<line x1="1141" y1="376" x2="767" y2="376" stroke="#000000" stroke-dasharray="6 4" marker-end="url(#open)"/>
+<text x="950.5" y="370" text-anchor="middle">5: trang kết quả</text>
+<line x1="760" y1="422" x2="132" y2="422" stroke="#000000" stroke-dasharray="6 4" marker-end="url(#open)"/>
+<text x="442.5" y="416" text-anchor="middle">6: lưới thẻ nghiêng 3D, chip bộ lọc</text>
+<rect x="753" y="518" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<line x1="125" y1="518" x2="753" y2="518" stroke="#000000" marker-end="url(#solid)"/>
+<text x="442.5" y="512" text-anchor="middle">7: mở /san-pham/{id}</text>
+<rect x="1134" y="564" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<line x1="760" y1="564" x2="1134" y2="564" stroke="#000000" marker-end="url(#solid)"/>
+<text x="950.5" y="558" text-anchor="middle">8: GET /api/products/{id}</text>
+<rect x="1710" y="610" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<line x1="1141" y1="610" x2="1710" y2="610" stroke="#000000" marker-end="url(#solid)"/>
+<text x="1429.0" y="604" text-anchor="middle">9: ghi tương tác view (debounce 30 phút)</text>
+<rect x="1134" y="656" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<line x1="760" y1="656" x2="1134" y2="656" stroke="#000000" marker-end="url(#solid)"/>
+<text x="950.5" y="650" text-anchor="middle">10: GET /recommendations/similar/{id}</text>
+<rect x="1520" y="702" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<line x1="1141" y1="702" x2="1520" y2="702" stroke="#000000" marker-end="url(#solid)"/>
+<text x="1334.0" y="696" text-anchor="middle">11: cosine CLIP</text>
+<rect x="1134" y="748" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<line x1="760" y1="748" x2="1134" y2="748" stroke="#000000" marker-end="url(#solid)"/>
+<text x="950.5" y="742" text-anchor="middle">12: GET /recommendations/outfit/{id}</text>
+<rect x="1134" y="794" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<line x1="760" y1="794" x2="1134" y2="794" stroke="#000000" marker-end="url(#solid)"/>
+<text x="950.5" y="788" text-anchor="middle">13: GET /products/{id}/reviews</text>
+<line x1="1141" y1="840" x2="767" y2="840" stroke="#000000" stroke-dasharray="6 4" marker-end="url(#open)"/>
+<text x="950.5" y="834" text-anchor="middle">14: sản phẩm, tương tự, set đồ, đánh giá</text>
+<rect x="944" y="886" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<line x1="760" y1="886" x2="944" y2="886" stroke="#000000" marker-end="url(#solid)"/>
+<text x="855.5" y="880" text-anchor="middle">15: tấm vải 3D từ ảnh</text>
+<rect x="753" y="932" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<path d="M767,932 H800 V950 H767" fill="none" stroke="#000000" marker-end="url(#solid)"/>
+<text x="806" y="945">16: lưu id vào danh sách vừa xem</text>
+<line x1="760" y1="978" x2="132" y2="978" stroke="#000000" stroke-dasharray="6 4" marker-end="url(#open)"/>
+<text x="442.5" y="972" text-anchor="middle">17: trang chi tiết</text>
+<rect x="753" y="1074" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<line x1="125" y1="1074" x2="753" y2="1074" stroke="#000000" marker-end="url(#solid)"/>
+<text x="442.5" y="1068" text-anchor="middle">18: bấm trái tim</text>
+<rect x="1134" y="1120" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<line x1="760" y1="1120" x2="1134" y2="1120" stroke="#000000" marker-end="url(#solid)"/>
+<text x="950.5" y="1114" text-anchor="middle">19: POST /api/favorites/{id}</text>
+<rect x="1710" y="1166" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<line x1="1141" y1="1166" x2="1710" y2="1166" stroke="#000000" marker-end="url(#solid)"/>
+<text x="1429.0" y="1160" text-anchor="middle">20: thêm/bỏ yêu thích + tương tác favorite (×3)</text>
+<line x1="1141" y1="1212" x2="767" y2="1212" stroke="#000000" stroke-dasharray="6 4" marker-end="url(#open)"/>
+<text x="950.5" y="1206" text-anchor="middle">21: trạng thái mới</text>
+<line x1="760" y1="1258" x2="132" y2="1258" stroke="#000000" stroke-dasharray="6 4" marker-end="url(#open)"/>
+<text x="442.5" y="1252" text-anchor="middle">22: cập nhật biểu tượng</text>
+<rect x="753" y="1354" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<line x1="125" y1="1354" x2="753" y2="1354" stroke="#000000" marker-end="url(#solid)"/>
+<text x="442.5" y="1348" text-anchor="middle">23: bấm nút So sánh ở trang chi tiết</text>
+<rect x="531" y="1400" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<line x1="760" y1="1400" x2="545" y2="1400" stroke="#000000" marker-end="url(#solid)"/>
+<text x="649.0" y="1394" text-anchor="middle">24: thêm id (tối đa 3)</text>
+<rect x="753" y="1446" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<line x1="125" y1="1446" x2="753" y2="1446" stroke="#000000" marker-end="url(#solid)"/>
+<text x="442.5" y="1440" text-anchor="middle">25: mở /so-sanh</text>
+<rect x="531" y="1492" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<line x1="760" y1="1492" x2="545" y2="1492" stroke="#000000" marker-end="url(#solid)"/>
+<text x="649.0" y="1486" text-anchor="middle">26: đọc danh sách id</text>
+<rect x="1134" y="1538" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<line x1="760" y1="1538" x2="1134" y2="1538" stroke="#000000" marker-end="url(#solid)"/>
+<text x="950.5" y="1532" text-anchor="middle">27: GET /api/products/{id} cho từng món</text>
+<line x1="1141" y1="1584" x2="767" y2="1584" stroke="#000000" stroke-dasharray="6 4" marker-end="url(#open)"/>
+<text x="950.5" y="1578" text-anchor="middle">28: thông tin sản phẩm</text>
+<line x1="760" y1="1630" x2="132" y2="1630" stroke="#000000" stroke-dasharray="6 4" marker-end="url(#open)"/>
+<text x="442.5" y="1624" text-anchor="middle">29: bảng so sánh, nổi bật giá thấp nhất / đánh giá cao nhất</text>
+<rect x="753" y="1726" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<line x1="125" y1="1726" x2="753" y2="1726" stroke="#000000" marker-end="url(#solid)"/>
+<text x="442.5" y="1720" text-anchor="middle">30: chọn size, số lượng, Thêm vào giỏ</text>
+<rect x="1134" y="1772" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<line x1="760" y1="1772" x2="1134" y2="1772" stroke="#000000" marker-end="url(#solid)"/>
+<text x="950.5" y="1766" text-anchor="middle">31: POST /api/cart</text>
+<rect x="1710" y="1818" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<line x1="1141" y1="1818" x2="1710" y2="1818" stroke="#000000" marker-end="url(#solid)"/>
+<text x="1429.0" y="1812" text-anchor="middle">32: kiểm tra tồn kho, tối đa 20</text>
+<rect x="1710" y="1864" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<line x1="1141" y1="1864" x2="1710" y2="1864" stroke="#000000" marker-end="url(#solid)"/>
+<text x="1429.0" y="1858" text-anchor="middle">33: thêm dòng giỏ + tương tác cart (×4)</text>
+<line x1="1141" y1="1910" x2="767" y2="1910" stroke="#000000" stroke-dasharray="6 4" marker-end="url(#open)"/>
+<text x="950.5" y="1904" text-anchor="middle">34: giỏ hàng mới</text>
+<rect x="753" y="1956" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<line x1="125" y1="1956" x2="753" y2="1956" stroke="#000000" marker-end="url(#solid)"/>
+<text x="442.5" y="1950" text-anchor="middle">35: đổi số lượng / xóa</text>
+<rect x="1134" y="2002" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<line x1="760" y1="2002" x2="1134" y2="2002" stroke="#000000" marker-end="url(#solid)"/>
+<text x="950.5" y="1996" text-anchor="middle">36: PATCH / DELETE /api/cart/{item}</text>
+<rect x="1710" y="2048" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<line x1="1141" y1="2048" x2="1710" y2="2048" stroke="#000000" marker-end="url(#solid)"/>
+<text x="1429.0" y="2042" text-anchor="middle">37: kiểm tra quyền sở hữu dòng giỏ</text>
+<line x1="1141" y1="2094" x2="767" y2="2094" stroke="#000000" stroke-dasharray="6 4" marker-end="url(#open)"/>
+<text x="950.5" y="2088" text-anchor="middle">38: tổng tiền, phí ship ước tính</text>
+<rect x="753" y="2190" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<line x1="125" y1="2190" x2="753" y2="2190" stroke="#000000" marker-end="url(#solid)"/>
+<text x="442.5" y="2184" text-anchor="middle">39: chọn sao, viết cảm nhận, chọn ảnh</text>
+<rect x="1134" y="2236" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<line x1="760" y1="2236" x2="1134" y2="2236" stroke="#000000" marker-end="url(#solid)"/>
+<text x="950.5" y="2230" text-anchor="middle">40: POST /products/{id}/reviews</text>
+<rect x="1710" y="2282" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<line x1="1141" y1="2282" x2="1710" y2="2282" stroke="#000000" marker-end="url(#solid)"/>
+<text x="1429.0" y="2276" text-anchor="middle">41: tạo hoặc cập nhật đánh giá</text>
+<rect x="1134" y="2328" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<line x1="760" y1="2328" x2="1134" y2="2328" stroke="#000000" marker-end="url(#solid)"/>
+<text x="950.5" y="2322" text-anchor="middle">42: POST /products/{id}/reviews/photo (multipart)</text>
+<rect x="1134" y="2374" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<path d="M1148,2374 H1181 V2392 H1148" fill="none" stroke="#000000" marker-end="url(#solid)"/>
+<text x="1187" y="2387">43: kiểm tra định dạng, 5 MB, 25 MP; nén JPEG tên ngẫu nhiên</text>
+<rect x="1710" y="2420" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<line x1="1141" y1="2420" x2="1710" y2="2420" stroke="#000000" marker-end="url(#solid)"/>
+<text x="1429.0" y="2414" text-anchor="middle">44: lưu image_path</text>
+<line x1="1141" y1="2466" x2="767" y2="2466" stroke="#000000" stroke-dasharray="6 4" marker-end="url(#open)"/>
+<text x="950.5" y="2460" text-anchor="middle">45: đường dẫn ảnh</text>
+<line x1="760" y1="2512" x2="132" y2="2512" stroke="#000000" stroke-dasharray="6 4" marker-end="url(#open)"/>
+<text x="442.5" y="2506" text-anchor="middle">46: đánh giá hiện kèm ảnh</text>
+<rect x="753" y="2608" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<line x1="315" y1="2608" x2="753" y2="2608" stroke="#000000" marker-end="url(#solid)"/>
+<text x="537.5" y="2602" text-anchor="middle">47: sửa giá / tồn kho sản phẩm</text>
+<rect x="1134" y="2654" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<line x1="760" y1="2654" x2="1134" y2="2654" stroke="#000000" marker-end="url(#solid)"/>
+<text x="950.5" y="2648" text-anchor="middle">48: PUT /api/admin/products/{id}</text>
+<rect x="1710" y="2700" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<line x1="1141" y1="2700" x2="1710" y2="2700" stroke="#000000" marker-end="url(#solid)"/>
+<text x="1429.0" y="2694" text-anchor="middle">49: lưu thay đổi</text>
+<rect x="1327" y="2746" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<line x1="1141" y1="2746" x2="1327" y2="2746" stroke="#000000" marker-end="url(#solid)"/>
+<text x="1237.5" y="2740" text-anchor="middle">50: notify_product_change(giá cũ, tồn cũ)</text>
+<rect x="1710" y="2792" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<line x1="1334" y1="2792" x2="1710" y2="2792" stroke="#000000" marker-end="url(#solid)"/>
+<text x="1525.5" y="2786" text-anchor="middle">51: tìm người đã yêu thích</text>
+<rect x="1710" y="2838" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<line x1="1334" y1="2838" x2="1710" y2="2838" stroke="#000000" marker-end="url(#solid)"/>
+<text x="1525.5" y="2832" text-anchor="middle">52: tạo thông báo price_drop / back_in_stock</text>
+<rect x="1901" y="2884" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<line x1="1334" y1="2884" x2="1901" y2="2884" stroke="#000000" marker-end="url(#open)"/>
+<text x="1621.0" y="2878" text-anchor="middle">53: email tới khách thật</text>
+<rect x="753" y="2930" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<line x1="125" y1="2930" x2="753" y2="2930" stroke="#000000" marker-end="url(#solid)"/>
+<text x="442.5" y="2924" text-anchor="middle">54: thấy chuông có số, mở /thong-bao</text>
+<rect x="1134" y="2976" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<line x1="760" y1="2976" x2="1134" y2="2976" stroke="#000000" marker-end="url(#solid)"/>
+<text x="950.5" y="2970" text-anchor="middle">55: GET /api/notifications</text>
+<line x1="1141" y1="3022" x2="767" y2="3022" stroke="#000000" stroke-dasharray="6 4" marker-end="url(#open)"/>
+<text x="950.5" y="3016" text-anchor="middle">56: danh sách + số chưa đọc</text>
+<rect x="16" y="140" width="2151" height="310" fill="none" stroke="#000000" stroke-width="1.2"/>
+<path d="M16,140 H195 V156 L185,164 H16 z" fill="#ffffff" stroke="#000000" stroke-width="1.2"/><text x="24" y="157" font-weight="bold">Duyệt danh mục và lọc</text>
+<rect x="16" y="466" width="2151" height="540" fill="none" stroke="#000000" stroke-width="1.2"/>
+<path d="M16,466 H195 V482 L185,490 H16 z" fill="#ffffff" stroke="#000000" stroke-width="1.2"/><text x="24" y="483" font-weight="bold">Xem chi tiết sản phẩm</text>
+<rect x="16" y="1022" width="2151" height="264" fill="none" stroke="#000000" stroke-width="1.2"/>
+<path d="M16,1022 H106 V1038 L96,1046 H16 z" fill="#ffffff" stroke="#000000" stroke-width="1.2"/><text x="24" y="1039" font-weight="bold">Yêu thích</text>
+<rect x="16" y="1302" width="2151" height="356" fill="none" stroke="#000000" stroke-width="1.2"/>
+<path d="M16,1302 H158 V1318 L148,1326 H16 z" fill="#ffffff" stroke="#000000" stroke-width="1.2"/><text x="24" y="1319" font-weight="bold">So sánh sản phẩm</text>
+<rect x="16" y="1674" width="2151" height="448" fill="none" stroke="#000000" stroke-width="1.2"/>
+<path d="M16,1674 H99 V1690 L89,1698 H16 z" fill="#ffffff" stroke="#000000" stroke-width="1.2"/><text x="24" y="1691" font-weight="bold">Giỏ hàng</text>
+<rect x="16" y="2138" width="2151" height="402" fill="none" stroke="#000000" stroke-width="1.2"/>
+<path d="M16,2138 H158 V2154 L148,2162 H16 z" fill="#ffffff" stroke="#000000" stroke-width="1.2"/><text x="24" y="2155" font-weight="bold">Đánh giá kèm ảnh</text>
+<rect x="16" y="2556" width="2151" height="494" fill="none" stroke="#000000" stroke-width="1.2"/>
+<path d="M16,2556 H284 V2572 L274,2580 H16 z" fill="#ffffff" stroke="#000000" stroke-width="1.2"/><text x="24" y="2573" font-weight="bold">Thông báo giảm giá và có hàng lại</text>
+</svg>

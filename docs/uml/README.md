@@ -12,7 +12,37 @@ Cập nhật sau khi luồng trong code thay đổi: chạy `.venv\Scripts\pytho
 
 Ký hiệu: mũi tên đặc là lời gọi đồng bộ; mũi tên mở là gửi bất đồng bộ (email, webhook, luồng nền); nét đứt là giá trị trả về; vòng lặp là xử lý nội bộ.
 
-## Danh sách sơ đồ
+## Sơ đồ tuần tự theo luồng
+
+`svg1/` gộp các chức năng liên quan vào một hình, mỗi chức năng là một khung có nhãn và số thứ tự chạy liên tục trong cả hình. Thư mục `svg/` vẫn giữ một hình cho mỗi chức năng.
+
+| Hình | Gồm các chức năng |
+| --- | --- |
+| Luồng 1 Tổng quan toàn hệ thống | Tổng quan |
+| Luồng 2 Khởi động và tải trang | Khởi động máy chủ; về trang chủ và màn hình loading 3D |
+| Luồng 3 Tài khoản | Đăng ký; đăng nhập; đăng nhập Google; quên mật khẩu |
+| Luồng 4 Xem và mua sắm | Danh mục; chi tiết; yêu thích; so sánh; giỏ hàng; đánh giá; thông báo |
+| Luồng 5 Đặt hàng và thanh toán | COD; VietQR; payOS; theo dõi và hủy đơn |
+| Luồng 6 Gợi ý sản phẩm | Dành riêng cho bạn; theo phiên; phối đồ; ghi lượt hiển thị và nhấp |
+| Luồng 7 Tìm kiếm thông minh | Tìm bằng câu mô tả; tìm bằng ảnh |
+| Luồng 8 Quản trị cửa hàng | Sản phẩm; trạng thái đơn; mã giảm giá; thống kê và báo cáo |
+| Luồng 9 Quản trị mô hình gợi ý | Tạo đặc trưng CLIP; đánh giá; cấu hình; A/B; thí nghiệm dữ liệu thật |
+
+Cập nhật: chạy `.venv\Scripts\python.exe docs/uml/build_flows.py`. Thông điệp lấy từ `build_sequence.py`; cách nhóm và các chỉnh sửa theo hiện trạng (tên CSDL PostgreSQL, hiệu ứng chỉ chạy khi về trang chủ) nằm trong `build_flows.py`.
+
+## Sơ đồ Use Case
+
+| Tệp | Nội dung |
+| --- | --- |
+| `NERA-UseCase.mdj` | Dự án StarUML 7: 1 sơ đồ tổng quát và 6 sơ đồ chi tiết, 7 tác nhân, 59 use case |
+| `usecase/` | Ảnh PNG do StarUML xuất, để chèn vào báo cáo |
+| `build_usecase.py` | Nơi định nghĩa tác nhân, use case và quan hệ; chạy lại để cập nhật tệp `.mdj` |
+
+Tác nhân được gán theo quyền thật trong `app/routes`: chức năng mở tự do thuộc Khách vãng lai, cần `current_user` thuộc Khách hàng, cần `admin_user` thuộc Quản trị viên. Quản trị viên kế thừa Khách hàng, Khách hàng kế thừa Khách vãng lai.
+
+Cập nhật: chạy `.venv\Scripts\python.exe docs/uml/build_usecase.py`, mở lại tệp trong StarUML, rồi xuất ảnh bằng File → Export Diagram. Script chỉ ghi tệp `.mdj`, nên chỉnh sửa tay trong StarUML sẽ mất nếu chạy lại script.
+
+## Danh sách sơ đồ tuần tự
 
 ### 00 Hệ thống
 

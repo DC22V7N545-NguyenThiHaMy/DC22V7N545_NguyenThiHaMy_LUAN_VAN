@@ -1,9 +1,7 @@
 import { useEffect } from 'react';
 import { Route, Routes, useLocation } from 'react-router';
 import { resetImpressions } from './track';
-import { EmptyState } from './components/common';
 import { Layout } from './components/Layout';
-import { usePageReady } from './hooks/usePageReady';
 import { AccountPage, FavoritesPage, NotificationsPage, OrdersPage } from './pages/Account';
 import ComparePage from './pages/Compare';
 import AdminPage from './pages/admin/Admin';
@@ -14,15 +12,7 @@ import ForYou from './pages/ForYou';
 import Home from './pages/Home';
 import ImageSearch from './pages/ImageSearch';
 import { InfoPageView, JournalPage } from './pages/Journal';
-
-function NotFound() {
-  usePageReady(true, location.pathname, 'Không tìm thấy trang');
-  return (
-    <section className="container page-space">
-      <EmptyState title="Hình như bạn đang lạc vào một trang mới" description="Trở lại bộ sưu tập để tiếp tục khám phá nhé." />
-    </section>
-  );
-}
+import NotFound from './pages/NotFound';
 
 export default function App() {
   const { pathname, search } = useLocation();

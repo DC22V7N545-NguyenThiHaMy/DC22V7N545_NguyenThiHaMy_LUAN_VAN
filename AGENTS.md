@@ -17,7 +17,7 @@ Dữ liệu seed, đơn hàng, thanh toán là mô phỏng và phải luôn đư
 | Lớp | Công nghệ |
 | --- | --- |
 | Backend | Python 3.11–3.13 (khuyến nghị 3.13; test đã chạy trên 3.11 và 3.13), FastAPI, Uvicorn, Pydantic v2 + pydantic-settings |
-| Database | SQLite (WAL, foreign keys ON) qua SQLAlchemy 2.0 (`Mapped`/`mapped_column`) |
+| Database | PostgreSQL 17 (database `nera`, driver `psycopg`) qua SQLAlchemy 2.0 (`Mapped`/`mapped_column`); SQLite (WAL, foreign keys ON) vẫn được hỗ trợ, là mặc định khi chạy test |
 | Auth | Argon2 (argon2-cffi), session token ngẫu nhiên lưu SHA-256 trong DB, cookie `vela_session` HttpOnly |
 | AI | NumPy, SciPy CSR, scikit-learn cosine; item-CF, ALS (`app/ai/als.py`, NumPy thuần), CLIP `openai/clip-vit-base-patch32` (mặc định) hoặc SigLIP/SigLIP 2 qua `CLIP_MODEL`, PyTorch + transformers trên CPU |
 | Frontend | React 19 + TypeScript + Vite + react-router trong `frontend/`, build ra `app/static/dist/` (đã commit) và phục vụ qua `app/templates/react.html`; CSS thuần dùng chung ở `app/static/css`. JS thuần cũ (`base.html` + `app/static/js/`) là **phương án dự phòng**: tự dùng khi chưa có build hoặc đặt `FRONTEND=legacy` |
@@ -47,7 +47,7 @@ frontend/              Mã nguồn React/TypeScript: src/pages, src/components, 
 db_migrations/         Alembic (env.py, versions/)
 scripts/               CLI dữ liệu/AI và QA trình duyệt (xem §5)
 tests/                 pytest, DB tạm riêng (conftest.py)
-data/                  velastyle.db, embeddings/*.npz (không commit), raw/products.csv
+data/                  velastyle*.db (SQLite cũ, bản sao lưu), nera.sql, embeddings/*.npz (không commit), raw/products.csv
 artifacts/             ảnh chụp QA + verification.md (có commit)
 ```
 
@@ -70,7 +70,8 @@ Không có lệnh lint/format chính thức. **Không tự chạy black/ruff/pre
 
 | Script | Tác dụng |
 | --- | --- |
-| `seed_data.py`, `expand_demo.py`, `import_dataset.py` | Ghi vào `data/velastyle.db` đang dùng |
+| `seed_data.py`, `expand_demo.py`, `import_dataset.py` | Ghi vào database đang dùng (`DATABASE_URL`) |
+| `migrate_sqlite_to_postgres.py` | Chép SQLite vào PostgreSQL trống; chỉ dùng một lần khi chuyển đổi |
 | `generate_embeddings.py`, `train_cf.py`, `evaluate_models.py` | Ghi `data/embeddings/`, bảng model_runs/evaluations; CLIP tốn CPU, lần đầu tải model |
 | `prepare_fashion_dataset.py`, `download_images.py` | Tải từ Internet, ghi đè ảnh trong `app/static/images/` |
 | `*_qa.py`, `final_snapshots.py` | Cần server đang chạy + Chrome; ghi đè ảnh trong `artifacts/` (có commit) |
@@ -117,7 +118,7 @@ Một việc chỉ được báo "xong" khi:
 
 ## 9. AI không được tự ý
 
-- Xóa/ghi đè `data/velastyle.db*`, `data/embeddings/`, `app/static/images/`, `app/static/uploads/`, `artifacts/`.
+- Xóa/ghi đè database `nera`, `data/velastyle*.db*`, `data/nera.sql`, `data/embeddings/`, `app/static/images/`, `app/static/uploads/`, `artifacts/`.
 - Sửa `.env` hoặc in giá trị bí mật; commit `.env`, DB, embeddings, uploads.
 - `git push`, `git push --force`, `git reset --hard`, `git clean`, viết lại lịch sử; commit khi chưa được yêu cầu.
 - Deploy lên bất kỳ môi trường nào; thêm thanh toán/vận chuyển thật.

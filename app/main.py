@@ -3,10 +3,12 @@ import threading
 from contextlib import asynccontextmanager
 from urllib.parse import urlparse
 from fastapi import FastAPI, Request
+from fastapi.exception_handlers import http_exception_handler
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from sqlalchemy import update
+from starlette.exceptions import HTTPException as StarletteHTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from app.config import ROOT, settings
 from app.database import engine, SessionLocal
@@ -101,9 +103,22 @@ templates = Jinja2Templates(directory=ROOT / 'app/templates')
 @app.get('/thong-tin/{slug}')
 @app.get('/cam-hung')
 @app.get('/cam-hung/{slug}')
-def page(request: Request):
+def page(request: Request, status_code: int = 200):
     # The React build is preferred; without a build (or with FRONTEND=legacy) the original script-based UI is served.
     bundle = ROOT / 'app/static/dist/app.js'
     if settings.frontend == 'react' and bundle.is_file():
-        return templates.TemplateResponse(request=request, name='react.html', context={'version': int(bundle.stat().st_mtime)})
-    return templates.TemplateResponse(request=request, name='base.html', context={})
+        # One version for the bundle and the stylesheets, from the newest of them: a changed file gets a new URL, so the
+        # browser never pairs a new bundle with a cached old stylesheet.
+        version = int(max(path.stat().st_mtime for path in [bundle, *(ROOT / 'app/static/css').glob('*.css')]))
+        return templates.TemplateResponse(request=request, name='react.html', context={'version': version}, status_code=status_code)
+    return templates.TemplateResponse(request=request, name='base.html', context={}, status_code=status_code)
+
+@app.exception_handler(StarletteHTTPException)
+async def lost_page(request: Request, exc: StarletteHTTPException):
+    """A browser opening an address the shop does not have gets the shop and its own "lost" page (the React catch-all
+    route), still with status 404. API calls, static files and clients that do not ask for HTML keep the JSON answer."""
+    path = request.url.path
+    if exc.status_code == 404 and request.method in ('GET', 'HEAD') and not path.startswith(('/api/', '/static/')) \
+            and 'text/html' in request.headers.get('accept', ''):
+        return page(request, status_code=404)
+    return await http_exception_handler(request, exc)

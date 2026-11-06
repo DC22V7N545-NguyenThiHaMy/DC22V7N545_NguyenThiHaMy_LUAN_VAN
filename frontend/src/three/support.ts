@@ -20,7 +20,8 @@ export const use3D = () => typeof window !== 'undefined' && motionAllowed() && w
 /** Device pixel ratio capped so a 4K phone does not render four times the pixels it can show. */
 export const pixelRatio = () => Math.min(window.devicePixelRatio || 1, 1.75);
 
+/** A colour token as the page sees it: read from <body>, where the theme (brown.css) is declared. */
 export function cssColor(name: string, fallback: string) {
-  const value = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+  const value = getComputedStyle(document.body).getPropertyValue(name).trim();
   return value || fallback;
 }

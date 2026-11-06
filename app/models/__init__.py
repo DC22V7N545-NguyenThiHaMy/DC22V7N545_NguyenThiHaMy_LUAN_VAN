@@ -13,6 +13,7 @@ class User(Base):
     email: Mapped[str] = mapped_column(String(200), unique=True, index=True)
     username: Mapped[str | None] = mapped_column(String(30), unique=True, index=True, nullable=True)
     phone: Mapped[str | None] = mapped_column(String(20), nullable=True)
+    avatar_path: Mapped[str | None] = mapped_column(String(200), nullable=True)
     email_verified: Mapped[bool] = mapped_column(Boolean, default=True)
     google_sub: Mapped[str | None] = mapped_column(String(64), unique=True, index=True, nullable=True)
     # Empty for accounts created through Google until the owner sets a password via reset.

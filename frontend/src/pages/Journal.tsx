@@ -51,7 +51,7 @@ function Article({ slug }: { slug: string }) {
         <p>{j.intro}</p>
         <span className="article-byline">Ban biên tập NÉRA · Cẩm nang tham khảo</span>
       </header>
-      <Img className="article-hero" src={'/static/images/' + j.image} alt={j.title} sizes="(max-width: 1100px) 100vw, 1100px" />
+      <div className="article-hero-frame" data-parallax="24"><Img className="article-hero" src={'/static/images/' + j.image} alt={j.title} sizes="(max-width: 1100px) 100vw, 1100px" /></div>
       <div className="article-body">
         {j.sections.map(([title, content], i) => (
           <section key={title}><span className="article-index">0{i + 1}</span><div><h2>{title}</h2><p>{content}</p></div></section>

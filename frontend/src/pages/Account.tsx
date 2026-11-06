@@ -1,6 +1,7 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useLocation } from 'react-router';
 import { api, errorMessage } from '../api';
+import { AvatarDialog } from '../components/AvatarDialog';
 import { Img } from '../components/Img';
 import { A, Breadcrumb, EmptyState, ErrorState, ProductGrid } from '../components/common';
 import { useQuickView } from '../components/ProductDetail';
@@ -9,13 +10,36 @@ import { colorHex, formatDate, formatTime, GENDERS, money, orderCode, STYLES } f
 import { useAsync } from '../hooks/useAsync';
 import { usePageReady } from '../hooks/usePageReady';
 import { Icon } from '../icons';
+import { PaymentLogo } from '../components/PaymentLogo';
 import { VietQRCard } from '../components/VietQR';
 import type { AppNotification, Order, Product, User, VietQRInfo } from '../types';
 import { AuthPanel } from './Auth';
 
+const ACCOUNT_MENU = [
+  { label: 'Tài khoản', items: [
+    { href: '/tai-khoan', icon: 'user', text: 'Hồ sơ & sở thích' },
+    { href: '/don-hang', icon: 'box', text: 'Đơn hàng của tôi' },
+    { href: '/thong-bao', icon: 'bell', text: 'Thông báo' },
+  ] },
+  { label: 'Mua sắm', items: [
+    { href: '/so-sanh', icon: 'compare', text: 'So sánh thiết kế' },
+    { href: '/yeu-thich', icon: 'heart', text: 'Thiết kế yêu thích' },
+    { href: '/danh-rieng-cho-ban', icon: 'sparkles', text: 'Dành riêng cho bạn' },
+  ] },
+];
+
 export function AccountSidebar() {
-  const { user, syncUser, toast, go } = useApp();
+  const { user, syncUser, toast, go, showModal } = useApp();
+  const { pathname } = useLocation();
+  const menu = useRef<HTMLElement>(null);
+  // On a phone the menu is one sideways-scrolling row: bring the current page's pill into view.
+  useEffect(() => {
+    const current = menu.current?.querySelector<HTMLElement>('[aria-current=page]');
+    if (current && menu.current && menu.current.scrollWidth > menu.current.clientWidth) menu.current.scrollLeft = current.offsetLeft - (menu.current.clientWidth - current.offsetWidth) / 2;
+  }, [pathname]);
   if (!user) return null;
+  // A long address wraps at the @, not at whichever letter reaches the edge.
+  const [emailName, emailDomain] = user.email.split('@');
   async function logout() {
     try {
       await api('/auth/logout', { method: 'POST' });
@@ -28,19 +52,31 @@ export function AccountSidebar() {
   }
   return (
     <aside className="account-side">
-      <div className="avatar">{user.full_name[0]}</div>
-      <h3>{user.full_name}</h3>
-      <p>{user.email}</p>
-      {user.username && <p>@{user.username}</p>}
-      <nav>
-        <A href="/tai-khoan"><Icon name="user" /> Hồ sơ & sở thích</A>
-        <A href="/don-hang"><Icon name="box" /> Đơn hàng của tôi</A>
-        <A href="/thong-bao"><Icon name="bell" /> Thông báo</A>
-        <A href="/so-sanh"><Icon name="compare" /> So sánh thiết kế</A>
-        <A href="/yeu-thich"><Icon name="heart" /> Thiết kế yêu thích</A>
-        <A href="/danh-rieng-cho-ban"><Icon name="sparkles" /> Dành riêng cho bạn</A>
-        {user.role === 'admin' && <A href="/quan-tri"><Icon name="grid" /> Quản trị cửa hàng</A>}
-        <button data-action="logout" onClick={() => void logout()}><Icon name="logout" /> Đăng xuất</button>
+      <div className="account-tag">
+        <button className="account-avatar" type="button" aria-label={user.avatar ? 'Đổi ảnh đại diện' : 'Thêm ảnh đại diện'} title={user.avatar ? 'Đổi ảnh đại diện' : 'Thêm ảnh đại diện'}
+          onClick={() => showModal(<AvatarDialog />, true, 'Ảnh đại diện')}>
+          <span className="avatar">{user.avatar ? <img src={user.avatar} alt="" /> : user.full_name[0]}</span>
+          <span className="account-avatar-badge"><Icon name="camera" /></span>
+        </button>
+        <div className="account-id">
+          <h3>{user.full_name}</h3>
+          {user.username && <p>@{user.username}</p>}
+        </div>
+        <p className="account-email">{emailName}<wbr />@{emailDomain}</p>
+      </div>
+      <nav aria-label="Menu tài khoản" ref={menu}>
+        {ACCOUNT_MENU.map(group => (
+          <div key={group.label} className="account-group">
+            <span className="account-group-label">{group.label}</span>
+            {group.items.map(item => (
+              <A key={item.href} href={item.href} aria-current={pathname === item.href ? 'page' : undefined}><Icon name={item.icon} /> {item.text}</A>
+            ))}
+          </div>
+        ))}
+        <div className="account-group account-group-end">
+          {user.role === 'admin' && <A href="/quan-tri"><Icon name="grid" /> Quản trị cửa hàng</A>}
+          <button data-action="logout" onClick={() => void logout()}><Icon name="logout" /> Đăng xuất</button>
+        </div>
       </nav>
     </aside>
   );
@@ -146,6 +182,7 @@ const PAYMENT_LABEL: Record<string, string> = { cod: 'Thanh toán khi nhận hà
 const PAYMENT_NOTICE: Record<string, [string, boolean]> = {
   success: ['Thanh toán thành công. Cảm ơn bạn!', false],
   failed: ['Thanh toán chưa thành công. Bạn có thể thử lại từ đơn hàng.', true],
+  cancelled: ['Bạn đã hủy thanh toán. Đơn vẫn được giữ đến hạn ghi bên dưới, bấm "Thanh toán qua payOS" để trả lại.', false],
   invalid: ['Không xác thực được kết quả thanh toán.', true],
 };
 
@@ -220,7 +257,7 @@ export function OrdersPage() {
                 <div key={index} className="order-line"><Img src={i.thumbnail} alt={i.name} sizes="64px" /><div>{i.name}<br /><span>Kích thước {i.size} · SL {i.quantity} · {money(i.unit_price)}</span></div></div>
               ))}
               <div className="order-payment">
-                <span><Icon name="ticket" /> {PAYMENT_LABEL[o.payment_method || 'cod']} · {o.payment_status}</span>
+                <span><PaymentLogo method={o.payment_method || 'cod'} small /> {PAYMENT_LABEL[o.payment_method || 'cod']}{o.payment_status !== PAYMENT_LABEL[o.payment_method || 'cod'] && ` · ${o.payment_status}`}</span>
                 {o.shipping !== undefined && <span><Icon name="truck" /> Vận chuyển {o.shipping ? money(o.shipping) : 'miễn phí'}</span>}
                 {o.voucher_code && <span>Mã {o.voucher_code}: −{money(o.discount || 0)}</span>}
                 {o.pay_before && <span className="order-deadline">Thanh toán trước {formatTime(o.pay_before)} · quá hạn đơn sẽ tự hủy</span>}
@@ -242,6 +279,38 @@ export function OrdersPage() {
 }
 
 const NOTIFICATION_ICON: Record<string, string> = { order: 'box', price_drop: 'ticket', back_in_stock: 'bag' };
+
+/** No news yet: what will arrive here, an example of each, and the one thing that makes them arrive (saving designs). */
+function NotificationsEmpty() {
+  const { favorites } = useApp();
+  const saved = favorites.size;
+  const examples: [string, string, string][] = [
+    ['box', 'Đơn hàng đang trên đường giao', 'Mỗi lần đơn đổi trạng thái: đã xác nhận, đang giao, đã giao.'],
+    ['ticket', 'Thiết kế bạn yêu vừa giảm giá', 'Khi một món trong danh sách yêu thích giảm giá, kèm giá mới.'],
+    ['bag', 'Có hàng trở lại', 'Khi một món yêu thích đã hết hàng được nhập thêm.'],
+  ];
+  return (
+    <div className="showcase-empty">
+      <div>
+        <span className="small-label">CHƯA CÓ THÔNG BÁO</span>
+        <h2>NÉRA sẽ báo bạn những điều đáng biết.</h2>
+        <p>{saved ? `Bạn đang theo dõi ${saved} thiết kế yêu thích. Khi chúng giảm giá hay có hàng lại, thông báo sẽ hiện ở đây và gửi qua email.` : 'Lưu một thiết kế bằng nút trái tim để nhận tin khi nó giảm giá hoặc có hàng lại. Thông báo cũng được gửi qua email.'}</p>
+        <div className="showcase-actions">
+          <A className="button primary" href={saved ? '/yeu-thich' : '/san-pham'}>{saved ? 'Xem thiết kế yêu thích' : 'Tìm thiết kế để lưu'} <Icon name="arrow" /></A>
+          <A className="button outline" href="/don-hang">Đơn hàng của tôi</A>
+        </div>
+      </div>
+      <figure className="showcase-preview" aria-label="Ví dụ thông báo">
+        <ul className="notification-list notification-examples">
+          {examples.map(([icon, title, body]) => (
+            <li key={title}><span className="notification-icon"><Icon name={icon} /></span><div><b>{title}</b><p>{body}</p></div></li>
+          ))}
+        </ul>
+        <figcaption>Ví dụ ba loại thông báo bạn sẽ nhận.</figcaption>
+      </figure>
+    </div>
+  );
+}
 
 export function NotificationsPage() {
   const { user } = useApp();
@@ -276,7 +345,7 @@ export function NotificationsPage() {
                 </li>
               ))}
             </ul>
-          ) : <EmptyState title="Chưa có thông báo nào" description="Lưu vài thiết kế yêu thích: khi chúng giảm giá hoặc có hàng lại, NÉRA sẽ báo bạn ngay." icon="bell" />}
+          ) : <NotificationsEmpty />}
           <button className="underlined" style={{ marginTop: 20 }} onClick={reload}>Làm mới</button>
         </div>
       </div>

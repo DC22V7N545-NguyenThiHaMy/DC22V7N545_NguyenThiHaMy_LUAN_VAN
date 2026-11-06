@@ -75,7 +75,29 @@ export function SectionHeading({ kicker, title, description, href = '/san-pham',
   );
 }
 
-interface CardOptions { reason?: boolean; score?: boolean; index?: number; tracking?: Tracking }
+/**
+ * Where a list of products comes from. Personal recommendations (Hybrid, CF, CLIP, this session) are named as such and
+ * never mixed up with lists that are the same for everyone (popular picks while there is not enough history yet).
+ */
+export type RecSource = 'hybrid' | 'cf' | 'clip' | 'session' | 'similar' | 'category' | 'popular' | 'clipText' | 'clipImage';
+export const REC_SOURCES: Record<RecSource, { tag: string; hint: string }> = {
+  hybrid: { tag: 'Hybrid · hành vi + hình ảnh', hint: 'Kết hợp lịch sử xem, lưu, mua (CF) với độ gần về hình ảnh và mô tả (CLIP), rồi xếp hạng chung.' },
+  cf: { tag: 'CF · theo hành vi', hint: 'Lọc cộng tác: những món người có lịch sử giống bạn đã xem, lưu hoặc mua.' },
+  clip: { tag: 'CLIP · theo hình ảnh', hint: 'Độ gần về hình ảnh và mô tả với những món bạn đã quan tâm.' },
+  session: { tag: 'Theo phiên xem', hint: 'Từ những món bạn vừa xem trên trình duyệt này, món xem sau cùng được ưu tiên.' },
+  similar: { tag: 'CLIP · tương tự', hint: 'Gần về hình ảnh và mô tả với thiết kế đang xem; giống nhau với mọi người.' },
+  category: { tag: 'Cùng danh mục', hint: 'CLIP chưa sẵn sàng cho thiết kế này nên hiện các món cùng danh mục.' },
+  popular: { tag: 'Phổ biến · chưa cá nhân hóa', hint: 'Chưa đủ lịch sử để cá nhân hóa: đây là những thiết kế được quan tâm nhiều, giống nhau với mọi người.' },
+  clipText: { tag: 'CLIP · theo mô tả', hint: 'Xếp theo độ gần giữa câu bạn gõ và hình ảnh, mô tả sản phẩm; không dựa vào lịch sử của bạn.' },
+  clipImage: { tag: 'CLIP · theo ảnh', hint: 'Xếp theo độ gần giữa ảnh bạn tải lên và ảnh sản phẩm; không dựa vào lịch sử của bạn.' },
+};
+
+export function RecSourceTag({ source }: { source: RecSource }) {
+  const { tag, hint } = REC_SOURCES[source];
+  return <span className={`rec-source rec-${source}`} title={hint}><i aria-hidden="true" />{tag}</span>;
+}
+
+interface CardOptions { reason?: boolean; score?: boolean; index?: number; tracking?: Tracking; source?: RecSource }
 
 /** Counts the card once when at least half of it has been on screen, and every click on it. */
 export function useTracking(tracking: Tracking | undefined, productId: number, position: number) {
@@ -96,6 +118,18 @@ export function useTracking(tracking: Tracking | undefined, productId: number, p
   return { ref, onClickCapture };
 }
 
+/** Hybrid's split between behaviour and content; the two shares are rounded together so they always add up to 100%. */
+function BecauseParts({ behaviour }: { behaviour: number }) {
+  const habits = Math.round(behaviour * 100);
+  const label = `Hành vi ${habits}% · Nội dung ${100 - habits}%`;
+  return (
+    <div className="because-parts" title={label}>
+      <span style={{ width: `${habits}%` }} /><span style={{ width: `${100 - habits}%` }} />
+      <small>{label}</small>
+    </div>
+  );
+}
+
 export function Because({ p }: { p: Product }) {
   if (!p.because) return p.reason ? <p className="product-reason">✧ {p.reason}</p> : null;
   const b = p.because;
@@ -105,14 +139,9 @@ export function Because({ p }: { p: Product }) {
         <Img src={b.thumbnail} alt="" width={36} height={48} sizes="36px" />
       </A>
       {b.signal === 'sequence'
-        ? <p>Người chọn <b>{b.name}</b> thường chọn tiếp món này<small>Chuỗi mua kế tiếp · {Math.round(b.similarity * 100)}% lượt chuyển</small></p>
-        : <p>Vì bạn đã {b.action} <b>{b.name}</b><small>{b.signal === 'visual' ? 'Gần về hình ảnh & mô tả (CLIP)' : 'Thường được quan tâm cùng nhau'} · {Math.round(b.similarity * 100)}%</small></p>}
-      {p.parts && (
-        <div className="because-parts" title={`Hành vi ${Math.round(p.parts.behaviour * 100)}% · Nội dung ${Math.round(p.parts.visual * 100)}%`}>
-          <span style={{ width: `${p.parts.behaviour * 100}%` }} /><span style={{ width: `${p.parts.visual * 100}%` }} />
-          <small>Hành vi {Math.round(p.parts.behaviour * 100)}% · Nội dung {Math.round(p.parts.visual * 100)}%</small>
-        </div>
-      )}
+        ? <p>Người chọn <b>{b.name}</b> thường chọn tiếp món này<small>Chuỗi lựa chọn kế tiếp (hành vi) · {Math.round(b.similarity * 100)}% lượt chuyển</small></p>
+        : <p>Vì bạn đã {b.action} <b>{b.name}</b><small>{b.signal === 'visual' ? 'Gần về hình ảnh & mô tả (CLIP)' : 'Thường được quan tâm cùng nhau (CF)'} · {b.signal === 'visual' ? 'độ gần' : 'độ liên quan'} {Math.round(b.similarity * 100)}%</small></p>}
+      {p.parts && <BecauseParts behaviour={p.parts.behaviour} />}
     </div>
   );
 }
@@ -126,8 +155,8 @@ function tilt(event: React.PointerEvent<HTMLDivElement>) {
   const rect = el.getBoundingClientRect();
   const x = (event.clientX - rect.left) / rect.width;
   const y = (event.clientY - rect.top) / rect.height;
-  el.style.setProperty('--tilt-x', `${((0.5 - y) * 9).toFixed(2)}deg`);
-  el.style.setProperty('--tilt-y', `${((x - 0.5) * 11).toFixed(2)}deg`);
+  el.style.setProperty('--tilt-x', `${((0.5 - y) * 5).toFixed(2)}deg`);
+  el.style.setProperty('--tilt-y', `${((x - 0.5) * 6).toFixed(2)}deg`);
   el.style.setProperty('--glow-x', `${(x * 100).toFixed(1)}%`);
   el.style.setProperty('--glow-y', `${(y * 100).toFixed(1)}%`);
   el.classList.add('is-tilting');
@@ -140,7 +169,7 @@ function untilt(event: React.PointerEvent<HTMLDivElement>) {
   el.style.removeProperty('--tilt-y');
 }
 
-export function ProductCard({ p, reason = false, score = false, index = 0, tracking, onQuick }: CardOptions & { p: Product; onQuick: (id: number) => void }) {
+export function ProductCard({ p, reason = false, score = false, index = 0, tracking, source, onQuick }: CardOptions & { p: Product; onQuick: (id: number) => void }) {
   const { favorites, toggleFavorite } = useApp();
   const saved = favorites.has(p.id);
   const tracked = useTracking(tracking, p.id, index);
@@ -166,6 +195,7 @@ export function ProductCard({ p, reason = false, score = false, index = 0, track
           <span className="swatch" style={{ background: colorHex[p.color] || '#b5ad98' }} title={p.color} />
           <span className="swatch-name">{p.color}</span>
         </div>
+        {source ? <RecSourceTag source={source} /> : null}
         {reason ? <Because p={p} /> : null}
         {p.matched?.length ? <p className="product-matched">{p.matched.join(' · ')}</p> : null}
       </div>

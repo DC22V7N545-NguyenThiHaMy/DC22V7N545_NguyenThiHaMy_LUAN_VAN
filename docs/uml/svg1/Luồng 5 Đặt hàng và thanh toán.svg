@@ -1,0 +1,168 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1934" height="2582" viewBox="0 0 1934 2582" font-family="Arial, Helvetica, sans-serif" font-size="13">
+<style>text{paint-order:stroke;stroke:#ffffff;stroke-width:4px;stroke-linejoin:round;fill:#000000}</style>
+<defs><marker id="solid" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#000000"/></marker><marker id="open" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M0,0 L10,5 L0,10" fill="none" stroke="#000000" stroke-width="1.4"/></marker></defs>
+<rect width="1934" height="2582" fill="#ffffff"/>
+<rect x="6" y="6" width="1922" height="2570" fill="none" stroke="#000000"/>
+<path d="M6,6 H269 V20 L257,30 H6 z" fill="#ffffff" stroke="#000000"/><text x="14" y="23" font-weight="bold">sd Luồng 5 Đặt hàng và thanh toán</text>
+<line x1="125" y1="114" x2="125" y2="2558" stroke="#000000" stroke-dasharray="6 5"/>
+<rect x="70" y="74" width="110" height="40" rx="4" fill="#ffffff" stroke="#000000"/><text x="125" y="99" text-anchor="middle" font-weight="bold">Khách hàng</text>
+<line x1="315" y1="114" x2="315" y2="2558" stroke="#000000" stroke-dasharray="6 5"/>
+<rect x="255" y="74" width="120" height="40" rx="4" fill="#ffffff" stroke="#000000"/><text x="315" y="99" text-anchor="middle" font-weight="bold">Quản trị viên</text>
+<line x1="504" y1="114" x2="504" y2="2558" stroke="#000000" stroke-dasharray="6 5"/>
+<rect x="437" y="74" width="135" height="40" rx="4" fill="#ffffff" stroke="#000000"/><text x="504" y="99" text-anchor="middle" font-weight="bold">Giao diện React</text>
+<line x1="695" y1="114" x2="695" y2="2558" stroke="#000000" stroke-dasharray="6 5"/>
+<rect x="624" y="74" width="142" height="40" rx="4" fill="#ffffff" stroke="#000000"/><text x="695" y="99" text-anchor="middle" font-weight="bold">FastAPI (routes)</text>
+<line x1="888" y1="114" x2="888" y2="2558" stroke="#000000" stroke-dasharray="6 5"/>
+<rect x="810" y="74" width="157" height="40" rx="4" fill="#ffffff" stroke="#000000"/><text x="888" y="99" text-anchor="middle" font-weight="bold">Dịch vụ thương mại</text>
+<line x1="1081" y1="114" x2="1081" y2="2558" stroke="#000000" stroke-dasharray="6 5"/>
+<rect x="1014" y="74" width="135" height="40" rx="4" fill="#ffffff" stroke="#000000"/><text x="1081" y="99" text-anchor="middle" font-weight="bold">CSDL PostgreSQL</text>
+<line x1="1272" y1="114" x2="1272" y2="2558" stroke="#000000" stroke-dasharray="6 5"/>
+<rect x="1217" y="74" width="110" height="40" rx="4" fill="#ffffff" stroke="#000000"/><text x="1272" y="99" text-anchor="middle" font-weight="bold">Mailer SMTP</text>
+<line x1="1462" y1="114" x2="1462" y2="2558" stroke="#000000" stroke-dasharray="6 5"/>
+<rect x="1407" y="74" width="110" height="40" rx="4" fill="#ffffff" stroke="#000000"/><text x="1462" y="99" text-anchor="middle" font-weight="bold">payOS</text>
+<line x1="1655" y1="114" x2="1655" y2="2558" stroke="#000000" stroke-dasharray="6 5"/>
+<rect x="1577" y="74" width="157" height="40" rx="4" fill="#ffffff" stroke="#000000"/><text x="1655" y="99" text-anchor="middle" font-weight="bold">Ngân hàng (VietQR)</text>
+<rect x="497" y="192" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<line x1="125" y1="192" x2="497" y2="192" stroke="#000000" marker-end="url(#solid)"/>
+<text x="314.5" y="186" text-anchor="middle">1: chọn tỉnh/thành, nhập mã giảm giá</text>
+<rect x="688" y="238" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<line x1="504" y1="238" x2="688" y2="238" stroke="#000000" marker-end="url(#solid)"/>
+<text x="599.5" y="232" text-anchor="middle">2: GET /api/cart/voucher?code&amp;province</text>
+<rect x="881" y="284" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<line x1="695" y1="284" x2="881" y2="284" stroke="#000000" marker-end="url(#solid)"/>
+<text x="791.5" y="278" text-anchor="middle">3: price_with_voucher + shipping_quote</text>
+<line x1="888" y1="330" x2="511" y2="330" stroke="#000000" stroke-dasharray="6 4" marker-end="url(#open)"/>
+<text x="696.0" y="324" text-anchor="middle">4: mức giảm, phí ship, tổng</text>
+<rect x="497" y="376" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<line x1="125" y1="376" x2="497" y2="376" stroke="#000000" marker-end="url(#solid)"/>
+<text x="314.5" y="370" text-anchor="middle">5: Xác nhận đặt hàng (COD)</text>
+<rect x="688" y="422" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<line x1="504" y1="422" x2="688" y2="422" stroke="#000000" marker-end="url(#solid)"/>
+<text x="599.5" y="416" text-anchor="middle">6: POST /api/orders</text>
+<rect x="881" y="468" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<line x1="695" y1="468" x2="881" y2="468" stroke="#000000" marker-end="url(#solid)"/>
+<text x="791.5" y="462" text-anchor="middle">7: claim_voucher (UPDATE có điều kiện)</text>
+<rect x="1074" y="514" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<line x1="695" y1="514" x2="1074" y2="514" stroke="#000000" marker-end="url(#solid)"/>
+<text x="888.0" y="508" text-anchor="middle">8: trừ kho có điều kiện cho từng món</text>
+<rect x="1074" y="560" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<line x1="695" y1="560" x2="1074" y2="560" stroke="#000000" marker-end="url(#solid)"/>
+<text x="888.0" y="554" text-anchor="middle">9: tạo đơn, OrderItem, OrderEvent</text>
+<rect x="881" y="606" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<line x1="695" y1="606" x2="881" y2="606" stroke="#000000" marker-end="url(#solid)"/>
+<text x="791.5" y="600" text-anchor="middle">10: confirm_order</text>
+<rect x="1265" y="652" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<line x1="888" y1="652" x2="1265" y2="652" stroke="#000000" marker-end="url(#open)"/>
+<text x="1080.0" y="646" text-anchor="middle">11: email xác nhận đơn</text>
+<line x1="695" y1="698" x2="511" y2="698" stroke="#000000" stroke-dasharray="6 4" marker-end="url(#open)"/>
+<text x="599.5" y="692" text-anchor="middle">12: mã đơn, tổng tiền</text>
+<line x1="504" y1="744" x2="132" y2="744" stroke="#000000" stroke-dasharray="6 4" marker-end="url(#open)"/>
+<text x="314.5" y="738" text-anchor="middle">13: trang đặt hàng thành công</text>
+<rect x="497" y="840" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<line x1="125" y1="840" x2="497" y2="840" stroke="#000000" marker-end="url(#solid)"/>
+<text x="314.5" y="834" text-anchor="middle">14: chọn VietQR, đặt hàng</text>
+<rect x="688" y="886" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<line x1="504" y1="886" x2="688" y2="886" stroke="#000000" marker-end="url(#solid)"/>
+<text x="599.5" y="880" text-anchor="middle">15: POST /api/orders (payment_method=vietqr)</text>
+<rect x="1074" y="932" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<line x1="695" y1="932" x2="1074" y2="932" stroke="#000000" marker-end="url(#solid)"/>
+<text x="888.0" y="926" text-anchor="middle">16: đơn "Chờ thanh toán"</text>
+<line x1="695" y1="978" x2="511" y2="978" stroke="#000000" stroke-dasharray="6 4" marker-end="url(#open)"/>
+<text x="599.5" y="972" text-anchor="middle">17: ảnh QR img.vietqr.io (số tiền, nội dung NERAxxxxx)</text>
+<rect x="1648" y="1024" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<line x1="125" y1="1024" x2="1648" y2="1024" stroke="#000000" marker-end="url(#solid)"/>
+<text x="890.0" y="1018" text-anchor="middle">18: quét QR, chuyển khoản</text>
+<rect x="497" y="1070" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<line x1="125" y1="1070" x2="497" y2="1070" stroke="#000000" marker-end="url(#solid)"/>
+<text x="314.5" y="1064" text-anchor="middle">19: Tôi đã chuyển khoản</text>
+<rect x="688" y="1116" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<line x1="504" y1="1116" x2="688" y2="1116" stroke="#000000" marker-end="url(#solid)"/>
+<text x="599.5" y="1110" text-anchor="middle">20: POST /orders/{id}/transferred</text>
+<rect x="1074" y="1162" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<line x1="695" y1="1162" x2="1074" y2="1162" stroke="#000000" marker-end="url(#solid)"/>
+<text x="888.0" y="1156" text-anchor="middle">21: "Chờ xác nhận chuyển khoản" + sự kiện</text>
+<rect x="1648" y="1208" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<line x1="315" y1="1208" x2="1648" y2="1208" stroke="#000000" marker-end="url(#solid)"/>
+<text x="985.0" y="1202" text-anchor="middle">22: kiểm tra tài khoản theo nội dung</text>
+<rect x="497" y="1254" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<line x1="315" y1="1254" x2="497" y2="1254" stroke="#000000" marker-end="url(#solid)"/>
+<text x="409.5" y="1248" text-anchor="middle">23: Xác nhận đã nhận tiền</text>
+<rect x="688" y="1300" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<line x1="504" y1="1300" x2="688" y2="1300" stroke="#000000" marker-end="url(#solid)"/>
+<text x="599.5" y="1294" text-anchor="middle">24: PATCH /admin/orders/{id}/payment</text>
+<rect x="1074" y="1346" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<line x1="695" y1="1346" x2="1074" y2="1346" stroke="#000000" marker-end="url(#solid)"/>
+<text x="888.0" y="1340" text-anchor="middle">25: "Đã thanh toán" + thông báo khách</text>
+<rect x="497" y="1442" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<line x1="125" y1="1442" x2="497" y2="1442" stroke="#000000" marker-end="url(#solid)"/>
+<text x="314.5" y="1436" text-anchor="middle">26: chọn payOS, đặt hàng</text>
+<rect x="688" y="1488" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<line x1="504" y1="1488" x2="688" y2="1488" stroke="#000000" marker-end="url(#solid)"/>
+<text x="599.5" y="1482" text-anchor="middle">27: POST /api/orders (payment_method=payos)</text>
+<rect x="1455" y="1534" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<line x1="695" y1="1534" x2="1455" y2="1534" stroke="#000000" marker-end="url(#solid)"/>
+<text x="1078.5" y="1528" text-anchor="middle">28: tạo link (HMAC-SHA256)</text>
+<line x1="1462" y1="1580" x2="702" y2="1580" stroke="#000000" stroke-dasharray="6 4" marker-end="url(#open)"/>
+<text x="1078.5" y="1574" text-anchor="middle">29: checkoutUrl</text>
+<line x1="695" y1="1626" x2="511" y2="1626" stroke="#000000" stroke-dasharray="6 4" marker-end="url(#open)"/>
+<text x="599.5" y="1620" text-anchor="middle">30: payment_url</text>
+<rect x="1455" y="1672" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<line x1="504" y1="1672" x2="1455" y2="1672" stroke="#000000" marker-end="url(#solid)"/>
+<text x="983.0" y="1666" text-anchor="middle">31: chuyển sang trang payOS</text>
+<rect x="1455" y="1718" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<line x1="125" y1="1718" x2="1455" y2="1718" stroke="#000000" marker-end="url(#solid)"/>
+<text x="793.5" y="1712" text-anchor="middle">32: quét QR, thanh toán</text>
+<rect x="688" y="1764" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<line x1="1462" y1="1764" x2="702" y2="1764" stroke="#000000" marker-end="url(#open)"/>
+<text x="1078.5" y="1758" text-anchor="middle">33: POST /payments/payos/webhook (có chữ ký)</text>
+<rect x="688" y="1810" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<path d="M702,1810 H735 V1828 H702" fill="none" stroke="#000000" marker-end="url(#solid)"/>
+<text x="741" y="1823">34: kiểm chữ ký + số tiền</text>
+<rect x="1074" y="1856" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<line x1="695" y1="1856" x2="1074" y2="1856" stroke="#000000" marker-end="url(#solid)"/>
+<text x="888.0" y="1850" text-anchor="middle">35: "Đã thanh toán" (một lần)</text>
+<rect x="497" y="1902" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<line x1="1462" y1="1902" x2="511" y2="1902" stroke="#000000" marker-end="url(#solid)"/>
+<text x="983.0" y="1896" text-anchor="middle">36: quay về /payments/payos/return</text>
+<rect x="688" y="1948" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<line x1="504" y1="1948" x2="688" y2="1948" stroke="#000000" marker-end="url(#solid)"/>
+<text x="599.5" y="1942" text-anchor="middle">37: return ?orderCode</text>
+<rect x="1455" y="1994" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<line x1="695" y1="1994" x2="1455" y2="1994" stroke="#000000" marker-end="url(#solid)"/>
+<text x="1078.5" y="1988" text-anchor="middle">38: đọc lại trạng thái (return không ký)</text>
+<line x1="695" y1="2040" x2="511" y2="2040" stroke="#000000" stroke-dasharray="6 4" marker-end="url(#open)"/>
+<text x="599.5" y="2034" text-anchor="middle">39: /don-hang?payment=success</text>
+<rect x="497" y="2136" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<line x1="125" y1="2136" x2="497" y2="2136" stroke="#000000" marker-end="url(#solid)"/>
+<text x="314.5" y="2130" text-anchor="middle">40: mở Đơn hàng của tôi</text>
+<rect x="688" y="2182" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<line x1="504" y1="2182" x2="688" y2="2182" stroke="#000000" marker-end="url(#solid)"/>
+<text x="599.5" y="2176" text-anchor="middle">41: GET /api/orders</text>
+<line x1="695" y1="2228" x2="511" y2="2228" stroke="#000000" stroke-dasharray="6 4" marker-end="url(#open)"/>
+<text x="599.5" y="2222" text-anchor="middle">42: đơn + dòng thời gian + trạng thái thanh toán</text>
+<rect x="497" y="2274" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<line x1="125" y1="2274" x2="497" y2="2274" stroke="#000000" marker-end="url(#solid)"/>
+<text x="314.5" y="2268" text-anchor="middle">43: Hủy đơn (chưa giao, chưa trả online)</text>
+<rect x="688" y="2320" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<line x1="504" y1="2320" x2="688" y2="2320" stroke="#000000" marker-end="url(#solid)"/>
+<text x="599.5" y="2314" text-anchor="middle">44: POST /orders/{id}/cancel</text>
+<rect x="881" y="2366" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<line x1="695" y1="2366" x2="881" y2="2366" stroke="#000000" marker-end="url(#solid)"/>
+<text x="791.5" y="2360" text-anchor="middle">45: cancel_order</text>
+<rect x="1074" y="2412" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<line x1="888" y1="2412" x2="1074" y2="2412" stroke="#000000" marker-end="url(#solid)"/>
+<text x="984.5" y="2406" text-anchor="middle">46: hoàn kho, trả lượt voucher</text>
+<rect x="1074" y="2458" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<line x1="888" y1="2458" x2="1074" y2="2458" stroke="#000000" marker-end="url(#solid)"/>
+<text x="984.5" y="2452" text-anchor="middle">47: OrderEvent "Đã hủy"</text>
+<line x1="695" y1="2504" x2="511" y2="2504" stroke="#000000" stroke-dasharray="6 4" marker-end="url(#open)"/>
+<text x="599.5" y="2498" text-anchor="middle">48: đơn đã hủy</text>
+<rect x="16" y="140" width="1902" height="632" fill="none" stroke="#000000" stroke-width="1.2"/>
+<path d="M16,140 H380 V156 L370,164 H16 z" fill="#ffffff" stroke="#000000" stroke-width="1.2"/><text x="24" y="157" font-weight="bold">Đặt hàng COD với voucher và phí ship theo tỉnh</text>
+<rect x="16" y="788" width="1902" height="586" fill="none" stroke="#000000" stroke-width="1.2"/>
+<path d="M16,788 H262 V804 L252,812 H16 z" fill="#ffffff" stroke="#000000" stroke-width="1.2"/><text x="24" y="805" font-weight="bold">Thanh toán chuyển khoản VietQR</text>
+<rect x="16" y="1390" width="1902" height="678" fill="none" stroke="#000000" stroke-width="1.2"/>
+<path d="M16,1390 H158 V1406 L148,1414 H16 z" fill="#ffffff" stroke="#000000" stroke-width="1.2"/><text x="24" y="1407" font-weight="bold">Thanh toán payOS</text>
+<rect x="16" y="2084" width="1902" height="448" fill="none" stroke="#000000" stroke-width="1.2"/>
+<path d="M16,2084 H180 V2100 L170,2108 H16 z" fill="#ffffff" stroke="#000000" stroke-width="1.2"/><text x="24" y="2101" font-weight="bold">Theo dõi và hủy đơn</text>
+</svg>

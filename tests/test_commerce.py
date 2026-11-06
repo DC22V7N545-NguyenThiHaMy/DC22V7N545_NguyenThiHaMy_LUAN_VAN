@@ -104,10 +104,14 @@ def test_payos_link_return_and_webhook(user, monkeypatch):
     assert order['payment_url'].startswith('https://pay.payos.vn/web/') and sent['headers'] == {'x-client-id': 'client', 'x-api-key': 'api'}
     assert payload['amount'] == order['total'] and payos.order_id(payload['orderCode']) == order['id'] and len(payload['description']) <= 25
     assert payload['signature'] == payos.sign({k: payload[k] for k in ['amount', 'cancelUrl', 'description', 'orderCode', 'returnUrl']})
+    # Locally payOS returns the shopper to the host they are using (here the test client's), where their login cookie lives.
+    assert payload['returnUrl'] == 'http://testserver/api/payments/payos/return' and payload['cancelUrl'].endswith('/return?cancel=true')
     # The return URL is not signed: a forged "PAID" is checked against payOS, which says it is still pending.
     monkeypatch.setattr(payos, '_get', lambda url, headers: {'code': '00', 'data': {'status': 'PENDING', 'amount': order['total']}})
     back = user.get('/api/payments/payos/return', params={'orderCode': payload['orderCode'], 'status': 'PAID'}, follow_redirects=False)
     assert back.headers['location'] == '/don-hang?payment=failed'
+    back = user.get('/api/payments/payos/return', params={'orderCode': payload['orderCode'], 'cancel': 'true'}, follow_redirects=False)
+    assert back.headers['location'] == '/don-hang?payment=cancelled'
     data = {'orderCode': payload['orderCode'], 'amount': order['total'], 'description': payload['description'], 'code': '00', 'desc': 'success',
             'reference': 'FT2610281234', 'accountNumber': '0123456789', 'transactionDateTime': '2026-10-28 23:00:00', 'currency': 'VND',
             'paymentLinkId': 'abc', 'counterAccountName': None}
@@ -192,6 +196,41 @@ def test_expiring_payos_order_is_checked_with_payos_first(user, monkeypatch):
     assert listed[paid['id']]['status'] == 'Đã xác nhận' and listed[paid['id']]['payment_status'] == 'Đã thanh toán'
     assert listed[unpaid['id']]['status'] == 'Đã hủy'
     assert sent[-1][0].endswith(f'/{codes[unpaid["id"]]}/cancel')
+
+def test_payos_link_is_closed_on_cancel_and_replaced_on_pay_again(user, monkeypatch):
+    for key, value in [('payos_client_id', 'client'), ('payos_api_key', 'api'), ('payos_checksum_key', 'checksum')]:
+        monkeypatch.setattr(settings, key, value)
+    sent, statuses = [], {}
+    def fake_post(url, payload, headers):
+        sent.append((url, payload))
+        if url.endswith('/cancel'):
+            statuses[int(url.split('/')[-2])] = 'CANCELLED'
+        else:
+            statuses[payload['orderCode']] = 'PENDING'
+        return {'code': '00', 'data': {'checkoutUrl': f'https://pay.payos.vn/web/{payload.get("orderCode")}'}}
+    monkeypatch.setattr(payos, '_post', fake_post)
+    totals = {}
+    monkeypatch.setattr(payos, '_get', lambda url, headers: {'code': '00', 'data': {'status': statuses[int(url.rsplit('/', 1)[1])],
+                                                                                    'amount': totals[payos.order_id(url.rsplit('/', 1)[1])]}})
+    monkeypatch.setattr(payos, 'order_code', lambda order: order.id * payos.ATTEMPT + len(sent))  # a new code per attempt
+    fill_cart(user, 1)
+    order = user.post('/api/orders', json={**ADDRESS, 'payment_method': 'payos'}).json()
+    totals[order['id']] = order['total']
+    first = sent[-1][1]['orderCode']
+    # Paying again closes the open link before making a new one: never two payable links for one order.
+    user.post(f'/api/orders/{order["id"]}/pay')
+    second = sent[-1][1]['orderCode']
+    assert sent[-2][0].endswith(f'/{first}/cancel') and second != first and statuses[first] == 'CANCELLED'
+    # If the open link turns out to be paid (webhook missed), paying again records it instead of charging twice.
+    statuses[second] = 'PAID'
+    assert user.post(f'/api/orders/{order["id"]}/pay').status_code == 409
+    assert next(o for o in user.get('/api/orders').json() if o['id'] == order['id'])['payment_status'] == 'Đã thanh toán'
+    # A shopper cancelling an unpaid payOS order closes its link too.
+    fill_cart(user, 1)
+    unpaid = user.post('/api/orders', json={**ADDRESS, 'payment_method': 'payos'}).json()
+    code = sent[-1][1]['orderCode']
+    assert user.post(f'/api/orders/{unpaid["id"]}/cancel').json()['status'] == 'Đã hủy'
+    assert sent[-1][0].endswith(f'/{code}/cancel')
 
 def test_customer_cancels_and_gets_confirmation_email(client):
     from sqlalchemy import select

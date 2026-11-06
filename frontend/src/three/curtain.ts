@@ -34,7 +34,8 @@ const fragment = /* glsl */ `
     color += uSheen * pow(fold, 14.0) * 0.12;              // narrow highlight on each fold crest
     color *= 0.82 + 0.18 * smoothstep(0.0, 0.35, vUv.y);  // floor shadow at the hem
     color *= 1.0 - 0.3 * smoothstep(edge - 0.035, edge, vUv.x); // the leading edge turns away from the light
-    gl_FragColor = vec4(color, 1.0);
+    float noise = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));  // one 8-bit step of noise keeps the folds from banding
+    gl_FragColor = vec4(color + (noise - 0.5) / 255.0, 1.0);
   }
 `;
 

@@ -17,7 +17,7 @@ export interface Product {
 export interface Preferences { gender?: string; style?: string; color?: string; budget?: number }
 
 export interface User {
-  id: number; full_name: string; email: string; username: string | null; phone: string | null;
+  id: number; full_name: string; email: string; username: string | null; phone: string | null; avatar: string | null;
   role: 'admin' | 'customer'; google_linked: boolean; has_password: boolean; preferences: Preferences;
 }
 
@@ -32,6 +32,7 @@ export interface ProductPage { items: Product[]; total: number; page: number; pa
 export interface Review { name: string; rating: number; comment: string; created_at: string; simulated?: boolean; image?: string | null }
 export interface Recommendations { items: Product[]; method: string; status: string; clip_ready: boolean; alpha: number; effective_alpha: number; message: string; experiment_group?: 'A' | 'B' | null }
 export interface Similar { items: Product[]; status: string; message: string }
+export interface RecHistory { items: (Product & { method: string; recommended_at: string })[] }
 export interface SemanticResult {
   items: Product[]; prompt: string; terms: { vi: string; en: string }[]; status: 'clip' | 'attribute_fallback'; model: string;
   filters: { category?: string; color?: string; audience?: string; style?: string; kind?: string[] };
@@ -71,7 +72,15 @@ export interface JournalArticle extends JournalItem { sections: [string, string]
 export interface InfoPage { title: string; content: string }
 
 export interface ModelRun { id: number; kind: string; status: 'running' | 'completed' | 'failed'; message: string; result: unknown; created_at: string; finished_at: string | null }
-export interface AIStatus { model: string; device: string; products: number; embeddings: number; ready: boolean; alpha: number; runs: ModelRun[] }
+export interface EmbeddingHealth {
+  valid: number; total: number; missing: number; stale: number; text_only: number; dimension: number; model: string; updated_at: string | null;
+  needs_update: { id: number; name: string; reason: string }[];
+}
+export interface AIStatus { model: string; device: string; products: number; embeddings: number; ready: boolean; alpha: number; runs: ModelRun[]; embedding_health: EmbeddingHealth }
+export interface DataHealth {
+  interactions: number; real_interactions: number; simulated_interactions: number; real_last_30d: number; users_with_history: number; real_users_with_history: number;
+  cold_users: number; cold_user_limit: number; items_with_history: number; items_total: number; density: number; embeddings: number;
+}
 export interface EvalRow { model_name: string; k: number; precision_at_k: number; recall_at_k: number; ndcg_at_k: number; hit_rate_at_k: number; coverage: number; inference_time_ms: number }
 export interface EvalResult { results: EvalRow[]; users: number; train_interactions: number; test_interactions: number; simulated: boolean; protocol: string; latency_scope: string; alpha: number; engine?: string; gamma?: number }
 export interface EvalRun extends Omit<ModelRun, 'result'> { result: EvalResult }
@@ -79,6 +88,8 @@ export interface Dashboard {
   users: number; orders: number; interactions: number; embeddings: number; products: number; revenue: number; alpha: number; simulated_interactions: number;
   events: { name: string; count: number }[]; revenue_chart: { date: string; total: number }[];
   popular: (Product & { interactions_score: number })[]; runs: ModelRun[];
+  /** What to act on: orders to ship, bank transfers to confirm, designs with few units left. */
+  attention: { to_ship: number; transfers: number; low_stock_count: number; low_stock_limit: number; low_stock: { id: number; name: string; thumbnail: string; stock: number }[]; embeddings_missing: number };
 }
 export interface AdminUser { id: number; name: string; email: string; username: string | null; phone: string | null; email_verified: boolean; google_linked: boolean; role: string; simulated: boolean; created_at: string }
 export interface AdminEvent { id: number; user: string; product: string; type: string; weight: number; simulated: boolean; created_at: string }
@@ -94,4 +105,4 @@ export interface OnlineMetrics {
   arms: { A: OnlineSummary & { method: string }; B: OnlineSummary & { method: string }; test: { z: number; p_value: number } | null } | null;
   slots: (OnlineSummary & { slot: string; method: string })[];
 }
-export interface DatasetInfo { products: number; valid_images: number; simulated_users: number; simulated_interactions: number; source: string; csv_columns: string[] }
+export interface DatasetInfo { products: number; valid_images: number; simulated_users: number; simulated_interactions: number; source: string; csv_columns: string[]; health: DataHealth }

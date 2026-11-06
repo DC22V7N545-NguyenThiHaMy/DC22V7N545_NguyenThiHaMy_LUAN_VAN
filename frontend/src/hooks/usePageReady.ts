@@ -2,7 +2,9 @@ import { useEffect } from 'react';
 import { motionAllowed } from '../format';
 import { notifyPageReady, transitionRunning } from './transition';
 
-const REVEAL = '.category-card,.product-card,.journal-card,.section-heading,.style-tile,.story-copy,.faq-section>div,.quiz-copy';
+const REVEAL = '.benefit-strip>div,.category-card,.product-card,.journal-card,.section-heading,.style-tile,.story-copy,.faq-section>div,.quiz-copy';
+/** Large editorial photos open from the bottom edge instead of fading (`.image-reveal` in studio.css). */
+const REVEAL_IMAGE = '.story-image,.article-hero-frame';
 
 /**
  * Page-level polish once a page has real content: document title, entry animation and
@@ -21,9 +23,12 @@ export function usePageReady(ready: boolean, key: string, title?: string) {
     const observer = new IntersectionObserver(entries => entries.forEach(entry => {
       if (entry.isIntersecting) { entry.target.classList.add('is-revealed'); observer.unobserve(entry.target); }
     }), { threshold: 0.06, rootMargin: '0px 0px 35px 0px' });
-    document.querySelectorAll<HTMLElement>(REVEAL).forEach((el, i) => {
+    document.querySelectorAll<HTMLElement>(REVEAL_IMAGE).forEach(el => { el.classList.add('image-reveal'); observer.observe(el); });
+    document.querySelectorAll<HTMLElement>(REVEAL).forEach(el => {
       el.classList.add('scroll-reveal');
-      el.style.setProperty('--reveal-delay', `${Math.min(i % 4, 3) * 65}ms`);
+      // Blocks side by side arrive one after another, left to right: the delay follows the place within the row.
+      const place = el.parentElement ? Array.prototype.indexOf.call(el.parentElement.children, el) : 0;
+      el.style.setProperty('--reveal-delay', `${(place % 4) * 80}ms`);
       observer.observe(el);
     });
     return () => observer.disconnect();

@@ -91,7 +91,6 @@ export default function Catalog() {
         <span className="small-label">BỘ SƯU TẬP NÉRA</span>
         <h1>{pageTitle(params)}</h1>
         <p>Những thiết kế được tuyển chọn để đồng hành cùng bạn, từ ngày thường đến những dịp đặc biệt.</p>
-        <div className="catalog-editorial"><div><span>CHỌN CÓ CHỦ ĐÍCH. MẶC CÓ PHONG CÁCH.</span><p>Một thiết kế đúng gu có thể làm đẹp cả một ngày.</p></div><span>✳</span></div>
       </div>
       <div className="catalog-layout">
         <aside className={`filter-sidebar ${filtersOpen ? 'mobile-open' : ''}`.trim()} id="filter-sidebar">
@@ -184,7 +183,7 @@ export default function Catalog() {
             </div>
           )}
           <div className="catalog-toolbar">
-            <p>{data.total} thiết kế {params.size ? 'phù hợp' : 'trong bộ sưu tập'}</p>
+            <p>{data.total} thiết kế<span className="catalog-count-tail"> {params.size ? 'phù hợp' : 'trong bộ sưu tập'}</span></p>
             <button className="filter-mobile-toggle" data-action="toggle-filters" aria-expanded={filtersOpen} onClick={() => setFiltersOpen(open => !open)}><Icon name="filter" /> Bộ lọc</button>
             <select id="catalog-sort" aria-label="Sắp xếp" value={params.get('sort') || 'featured'} onChange={event => updateQuery({ sort: event.target.value, page: '' })}>
               {SORTS.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
@@ -197,7 +196,7 @@ export default function Catalog() {
             </div>
           )}
           {data.items.length
-            ? <ProductGrid items={data.items} catalog tracking={tracking} onQuick={openQuick} />
+            ? <ProductGrid items={data.items} catalog source={data.meaning?.status === 'clip' ? 'clipText' : undefined} tracking={tracking} onQuick={openQuick} />
             : <EmptyState title="Chưa tìm thấy thiết kế phù hợp" description="Thử đổi từ khóa hoặc bớt một vài bộ lọc để khám phá thêm nhé." button="Xem tất cả" href="/san-pham" icon="search" />}
           {!data.items.length && q && !semantic && (
             <p className="semantic-suggest">Từ khóa không khớp tên sản phẩm? <button type="button" className="underlined" onClick={() => updateQuery({ ai: '1', page: '' })}><Icon name="sparkles" /> Thử tìm “{q}” bằng AI</button></p>

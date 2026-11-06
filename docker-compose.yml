@@ -1,17 +1,38 @@
-# docker compose up --build  ->  http://localhost:8010
+# POSTGRES_PASSWORD=... docker compose up --build  ->  http://localhost:8010
 services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: nera
+      POSTGRES_DB: nera
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Đặt POSTGRES_PASSWORD trước khi chạy}
+    volumes:
+      - nera-postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U nera -d nera"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    restart: unless-stopped
+
   web:
     build: .
+    depends_on:
+      db:
+        condition: service_healthy
     ports:
       - "8010:8010"
     env_file:
       - path: .env
         required: false
+    environment:
+      DATABASE_URL: postgresql+psycopg://nera:${POSTGRES_PASSWORD}@db:5432/nera
     volumes:
       - velastyle-data:/app/data
       - velastyle-uploads:/app/app/static/uploads
     restart: unless-stopped
 
 volumes:
+  nera-postgres:
   velastyle-data:
   velastyle-uploads:

@@ -4,8 +4,9 @@ Rút từ mã nguồn ngày 25/10/2026. Thuật toán và cách chạy chi tiế
 
 ## 1. Tổng quan
 
-Ứng dụng FastAPI **một tiến trình**, SQLite cục bộ, phục vụ cả API JSON (`/api/...`) lẫn SPA React.
-Mọi đường dẫn giao diện (`/`, `/san-pham`, `/quan-tri`…) trả cùng một shell: `react.html` nạp `static/dist/app.js` (React + react-router, mã nguồn ở `frontend/`); khi chưa có bản build hoặc `FRONTEND=legacy` thì trả `base.html` với `app.js` JS thuần cũ.
+Ứng dụng FastAPI **một tiến trình**, PostgreSQL 17 (SQLite vẫn dùng được cho test và chạy nhanh), phục vụ cả API JSON (`/api/...`) lẫn SPA React.
+Mọi đường dẫn giao diện (`/`, `/san-pham`, `/quan-tri`…) trả cùng một shell: `react.html` nạp `static/dist/app.js` (React + react-router, mã nguồn ở `frontend/`); khi chưa có bản build hoặc `FRONTEND=legacy` thì trả `base.html` với `app.js` JS thuần cũ. Với đường dẫn không tồn tại, trình duyệt (yêu cầu `Accept: text/html`) nhận cùng shell đó kèm mã 404, và route `*` của React vẽ trang "Hình như bạn đang lạc vào một trang mới" (`lost_page` trong `app/main.py`). Đường dẫn `/api/...`, `/static/...` và các client không xin HTML vẫn nhận JSON `{"detail":"Not Found"}`.
+URL của bundle có `?v=<mtime>`, còn các chunk lazy import `./app.js` không có phiên bản, nên `react.html` khai báo import map trỏ hai URL về một. Đừng bỏ import map này: thiếu nó thì ứng dụng khởi động hai bản, và bản `app.js` cũ trong cache trình duyệt có thể vẽ đè lên bản mới.
 
 ```text
 Trình duyệt ──► FastAPI (app/main.py)
@@ -21,7 +22,7 @@ Trình duyệt ──► FastAPI (app/main.py)
            repositories/catalog.py (serialize_product, active_products)
            ai/ (CF, CLIP, content, hybrid, evaluation, image_search)
                              │
-           models/ (SQLAlchemy) ── database.py ── SQLite data/velastyle.db (WAL)
+           models/ (SQLAlchemy) ── database.py ── PostgreSQL (database nera, qua psycopg)
                                                   data/embeddings/*.npz
 ```
 
@@ -46,7 +47,7 @@ Trình duyệt ──► FastAPI (app/main.py)
 | `ai/collaborative_filtering.py` | Item-item CF (CSR + cosine), popularity |
 | `ai/clip_encoder.py` | Nạp CLIP lười một lần, encode ảnh/văn bản, `generate_embeddings`, fingerprint |
 | `ai/content_recommender.py` | Đọc `.npz` hợp lệ, profile CLIP có trọng số |
-| `ai/hybrid_recommender.py` | Kết hợp điểm, fallback, cold-start, lọc, lý do, ghi `RecommendationLog` |
+| `ai/hybrid_recommender.py` | Kết hợp điểm, fallback, cold-start, lọc, lý do, ghi `RecommendationLog` (danh sách fallback ghi phương pháp `popular`, không ghi tên phương pháp được yêu cầu) |
 | `ai/evaluation.py` | Temporal split chống leakage, metrics xếp hạng, latency |
 | `ai/image_search.py` | Tìm theo ảnh tải lên bằng vector ảnh CLIP |
 | `ai/semantic_search.py` | Tìm bằng câu mô tả: bảng thuật ngữ Việt → Anh, CLIP văn bản–ảnh, cộng điểm thuộc tính, fallback lọc thuộc tính |
@@ -72,7 +73,7 @@ Trình duyệt ──► FastAPI (app/main.py)
 
 | Nhóm | Bảng |
 | --- | --- |
-| Người dùng | `users` (username, phone, email_verified, google_sub, role, preferences JSON, simulated), `sessions`, `email_codes` |
+| Người dùng | `users` (username, phone, avatar_path, email_verified, google_sub, role, preferences JSON, simulated), `sessions`, `email_codes` |
 | Catalog | `categories`, `brands`, `products` (active, price > 0), `product_images`, `product_variants` (unique product+size+color, stock ≥ 0) |
 | Mua sắm | `carts` (1/user), `cart_items` (quantity > 0), `orders`, `order_items` (unit_price chụp lúc mua) |
 | Tín hiệu | `interactions`, `favorites` (unique user+product), `reviews` (unique user+product, rating 1–5, simulated) |
@@ -99,6 +100,7 @@ Quyền: **P** = công khai, **O** = tùy chọn đăng nhập, **U** = cần đ
 | POST | `/api/auth/logout` | P | |
 | GET | `/api/auth/me` | O | `null` nếu chưa đăng nhập |
 | PUT | `/api/profile` | U | lưu preferences |
+| POST · DELETE | `/api/profile/avatar` | U | đặt/đổi ảnh đại diện (multipart `file`; lưu vuông 512×512 JPEG, tên ngẫu nhiên, trong `uploads/avatars/`) · xóa ảnh; cả hai trả user, file cũ bị xóa |
 | GET | `/api/categories` · `/api/brands` | P | |
 | GET | `/api/products` | P | q, gender, category, brand, color, size, style, sale, min/max_price, sort, page, limit |
 | GET | `/api/products/{id}` | O | ghi `view` nếu đăng nhập |
@@ -115,6 +117,7 @@ Quyền: **P** = công khai, **O** = tùy chọn đăng nhập, **U** = cần đ
 | GET | `/api/search/semantic` | P | q (2–150 ký tự), k; `status` = `clip` hoặc `attribute_fallback` |
 | POST | `/api/rec-events` | O | ≤ 60 sự kiện/lần, nhóm A/B tính lại ở server |
 | GET/PUT | `/api/admin/online` · `/api/admin/experiment` | A | chỉ số online; bật/tắt và chọn hai phương pháp A/B |
+| GET | `/api/recommendations/history` | U | k (≤ 48): thiết kế đã gợi ý gần đây cho người đang đăng nhập, mới nhất trước, kèm `method` (`hybrid`, `collaborative`, `clip`…, hoặc `popular` khi là danh sách fallback) và `recommended_at` |
 | GET | `/api/recommendations/session` | P | `ids` = món vừa xem (mới nhất trước, ≤ 10), gợi ý theo phiên cho cả khách |
 | GET/PUT | `/api/admin/ai/models` | A | mô hình hành vi của Hybrid, siêu tham số, γ |
 | GET | `/api/shipping/zones` | P | 4 vùng giao hàng, phí, thời gian, 34 tỉnh/thành |
@@ -138,7 +141,8 @@ Quyền: **P** = công khai, **O** = tùy chọn đăng nhập, **U** = cần đ
 | POST/PUT/DELETE | `/api/admin/products[/{id}]` | A | DELETE = ngừng bán (xóa mềm) |
 | POST/PUT/DELETE | `/api/admin/taxonomy/{kind}[/{id}]` | A | category/brand |
 | PATCH | `/api/admin/orders/{id}` | A | chuyển trạng thái có kiểm soát, hủy hoàn kho |
-| GET/PUT | `/api/admin/ai/status` · `/api/admin/ai/settings` | A | α hybrid |
+| GET | `/api/admin/dataset` | A | nguồn dữ liệu, ảnh hợp lệ và `health`: tương tác thật/mô phỏng, người dùng và sản phẩm có lịch sử, người dùng ít lịch sử (< 5 món), độ dày ma trận, số đặc trưng CLIP hợp lệ |
+| GET/PUT | `/api/admin/ai/status` · `/api/admin/ai/settings` | A | α hybrid; `status` có thêm `embedding_health` (hợp lệ / chưa tạo / đã cũ / chỉ có văn bản, số chiều, lần cập nhật, tối đa 6 món cần cập nhật) |
 | POST | `/api/admin/ai/{generate-embeddings,rebuild-cf,evaluate}` | A | 202 + run id; 409 nếu đang có tác vụ |
 | GET | `/api/admin/ai/runs/{id}` | A | thăm dò trạng thái |
 

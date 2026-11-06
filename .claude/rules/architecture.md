@@ -22,6 +22,7 @@ models/ (SQLAlchemy)  ←  database.py  ←  config.py
 
 ## Database
 
+- PostgreSQL là database chính; code vẫn phải chạy được trên SQLite vì test mặc định dùng nó. Không viết SQL chỉ một bên hiểu (ví dụ `MAX(a, b)`, `PRAGMA`). Truy vấn cần thứ tự ổn định phải có `order_by`: PostgreSQL không đảm bảo thứ tự nếu thiếu.
 - Thêm bảng/cột: khai báo trong `app/models/__init__.py` **và** thêm revision Alembic idempotent trong `db_migrations/versions/` (DB local đã tồn tại; `create_all` không thêm cột). `migrate()` trong `app/services/migrations.py` chỉ giữ các ALTER cũ, không thêm vào đó nữa. DB mới chỉ được `stamp head`, nên revision phải bỏ qua nếu cột/bảng đã có.
 - Không xóa/đổi tên cột đang dùng nếu không có plan được duyệt.
 - Thay đổi tồn kho/đơn hàng phải nằm trong cùng transaction, có điều kiện (xem `checkout` trong `api.py`).

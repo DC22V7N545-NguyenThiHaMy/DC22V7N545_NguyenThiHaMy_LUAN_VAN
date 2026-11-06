@@ -1,15 +1,22 @@
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
+import { useLocation } from 'react-router';
 import { A } from '../../components/common';
 import { Img } from '../../components/Img';
 import { formatDate } from '../../format';
 import { Icon } from '../../icons';
 import type { ModelRun } from '../../types';
 
-const NAV: [string, string, string][] = [
-  ['', 'Tổng quan', 'grid'], ['san-pham', 'Sản phẩm', 'bag'], ['danh-muc', 'Danh mục', 'grid'], ['thuong-hieu', 'Thương hiệu', 'box'],
-  ['nguoi-dung', 'Người dùng', 'user'], ['don-hang', 'Đơn hàng', 'box'], ['ma-giam-gia', 'Mã giảm giá', 'ticket'], ['tuong-tac', 'Tương tác', 'heart'], ['ai', 'Gợi ý & mô hình AI', 'sparkles'],
-  ['danh-gia', 'Đánh giá mô hình', 'chart'], ['online', 'Đánh giá online (A/B)', 'eye'], ['dataset', 'Dữ liệu & dataset', 'database'], ['cai-dat', 'Cài đặt', 'settings'],
+const NAV: [string, [string, string, string][]][] = [
+  ['', [['', 'Tổng quan', 'grid']]],
+  ['Bán hàng', [['don-hang', 'Đơn hàng', 'box'], ['san-pham', 'Sản phẩm', 'bag'], ['danh-muc', 'Danh mục', 'grid'], ['thuong-hieu', 'Thương hiệu', 'box'], ['ma-giam-gia', 'Mã giảm giá', 'ticket']]],
+  ['Khách hàng', [['nguoi-dung', 'Người dùng', 'user'], ['tuong-tac', 'Tương tác', 'heart']]],
+  ['Gợi ý AI', [['ai', 'Mô hình gợi ý', 'sparkles'], ['danh-gia', 'Đánh giá mô hình', 'chart'], ['online', 'Thử nghiệm A/B', 'eye'], ['dataset', 'Dữ liệu', 'database']]],
 ];
+const PAGE_SIZE = 20;
+// Columns holding numbers: right-aligned so digits line up.
+const NUMERIC = new Set(['Giá bán', 'Giá', 'Tồn kho', 'Tổng tiền', 'Điểm tương tác', 'Đã bán', 'Doanh thu', 'Đơn tối thiểu', 'Đã dùng', 'Trọng số', 'K', 'Precision', 'Recall', 'NDCG', 'Hit Rate', 'Coverage', 'Thời gian', 'Người xem', 'Hiển thị', 'Nhấp', 'CTR', 'Chuyển đổi']);
+/** Search ignores case and Vietnamese accents. */
+const plain = (text: string) => text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/gi, 'd').toLowerCase();
 
 export const methodLabels: Record<string, string> = {
   collaborative: 'Lọc cộng tác', als: 'ALS (phân rã ma trận)', ease: 'EASE (hồi quy item)', rp3beta: 'RP3β (bước đi ngẫu nhiên)', clip: 'CLIP', hybrid: 'Hybrid',
@@ -22,12 +29,40 @@ export function AdminShell({ section, children }: { section: string; children: R
   return (
     <div className="admin-wrapper">
       <aside className="admin-sidebar">
-        <span className="small-label">NÉRA / QUẢN TRỊ</span>
-        <nav>{NAV.map(([path, label, icon]) => <A key={path} href={`/quan-tri${path ? '/' + path : ''}`} className={section === path ? 'active' : ''}><Icon name={icon} /> {label}</A>)}</nav>
-        <A href="/" className="underlined" style={{ margin: '24px 13px 0' }}>Về cửa hàng ↗</A>
+        <nav aria-label="Quản trị">
+          {NAV.map(([group, items]) => (
+            <div className="admin-nav-group" key={group}>
+              {group && <span className="admin-nav-title">{group}</span>}
+              {items.map(([path, label, icon]) => <A key={path} href={`/quan-tri${path ? '/' + path : ''}`} className={section === path ? 'active' : ''} aria-current={section === path ? 'page' : undefined}><Icon name={icon} /> {label}</A>)}
+            </div>
+          ))}
+        </nav>
+        <A href="/" className="admin-back">Về cửa hàng</A>
       </aside>
       <section className="admin-main">{children}</section>
     </div>
+  );
+}
+
+/**
+ * Tabs that narrow a table to one group, each with its count; the chosen tab lives in the address (`?loc=`), so another
+ * page can link straight to it.
+ */
+export function useFilterTab(defaultKey: string) {
+  const { search } = useLocation();
+  return new URLSearchParams(search).get('loc') || defaultKey;
+}
+
+export function FilterTabs({ tabs, current, label }: { tabs: { key: string; label: string; count: number; urgent?: boolean }[]; current: string; label: string }) {
+  const { pathname } = useLocation();
+  return (
+    <nav className="filter-tabs" aria-label={label}>
+      {tabs.map(t => (
+        <A key={t.key} href={`${pathname}?loc=${t.key}`} aria-current={t.key === current ? 'true' : undefined} className={t.urgent && t.count ? 'is-urgent' : undefined}>
+          {t.label}<span>{t.count}</span>
+        </A>
+      ))}
+    </nav>
   );
 }
 
@@ -35,33 +70,96 @@ export function AdminHead({ title, description, action }: { title: string; descr
   return <div className="admin-head"><div><h1>{title}</h1><p>{description}</p></div>{action}</div>;
 }
 
-export function Table({ headers, rows }: { headers: string[]; rows: ReactNode[][] }) {
+/** `search` holds the searchable text of each row and turns the search box on; long tables are paged. */
+export function Table({ headers, rows, search, searchLabel = 'Tìm trong bảng' }: { headers: string[]; rows: ReactNode[][]; search?: string[]; searchLabel?: string }) {
+  const [query, setQuery] = useState('');
+  const [page, setPage] = useState(0);
+  const wanted = plain(query.trim());
+  // Rows keep their original index as key, so a row's uncontrolled controls (order status) never show another row's value.
+  const matches = rows.map((row, index) => ({ row, index })).filter(({ index }) => !wanted || plain(search?.[index] ?? '').includes(wanted));
+  const pages = Math.max(1, Math.ceil(matches.length / PAGE_SIZE));
+  const current = Math.min(page, pages - 1);
+  const shown = matches.slice(current * PAGE_SIZE, (current + 1) * PAGE_SIZE);
+  const numeric = (j: number) => (NUMERIC.has(headers[j]) ? 'num' : headers[j] === 'Mô tả' ? 'wrap' : undefined);
   return (
-    <div className="admin-table-wrap">
-      <table className="admin-table">
-        <thead><tr>{headers.map(h => <th key={h}>{h}</th>)}</tr></thead>
-        <tbody>
-          {rows.length
-            ? rows.map((row, i) => <tr key={i}>{row.map((cell, j) => <td key={j}>{cell}</td>)}</tr>)
-            : <tr><td colSpan={headers.length} className="table-empty">Chưa có dữ liệu.</td></tr>}
-        </tbody>
-      </table>
-    </div>
+    <>
+      {search && (
+        <div className="admin-table-tools">
+          <input className="admin-table-search" type="search" value={query} placeholder={searchLabel} aria-label={searchLabel} onChange={event => { setQuery(event.target.value); setPage(0); }} />
+          <span className="admin-table-count">{matches.length} / {rows.length} dòng</span>
+        </div>
+      )}
+      <div className="admin-table-wrap">
+        <table className="admin-table">
+          <thead><tr>{headers.map((h, j) => <th key={h} className={numeric(j)}>{h}</th>)}</tr></thead>
+          <tbody>
+            {shown.length
+              ? shown.map(({ row, index }) => <tr key={index}>{row.map((cell, j) => <td key={j} className={numeric(j)}>{cell}</td>)}</tr>)
+              : <tr><td colSpan={headers.length} className="table-empty">{wanted ? 'Không có dòng nào khớp. Thử từ khóa khác.' : 'Chưa có dữ liệu.'}</td></tr>}
+          </tbody>
+        </table>
+      </div>
+      {pages > 1 && (
+        <div className="admin-pager">
+          <span>Trang {current + 1} / {pages}</span>
+          <button type="button" disabled={current === 0} onClick={() => setPage(current - 1)}>Trang trước</button>
+          <button type="button" disabled={current === pages - 1} onClick={() => setPage(current + 1)}>Trang sau</button>
+        </div>
+      )}
+    </>
   );
 }
 
-export function BarChart({ items, percent = false, precision = 1, format }: { items: { label: string; value: number }[]; percent?: boolean; precision?: number; format?: (value: number) => string }) {
+/**
+ * Rows of label, bar and value; the best value carries the accent, the rest stay quiet. Best is the largest, or the
+ * smallest for a measure where less is better (`lowerIsBetter`, e.g. response time).
+ */
+export function BarChart({ items, percent = false, precision = 1, format, lowerIsBetter = false }: { items: { label: string; value: number }[]; percent?: boolean; precision?: number; format?: (value: number) => string; lowerIsBetter?: boolean }) {
   const max = Math.max(...items.map(i => i.value), 0.001);
+  const best = lowerIsBetter ? Math.min(...items.map(i => i.value)) : max;
   return (
     <div className="bar-chart">
       {items.map(i => (
-        <div className="bar-row" key={i.label}>
+        <div className={`bar-row${i.value === best ? ' is-top' : ''}`} key={i.label}>
           <span>{i.label}</span>
           <div className="bar-track"><div className="bar-value" style={{ width: `${Math.max(0, i.value / max * 100)}%` }} /></div>
           <span>{format ? format(i.value) : percent ? (i.value * 100).toFixed(precision) + '%' : Number(i.value).toFixed(precision)}</span>
         </div>
       ))}
     </div>
+  );
+}
+
+/**
+ * One series over time as columns: total and best day above, first and last date below, the hovered day's value in the
+ * header. Every value is also in a table under "Xem từng ngày".
+ */
+export function ColumnChart({ items, format, label }: { items: { label: string; value: number }[]; format: (value: number) => string; label: string }) {
+  const [hover, setHover] = useState<number | null>(null);
+  if (!items.length) return null;
+  const max = Math.max(...items.map(i => i.value), 0.001);
+  const total = items.reduce((sum, i) => sum + i.value, 0);
+  const best = items.reduce((a, b) => (b.value > a.value ? b : a));
+  const shown = hover === null ? null : items[hover];
+  return (
+    <figure className="column-chart">
+      <div className="column-chart-summary" aria-live="polite">
+        <div><span>Tổng {items.length} ngày</span><b>{format(total)}</b></div>
+        <div><span>{shown ? shown.label : `Cao nhất · ${best.label}`}</span><b>{format(shown ? shown.value : best.value)}</b></div>
+      </div>
+      <div className="column-chart-plot" role="img" aria-label={`${label}: tổng ${format(total)}, cao nhất ${best.label} với ${format(best.value)}`} onMouseLeave={() => setHover(null)}>
+        {items.map((i, index) => (
+          <span key={i.label} className={`column-chart-bar${hover === index ? ' is-hover' : ''}${i === best ? ' is-best' : ''}`} onMouseEnter={() => setHover(index)}>
+            <span style={{ height: `${Math.max(1.5, (i.value / max) * 100)}%` }} />
+          </span>
+        ))}
+      </div>
+      <div className="column-chart-axis"><span>{items[0].label}</span><span>{items[items.length - 1].label}</span></div>
+      <details className="column-chart-table">
+        <summary>Xem từng ngày</summary>
+        <table><tbody>{items.map(i => <tr key={i.label}><th scope="row">{i.label}</th><td>{format(i.value)}</td></tr>)}</tbody></table>
+      </details>
+    </figure>
   );
 }
 

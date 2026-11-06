@@ -10,7 +10,7 @@ def serialize_product(product, db=None):
                 images=[i.image_path for i in product.images] or [product.thumbnail])
     if db is not None:
         rating, count = db.execute(select(func.avg(Review.rating), func.count(Review.id)).where(Review.product_id == product.id)).one()
-        data.update(rating=round(rating, 1) if rating else None, review_count=count)
+        data.update(rating=round(float(rating), 1) if rating else None, review_count=count)
         data['simulated_review_count'] = db.scalar(select(func.count(Review.id)).where(Review.product_id == product.id, Review.simulated.is_(True)))
     return data
 

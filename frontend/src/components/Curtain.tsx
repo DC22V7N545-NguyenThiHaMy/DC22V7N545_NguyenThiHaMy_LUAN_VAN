@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { registerCurtain } from '../hooks/transition';
-import { use3D } from '../three/support';
+import { cssColor, use3D } from '../three/support';
 
 /** Remove the static loading curtain from react.html once the shop can show its first page: it is pulled open. */
 export function openPreloader() {
@@ -27,7 +27,8 @@ export function CurtainLayer() {
     const start = () => {
       import('../three/curtain').then(({ Curtain }) => {
         if (cancelled || !canvas.current || !layer.current) return;
-        const curtain = new Curtain(canvas.current, '#2a2622', '#d8c8b5');
+        // Same leather as the loading curtain in react.html (tokens from the theme).
+        const curtain = new Curtain(canvas.current, cssColor('--velvet', '#2a2622'), cssColor('--velvet-sheen', '#d8c8b5'));
         const el = layer.current;
         registerCurtain({
           close: async () => { el.dataset.state = 'closing'; await curtain.to(1, 620); el.dataset.state = 'closed'; },

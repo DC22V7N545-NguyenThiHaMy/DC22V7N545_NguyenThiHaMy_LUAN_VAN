@@ -79,8 +79,21 @@ def test_product_crud_and_admin_metrics(admin):
     assert result.status_code==201, result.text
     pid=result.json()['id']
     payload['price']=550000
+    payload['stock']=2
     assert admin.put(f'/api/admin/products/{pid}',json=payload).json()['price']==550000
-    assert admin.get('/api/admin/dashboard').json()['products']>=18
+    dashboard=admin.get('/api/admin/dashboard').json()
+    assert dashboard['products']>=18
+    # Two sizes with two left each: the design is listed as running out.
+    attention=dashboard['attention']
+    assert attention['low_stock_count']>=1 and attention['to_ship']>=0 and attention['transfers']>=0
+    assert {'id':pid,'name':'Thiết kế kiểm thử','thumbnail':'/static/images/dress-linen.jpg','stock':4} in attention['low_stock']
+    # A new design has no CLIP embedding yet: the overview lists it as a task, the AI page says why.
+    assert attention['embeddings_missing']>=1
+    health=admin.get('/api/admin/ai/status').json()['embedding_health']
+    assert health['valid']+health['missing']+health['stale']==health['total'] and health['missing']>=1
+    data=admin.get('/api/admin/dataset').json()['health']
+    assert data['interactions']==data['real_interactions']+data['simulated_interactions']
+    assert 0<=data['density']<=1 and data['items_with_history']<=data['items_total']
     assert admin.delete(f'/api/admin/products/{pid}').status_code==200
     assert admin.get(f'/api/products/{pid}').status_code==404
     payload['thumbnail']='/static/images/../../config.py'
@@ -90,6 +103,15 @@ def test_taxonomy_in_use_and_settings(admin):
     assert admin.delete('/api/admin/taxonomy/categories/1').status_code==409
     assert admin.put('/api/admin/ai/settings',json={'alpha':.65}).json()['alpha']==.65
     assert admin.put('/api/admin/ai/settings',json={'alpha':1.5}).status_code==422
+
+def test_recommendation_history_names_the_method(user):
+    # It lists what was recommended to this shopper, by which method (or "popular" for a fallback list), newest first.
+    first=user.get('/api/recommendations/clip?k=3').json()
+    history=user.get('/api/recommendations/history').json()['items']
+    assert history and {h['method'] for h in history} <= {'clip','hybrid','collaborative','als','ease','rp3beta','popular'}
+    expected='clip' if first['status']=='personalized' else 'popular'
+    assert {h['method'] for h in history if h['id'] in {p['id'] for p in first['items']}}=={expected}
+    assert all('recommended_at' in h for h in history)
 
 def test_recommendations_and_real_similar(user):
     for method in ['collaborative','als','clip','hybrid']:

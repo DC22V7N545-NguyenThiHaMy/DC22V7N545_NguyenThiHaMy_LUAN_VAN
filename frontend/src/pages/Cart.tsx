@@ -8,21 +8,34 @@ import { money, orderCode } from '../format';
 import { useAsync } from '../hooks/useAsync';
 import { usePageReady } from '../hooks/usePageReady';
 import { Icon } from '../icons';
+import { PaymentLogo } from '../components/PaymentLogo';
 import { VietQRCard } from '../components/VietQR';
 import { EMPTY_CART, type Cart, type PlacedOrder, type ShippingZone, type VoucherPreview } from '../types';
 import { AuthPanel } from './Auth';
 
+/** Shipping is free from 999.000đ; otherwise the chosen province's zone, or the flat estimate before one is picked. */
+function shippingFee(cart: Cart, zone?: ShippingZone) {
+  return cart.shipping === 0 ? 0 : zone ? zone.fee : cart.shipping;
+}
+const grandTotal = (cart: Cart, voucher: VoucherPreview | null, zone?: ShippingZone) => (voucher ? voucher.total : cart.total + shippingFee(cart, zone));
+
 function Summary({ cart, checkout = false, busy = false, voucher = null, zone }: { cart: Cart; checkout?: boolean; busy?: boolean; voucher?: VoucherPreview | null; zone?: ShippingZone }) {
-  // Free from 999.000đ; otherwise the chosen province's zone, or the flat estimate before one is picked.
-  const shipping = cart.shipping === 0 ? 0 : zone ? zone.fee : cart.shipping;
+  const shipping = shippingFee(cart, zone);
   return (
     <aside className="order-summary">
-      <h2>Một lựa chọn thật đẹp.</h2>
+      <h2>Đơn hàng của bạn</h2>
+      {checkout && (
+        <ul className="summary-items">
+          {cart.items.map(i => (
+            <li key={i.id}><Img src={i.product.thumbnail} alt="" sizes="56px" /><span>{i.product.name}<small>{i.size} · {i.quantity} × {money(i.product.price)}</small></span></li>
+          ))}
+        </ul>
+      )}
       <div className="summary-line"><span>Tạm tính ({cart.count} sản phẩm)</span><span>{money(cart.total)}</span></div>
       <div className="summary-line"><span>Phí vận chuyển{zone ? ` · ${zone.label}` : shipping ? ' (ước tính)' : ''}</span><span>{shipping ? money(shipping) : 'Miễn phí'}</span></div>
       {voucher && voucher.discount > 0 && <div className="summary-line discount"><span>Mã {voucher.code}</span><span>−{money(voucher.discount)}</span></div>}
       {voucher && voucher.shipping_discount > 0 && <div className="summary-line discount"><span>Mã {voucher.code} (vận chuyển)</span><span>−{money(voucher.shipping_discount)}</span></div>}
-      <div className="summary-line total"><span>Tổng cộng</span><span>{money(voucher ? voucher.total : cart.total + shipping)}</span></div>
+      <div className="summary-line total"><span>Tổng cộng</span><span>{money(grandTotal(cart, voucher, zone))}</span></div>
       {!checkout && <p className="voucher-hint"><Icon name="ticket" /> Có mã giảm giá? Nhập ở bước đặt hàng.</p>}
       {checkout ? (
         <>
@@ -36,12 +49,23 @@ function Summary({ cart, checkout = false, busy = false, voucher = null, zone }:
 }
 
 function CheckoutSteps({ pathname }: { pathname: string }) {
+  const atCheckout = pathname === '/thanh-toan';
   return (
-    <ol className="checkout-steps">
-      <li className="done"><span>01</span> Giỏ đồ của bạn</li>
-      <li className={pathname === '/thanh-toan' ? 'active' : ''}><span>02</span> Thông tin nhận hàng</li>
-      <li><span>03</span> Hoàn tất lựa chọn</li>
+    <ol className="checkout-steps" aria-label="Các bước đặt hàng">
+      <li className={atCheckout ? 'done' : 'active'} aria-current={atCheckout ? undefined : 'step'}><span>01</span> Giỏ đồ</li>
+      <li className={atCheckout ? 'active' : ''} aria-current={atCheckout ? 'step' : undefined}><span>02</span> Thông tin nhận hàng</li>
+      <li><span>03</span> Hoàn tất</li>
     </ol>
+  );
+}
+
+/** Cart and checkout open with one short line: the title, what is in the bag, and where the shopper is in the steps. */
+function CheckoutHead({ title, note, pathname, steps = true }: { title: string; note: string; pathname: string; steps?: boolean }) {
+  return (
+    <div className="checkout-head">
+      <div><h1>{title}</h1><p>{note}</p></div>
+      {steps && <CheckoutSteps pathname={pathname} />}
+    </div>
   );
 }
 
@@ -69,12 +93,8 @@ export function CartPage() {
   return (
     <section className="container page-space">
       <Breadcrumb label="Giỏ hàng" />
-      <div className="page-intro">
-        <span className="small-label">NIỀM VUI TRONG TỦ ĐỒ</span>
-        <h1>Tủ đồ sắp có thêm niềm vui.</h1>
-        <p>{c.count ? `${c.count} thiết kế đã được bạn lựa chọn.` : 'Mỗi món đồ đẹp đều bắt đầu từ một lần khám phá.'}</p>
-      </div>
-      {c.items.length > 0 && <CheckoutSteps pathname={pathname} />}
+      <CheckoutHead title="Giỏ đồ của bạn" pathname={pathname} steps={c.items.length > 0}
+        note={c.count ? `${c.count} sản phẩm · tạm tính ${money(c.total)}` : 'Mỗi món đồ đẹp đều bắt đầu từ một lần khám phá.'} />
       {c.items.length ? (
         <div className="cart-layout">
           <div>
@@ -200,15 +220,10 @@ export function CheckoutPage() {
   return (
     <section className="container page-space">
       <Breadcrumb label="Hoàn tất lựa chọn" />
-      <div className="page-intro">
-        <span className="small-label">SẮP THÀNH CỦA BẠN</span>
-        <h1>Một bước nữa thôi.</h1>
-        <p>Kiểm tra thông tin để hoàn tất đơn hàng mô phỏng của bạn.</p>
-      </div>
-      <CheckoutSteps pathname={pathname} />
+      <CheckoutHead title="Một bước nữa thôi." pathname={pathname} note={`${cart.count} sản phẩm · ${money(grandTotal(cart, voucher, zone))}. Điền nơi nhận rồi đặt hàng.`} />
       <div className="checkout-layout">
         <form id="checkout-form" onSubmit={submit}>
-          <h2 style={{ font: '27px var(--serif)', marginBottom: 25 }}>Thông tin nhận hàng</h2>
+          <h2 className="checkout-section-title">Nơi nhận hàng</h2>
           <div className="field-row">
             <div className="field"><label htmlFor="checkout-name">Họ và tên người nhận</label><input id="checkout-name" name="full_name" defaultValue={user.full_name} required minLength={2} maxLength={100} autoComplete="name" /></div>
             <div className="field"><label htmlFor="checkout-phone">Số điện thoại</label><input type="tel" id="checkout-phone" name="phone" pattern="0[0-9]{9,10}" placeholder="09xxxxxxxx" required maxLength={11} autoComplete="tel" /></div>
@@ -222,7 +237,7 @@ export function CheckoutPage() {
             {zone && <span className="form-hint">Giao trong {zone.days} · phí {cart.total >= (shipping?.free_from ?? 999000) ? 'miễn phí (đơn từ 999.000đ)' : money(zone.fee)}</span>}
           </div>
           <div className="field"><label htmlFor="checkout-address">Địa chỉ nhận hàng</label><textarea id="checkout-address" name="address" placeholder="Số nhà, đường, phường/xã" required minLength={10} maxLength={500} autoComplete="street-address" /></div>
-          <h2 style={{ font: '24px var(--serif)', margin: '28px 0 14px' }}>Mã giảm giá</h2>
+          <h2 className="checkout-section-title">Mã giảm giá</h2>
           <div className="voucher-field">
             <input aria-label="Mã giảm giá" placeholder="Nhập mã, ví dụ NERA10" value={code} maxLength={30} onChange={event => setCode(event.target.value.toUpperCase())}
               onKeyDown={event => { if (event.key === 'Enter') { event.preventDefault(); void applyVoucher(); } }} />
@@ -232,25 +247,28 @@ export function CheckoutPage() {
           {voucher && <p className="voucher-ok"><Icon name="check" /> {voucher.description}</p>}
           {voucherError && <p className="form-error" role="alert">{voucherError}</p>}
           <p className="form-hint">Mã minh họa: NERA10 · CHAOBAN · FREESHIP</p>
-          <h2 style={{ font: '24px var(--serif)', margin: '28px 0 14px' }}>Phương thức thanh toán</h2>
+          <h2 className="checkout-section-title">Phương thức thanh toán</h2>
           <div className="payment-options">
-            <label className="payment-option"><input type="radio" name="payment_method" value="cod" defaultChecked /><span><b>Thanh toán khi nhận hàng (COD)</b><small>Trả tiền mặt khi nhận được đơn.</small></span></label>
+            <label className="payment-option"><input type="radio" name="payment_method" value="cod" defaultChecked /><PaymentLogo method="cod" /><span><b>Thanh toán khi nhận hàng (COD)</b><small>Trả tiền mặt khi nhận được đơn.</small></span></label>
             <label className={`payment-option ${providers.vietqr ? '' : 'disabled'}`.trim()}>
               <input type="radio" name="payment_method" value="vietqr" disabled={!providers.vietqr} />
+              <PaymentLogo method="vietqr" />
               <span><b>Chuyển khoản VietQR</b><small>{providers.vietqr ? 'Quét mã QR bằng ứng dụng ngân hàng; cửa hàng xác nhận khi nhận được tiền.' : 'Chưa cấu hình: thêm VIETQR_BANK và VIETQR_ACCOUNT_NO vào .env.'}</small></span>
             </label>
             <label className={`payment-option ${providers.payos ? '' : 'disabled'}`.trim()}>
               <input type="radio" name="payment_method" value="payos" disabled={!providers.payos} />
+              <PaymentLogo method="payos" />
               <span><b>payOS (QR ngân hàng, tự xác nhận)</b><small>{providers.payos ? 'Chuyển sang trang payOS; đơn được xác nhận tự động khi thanh toán xong.' : 'Chưa cấu hình: thêm khóa PAYOS_* vào .env.'}</small></span>
             </label>
           </div>
           <div className="form-error">{formError}</div>
-          <h2 style={{ font: '24px var(--serif)', margin: '28px 0 20px' }}>Những thiết kế bạn chọn</h2>
-          {cart.items.map(i => (
-            <div key={i.id} className="order-line"><Img src={i.product.thumbnail} alt={i.product.name} sizes="64px" /><div>{i.product.name}<br /><span>{i.size} · {i.quantity} sản phẩm · {money(i.product.price)}</span></div></div>
-          ))}
         </form>
         <Summary cart={cart} checkout busy={busy} voucher={voucher} zone={zone} />
+      </div>
+      {/* Phones: the total and the order button stay in reach while the form scrolls. */}
+      <div className="checkout-mobile-bar">
+        <span>Tổng cộng<b>{money(grandTotal(cart, voucher, zone))}</b></span>
+        <button type="submit" form="checkout-form" className="button primary" disabled={busy}>Đặt hàng <Icon name="arrow" /></button>
       </div>
     </section>
   );

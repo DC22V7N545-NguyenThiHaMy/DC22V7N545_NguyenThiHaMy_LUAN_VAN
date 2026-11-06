@@ -111,8 +111,8 @@ export default function Detail() {
         {user ? <ReviewForm productId={productId} onSaved={reload} /> : <A href="/tai-khoan" className="underlined" style={{ marginTop: 16 }}>Đăng nhập để chia sẻ cảm nhận →</A>}
       </div>
       <div className="section" style={{ paddingBottom: 0 }}>
-        <div className="section-heading"><div><span className="small-label">CÙNG MỘT CẢM HỨNG</span><h2>Có thể bạn <em>cũng yêu.</em></h2><p>{similar.message}</p></div></div>
-        {similar.items.length ? <ProductGrid items={similar.items} tracking={SIMILAR_TRACKING} onQuick={openQuick} /> : <EmptyState title="Một thiết kế thật riêng" description="Những lựa chọn cùng phong cách sẽ sớm xuất hiện." />}
+        <div className="section-heading"><div><span className="small-label">{similar.status === 'clip' ? 'TƯƠNG TỰ VỀ HÌNH ẢNH · CLIP' : 'CÙNG DANH MỤC'}</span><h2>Có thể bạn <em>cũng yêu.</em></h2><p>{similar.message} Danh sách này giống nhau với mọi người, không dựa vào lịch sử của bạn.</p></div></div>
+        {similar.items.length ? <ProductGrid items={similar.items} source={similar.status === 'clip' ? 'similar' : 'category'} tracking={SIMILAR_TRACKING} onQuick={openQuick} /> : <EmptyState title="Một thiết kế thật riêng" description="Những lựa chọn cùng phong cách sẽ sớm xuất hiện." />}
       </div>
     </section>
   );

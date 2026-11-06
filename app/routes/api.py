@@ -3,7 +3,7 @@ import json
 from pathlib import Path
 from datetime import timedelta
 from fastapi import APIRouter, Depends, HTTPException, UploadFile, File, Query, Request
-from PIL import Image, UnidentifiedImageError
+from PIL import Image, ImageOps, UnidentifiedImageError
 from sqlalchemy import select, func, delete, update, or_
 from sqlalchemy.orm import Session
 from app.database import get_db
@@ -27,6 +27,33 @@ def profile(payload: Profile, user=Depends(current_user), db: Session = Depends(
     user.full_name = payload.full_name.strip()
     user.preferences = json.dumps(payload.model_dump(exclude={'full_name'}), ensure_ascii=False)
     db.commit()
+    return public_user(user)
+
+def set_avatar(db, user, path):
+    # The new path is committed first, so a failure can never leave the user pointing at a deleted photo.
+    old = user.avatar_path
+    user.avatar_path = path
+    db.commit()
+    if old and old.startswith('/static/uploads/avatars/'):
+        (ROOT / 'app' / old.lstrip('/')).unlink(missing_ok=True)
+
+@router.post('/profile/avatar')
+async def upload_avatar(file: UploadFile = File(...), user=Depends(current_user), db: Session = Depends(get_db)):
+    import secrets
+    image = await read_image(file)
+    # Phones store portrait photos sideways plus an EXIF flag; the flag does not survive the re-encode, so it is applied here.
+    image = ImageOps.fit(ImageOps.exif_transpose(image), (512, 512), Image.Resampling.LANCZOS)
+    folder = ROOT / 'app/static/uploads/avatars'
+    folder.mkdir(parents=True, exist_ok=True)
+    # Re-encoded to JPEG under a random name: nothing from the uploaded file name or metadata (such as GPS) is kept.
+    filename = secrets.token_hex(16) + '.jpg'
+    image.save(folder / filename, 'JPEG', quality=88)
+    set_avatar(db, user, '/static/uploads/avatars/' + filename)
+    return public_user(user)
+
+@router.delete('/profile/avatar')
+def delete_avatar(user=Depends(current_user), db: Session = Depends(get_db)):
+    set_avatar(db, user, None)
     return public_user(user)
 
 @router.get('/categories')
@@ -221,11 +248,21 @@ def gateway_module(method):
     from app.services import payos, vietqr
     return {'vietqr': vietqr, 'payos': payos}[method]
 
-def online_payment(db, order):
+def payos_return_urls(request):
+    """Where payOS sends the shopper back. The login cookie belongs to the host the shopper is using, and localhost and
+    127.0.0.1 keep separate cookies, so a local setup returns to the request's own host; a configured public URL
+    (a deployment) is used as is."""
+    from urllib.parse import urlsplit
+    if request is None or urlsplit(settings.payos_return_url).hostname not in ('127.0.0.1', 'localhost'):
+        return settings.payos_return_url, settings.payos_cancel_url
+    back = str(request.base_url).rstrip('/') + '/api/payments/payos/return'
+    return back, back + '?cancel=true'
+
+def online_payment(db, order, request=None):
     """What the shopper needs to pay an order online: VietQR transfer details, or a payOS checkout link that closes at the
     order's payment deadline. Past the deadline the order no longer holds its stock, so it cannot be paid."""
     from app.services import payos, vietqr
-    from app.services.commerce import now, payment_deadline, unix_time
+    from app.services.commerce import close_payos_link, now, payment_deadline, unix_time
     if not gateway_module(order.payment_method).configured():
         raise HTTPException(503, f'{GATEWAYS[order.payment_method]} chưa được cấu hình.')
     deadline = payment_deadline(order)
@@ -233,8 +270,20 @@ def online_payment(db, order):
         raise HTTPException(409, 'Đơn hàng đã quá hạn thanh toán và sẽ được hủy. Vui lòng đặt lại đơn mới.')
     if order.payment_method == 'vietqr':
         return {'vietqr': vietqr.payment_info(order)}
+    if order.payment_ref:
+        # Paying again: an earlier link may have been paid (missed webhook), otherwise it is closed before a new one is
+        # made, so one order never has two open links that could both be paid.
+        try:
+            status, amount = payos.payment_status(order.payment_ref)
+        except Exception:
+            status = amount = None
+        if status == 'PAID':
+            settle_payment(db, 'payos', order.id, True, amount, f'{status} · {order.payment_ref}')
+            raise HTTPException(409, 'Đơn hàng này đã được thanh toán.')
+        close_payos_link(order, 'Tạo link thanh toán mới')
     try:
-        url, code = payos.create_link(order, unix_time(deadline) if deadline else None)
+        return_url, cancel_url = payos_return_urls(request)
+        url, code = payos.create_link(order, unix_time(deadline) if deadline else None, return_url=return_url, cancel_url=cancel_url)
         order.payment_ref = str(code)
         db.commit()
         return {'payment_url': url}
@@ -244,7 +293,7 @@ def online_payment(db, order):
         raise HTTPException(502, 'Chưa kết nối được payOS. Bạn có thể thử thanh toán lại trong mục Đơn hàng.')
 
 @router.post('/orders', status_code=201)
-def checkout(payload: Checkout, user=Depends(current_user), db: Session = Depends(get_db)):
+def checkout(payload: Checkout, request: Request, user=Depends(current_user), db: Session = Depends(get_db)):
     from app.services.commerce import VoucherError, add_order_event, claim_voucher, confirm_order, price_with_voucher, shipping_fee
     cart = user_cart(db, user.id)
     items = list(db.scalars(select(CartItem).where(CartItem.cart_id == cart.id)))
@@ -286,7 +335,7 @@ def checkout(payload: Checkout, user=Depends(current_user), db: Session = Depend
     if order.payment_method != 'cod':
         # The order is kept even when payOS is unreachable: the shopper can pay again from the order list.
         try:
-            result.update(online_payment(db, order))
+            result.update(online_payment(db, order, request))
         except HTTPException as error:
             result['payment_error'] = error.detail
     return result
@@ -316,11 +365,11 @@ def owned_order(db, user, order_id):
     return order
 
 @router.post('/orders/{order_id}/pay')
-def pay_again(order_id: int, user=Depends(current_user), db: Session = Depends(get_db)):
+def pay_again(order_id: int, request: Request, user=Depends(current_user), db: Session = Depends(get_db)):
     order = owned_order(db, user, order_id)
     if order.payment_method not in GATEWAYS or order.payment_status == 'Đã thanh toán' or order.status == 'Đã hủy':
         raise HTTPException(409, 'Đơn hàng này không cần thanh toán trực tuyến.')
-    return online_payment(db, order)
+    return online_payment(db, order, request)
 
 @router.post('/orders/{order_id}/transferred')
 def report_transfer(order_id: int, user=Depends(current_user), db: Session = Depends(get_db)):
@@ -358,7 +407,7 @@ def payos_return(orderCode: str = '', cancel: str = '', db: Session = Depends(ge
         try:
             status, amount = payos.payment_status(orderCode)
             order, paid = settle_payment(db, 'payos', order_id, status == 'PAID', amount, f'{status} · {orderCode}')
-            outcome = 'success' if paid else 'failed' if order else 'invalid'
+            outcome = 'success' if paid else 'invalid' if not order else 'cancelled' if cancel == 'true' else 'failed'
         except Exception:
             outcome = 'failed' if cancel == 'true' else 'invalid'
     return RedirectResponse(f'/don-hang?payment={outcome}', 302)
@@ -420,6 +469,17 @@ async def semantic(q: str = Query(min_length=2, max_length=150), k: int = Query(
 def session(ids: str = Query('', max_length=200, pattern=r'^[0-9,]*$'), k: int = Query(8, ge=1, le=24), db: Session = Depends(get_db)):
     from app.ai.hybrid_recommender import session_recommend
     return session_recommend(db, [int(x) for x in ids.split(',') if x][:10], k)
+
+@router.get('/recommendations/history')
+def recommendation_history(k: int = Query(12, ge=1, le=48), user=Depends(current_user), db: Session = Depends(get_db)):
+    """The designs recently recommended to this shopper, newest first, each with the method that recommended it."""
+    from app.models import RecommendationLog
+    latest = select(RecommendationLog.product_id, func.max(RecommendationLog.id).label('last')).where(RecommendationLog.user_id == user.id) \
+        .group_by(RecommendationLog.product_id).subquery()
+    rows = db.execute(select(RecommendationLog).join(latest, RecommendationLog.id == latest.c.last).order_by(RecommendationLog.id.desc()).limit(k)).scalars().all()
+    products = {p.id: p for p in active_products(db) if p.id in {r.product_id for r in rows}}
+    return {'items': [{**serialize_product(products[r.product_id]), 'method': r.recommendation_method, 'recommended_at': r.created_at.isoformat()}
+                      for r in rows if r.product_id in products]}
 
 @router.get('/recommendations/{method}')
 def recommendations(method: str, k: int = Query(12, ge=1, le=48), gender: str = '', max_price: int | None = None,
@@ -490,7 +550,7 @@ def info(slug: str):
     pages = {
         've-chung-toi': ('Chúng mình là NÉRA', 'Thời trang đẹp bắt đầu từ cảm giác được là chính mình. NÉRA là nền tảng khám phá phong cách cá nhân, kết hợp tuyển chọn thiết kế và công nghệ gợi ý. Đây là dự án học thuật; toàn bộ đơn hàng và thanh toán được mô phỏng.'),
         'giao-hang': ('Giao hàng & đổi trả', 'Trong bản mô phỏng: miễn phí giao hàng cho đơn từ 999.000đ, phí giao hàng 30.000đ cho đơn nhỏ hơn. Thời gian dự kiến 3–5 ngày làm việc. Hỗ trợ đổi sản phẩm trong 30 ngày nếu còn nguyên tem và chưa sử dụng. Dự án không phát sinh vận chuyển hoặc thanh toán thật.'),
-        'bao-mat': ('Quyền riêng tư', 'Lịch sử xem, yêu thích, giỏ hàng và mua hàng được lưu trong SQLite để cá nhân hóa gợi ý. Mật khẩu được bảo vệ bằng Argon2, phiên đăng nhập dùng cookie HttpOnly. Ảnh tìm kiếm chỉ được xử lý trong bộ nhớ và không lưu. Dữ liệu thử nghiệm có nhãn mô phỏng.'),
+        'bao-mat': ('Quyền riêng tư', 'Lịch sử xem, yêu thích, giỏ hàng và mua hàng được lưu trong cơ sở dữ liệu để cá nhân hóa gợi ý. Mật khẩu được bảo vệ bằng Argon2, phiên đăng nhập dùng cookie HttpOnly. Ảnh tìm kiếm chỉ được xử lý trong bộ nhớ và không lưu. Ảnh đại diện bạn tải lên được lưu trên máy chủ cho đến khi bạn đổi hoặc xóa. Dữ liệu thử nghiệm có nhãn mô phỏng.'),
         'lien-he': ('Luôn ở đây cùng bạn', 'Nếu cần hỗ trợ sử dụng, hãy xem hướng dẫn README đi kèm dự án hoặc liên hệ người quản trị bản cài đặt của bạn. Đây là website đồ án, chưa có bộ phận chăm sóc khách hàng thương mại.'),
         'kich-thuoc': ('Tìm kích thước vừa vặn', 'S: ngực 82–86 cm, eo 64–68 cm. M: ngực 86–90 cm, eo 68–72 cm. L: ngực 90–94 cm, eo 72–76 cm. XL: ngực 94–98 cm, eo 76–80 cm. Số đo mang tính tham khảo; ưu tiên so sánh với món đồ bạn đang mặc thoải mái.')}
     if slug not in pages: raise HTTPException(404, 'Không tìm thấy trang.')
