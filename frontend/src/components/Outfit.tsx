@@ -10,9 +10,9 @@ const TRACKING: Tracking = { slot: 'outfit', method: 'outfit' };
 
 function Piece({ slot, choice, position, onSwap, onQuick }: { slot: OutfitSlot; choice: number; position: number; onSwap: () => void; onQuick: (id: number) => void }) {
   const item = slot.options[choice];
-  const tracked = useTracking(TRACKING, item.id, position);
+  const { ref, onClickCapture } = useTracking(TRACKING, item.id, position);
   return (
-    <article className="outfit-piece" ref={tracked.ref} onClickCapture={tracked.onClickCapture}>
+    <article className="outfit-piece" ref={ref} onClickCapture={onClickCapture}>
       <span className="outfit-slot">{slot.slot}</span>
       <A href={`/san-pham/${item.id}`} className="outfit-photo" aria-label={`Xem ${item.name}`}>
         <Img src={item.thumbnail} alt={item.name} width={300} height={400} sizes="(max-width: 700px) 45vw, 220px" />

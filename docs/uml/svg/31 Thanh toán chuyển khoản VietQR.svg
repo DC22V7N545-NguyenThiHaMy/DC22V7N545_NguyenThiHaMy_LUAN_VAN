@@ -10,8 +10,8 @@
 <rect x="247" y="74" width="135" height="40" rx="4" fill="#ffffff" stroke="#000000"/><text x="314" y="99" text-anchor="middle" font-weight="bold">Giao diện React</text>
 <line x1="505" y1="114" x2="505" y2="726" stroke="#000000" stroke-dasharray="6 5"/>
 <rect x="434" y="74" width="142" height="40" rx="4" fill="#ffffff" stroke="#000000"/><text x="505" y="99" text-anchor="middle" font-weight="bold">FastAPI (routes)</text>
-<line x1="695" y1="114" x2="695" y2="726" stroke="#000000" stroke-dasharray="6 5"/>
-<rect x="640" y="74" width="110" height="40" rx="4" fill="#ffffff" stroke="#000000"/><text x="695" y="99" text-anchor="middle" font-weight="bold">CSDL SQLite</text>
+<line x1="694" y1="114" x2="694" y2="726" stroke="#000000" stroke-dasharray="6 5"/>
+<rect x="627" y="74" width="135" height="40" rx="4" fill="#ffffff" stroke="#000000"/><text x="694" y="99" text-anchor="middle" font-weight="bold">CSDL PostgreSQL</text>
 <line x1="888" y1="114" x2="888" y2="726" stroke="#000000" stroke-dasharray="6 5"/>
 <rect x="810" y="74" width="157" height="40" rx="4" fill="#ffffff" stroke="#000000"/><text x="888" y="99" text-anchor="middle" font-weight="bold">Ngân hàng (VietQR)</text>
 <line x1="1082" y1="114" x2="1082" y2="726" stroke="#000000" stroke-dasharray="6 5"/>
@@ -22,9 +22,9 @@
 <rect x="498" y="210" width="14" height="26" fill="#ffffff" stroke="#000000"/>
 <line x1="314" y1="210" x2="498" y2="210" stroke="#000000" marker-end="url(#solid)"/>
 <text x="409.5" y="204" text-anchor="middle">2: POST /api/orders (payment_method=vietqr)</text>
-<rect x="688" y="256" width="14" height="26" fill="#ffffff" stroke="#000000"/>
-<line x1="505" y1="256" x2="688" y2="256" stroke="#000000" marker-end="url(#solid)"/>
-<text x="600.0" y="250" text-anchor="middle">3: đơn "Chờ thanh toán"</text>
+<rect x="687" y="256" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<line x1="505" y1="256" x2="687" y2="256" stroke="#000000" marker-end="url(#solid)"/>
+<text x="599.5" y="250" text-anchor="middle">3: đơn "Chờ thanh toán"</text>
 <line x1="505" y1="302" x2="321" y2="302" stroke="#000000" stroke-dasharray="6 4" marker-end="url(#open)"/>
 <text x="409.5" y="296" text-anchor="middle">4: ảnh QR img.vietqr.io (số tiền, nội dung NERAxxxxx)</text>
 <rect x="881" y="348" width="14" height="26" fill="#ffffff" stroke="#000000"/>
@@ -36,9 +36,9 @@
 <rect x="498" y="440" width="14" height="26" fill="#ffffff" stroke="#000000"/>
 <line x1="314" y1="440" x2="498" y2="440" stroke="#000000" marker-end="url(#solid)"/>
 <text x="409.5" y="434" text-anchor="middle">7: POST /orders/{id}/transferred</text>
-<rect x="688" y="486" width="14" height="26" fill="#ffffff" stroke="#000000"/>
-<line x1="505" y1="486" x2="688" y2="486" stroke="#000000" marker-end="url(#solid)"/>
-<text x="600.0" y="480" text-anchor="middle">8: "Chờ xác nhận chuyển khoản" + sự kiện</text>
+<rect x="687" y="486" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<line x1="505" y1="486" x2="687" y2="486" stroke="#000000" marker-end="url(#solid)"/>
+<text x="599.5" y="480" text-anchor="middle">8: "Chờ xác nhận chuyển khoản" + sự kiện</text>
 <rect x="881" y="532" width="14" height="26" fill="#ffffff" stroke="#000000"/>
 <line x1="1082" y1="532" x2="895" y2="532" stroke="#000000" marker-end="url(#solid)"/>
 <text x="985.0" y="526" text-anchor="middle">9: kiểm tra tài khoản theo nội dung</text>
@@ -48,7 +48,7 @@
 <rect x="498" y="624" width="14" height="26" fill="#ffffff" stroke="#000000"/>
 <line x1="314" y1="624" x2="498" y2="624" stroke="#000000" marker-end="url(#solid)"/>
 <text x="409.5" y="618" text-anchor="middle">11: PATCH /admin/orders/{id}/payment</text>
-<rect x="688" y="670" width="14" height="26" fill="#ffffff" stroke="#000000"/>
-<line x1="505" y1="670" x2="688" y2="670" stroke="#000000" marker-end="url(#solid)"/>
-<text x="600.0" y="664" text-anchor="middle">12: "Đã thanh toán" + thông báo khách</text>
+<rect x="687" y="670" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<line x1="505" y1="670" x2="687" y2="670" stroke="#000000" marker-end="url(#solid)"/>
+<text x="599.5" y="664" text-anchor="middle">12: "Đã thanh toán" + thông báo khách</text>
 </svg>

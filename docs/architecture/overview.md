@@ -11,7 +11,7 @@ URL của bundle có `?v=<mtime>`, còn các chunk lazy import `./app.js` không
 ```text
 Trình duyệt ──► FastAPI (app/main.py)
                  ├─ middleware: CSRF same-origin + security headers
-                 ├─ /static/*        StaticFiles (CSS, JS, ảnh, font, uploads)
+                 ├─ /static/*        StaticFiles (CSS, JS, ảnh, font, uploads); gzip cho JS/CSS/SVG/JSON (StaticGZip)
                  ├─ /, /san-pham…    base.html (SPA shell)
                  └─ /api/*           routers
                        ├─ api.py         auth, catalog, review, favorite, cart, order, gợi ý, tìm ảnh, upload
@@ -97,6 +97,7 @@ Quyền: **P** = công khai, **O** = tùy chọn đăng nhập, **U** = cần đ
 | POST | `/api/auth/reset-password` | P | mã đúng → đổi mật khẩu, hủy mọi phiên cũ, tạo phiên mới |
 | GET | `/api/auth/providers` | P | `google`, `email_delivery` đã cấu hình chưa |
 | GET | `/api/auth/google/start` · `/google/callback` | P | OAuth 2.0 authorization code, cookie `vela_oauth_state`; 503 nếu chưa cấu hình |
+| POST | `/api/auth/change-password` | U | cần mật khẩu hiện tại; mật khẩu mới ≥ 8 ký tự và khác mật khẩu cũ; hủy mọi phiên cũ, tạo phiên mới; có giới hạn tần suất |
 | POST | `/api/auth/logout` | P | |
 | GET | `/api/auth/me` | O | `null` nếu chưa đăng nhập |
 | PUT | `/api/profile` | U | lưu preferences |
@@ -110,14 +111,19 @@ Quyền: **P** = công khai, **O** = tùy chọn đăng nhập, **U** = cần đ
 | POST | `/api/favorites/{id}` | U | toggle |
 | GET/POST | `/api/cart` | U | |
 | PATCH/DELETE | `/api/cart/{item_id}` | U | kiểm tra quyền sở hữu |
-| GET/POST | `/api/orders` | U | checkout trừ kho có điều kiện trong một transaction |
-| GET | `/api/recommendations/similar/{id}` | P | CLIP hoặc `category_fallback` |
+| GET/POST | `/api/orders` | U | checkout trừ kho có điều kiện trong một transaction; khóa hàng giỏ (`SELECT … FOR UPDATE`) để hai lần gửi cùng lúc không tạo hai đơn: lần sau thấy giỏ trống (400) |
+| GET | `/api/recommendations/similar/{id}` | P | CLIP hoặc `category_fallback`; loại món hết hàng, hòa điểm theo id |
 | GET | `/api/recommendations/{hybrid,collaborative,als,clip,auto}` | O | k, gender, max_price, visitor; `auto` = phương pháp theo nhóm A/B (mặc định hybrid); mỗi món có `because` và (hybrid) `parts` |
 | GET | `/api/recommendations/outfit/{id}` | P | hoàn thiện set đồ, `status` = `clip` hoặc `rules` |
 | GET | `/api/search/semantic` | P | q (2–150 ký tự), k; `status` = `clip` hoặc `attribute_fallback` |
-| POST | `/api/rec-events` | O | ≤ 60 sự kiện/lần, nhóm A/B tính lại ở server |
+| POST | `/api/rec-events` | O | ≤ 60 sự kiện/lần, nhóm A/B tính lại ở server. `event`: `impression`, `click`, hoặc `dismiss`/`restore` (“Không quan tâm” và hoàn tác, `app/services/feedback.py`): món bị ẩn bị loại khỏi gợi ý cá nhân và gợi ý theo phiên của tài khoản (hoặc mã trình duyệt với khách) cho tới khi hoàn tác; không dùng để huấn luyện |
+| GET | `/api/recommendations/also/{id}` | P | lọc cộng tác item–item: món những người đã xem/lưu/mua sản phẩm này cũng quan tâm; chỉ món còn hàng; `status` = `cf` hoặc `none` |
 | GET/PUT | `/api/admin/online` · `/api/admin/experiment` | A | chỉ số online; bật/tắt và chọn hai phương pháp A/B |
 | GET | `/api/recommendations/history` | U | k (≤ 48): thiết kế đã gợi ý gần đây cho người đang đăng nhập, mới nhất trước, kèm `method` (`hybrid`, `collaborative`, `clip`…, hoặc `popular` khi là danh sách fallback) và `recommended_at` |
+| GET | `/api/recommendations/{method}` (bổ sung) | O | thêm `color`, `size` (chỉ món còn size đó), `visitor`; trả `hidden` = số món đang bị ẩn bằng “Không quan tâm”. `status`: `personalized`, `preferences` (chưa có lịch sử, xếp theo sở thích đã chọn) hoặc `popular_fallback`. Khách gửi kèm sở thích lưu trên trình duyệt: `pref_gender`, `pref_style`, `pref_color`, `pref_budget` (bỏ qua khi đã đăng nhập; máy chủ không lưu) |
+| — | header `X-Automation: 1` | — | client gửi khi `navigator.webdriver` (Playwright, Selenium); máy chủ bỏ lượt xem sản phẩm, `RecommendationLog`, impression và click của request đó, vẫn nhận “Không quan tâm”/hoàn tác (`services/interactions.automated`) |
+| GET | `/static/*` (nén) | P | gzip khi trình duyệt xin (`Accept-Encoding`) cho JS, CSS, SVG, JSON trên 1 KB (`StaticGZip` trong `app/main.py`). Ảnh, font, video gửi nguyên vì đã nén. API và trang HTML không nén (tránh BREACH). `.woff2`/`.woff`/`.webp`/`.avif` được khai báo kiểu MIME để không phụ thuộc registry Windows |
+| — | `reason_code` trên mọi sản phẩm gợi ý | — | `based_on_your_interactions`, `similar_style`, `also_interested`, `selected_preferences`, `popular_fallback`, `same_category`, `catalog_fill`; định nghĩa ở `app/ai/reasons.py`, xem [recommender.md](recommender.md) |
 | GET | `/api/recommendations/session` | P | `ids` = món vừa xem (mới nhất trước, ≤ 10), gợi ý theo phiên cho cả khách |
 | GET/PUT | `/api/admin/ai/models` | A | mô hình hành vi của Hybrid, siêu tham số, γ |
 | GET | `/api/shipping/zones` | P | 4 vùng giao hàng, phí, thời gian, 34 tỉnh/thành |
@@ -125,22 +131,28 @@ Quyền: **P** = công khai, **O** = tùy chọn đăng nhập, **U** = cần đ
 | POST | `/api/orders` | U | thêm `province`, `voucher_code`, `payment_method` (`cod` / `vietqr` / `payos`); trả `vietqr` hoặc `payment_url`. GET trả thêm `pay_before` cho đơn chờ thanh toán; quá hạn thì 409 khi thanh toán lại và đơn tự hủy |
 | GET / POST | `/api/search/semantic` · `/api/recommendations/image-search` | P / U | giới hạn `AI_RATE_LIMIT_PER_MINUTE` lần/phút mỗi IP, vượt quá trả 429 |
 | POST | `/api/orders/{id}/pay` | U | lấy lại mã VietQR hoặc tạo link payOS mới cho đơn chưa thanh toán |
-| POST | `/api/orders/{id}/transferred` · `/cancel` | U | báo đã chuyển khoản VietQR; tự hủy đơn chưa giao, chưa thanh toán |
+| POST | `/api/orders/{id}/transferred` · `/cancel` | U | báo đã chuyển khoản VietQR; tự hủy đơn chưa giao, chưa thanh toán. Gửi lặp (bấm đúp, thử lại sau mất mạng) trả 200 và không tạo sự kiện/email thứ hai |
 | GET / POST | `/api/payments/payos/return` · `/webhook` | P | return: hỏi lại payOS; webhook: kiểm tra chữ ký + số tiền; đánh dấu đã thanh toán một lần |
-| PATCH | `/api/admin/orders/{id}/payment` | A | xác nhận đã nhận chuyển khoản VietQR |
+| PATCH | `/api/admin/orders/{id}/payment` | A | xác nhận đã nhận chuyển khoản VietQR; xác nhận lặp lại là no-op (200, không thêm sự kiện), bỏ xác nhận đơn đã thanh toán vẫn bị từ chối (409) |
 | GET | `/api/admin/report.xlsx` | A | báo cáo Excel 8 trang theo `days` |
 | GET/POST | `/api/notifications` · `/api/notifications/read` | U | 30 thông báo gần nhất, số chưa đọc |
 | POST | `/api/products/{id}/reviews/photo` | U | ảnh cho đánh giá của chính mình |
 | GET/POST/PUT | `/api/admin/vouchers[/{id}]` | A | quản lý mã giảm giá |
 | GET | `/api/admin/analytics` · `/api/admin/export/{orders,products,interactions,evaluations,rec_events}` | A | thống kê; CSV cho Excel |
-| POST | `/api/recommendations/image-search` | U | 503 nếu CLIP/embedding chưa sẵn |
+| POST | `/api/recommendations/image-search` | U | 503 nếu CLIP/embedding chưa sẵn; chỉ món còn hàng; `notes` báo khi ảnh nhỏ hơn 224 px (CLIP sẽ phóng to) |
 | POST | `/api/admin/uploads` | A | re-encode JPEG, tên ngẫu nhiên |
 | GET | `/api/info/{slug}` | P | trang thông tin tĩnh |
+| POST | `/api/contact` | P | 202; form liên hệ gửi thành thông báo `contact` tới mọi quản trị viên; giới hạn tần suất; ô ẩn `website` chặn bot (bot nhận 202 nhưng không có gì được lưu); 503 nếu chưa có quản trị viên |
 | GET | `/api/storefront` · `/api/journal[/{slug}]` | P | |
 | GET | `/api/admin/dashboard` · `products` · `users` · `orders` · `interactions` · `dataset` · `evaluations` | A | |
 | POST/PUT/DELETE | `/api/admin/products[/{id}]` | A | DELETE = ngừng bán (xóa mềm) |
 | POST/PUT/DELETE | `/api/admin/taxonomy/{kind}[/{id}]` | A | category/brand |
 | PATCH | `/api/admin/orders/{id}` | A | chuyển trạng thái có kiểm soát, hủy hoàn kho |
+| GET | `/api/admin/audit?area=` · POST `/api/admin/audit/{id}/revert` | A | nhật ký thay đổi α, mô hình hành vi, thí nghiệm A/B và tác vụ AI (ai, khi nào, trước/sau; bảng `settings`, khóa `audit_log`); hoàn tác một thay đổi α hoặc mô hình |
+| GET | `/api/admin/settings/overview` | A | cấu hình đang dùng, chỉ báo “đã/chưa cấu hình” cho khóa bí mật, không bao giờ trả giá trị bí mật |
+| GET | `/api/admin/interactions/summary` | A | phễu theo người, tương tác theo ngày, trọng số và quy tắc biến sự kiện thành tín hiệu huấn luyện |
+| POST | `/api/admin/import/preview` · `/api/admin/import/commit` | A | file CSV sản phẩm (≤ 2 MB, ≤ 1.000 dòng, UTF-8). `preview` kiểm tra từng dòng (`new`/`duplicate`/`error` kèm lý do bằng tiếng Việt), không ghi gì; `commit` chỉ thêm dòng mới hợp lệ, không ghi đè tên đã có, có ghi nhật ký (`area` = `import`). Dùng chung `app/services/catalog_import.py` với `scripts/import_dataset.py` |
+| GET | `/api/admin/methodology` | A | hệ gợi ý như đang chạy, cho trang “Phương pháp & bằng chứng”: pipeline offline có trạng thái, đường đi online, CLIP, CF, công thức Hybrid, ứng viên/lọc/hòa điểm, mã lý do, mã phiên bản đang phục vụ và lần đánh giá gần nhất; chỉ đọc, không trả khóa bí mật (`app/services/methodology.py`) |
 | GET | `/api/admin/dataset` | A | nguồn dữ liệu, ảnh hợp lệ và `health`: tương tác thật/mô phỏng, người dùng và sản phẩm có lịch sử, người dùng ít lịch sử (< 5 món), độ dày ma trận, số đặc trưng CLIP hợp lệ |
 | GET/PUT | `/api/admin/ai/status` · `/api/admin/ai/settings` | A | α hybrid; `status` có thêm `embedding_health` (hợp lệ / chưa tạo / đã cũ / chỉ có văn bản, số chiều, lần cập nhật, tối đa 6 món cần cập nhật) |
 | POST | `/api/admin/ai/{generate-embeddings,rebuild-cf,evaluate}` | A | 202 + run id; 409 nếu đang có tác vụ |

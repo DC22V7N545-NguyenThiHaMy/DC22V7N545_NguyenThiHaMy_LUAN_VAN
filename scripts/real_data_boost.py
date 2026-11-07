@@ -5,7 +5,6 @@ tunes it on the VALIDATION split only, and is kept if validation NDCG@10 rises b
 Two rejected rounds in a row = the model is close to its limit for this data, and the search stops.
 The test split is scored after every round for the record, never used to choose. Same splits and metrics as before.
 """
-import itertools
 import json
 import sys
 import time
@@ -20,7 +19,6 @@ from scipy.sparse import csr_matrix, diags
 from sklearn.feature_extraction.text import TfidfVectorizer
 import real_data_tuning as rt
 from app.ai.evaluation import temporal_split
-from app.ai.preprocessing import normalize
 
 OUT = rt.ROOT / 'artifacts/real-data-boost-amazon-fashion.json'
 MIN_GAIN = 0.01   # keep a round only if validation NDCG@10 improves by at least 1 % (relative)

@@ -10,8 +10,8 @@
 <rect x="247" y="74" width="135" height="40" rx="4" fill="#ffffff" stroke="#000000"/><text x="314" y="99" text-anchor="middle" font-weight="bold">Giao diện React</text>
 <line x1="505" y1="114" x2="505" y2="404" stroke="#000000" stroke-dasharray="6 5"/>
 <rect x="434" y="74" width="142" height="40" rx="4" fill="#ffffff" stroke="#000000"/><text x="505" y="99" text-anchor="middle" font-weight="bold">FastAPI (routes)</text>
-<line x1="695" y1="114" x2="695" y2="404" stroke="#000000" stroke-dasharray="6 5"/>
-<rect x="640" y="74" width="110" height="40" rx="4" fill="#ffffff" stroke="#000000"/><text x="695" y="99" text-anchor="middle" font-weight="bold">CSDL SQLite</text>
+<line x1="694" y1="114" x2="694" y2="404" stroke="#000000" stroke-dasharray="6 5"/>
+<rect x="627" y="74" width="135" height="40" rx="4" fill="#ffffff" stroke="#000000"/><text x="694" y="99" text-anchor="middle" font-weight="bold">CSDL PostgreSQL</text>
 <line x1="884" y1="114" x2="884" y2="404" stroke="#000000" stroke-dasharray="6 5"/>
 <rect x="817" y="74" width="135" height="40" rx="4" fill="#ffffff" stroke="#000000"/><text x="884" y="99" text-anchor="middle" font-weight="bold">Bộ gợi ý Hybrid</text>
 <rect x="307" y="164" width="14" height="26" fill="#ffffff" stroke="#000000"/>
@@ -20,12 +20,12 @@
 <rect x="498" y="210" width="14" height="26" fill="#ffffff" stroke="#000000"/>
 <line x1="314" y1="210" x2="498" y2="210" stroke="#000000" marker-end="url(#solid)"/>
 <text x="409.5" y="204" text-anchor="middle">2: PUT /api/admin/ai/models</text>
-<rect x="688" y="256" width="14" height="26" fill="#ffffff" stroke="#000000"/>
-<line x1="505" y1="256" x2="688" y2="256" stroke="#000000" marker-end="url(#solid)"/>
-<text x="600.0" y="250" text-anchor="middle">3: settings['model_config']</text>
+<rect x="687" y="256" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<line x1="505" y1="256" x2="687" y2="256" stroke="#000000" marker-end="url(#solid)"/>
+<text x="599.5" y="250" text-anchor="middle">3: settings['model_config']</text>
 <line x1="505" y1="302" x2="321" y2="302" stroke="#000000" stroke-dasharray="6 4" marker-end="url(#open)"/>
 <text x="409.5" y="296" text-anchor="middle">4: cấu hình mới</text>
-<rect x="688" y="348" width="14" height="26" fill="#ffffff" stroke="#000000"/>
-<line x1="884" y1="348" x2="702" y2="348" stroke="#000000" marker-end="url(#solid)"/>
-<text x="789.5" y="342" text-anchor="middle">5: lần gợi ý sau đọc cấu hình mới</text>
+<rect x="687" y="348" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<line x1="884" y1="348" x2="701" y2="348" stroke="#000000" marker-end="url(#solid)"/>
+<text x="789.0" y="342" text-anchor="middle">5: lần gợi ý sau đọc cấu hình mới</text>
 </svg>

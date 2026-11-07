@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1405" height="674" viewBox="0 0 1405 674" font-family="Arial, Helvetica, sans-serif" font-size="13">
+<style>text{paint-order:stroke;stroke:#ffffff;stroke-width:4px;stroke-linejoin:round;fill:#000000}</style>
+<defs><marker id="solid" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#000000"/></marker><marker id="open" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M0,0 L10,5 L0,10" fill="none" stroke="#000000" stroke-width="1.4"/></marker></defs>
+<rect width="1405" height="674" fill="#ffffff"/>
+<rect x="6" y="6" width="1393" height="662" fill="none" stroke="#000000" stroke-width="1"/>
+<path d="M6,6 H312 V20 L300,30 H6 z" fill="#ffffff" stroke="#000000"/><text x="14" y="23" font-weight="bold">sd 47 Chọn sở thích khi chưa có lịch sử</text>
+<line x1="125" y1="114" x2="125" y2="634" stroke="#000000" stroke-dasharray="6 5"/>
+<rect x="70" y="74" width="110" height="40" rx="4" fill="#ffffff" stroke="#000000"/><text x="125" y="99" text-anchor="middle" font-weight="bold">Khách hàng</text>
+<line x1="314" y1="114" x2="314" y2="634" stroke="#000000" stroke-dasharray="6 5"/>
+<rect x="247" y="74" width="135" height="40" rx="4" fill="#ffffff" stroke="#000000"/><text x="314" y="99" text-anchor="middle" font-weight="bold">Giao diện React</text>
+<line x1="538" y1="114" x2="538" y2="634" stroke="#000000" stroke-dasharray="6 5"/>
+<rect x="430" y="74" width="216" height="40" rx="4" fill="#ffffff" stroke="#000000"/><text x="538" y="99" text-anchor="middle" font-weight="bold">Trình duyệt (localStorage)</text>
+<line x1="761" y1="114" x2="761" y2="634" stroke="#000000" stroke-dasharray="6 5"/>
+<rect x="690" y="74" width="142" height="40" rx="4" fill="#ffffff" stroke="#000000"/><text x="761" y="99" text-anchor="middle" font-weight="bold">FastAPI (routes)</text>
+<line x1="950" y1="114" x2="950" y2="634" stroke="#000000" stroke-dasharray="6 5"/>
+<rect x="883" y="74" width="135" height="40" rx="4" fill="#ffffff" stroke="#000000"/><text x="950" y="99" text-anchor="middle" font-weight="bold">Bộ gợi ý Hybrid</text>
+<line x1="1140" y1="114" x2="1140" y2="634" stroke="#000000" stroke-dasharray="6 5"/>
+<rect x="1073" y="74" width="135" height="40" rx="4" fill="#ffffff" stroke="#000000"/><text x="1140" y="99" text-anchor="middle" font-weight="bold">CSDL PostgreSQL</text>
+<rect x="307" y="164" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<line x1="125" y1="164" x2="307" y2="164" stroke="#000000" marker-end="url(#solid)"/>
+<text x="219.5" y="158" text-anchor="middle">1: trả lời: dành cho ai, phong cách, gam màu, ngân sách</text>
+<rect x="754" y="210" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<line x1="314" y1="210" x2="754" y2="210" stroke="#000000" marker-end="url(#solid)"/>
+<text x="537.5" y="204" text-anchor="middle">2: PUT /api/profile (đã đăng nhập)</text>
+<rect x="1133" y="256" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<line x1="761" y1="256" x2="1133" y2="256" stroke="#000000" marker-end="url(#solid)"/>
+<text x="950.5" y="250" text-anchor="middle">3: lưu preferences</text>
+<rect x="531" y="302" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<line x1="314" y1="302" x2="531" y2="302" stroke="#000000" marker-end="url(#solid)"/>
+<text x="426.0" y="296" text-anchor="middle">4: lưu sở thích trên trình duyệt (khách)</text>
+<rect x="754" y="348" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<line x1="314" y1="348" x2="754" y2="348" stroke="#000000" marker-end="url(#solid)"/>
+<text x="537.5" y="342" text-anchor="middle">5: GET /recommendations/auto (khách kèm pref_*)</text>
+<rect x="943" y="394" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<line x1="761" y1="394" x2="943" y2="394" stroke="#000000" marker-end="url(#solid)"/>
+<text x="855.5" y="388" text-anchor="middle">6: recommend: chưa có lịch sử</text>
+<rect x="943" y="440" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<path d="M957,440 H990 V458 H957" fill="none" stroke="#000000" marker-end="url(#solid)"/>
+<text x="996" y="453">7: điểm phổ biến + cộng điểm sở thích (không dùng CLIP)</text>
+<line x1="950" y1="486" x2="768" y2="486" stroke="#000000" stroke-dasharray="6 4" marker-end="url(#open)"/>
+<text x="855.5" y="480" text-anchor="middle">8: status preferences, reason selected_preferences</text>
+<line x1="761" y1="532" x2="321" y2="532" stroke="#000000" stroke-dasharray="6 4" marker-end="url(#open)"/>
+<text x="537.5" y="526" text-anchor="middle">9: danh sách</text>
+<line x1="314" y1="578" x2="132" y2="578" stroke="#000000" stroke-dasharray="6 4" marker-end="url(#open)"/>
+<text x="219.5" y="572" text-anchor="middle">10: "Dựa trên sở thích bạn chọn" + sở thích khớp</text>
+</svg>

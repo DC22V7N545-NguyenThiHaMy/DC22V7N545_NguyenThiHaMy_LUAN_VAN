@@ -16,3 +16,10 @@ export const colorHex: Record<string, string> = {'Đỏ rượu':'#823944','Đ�
 export const GENDERS = ['Nữ', 'Nam', 'Unisex', 'Phụ kiện'];
 export const STYLES = ['Nữ tính', 'Thanh lịch', 'Tối giản', 'Năng động'];
 export const motionAllowed = () => !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/**
+ * Pages where people decide or pay: cart, checkout, account and sign-in, orders, notifications and the admin.
+ * Document §12: loading, toast and focus feedback only there; no tilt, 3D, parallax or page curtain, and no WebGL loaded.
+ */
+export const calmRoute = (pathname = typeof location === 'undefined' ? '/' : location.pathname) =>
+  /^\/(gio-hang|thanh-toan|tai-khoan|don-hang|thong-bao|quan-tri)(\/|$)/.test(pathname);

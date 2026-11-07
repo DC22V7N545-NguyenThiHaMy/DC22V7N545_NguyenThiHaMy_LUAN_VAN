@@ -83,12 +83,18 @@ def test_vietqr_transfer_flow(client, monkeypatch):
     assert client.post(f'/api/orders/{order["id"]}/pay').json()['vietqr']['content'] == qr['content']
     reported = client.post(f'/api/orders/{order["id"]}/transferred').json()
     assert reported['payment_status'] == 'Chờ xác nhận chuyển khoản'
-    assert client.post(f'/api/orders/{order["id"]}/transferred').status_code == 409
+    # Reported twice (double click, retry): accepted, nothing changes, no second event (document §13).
+    again = client.post(f'/api/orders/{order["id"]}/transferred')
+    assert again.status_code == 200 and again.json()['payment_status'] == 'Chờ xác nhận chuyển khoản'
+    assert [e['status'] for e in again.json()['events']].count('Đã báo chuyển khoản') == 1
     assert client.patch(f'/api/admin/orders/{order["id"]}/payment', json={'paid': True}).status_code == 403
     client.post('/api/auth/login', json={'email': 'admin@velastyle.vn', 'password': 'Vela@12345'})
     confirmed = client.patch(f'/api/admin/orders/{order["id"]}/payment', json={'paid': True}).json()
     assert confirmed['payment_status'] == 'Đã thanh toán' and confirmed['events'][-1]['status'] == 'Đã thanh toán'
-    assert client.patch(f'/api/admin/orders/{order["id"]}/payment', json={'paid': True}).status_code == 409
+    twice = client.patch(f'/api/admin/orders/{order["id"]}/payment', json={'paid': True}).json()
+    assert [e['status'] for e in twice['events']].count('Đã thanh toán') == 1
+    # Un-confirming a paid order is still refused: only a repeat of the same confirmation is a no-op.
+    assert client.patch(f'/api/admin/orders/{order["id"]}/payment', json={'paid': False}).status_code == 409
 
 def test_payos_link_return_and_webhook(user, monkeypatch):
     for key, value in [('payos_client_id', 'client'), ('payos_api_key', 'api'), ('payos_checksum_key', 'checksum')]:
@@ -256,7 +262,9 @@ def test_customer_cancels_and_gets_confirmation_email(client):
     product = client.get('/api/orders').json()[0]
     cancelled = client.post(f'/api/orders/{order["id"]}/cancel').json()
     assert cancelled['status'] == 'Đã hủy' and cancelled['events'][-1]['status'] == 'Đã hủy' and not cancelled['cancellable']
-    assert client.post(f'/api/orders/{order["id"]}/cancel').status_code == 409
+    # Cancelling twice is a no-op: same order back, the voucher use is returned only once.
+    again = client.post(f'/api/orders/{order["id"]}/cancel')
+    assert again.status_code == 200 and [e['status'] for e in again.json()['events']].count('Đã hủy') == 1
     with SessionLocal() as db:
         assert db.scalar(select(Voucher.used_count).where(Voucher.code == 'NERA10')) == used - 1
     assert product['id'] == order['id']

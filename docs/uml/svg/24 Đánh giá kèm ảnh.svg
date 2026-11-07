@@ -1,8 +1,8 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="820" height="582" viewBox="0 0 820 582" font-family="Arial, Helvetica, sans-serif" font-size="13">
+<svg xmlns="http://www.w3.org/2000/svg" width="988" height="582" viewBox="0 0 988 582" font-family="Arial, Helvetica, sans-serif" font-size="13">
 <style>text{paint-order:stroke;stroke:#ffffff;stroke-width:4px;stroke-linejoin:round;fill:#000000}</style>
 <defs><marker id="solid" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#000000"/></marker><marker id="open" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M0,0 L10,5 L0,10" fill="none" stroke="#000000" stroke-width="1.4"/></marker></defs>
-<rect width="820" height="582" fill="#ffffff"/>
-<rect x="6" y="6" width="808" height="570" fill="none" stroke="#000000" stroke-width="1"/>
+<rect width="988" height="582" fill="#ffffff"/>
+<rect x="6" y="6" width="976" height="570" fill="none" stroke="#000000" stroke-width="1"/>
 <path d="M6,6 H190 V20 L178,30 H6 z" fill="#ffffff" stroke="#000000"/><text x="14" y="23" font-weight="bold">sd 24 Đánh giá kèm ảnh</text>
 <line x1="125" y1="114" x2="125" y2="542" stroke="#000000" stroke-dasharray="6 5"/>
 <rect x="70" y="74" width="110" height="40" rx="4" fill="#ffffff" stroke="#000000"/><text x="125" y="99" text-anchor="middle" font-weight="bold">Khách hàng</text>
@@ -10,26 +10,26 @@
 <rect x="247" y="74" width="135" height="40" rx="4" fill="#ffffff" stroke="#000000"/><text x="314" y="99" text-anchor="middle" font-weight="bold">Giao diện React</text>
 <line x1="505" y1="114" x2="505" y2="542" stroke="#000000" stroke-dasharray="6 5"/>
 <rect x="434" y="74" width="142" height="40" rx="4" fill="#ffffff" stroke="#000000"/><text x="505" y="99" text-anchor="middle" font-weight="bold">FastAPI (routes)</text>
-<line x1="695" y1="114" x2="695" y2="542" stroke="#000000" stroke-dasharray="6 5"/>
-<rect x="640" y="74" width="110" height="40" rx="4" fill="#ffffff" stroke="#000000"/><text x="695" y="99" text-anchor="middle" font-weight="bold">CSDL SQLite</text>
+<line x1="694" y1="114" x2="694" y2="542" stroke="#000000" stroke-dasharray="6 5"/>
+<rect x="627" y="74" width="135" height="40" rx="4" fill="#ffffff" stroke="#000000"/><text x="694" y="99" text-anchor="middle" font-weight="bold">CSDL PostgreSQL</text>
 <rect x="307" y="164" width="14" height="26" fill="#ffffff" stroke="#000000"/>
 <line x1="125" y1="164" x2="307" y2="164" stroke="#000000" marker-end="url(#solid)"/>
 <text x="219.5" y="158" text-anchor="middle">1: chọn sao, viết cảm nhận, chọn ảnh</text>
 <rect x="498" y="210" width="14" height="26" fill="#ffffff" stroke="#000000"/>
 <line x1="314" y1="210" x2="498" y2="210" stroke="#000000" marker-end="url(#solid)"/>
 <text x="409.5" y="204" text-anchor="middle">2: POST /products/{id}/reviews</text>
-<rect x="688" y="256" width="14" height="26" fill="#ffffff" stroke="#000000"/>
-<line x1="505" y1="256" x2="688" y2="256" stroke="#000000" marker-end="url(#solid)"/>
-<text x="600.0" y="250" text-anchor="middle">3: tạo hoặc cập nhật đánh giá</text>
+<rect x="687" y="256" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<line x1="505" y1="256" x2="687" y2="256" stroke="#000000" marker-end="url(#solid)"/>
+<text x="599.5" y="250" text-anchor="middle">3: tạo hoặc cập nhật đánh giá</text>
 <rect x="498" y="302" width="14" height="26" fill="#ffffff" stroke="#000000"/>
 <line x1="314" y1="302" x2="498" y2="302" stroke="#000000" marker-end="url(#solid)"/>
 <text x="409.5" y="296" text-anchor="middle">4: POST /products/{id}/reviews/photo (multipart)</text>
 <rect x="498" y="348" width="14" height="26" fill="#ffffff" stroke="#000000"/>
 <path d="M512,348 H545 V366 H512" fill="none" stroke="#000000" marker-end="url(#solid)"/>
 <text x="551" y="361">5: kiểm tra định dạng, 5 MB, 25 MP; nén JPEG tên ngẫu nhiên</text>
-<rect x="688" y="394" width="14" height="26" fill="#ffffff" stroke="#000000"/>
-<line x1="505" y1="394" x2="688" y2="394" stroke="#000000" marker-end="url(#solid)"/>
-<text x="600.0" y="388" text-anchor="middle">6: lưu image_path</text>
+<rect x="687" y="394" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<line x1="505" y1="394" x2="687" y2="394" stroke="#000000" marker-end="url(#solid)"/>
+<text x="599.5" y="388" text-anchor="middle">6: lưu image_path</text>
 <line x1="505" y1="440" x2="321" y2="440" stroke="#000000" stroke-dasharray="6 4" marker-end="url(#open)"/>
 <text x="409.5" y="434" text-anchor="middle">7: đường dẫn ảnh</text>
 <line x1="314" y1="486" x2="132" y2="486" stroke="#000000" stroke-dasharray="6 4" marker-end="url(#open)"/>

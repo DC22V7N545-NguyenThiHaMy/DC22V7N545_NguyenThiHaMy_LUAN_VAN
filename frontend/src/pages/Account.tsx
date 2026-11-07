@@ -3,11 +3,12 @@ import { useLocation } from 'react-router';
 import { api, errorMessage } from '../api';
 import { AvatarDialog } from '../components/AvatarDialog';
 import { Img } from '../components/Img';
-import { A, Breadcrumb, EmptyState, ErrorState, ProductGrid } from '../components/common';
+import { A, Breadcrumb, EmptyState, ErrorState, PageLoading, ProductGrid } from '../components/common';
 import { useQuickView } from '../components/ProductDetail';
 import { useApp } from '../context';
 import { colorHex, formatDate, formatTime, GENDERS, money, orderCode, STYLES } from '../format';
 import { useAsync } from '../hooks/useAsync';
+import { usePending } from '../hooks/usePending';
 import { usePageReady } from '../hooks/usePageReady';
 import { Icon } from '../icons';
 import { PaymentLogo } from '../components/PaymentLogo';
@@ -20,6 +21,7 @@ const ACCOUNT_MENU = [
     { href: '/tai-khoan', icon: 'user', text: 'Hồ sơ & sở thích' },
     { href: '/don-hang', icon: 'box', text: 'Đơn hàng của tôi' },
     { href: '/thong-bao', icon: 'bell', text: 'Thông báo' },
+    { href: '/tai-khoan#mat-khau', icon: 'shield', text: 'Đổi mật khẩu' },
   ] },
   { label: 'Mua sắm', items: [
     { href: '/so-sanh', icon: 'compare', text: 'So sánh thiết kế' },
@@ -82,6 +84,47 @@ export function AccountSidebar() {
   );
 }
 
+/** Change the password while signed in: the current one is required; other sessions are signed out by the server. */
+function PasswordForm() {
+  const { toast } = useApp();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const section = useRef<HTMLFormElement>(null);
+  const { hash } = useLocation();
+  useEffect(() => { if (hash === '#mat-khau') section.current?.scrollIntoView({ block: 'start' }); }, [hash]);
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const values = Object.fromEntries(new FormData(form)) as Record<string, string>;
+    setError('');
+    if (values.new_password !== values.confirm_password) { setError('Mật khẩu nhập lại không khớp.'); return; }
+    setBusy(true);
+    try {
+      const result = await api<{ message: string }>('/auth/change-password', { method: 'POST', body: { current_password: values.current_password, new_password: values.new_password } });
+      form.reset();
+      toast(result.message);
+    } catch (err) {
+      setError(errorMessage(err));
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <form id="mat-khau" ref={section} className="profile-form password-form" onSubmit={submit}>
+      <span className="small-label">BẢO MẬT</span>
+      <h2>Đổi mật khẩu</h2>
+      <p className="form-hint">Sau khi đổi, các phiên đăng nhập trên thiết bị khác sẽ bị đăng xuất. Đăng nhập bằng Google? Dùng “Quên mật khẩu” ở trang đăng nhập để đặt mật khẩu.</p>
+      <div className="field"><label htmlFor="current-password">Mật khẩu hiện tại</label><input id="current-password" name="current_password" type="password" required maxLength={128} autoComplete="current-password" /></div>
+      <div className="field-row">
+        <div className="field"><label htmlFor="new-password">Mật khẩu mới</label><input id="new-password" name="new_password" type="password" required minLength={8} maxLength={128} autoComplete="new-password" placeholder="Ít nhất 8 ký tự" /></div>
+        <div className="field"><label htmlFor="confirm-new-password">Nhập lại mật khẩu mới</label><input id="confirm-new-password" name="confirm_password" type="password" required minLength={8} maxLength={128} autoComplete="new-password" /></div>
+      </div>
+      {error && <p className="form-error" role="alert">{error}</p>}
+      <button type="submit" className="button primary" disabled={busy} aria-busy={busy || undefined}>{busy ? 'Đang đổi…' : 'Đổi mật khẩu'}</button>
+    </form>
+  );
+}
+
 function ProfileForm({ user, onSaved }: { user: User; onSaved: () => void }) {
   const { setUser, toast } = useApp();
   const [error, setError] = useState('');
@@ -131,17 +174,19 @@ export function AccountPage() {
   const { user } = useApp();
   const openQuick = useQuickView();
   const { data: history, error, reload } = useAsync(() => (user ? api<Product[]>('/history') : Promise.resolve([] as Product[])), [user?.id]);
-  usePageReady(!!user ? !!history : true, '/tai-khoan');
+  usePageReady(user ? !!history : true, '/tai-khoan', user ? 'Tài khoản của bạn' : undefined);
   if (!user) return <AuthPanel />;
-  if (error) return <ErrorState error={error} />;
-  if (!history) return null;
+  if (error) return <ErrorState error={error} onRetry={reload} />;
+  if (!history) return <PageLoading label="Đang tải tài khoản…" />;
   return (
     <section className="container page-space">
       <Breadcrumb label="Tài khoản của bạn" />
       <div className="account-layout">
         <AccountSidebar />
         <div>
+          <h1 className="visually-hidden">Tài khoản của bạn</h1>
           <ProfileForm user={user} onSaved={reload} />
+          <PasswordForm />
           {history.length > 0 && (
             <>
               <div className="section-heading" style={{ marginTop: 50 }}><div><span className="small-label">DẤU CHÂN PHONG CÁCH</span><h2>Bạn đã <em>ghé xem.</em></h2></div></div>
@@ -157,10 +202,10 @@ export function AccountPage() {
 export function FavoritesPage() {
   const { user, favoritesVersion } = useApp();
   const openQuick = useQuickView();
-  const { data: items, error } = useAsync(() => (user ? api<Product[]>('/favorites') : Promise.resolve([] as Product[])), [user?.id, favoritesVersion]);
+  const { data: items, error, reload } = useAsync(() => (user ? api<Product[]>('/favorites') : Promise.resolve([] as Product[])), [user?.id, favoritesVersion]);
   usePageReady(!!items, '/yeu-thich');
-  if (error) return <ErrorState error={error} />;
-  if (!items) return null;
+  if (error) return <ErrorState error={error} onRetry={reload} />;
+  if (!items) return <PageLoading label="Đang tải thiết kế yêu thích…" />;
   return (
     <section className="container page-space">
       <Breadcrumb label="Yêu thích" />
@@ -199,46 +244,57 @@ function OrderTimeline({ order }: { order: Order }) {
   );
 }
 
+/** The statuses an order really has (app/routes/admin.py, OrderStatus); "" = all. */
+const ORDER_TABS: [string, string][] = [['', 'Tất cả'], ['Đã xác nhận', 'Đang xử lý'], ['Đang giao', 'Đang giao'], ['Đã giao', 'Đã giao'], ['Đã hủy', 'Đã hủy']];
+
 export function OrdersPage() {
   const { user, toast, showModal, closeModal } = useApp();
+  const [tab, setTab] = useState('');
+  const { run, pending } = usePending();
   const { search } = useLocation();
   const { data: items, error, reload } = useAsync(() => (user ? api<Order[]>('/orders') : Promise.resolve([] as Order[])), [user?.id]);
   usePageReady(!user || !!items, '/don-hang');
   const payment = new URLSearchParams(search).get('payment');
   useEffect(() => { if (payment && PAYMENT_NOTICE[payment]) toast(...PAYMENT_NOTICE[payment]); }, [payment]); // eslint-disable-line react-hooks/exhaustive-deps
-  async function payAgain(order: Order) {
+  const reported = useRef(new Set<number>());
+  const payAgain = (order: Order) => run(`pay-${order.id}`, async () => {
     try {
       const result = await api<{ payment_url?: string; vietqr?: VietQRInfo }>(`/orders/${order.id}/pay`, { method: 'POST' });
       if (result.payment_url) { window.location.href = result.payment_url; return; }
       if (result.vietqr) {
         showModal(<><h2>Chuyển khoản đơn #{orderCode(order.id)}</h2><VietQRCard info={result.vietqr} onReported={async () => {
+          // Once per order while the dialog is open; the server also treats a repeat as already reported.
+          if (reported.current.has(order.id)) return;
+          reported.current.add(order.id);
           try {
             await api(`/orders/${order.id}/transferred`, { method: 'POST' });
             toast('Cảm ơn bạn! NÉRA sẽ xác nhận ngay khi nhận được chuyển khoản.');
             closeModal();
             reload();
           } catch (err) {
-            toast(errorMessage(err), true);
+            toast(`Chưa gửi được: ${errorMessage(err)} Bấm lại để thử.`, true);
+          } finally {
+            reported.current.delete(order.id);
           }
         }} /></>, true);
       }
     } catch (err) {
       toast(errorMessage(err), true);
     }
-  }
-  async function cancel(order: Order) {
+  });
+  const cancel = (order: Order) => run(`cancel-${order.id}`, async () => {
     if (!window.confirm(`Hủy đơn #${orderCode(order.id)}? Sản phẩm sẽ được trả lại kho.`)) return;
     try {
       await api(`/orders/${order.id}/cancel`, { method: 'POST' });
       toast('Đã hủy đơn hàng.');
       reload();
     } catch (err) {
-      toast(errorMessage(err), true);
+      toast(`Chưa hủy được: ${errorMessage(err)}`, true);
     }
-  }
+  });
   if (!user) return <AuthPanel />;
-  if (error) return <ErrorState error={error} />;
-  if (!items) return null;
+  if (error) return <ErrorState error={error} onRetry={reload} />;
+  if (!items) return <PageLoading label="Đang tải đơn hàng…" />;
   return (
     <section className="container page-space">
       <Breadcrumb label="Đơn hàng của tôi" />
@@ -250,7 +306,15 @@ export function OrdersPage() {
             <h1>Những lựa chọn đã thành câu chuyện.</h1>
             <p>Lịch sử đơn hàng mô phỏng của bạn.</p>
           </div>
-          {items.length ? items.map(o => (
+          {items.length > 0 && (
+            <nav className="status-tabs" aria-label="Lọc đơn theo trạng thái">
+              {ORDER_TABS.map(([key, label]) => {
+                const count = items.filter(o => !key || o.status === key).length;
+                return <button key={label} type="button" aria-pressed={tab === key} onClick={() => setTab(key)} disabled={!count && !!key}>{label}<span>{count}</span></button>;
+              })}
+            </nav>
+          )}
+          {items.length ? items.filter(o => !tab || o.status === tab).map(o => (
             <article key={o.id} className="order-card">
               <div className="order-card-head"><div><b>Đơn hàng #{orderCode(o.id)}</b><br /><span className="form-hint">{formatDate(o.created_at)}</span></div><span className="order-status">{o.status}</span></div>
               {o.items.map((i, index) => (
@@ -264,9 +328,9 @@ export function OrdersPage() {
               </div>
               <div className="order-actions">
                 {o.payment_method !== 'cod' && o.payment_status === 'Chờ thanh toán' && o.status !== 'Đã hủy' && (
-                  <button className="button primary small" onClick={() => void payAgain(o)}>{o.payment_method === 'vietqr' ? 'Mở mã QR chuyển khoản' : 'Thanh toán qua payOS'}</button>
+                  <button className="button primary small" disabled={pending(`pay-${o.id}`)} aria-busy={pending(`pay-${o.id}`) || undefined} onClick={() => void payAgain(o)}>{pending(`pay-${o.id}`) ? 'Đang mở…' : o.payment_method === 'vietqr' ? 'Mở mã QR chuyển khoản' : 'Thanh toán qua payOS'}</button>
                 )}
-                {o.cancellable && <button className="button outline small" onClick={() => void cancel(o)}>Hủy đơn</button>}
+                {o.cancellable && <button className="button outline small" disabled={pending(`cancel-${o.id}`)} aria-busy={pending(`cancel-${o.id}`) || undefined} onClick={() => void cancel(o)}>{pending(`cancel-${o.id}`) ? 'Đang hủy…' : 'Hủy đơn'}</button>}
               </div>
               <OrderTimeline order={o} />
               <div className="order-card-total">Tổng cộng: <b>{money(o.total)}</b></div>
@@ -278,7 +342,7 @@ export function OrdersPage() {
   );
 }
 
-const NOTIFICATION_ICON: Record<string, string> = { order: 'box', price_drop: 'ticket', back_in_stock: 'bag' };
+const NOTIFICATION_ICON: Record<string, string> = { order: 'box', price_drop: 'ticket', back_in_stock: 'bag', contact: 'user' };
 
 /** No news yet: what will arrive here, an example of each, and the one thing that makes them arrive (saving designs). */
 function NotificationsEmpty() {
@@ -313,14 +377,19 @@ function NotificationsEmpty() {
 }
 
 export function NotificationsPage() {
-  const { user } = useApp();
+  const { user, toast } = useApp();
   const { data, error, reload } = useAsync(() => (user ? api<{ unread: number; items: AppNotification[] }>('/notifications') : Promise.resolve(null)), [user?.id]);
   usePageReady(!user || !!data, '/thong-bao');
-  // Opening the page marks everything as read; the list keeps showing which ones were new on arrival.
-  useEffect(() => { if (data?.unread) void api('/notifications/read', { method: 'POST' }).catch(() => undefined); }, [data]);
+  const [onlyUnread, setOnlyUnread] = useState(false);
+  const [marking, setMarking] = useState(false);
+  // Reading the page no longer marks everything read by itself; the shopper does it with the button.
+  async function markRead() {
+    setMarking(true);
+    try { await api('/notifications/read', { method: 'POST' }); reload(); } catch (err) { toast(errorMessage(err), true); } finally { setMarking(false); }
+  }
   if (!user) return <AuthPanel />;
-  if (error) return <ErrorState error={error} />;
-  if (!data) return null;
+  if (error) return <ErrorState error={error} onRetry={reload} />;
+  if (!data) return <PageLoading label="Đang tải thông báo…" />;
   return (
     <section className="container page-space">
       <Breadcrumb label="Thông báo" />
@@ -332,10 +401,18 @@ export function NotificationsPage() {
             <h1>Điều mới, dành cho bạn.</h1>
             <p>Cập nhật đơn hàng, thiết kế yêu thích giảm giá hoặc có hàng trở lại.</p>
           </div>
+          {data.items.length > 0 && (
+            <div className="status-tabs notification-tools">
+              <button type="button" aria-pressed={!onlyUnread} onClick={() => setOnlyUnread(false)}>Tất cả<span>{data.items.length}</span></button>
+              <button type="button" aria-pressed={onlyUnread} onClick={() => setOnlyUnread(true)}>Chưa đọc<span>{data.unread}</span></button>
+              <button type="button" className="button outline small" disabled={!data.unread || marking} onClick={() => void markRead()}><Icon name="check" /> Đánh dấu tất cả đã đọc</button>
+            </div>
+          )}
           {data.items.length ? (
             <ul className="notification-list">
-              {data.items.map(n => (
+              {data.items.filter(n => !onlyUnread || !n.read).map(n => (
                 <li key={n.id} className={n.read ? '' : 'unread'}>
+                  {!n.read && <span className="visually-hidden">Chưa đọc: </span>}
                   <span className="notification-icon"><Icon name={NOTIFICATION_ICON[n.kind] || 'bell'} /></span>
                   <div>
                     <b>{n.title}</b><p>{n.body}</p><time>{formatDate(n.created_at)}</time>

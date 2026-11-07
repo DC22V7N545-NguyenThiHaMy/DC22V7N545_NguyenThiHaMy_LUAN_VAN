@@ -1,22 +1,22 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1540" height="2306" viewBox="0 0 1540 2306" font-family="Arial, Helvetica, sans-serif" font-size="13">
+<svg xmlns="http://www.w3.org/2000/svg" width="1540" height="2770" viewBox="0 0 1540 2770" font-family="Arial, Helvetica, sans-serif" font-size="13">
 <style>text{paint-order:stroke;stroke:#ffffff;stroke-width:4px;stroke-linejoin:round;fill:#000000}</style>
 <defs><marker id="solid" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#000000"/></marker><marker id="open" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M0,0 L10,5 L0,10" fill="none" stroke="#000000" stroke-width="1.4"/></marker></defs>
-<rect width="1540" height="2306" fill="#ffffff"/>
-<rect x="6" y="6" width="1528" height="2294" fill="none" stroke="#000000"/>
+<rect width="1540" height="2770" fill="#ffffff"/>
+<rect x="6" y="6" width="1528" height="2758" fill="none" stroke="#000000"/>
 <path d="M6,6 H176 V20 L164,30 H6 z" fill="#ffffff" stroke="#000000"/><text x="14" y="23" font-weight="bold">sd Luồng 3 Tài khoản</text>
-<line x1="125" y1="114" x2="125" y2="2282" stroke="#000000" stroke-dasharray="6 5"/>
+<line x1="125" y1="114" x2="125" y2="2746" stroke="#000000" stroke-dasharray="6 5"/>
 <rect x="70" y="74" width="110" height="40" rx="4" fill="#ffffff" stroke="#000000"/><text x="125" y="99" text-anchor="middle" font-weight="bold">Khách hàng</text>
-<line x1="314" y1="114" x2="314" y2="2282" stroke="#000000" stroke-dasharray="6 5"/>
+<line x1="314" y1="114" x2="314" y2="2746" stroke="#000000" stroke-dasharray="6 5"/>
 <rect x="247" y="74" width="135" height="40" rx="4" fill="#ffffff" stroke="#000000"/><text x="314" y="99" text-anchor="middle" font-weight="bold">Giao diện React</text>
-<line x1="505" y1="114" x2="505" y2="2282" stroke="#000000" stroke-dasharray="6 5"/>
+<line x1="505" y1="114" x2="505" y2="2746" stroke="#000000" stroke-dasharray="6 5"/>
 <rect x="434" y="74" width="142" height="40" rx="4" fill="#ffffff" stroke="#000000"/><text x="505" y="99" text-anchor="middle" font-weight="bold">FastAPI (routes)</text>
-<line x1="695" y1="114" x2="695" y2="2282" stroke="#000000" stroke-dasharray="6 5"/>
+<line x1="695" y1="114" x2="695" y2="2746" stroke="#000000" stroke-dasharray="6 5"/>
 <rect x="624" y="74" width="142" height="40" rx="4" fill="#ffffff" stroke="#000000"/><text x="695" y="99" text-anchor="middle" font-weight="bold">Dịch vụ xác thực</text>
-<line x1="884" y1="114" x2="884" y2="2282" stroke="#000000" stroke-dasharray="6 5"/>
+<line x1="884" y1="114" x2="884" y2="2746" stroke="#000000" stroke-dasharray="6 5"/>
 <rect x="817" y="74" width="135" height="40" rx="4" fill="#ffffff" stroke="#000000"/><text x="884" y="99" text-anchor="middle" font-weight="bold">CSDL PostgreSQL</text>
-<line x1="1075" y1="114" x2="1075" y2="2282" stroke="#000000" stroke-dasharray="6 5"/>
+<line x1="1075" y1="114" x2="1075" y2="2746" stroke="#000000" stroke-dasharray="6 5"/>
 <rect x="1020" y="74" width="110" height="40" rx="4" fill="#ffffff" stroke="#000000"/><text x="1075" y="99" text-anchor="middle" font-weight="bold">Mailer SMTP</text>
-<line x1="1265" y1="114" x2="1265" y2="2282" stroke="#000000" stroke-dasharray="6 5"/>
+<line x1="1265" y1="114" x2="1265" y2="2746" stroke="#000000" stroke-dasharray="6 5"/>
 <rect x="1209" y="74" width="112" height="40" rx="4" fill="#ffffff" stroke="#000000"/><text x="1265" y="99" text-anchor="middle" font-weight="bold">Google OAuth</text>
 <rect x="307" y="192" width="14" height="26" fill="#ffffff" stroke="#000000"/>
 <line x1="125" y1="192" x2="307" y2="192" stroke="#000000" marker-end="url(#solid)"/>
@@ -132,6 +132,31 @@
 <text x="694.5" y="2176" text-anchor="middle">41: đổi mật khẩu, hủy mọi phiên cũ</text>
 <line x1="505" y1="2228" x2="321" y2="2228" stroke="#000000" stroke-dasharray="6 4" marker-end="url(#open)"/>
 <text x="409.5" y="2222" text-anchor="middle">42: phiên mới</text>
+<rect x="307" y="2324" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<line x1="125" y1="2324" x2="307" y2="2324" stroke="#000000" marker-end="url(#solid)"/>
+<text x="219.5" y="2318" text-anchor="middle">43: mật khẩu hiện tại, mật khẩu mới, nhập lại</text>
+<rect x="307" y="2370" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<path d="M321,2370 H354 V2388 H321" fill="none" stroke="#000000" marker-end="url(#solid)"/>
+<text x="360" y="2383">44: kiểm tra nhập lại khớp</text>
+<rect x="498" y="2416" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<line x1="314" y1="2416" x2="498" y2="2416" stroke="#000000" marker-end="url(#solid)"/>
+<text x="409.5" y="2410" text-anchor="middle">45: POST /api/auth/change-password</text>
+<rect x="688" y="2462" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<line x1="505" y1="2462" x2="688" y2="2462" stroke="#000000" marker-end="url(#solid)"/>
+<text x="600.0" y="2456" text-anchor="middle">46: giới hạn số lần thử</text>
+<rect x="688" y="2508" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<path d="M702,2508 H735 V2526 H702" fill="none" stroke="#000000" marker-end="url(#solid)"/>
+<text x="741" y="2521">47: xác minh Argon2 mật khẩu hiện tại</text>
+<rect x="877" y="2554" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<line x1="695" y1="2554" x2="877" y2="2554" stroke="#000000" marker-end="url(#solid)"/>
+<text x="789.5" y="2548" text-anchor="middle">48: băm mật khẩu mới, hủy mọi phiên cũ</text>
+<rect x="877" y="2600" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<line x1="695" y1="2600" x2="877" y2="2600" stroke="#000000" marker-end="url(#solid)"/>
+<text x="789.5" y="2594" text-anchor="middle">49: tạo phiên mới</text>
+<line x1="505" y1="2646" x2="321" y2="2646" stroke="#000000" stroke-dasharray="6 4" marker-end="url(#open)"/>
+<text x="409.5" y="2640" text-anchor="middle">50: cookie phiên mới</text>
+<line x1="314" y1="2692" x2="132" y2="2692" stroke="#000000" stroke-dasharray="6 4" marker-end="url(#open)"/>
+<text x="219.5" y="2686" text-anchor="middle">51: "Đã đổi mật khẩu", thiết bị khác bị đăng xuất</text>
 <rect x="16" y="140" width="1508" height="724" fill="none" stroke="#000000" stroke-width="1.2"/>
 <path d="M16,140 H225 V156 L215,164 H16 z" fill="#ffffff" stroke="#000000" stroke-width="1.2"/><text x="24" y="157" font-weight="bold">Đăng ký và xác nhận email</text>
 <rect x="16" y="880" width="1508" height="448" fill="none" stroke="#000000" stroke-width="1.2"/>
@@ -140,4 +165,6 @@
 <path d="M16,1344 H195 V1360 L185,1368 H16 z" fill="#ffffff" stroke="#000000" stroke-width="1.2"/><text x="24" y="1361" font-weight="bold">Đăng nhập bằng Google</text>
 <rect x="16" y="1808" width="1508" height="448" fill="none" stroke="#000000" stroke-width="1.2"/>
 <path d="M16,1808 H217 V1824 L207,1832 H16 z" fill="#ffffff" stroke="#000000" stroke-width="1.2"/><text x="24" y="1825" font-weight="bold">Quên và đặt lại mật khẩu</text>
+<rect x="16" y="2272" width="1508" height="448" fill="none" stroke="#000000" stroke-width="1.2"/>
+<path d="M16,2272 H254 V2288 L244,2296 H16 z" fill="#ffffff" stroke="#000000" stroke-width="1.2"/><text x="24" y="2289" font-weight="bold">Đổi mật khẩu khi đã đăng nhập</text>
 </svg>

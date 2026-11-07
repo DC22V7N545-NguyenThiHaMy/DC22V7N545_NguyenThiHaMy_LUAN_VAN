@@ -1,7 +1,6 @@
 """Restore catalog images using the checked-in source manifest; no model/API key needed."""
 import json
 import io
-import sys
 from pathlib import Path
 from urllib.parse import urlparse
 import httpx

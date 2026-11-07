@@ -18,8 +18,8 @@
 <rect x="1019" y="74" width="112" height="40" rx="4" fill="#ffffff" stroke="#000000"/><text x="1075" y="99" text-anchor="middle" font-weight="bold">CLIP encoder</text>
 <line x1="1268" y1="114" x2="1268" y2="956" stroke="#000000" stroke-dasharray="6 5"/>
 <rect x="1190" y="74" width="157" height="40" rx="4" fill="#ffffff" stroke="#000000"/><text x="1268" y="99" text-anchor="middle" font-weight="bold">Dịch vụ thương mại</text>
-<line x1="1462" y1="114" x2="1462" y2="956" stroke="#000000" stroke-dasharray="6 5"/>
-<rect x="1407" y="74" width="110" height="40" rx="4" fill="#ffffff" stroke="#000000"/><text x="1462" y="99" text-anchor="middle" font-weight="bold">CSDL SQLite</text>
+<line x1="1461" y1="114" x2="1461" y2="956" stroke="#000000" stroke-dasharray="6 5"/>
+<rect x="1394" y="74" width="135" height="40" rx="4" fill="#ffffff" stroke="#000000"/><text x="1461" y="99" text-anchor="middle" font-weight="bold">CSDL PostgreSQL</text>
 <line x1="1655" y1="114" x2="1655" y2="956" stroke="#000000" stroke-dasharray="6 5"/>
 <rect x="1577" y="74" width="157" height="40" rx="4" fill="#ffffff" stroke="#000000"/><text x="1655" y="99" text-anchor="middle" font-weight="bold">Kho embedding .npz</text>
 <line x1="1849" y1="114" x2="1849" y2="956" stroke="#000000" stroke-dasharray="6 5"/>
@@ -33,19 +33,19 @@
 <rect x="688" y="256" width="14" height="26" fill="#ffffff" stroke="#000000"/>
 <line x1="505" y1="256" x2="688" y2="256" stroke="#000000" marker-end="url(#solid)"/>
 <text x="600.0" y="250" text-anchor="middle">3: xác định người dùng</text>
-<rect x="1455" y="302" width="14" height="26" fill="#ffffff" stroke="#000000"/>
-<line x1="695" y1="302" x2="1455" y2="302" stroke="#000000" marker-end="url(#solid)"/>
-<text x="1078.5" y="296" text-anchor="middle">4: tra phiên (SHA-256 token)</text>
-<line x1="1462" y1="348" x2="702" y2="348" stroke="#000000" stroke-dasharray="6 4" marker-end="url(#open)"/>
-<text x="1078.5" y="342" text-anchor="middle">5: user</text>
+<rect x="1454" y="302" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<line x1="695" y1="302" x2="1454" y2="302" stroke="#000000" marker-end="url(#solid)"/>
+<text x="1078.0" y="296" text-anchor="middle">4: tra phiên (SHA-256 token)</text>
+<line x1="1461" y1="348" x2="702" y2="348" stroke="#000000" stroke-dasharray="6 4" marker-end="url(#open)"/>
+<text x="1078.0" y="342" text-anchor="middle">5: user</text>
 <line x1="695" y1="394" x2="512" y2="394" stroke="#000000" stroke-dasharray="6 4" marker-end="url(#open)"/>
 <text x="600.0" y="388" text-anchor="middle">6: user | khách</text>
 <rect x="877" y="440" width="14" height="26" fill="#ffffff" stroke="#000000"/>
 <line x1="505" y1="440" x2="877" y2="440" stroke="#000000" marker-end="url(#solid)"/>
 <text x="694.5" y="434" text-anchor="middle">7: gợi ý / tìm kiếm / phối đồ</text>
-<rect x="1455" y="486" width="14" height="26" fill="#ffffff" stroke="#000000"/>
-<line x1="884" y1="486" x2="1455" y2="486" stroke="#000000" marker-end="url(#solid)"/>
-<text x="1173.0" y="480" text-anchor="middle">8: đọc sản phẩm + tương tác</text>
+<rect x="1454" y="486" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<line x1="884" y1="486" x2="1454" y2="486" stroke="#000000" marker-end="url(#solid)"/>
+<text x="1172.5" y="480" text-anchor="middle">8: đọc sản phẩm + tương tác</text>
 <rect x="1648" y="532" width="14" height="26" fill="#ffffff" stroke="#000000"/>
 <line x1="884" y1="532" x2="1648" y2="532" stroke="#000000" marker-end="url(#solid)"/>
 <text x="1269.5" y="526" text-anchor="middle">9: đọc vector CLIP</text>
@@ -59,9 +59,9 @@
 <rect x="1261" y="716" width="14" height="26" fill="#ffffff" stroke="#000000"/>
 <line x1="505" y1="716" x2="1261" y2="716" stroke="#000000" marker-end="url(#solid)"/>
 <text x="886.5" y="710" text-anchor="middle">13: giỏ hàng / đặt hàng / thanh toán</text>
-<rect x="1455" y="762" width="14" height="26" fill="#ffffff" stroke="#000000"/>
-<line x1="1268" y1="762" x2="1455" y2="762" stroke="#000000" marker-end="url(#solid)"/>
-<text x="1365.0" y="756" text-anchor="middle">14: ghi đơn, sự kiện, thông báo</text>
+<rect x="1454" y="762" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<line x1="1268" y1="762" x2="1454" y2="762" stroke="#000000" marker-end="url(#solid)"/>
+<text x="1364.5" y="756" text-anchor="middle">14: ghi đơn, sự kiện, thông báo</text>
 <rect x="1842" y="808" width="14" height="26" fill="#ffffff" stroke="#000000"/>
 <line x1="1268" y1="808" x2="1842" y2="808" stroke="#000000" marker-end="url(#open)"/>
 <text x="1558.5" y="802" text-anchor="middle">15: email xác nhận / cập nhật</text>

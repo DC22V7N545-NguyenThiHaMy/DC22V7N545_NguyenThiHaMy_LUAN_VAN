@@ -1,10 +1,9 @@
-import { useEffect } from 'react';
+import { lazy, Suspense, useEffect } from 'react';
 import { Route, Routes, useLocation } from 'react-router';
 import { resetImpressions } from './track';
 import { Layout } from './components/Layout';
 import { AccountPage, FavoritesPage, NotificationsPage, OrdersPage } from './pages/Account';
 import ComparePage from './pages/Compare';
-import AdminPage from './pages/admin/Admin';
 import { CartPage, CheckoutPage } from './pages/Cart';
 import Catalog from './pages/Catalog';
 import Detail from './pages/Detail';
@@ -13,6 +12,11 @@ import Home from './pages/Home';
 import ImageSearch from './pages/ImageSearch';
 import { InfoPageView, JournalPage } from './pages/Journal';
 import NotFound from './pages/NotFound';
+import { PageLoading } from './components/common';
+
+// The admin is about a third of the code and only staff open it: it is a separate chunk, fetched on /quan-tri.
+const AdminPage = lazy(() => import('./pages/admin/Admin'));
+const admin = <Suspense fallback={<PageLoading label="Đang mở trang quản trị…" />}><AdminPage /></Suspense>;
 
 export default function App() {
   const { pathname, search } = useLocation();
@@ -36,8 +40,8 @@ export default function App() {
         <Route path="/cam-hung" element={<JournalPage />} />
         <Route path="/cam-hung/:slug" element={<JournalPage />} />
         <Route path="/thong-tin/:slug" element={<InfoPageView />} />
-        <Route path="/quan-tri" element={<AdminPage />} />
-        <Route path="/quan-tri/:section" element={<AdminPage />} />
+        <Route path="/quan-tri" element={admin} />
+        <Route path="/quan-tri/:section" element={admin} />
         <Route path="*" element={<NotFound />} />
       </Routes>
     </Layout>

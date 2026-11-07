@@ -1,0 +1,24 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  // Lint: npm run lint. Errors that are bugs, plus the React hooks rules; no style rules (there is no formatter either).
+  "plugins": ["eslint", "typescript", "unicorn", "oxc", "react"],
+  "categories": { "correctness": "error" },
+  "rules": {
+    "react/rules-of-hooks": "error",
+    "react/exhaustive-deps": "error",
+    // React 17+ JSX runtime: React does not need to be in scope.
+    "react/react-in-jsx-scope": "off",
+    // These two check readiness for the React Compiler, which this project does not use. Syncing a form from data
+    // that just arrived, or closing panels when the route changes, in an effect is the intended pattern here.
+    "react/set-state-in-effect": "off",
+    "react/preserve-manual-memoization": "off"
+  },
+  "overrides": [
+    {
+      // Admin tables take rows as arrays of cells; <Table> wraps each cell in <td key={column}>.
+      "files": ["src/pages/admin/**"],
+      "rules": { "react/jsx-key": "off" }
+    }
+  ],
+  "ignorePatterns": ["node_modules"]
+}

@@ -11,7 +11,12 @@ from datetime import datetime, timedelta
 from sqlalchemy import select
 from app.models import Interaction, RecEvent, Setting, now
 
-DEFAULT = {'enabled': False, 'a': 'hybrid', 'b': 'collaborative', 'started_at': None}
+DEFAULT = {'enabled': False, 'a': 'hybrid', 'b': 'collaborative', 'started_at': None, 'stopped_at': None, 'name': '', 'hypothesis': ''}
+# What the page states about the design; assign() below is the source of truth for the split and the unit.
+DESIGN = {'unit': 'Tài khoản khi đã đăng nhập, mã trình duyệt khi là khách', 'split': '50 / 50 (băm SHA-256 của thời điểm bắt đầu + mã người dùng)',
+          'slot': 'Trang "Dành riêng cho bạn" ở chế độ tự động', 'primary_metric': 'CTR (lượt nhấp / lượt hiển thị)',
+          'guardrails': 'Tỉ lệ chuyển đổi sau nhấp (thêm giỏ hoặc mua trong 24 giờ), số lượt "Không quan tâm"',
+          'stopping': 'Đọc kết quả khi mỗi nhóm có ≥ 30 người và ≥ 200 lượt hiển thị; kiểm định z hai tỉ lệ, mức 5%'}
 EXPERIMENT_SLOT = 'for_you'
 CONVERSION_WINDOW = timedelta(hours=24)
 
@@ -19,11 +24,13 @@ def get_experiment(db):
     setting = db.get(Setting, 'ab_test')
     return {**DEFAULT, **(json.loads(setting.value) if setting else {})}
 
-def save_experiment(db, enabled, a, b):
+def save_experiment(db, enabled, a, b, name='', hypothesis=''):
     current = get_experiment(db)
     # A new start time whenever the arms change or the test is switched on: results never mix two configurations.
     restart = enabled and (not current['enabled'] or (a, b) != (current['a'], current['b']))
-    value = {'enabled': enabled, 'a': a, 'b': b, 'started_at': now().isoformat() if restart else current['started_at']}
+    stopped = now().isoformat() if current['enabled'] and not enabled else (None if restart else current.get('stopped_at'))
+    value = {'enabled': enabled, 'a': a, 'b': b, 'started_at': now().isoformat() if restart else current['started_at'], 'stopped_at': stopped,
+             'name': name.strip(), 'hypothesis': hypothesis.strip()}
     setting = db.get(Setting, 'ab_test') or Setting(key='ab_test')
     setting.value = json.dumps(value)
     db.add(setting); db.commit()
@@ -54,11 +61,18 @@ def two_proportion_test(c1, n1, c2, n2):
     return {'z': round(z, 3), 'p_value': round(math.erfc(abs(z) / math.sqrt(2)), 4)}
 
 def summarize(events, conversions):
-    impressions = sum(e.event == 'impression' for e in events)
-    clicks = [e for e in events if e.event == 'click']
-    converted = sum(1 for e in clicks if e.user_id and any(e.created_at <= t <= e.created_at + CONVERSION_WINDOW for t in conversions.get((e.user_id, e.product_id), [])))
+    shown = [e for e in events if e.event in ('impression', 'click')]
+    impressions = sum(e.event == 'impression' for e in shown)
+    clicks = [e for e in shown if e.event == 'click']
+    def followed(e, kinds):
+        return e.user_id and any(e.created_at <= t <= e.created_at + CONVERSION_WINDOW and kind in kinds for t, kind in conversions.get((e.user_id, e.product_id), []))
+    converted = sum(1 for e in clicks if followed(e, ('cart', 'purchase')))
+    purchases = sum(1 for e in clicks if followed(e, ('purchase',)))
     return {'impressions': impressions, 'clicks': len(clicks), 'ctr': len(clicks) / impressions if impressions else 0.0,
-            'conversions': converted, 'conversion_rate': converted / len(clicks) if clicks else 0.0, 'visitors': len({e.visitor for e in events})}
+            'conversions': converted, 'conversion_rate': converted / len(clicks) if clicks else 0.0, 'purchases': purchases,
+            # visitors = distinct browsers (guests included), users = distinct signed-in accounts
+            'visitors': len({e.visitor for e in shown}), 'users': len({e.user_id for e in shown if e.user_id}),
+            'dismissals': sum(e.event == 'dismiss' for e in events)}
 
 def online_metrics(db, days=30):
     since = now() - timedelta(days=days)
@@ -66,9 +80,9 @@ def online_metrics(db, days=30):
     users = {e.user_id for e in events if e.user_id}
     conversions = defaultdict(list)
     if users:
-        for user_id, product_id, created in db.execute(select(Interaction.user_id, Interaction.product_id, Interaction.created_at).where(
+        for user_id, product_id, created, kind in db.execute(select(Interaction.user_id, Interaction.product_id, Interaction.created_at, Interaction.interaction_type).where(
                 Interaction.user_id.in_(users), Interaction.interaction_type.in_(['cart', 'purchase']), Interaction.created_at >= since)):
-            conversions[(user_id, product_id)].append(created)
+            conversions[(user_id, product_id)].append((created, kind))
     by_slot = defaultdict(list)
     for e in events:
         by_slot[(e.slot, e.method)].append(e)
@@ -82,6 +96,6 @@ def online_metrics(db, days=30):
                 grouped[e.experiment_group].append(e)
         arms = {g: {**summarize(rows, conversions), 'method': experiment['a' if g == 'A' else 'b']} for g, rows in grouped.items()}
         arms['test'] = two_proportion_test(arms['A']['clicks'], arms['A']['impressions'], arms['B']['clicks'], arms['B']['impressions'])
-    return {'days': days, 'experiment': experiment, 'arms': arms, 'total_events': len(events), 'simulated': any(e.simulated for e in events),
+    return {'days': days, 'experiment': experiment, 'design': DESIGN, 'arms': arms, 'total_events': len(events), 'simulated': any(e.simulated for e in events),
             'slots': sorted(({'slot': slot, 'method': method, **summarize(rows, conversions)} for (slot, method), rows in by_slot.items()),
                             key=lambda r: (r['slot'], -r['impressions']))}

@@ -3,8 +3,8 @@ import csv
 import io
 from collections import Counter, defaultdict
 from datetime import timedelta
-from sqlalchemy import func, select
-from app.models import Interaction, ModelEvaluation, Order, OrderItem, Product, ProductVariant, RecEvent, User, now
+from sqlalchemy import select
+from app.models import Interaction, ModelEvaluation, Order, Product, RecEvent, User, now
 
 ATTRIBUTION_WINDOW = timedelta(hours=24)
 PAYMENT_LABELS = {'cod': 'COD', 'vietqr': 'VietQR', 'payos': 'payOS'}

@@ -1,20 +1,20 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1357" height="1102" viewBox="0 0 1357 1102" font-family="Arial, Helvetica, sans-serif" font-size="13">
+<svg xmlns="http://www.w3.org/2000/svg" width="1357" height="1194" viewBox="0 0 1357 1194" font-family="Arial, Helvetica, sans-serif" font-size="13">
 <style>text{paint-order:stroke;stroke:#ffffff;stroke-width:4px;stroke-linejoin:round;fill:#000000}</style>
 <defs><marker id="solid" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#000000"/></marker><marker id="open" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M0,0 L10,5 L0,10" fill="none" stroke="#000000" stroke-width="1.4"/></marker></defs>
-<rect width="1357" height="1102" fill="#ffffff"/>
-<rect x="6" y="6" width="1345" height="1090" fill="none" stroke="#000000"/>
+<rect width="1357" height="1194" fill="#ffffff"/>
+<rect x="6" y="6" width="1345" height="1182" fill="none" stroke="#000000"/>
 <path d="M6,6 H248 V20 L236,30 H6 z" fill="#ffffff" stroke="#000000"/><text x="14" y="23" font-weight="bold">sd Luồng 7 Tìm kiếm thông minh</text>
-<line x1="125" y1="114" x2="125" y2="1078" stroke="#000000" stroke-dasharray="6 5"/>
+<line x1="125" y1="114" x2="125" y2="1170" stroke="#000000" stroke-dasharray="6 5"/>
 <rect x="70" y="74" width="110" height="40" rx="4" fill="#ffffff" stroke="#000000"/><text x="125" y="99" text-anchor="middle" font-weight="bold">Khách hàng</text>
-<line x1="314" y1="114" x2="314" y2="1078" stroke="#000000" stroke-dasharray="6 5"/>
+<line x1="314" y1="114" x2="314" y2="1170" stroke="#000000" stroke-dasharray="6 5"/>
 <rect x="247" y="74" width="135" height="40" rx="4" fill="#ffffff" stroke="#000000"/><text x="314" y="99" text-anchor="middle" font-weight="bold">Giao diện React</text>
-<line x1="505" y1="114" x2="505" y2="1078" stroke="#000000" stroke-dasharray="6 5"/>
+<line x1="505" y1="114" x2="505" y2="1170" stroke="#000000" stroke-dasharray="6 5"/>
 <rect x="434" y="74" width="142" height="40" rx="4" fill="#ffffff" stroke="#000000"/><text x="505" y="99" text-anchor="middle" font-weight="bold">FastAPI (routes)</text>
-<line x1="694" y1="114" x2="694" y2="1078" stroke="#000000" stroke-dasharray="6 5"/>
+<line x1="694" y1="114" x2="694" y2="1170" stroke="#000000" stroke-dasharray="6 5"/>
 <rect x="627" y="74" width="135" height="40" rx="4" fill="#ffffff" stroke="#000000"/><text x="694" y="99" text-anchor="middle" font-weight="bold">Bộ gợi ý Hybrid</text>
-<line x1="885" y1="114" x2="885" y2="1078" stroke="#000000" stroke-dasharray="6 5"/>
+<line x1="885" y1="114" x2="885" y2="1170" stroke="#000000" stroke-dasharray="6 5"/>
 <rect x="829" y="74" width="112" height="40" rx="4" fill="#ffffff" stroke="#000000"/><text x="885" y="99" text-anchor="middle" font-weight="bold">CLIP encoder</text>
-<line x1="1078" y1="114" x2="1078" y2="1078" stroke="#000000" stroke-dasharray="6 5"/>
+<line x1="1078" y1="114" x2="1078" y2="1170" stroke="#000000" stroke-dasharray="6 5"/>
 <rect x="1000" y="74" width="157" height="40" rx="4" fill="#ffffff" stroke="#000000"/><text x="1078" y="99" text-anchor="middle" font-weight="bold">Kho embedding .npz</text>
 <rect x="307" y="192" width="14" height="26" fill="#ffffff" stroke="#000000"/>
 <line x1="125" y1="192" x2="307" y2="192" stroke="#000000" marker-end="url(#solid)"/>
@@ -44,27 +44,33 @@
 <text x="219.5" y="600" text-anchor="middle">10: "NÉRA hiểu là …" + lưới kết quả</text>
 <rect x="307" y="702" width="14" height="26" fill="#ffffff" stroke="#000000"/>
 <line x1="125" y1="702" x2="307" y2="702" stroke="#000000" marker-end="url(#solid)"/>
-<text x="219.5" y="696" text-anchor="middle">11: tải ảnh lên</text>
-<rect x="498" y="748" width="14" height="26" fill="#ffffff" stroke="#000000"/>
-<line x1="314" y1="748" x2="498" y2="748" stroke="#000000" marker-end="url(#solid)"/>
-<text x="409.5" y="742" text-anchor="middle">12: POST /recommendations/image-search</text>
-<rect x="498" y="794" width="14" height="26" fill="#ffffff" stroke="#000000"/>
-<path d="M512,794 H545 V812 H512" fill="none" stroke="#000000" marker-end="url(#solid)"/>
-<text x="551" y="807">13: kiểm tra định dạng, dung lượng, độ phân giải</text>
-<rect x="878" y="840" width="14" height="26" fill="#ffffff" stroke="#000000"/>
-<line x1="505" y1="840" x2="878" y2="840" stroke="#000000" marker-end="url(#solid)"/>
-<text x="695.0" y="834" text-anchor="middle">14: encode ảnh (không lưu ảnh)</text>
-<line x1="885" y1="886" x2="512" y2="886" stroke="#000000" stroke-dasharray="6 4" marker-end="url(#open)"/>
-<text x="695.0" y="880" text-anchor="middle">15: vector ảnh</text>
-<rect x="1071" y="932" width="14" height="26" fill="#ffffff" stroke="#000000"/>
-<line x1="505" y1="932" x2="1071" y2="932" stroke="#000000" marker-end="url(#solid)"/>
-<text x="791.5" y="926" text-anchor="middle">16: cosine với vector ảnh catalog</text>
-<line x1="505" y1="978" x2="321" y2="978" stroke="#000000" stroke-dasharray="6 4" marker-end="url(#open)"/>
-<text x="409.5" y="972" text-anchor="middle">17: sản phẩm + điểm tương đồng</text>
-<line x1="314" y1="1024" x2="132" y2="1024" stroke="#000000" stroke-dasharray="6 4" marker-end="url(#open)"/>
-<text x="219.5" y="1018" text-anchor="middle">18: kết quả tương tự</text>
+<text x="219.5" y="696" text-anchor="middle">11: chọn hoặc chụp ảnh</text>
+<rect x="307" y="748" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<path d="M321,748 H354 V766 H321" fill="none" stroke="#000000" marker-end="url(#solid)"/>
+<text x="360" y="761">12: kiểm tra loại, dung lượng; xem trước (chưa gửi)</text>
+<rect x="307" y="794" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<line x1="125" y1="794" x2="307" y2="794" stroke="#000000" marker-end="url(#solid)"/>
+<text x="219.5" y="788" text-anchor="middle">13: Tìm thiết kế tương tự</text>
+<rect x="498" y="840" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<line x1="314" y1="840" x2="498" y2="840" stroke="#000000" marker-end="url(#solid)"/>
+<text x="409.5" y="834" text-anchor="middle">14: POST /recommendations/image-search</text>
+<rect x="498" y="886" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<path d="M512,886 H545 V904 H512" fill="none" stroke="#000000" marker-end="url(#solid)"/>
+<text x="551" y="899">15: kiểm tra định dạng, 5 MB, 25 MP; ảnh &lt; 224 px → lời nhắc</text>
+<rect x="878" y="932" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<line x1="505" y1="932" x2="878" y2="932" stroke="#000000" marker-end="url(#solid)"/>
+<text x="695.0" y="926" text-anchor="middle">16: encode ảnh (không lưu ảnh)</text>
+<line x1="885" y1="978" x2="512" y2="978" stroke="#000000" stroke-dasharray="6 4" marker-end="url(#open)"/>
+<text x="695.0" y="972" text-anchor="middle">17: vector ảnh</text>
+<rect x="1071" y="1024" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<line x1="505" y1="1024" x2="1071" y2="1024" stroke="#000000" marker-end="url(#solid)"/>
+<text x="791.5" y="1018" text-anchor="middle">18: cosine với vector ảnh, chỉ món còn hàng</text>
+<line x1="505" y1="1070" x2="321" y2="1070" stroke="#000000" stroke-dasharray="6 4" marker-end="url(#open)"/>
+<text x="409.5" y="1064" text-anchor="middle">19: sản phẩm + similar_style + lời nhắc</text>
+<line x1="314" y1="1116" x2="132" y2="1116" stroke="#000000" stroke-dasharray="6 4" marker-end="url(#open)"/>
+<text x="219.5" y="1110" text-anchor="middle">20: kết quả "CLIP · theo ảnh" (không phải Hybrid)</text>
 <rect x="16" y="140" width="1325" height="494" fill="none" stroke="#000000" stroke-width="1.2"/>
 <path d="M16,140 H173 V156 L163,164 H16 z" fill="#ffffff" stroke="#000000" stroke-width="1.2"/><text x="24" y="157" font-weight="bold">Tìm bằng câu mô tả</text>
-<rect x="16" y="650" width="1325" height="402" fill="none" stroke="#000000" stroke-width="1.2"/>
+<rect x="16" y="650" width="1325" height="494" fill="none" stroke="#000000" stroke-width="1.2"/>
 <path d="M16,650 H128 V666 L118,674 H16 z" fill="#ffffff" stroke="#000000" stroke-width="1.2"/><text x="24" y="667" font-weight="bold">Tìm bằng ảnh</text>
 </svg>

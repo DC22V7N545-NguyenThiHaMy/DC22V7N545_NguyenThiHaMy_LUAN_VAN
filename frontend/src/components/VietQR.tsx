@@ -5,7 +5,7 @@ import { Icon } from '../icons';
 import type { VietQRInfo } from '../types';
 
 /** Bank-transfer QR with the details typed out (and copyable) for shoppers who transfer by hand. */
-export function VietQRCard({ info, onReported }: { info: VietQRInfo; onReported?: () => void }) {
+export function VietQRCard({ info, onReported, busy = false }: { info: VietQRInfo; onReported?: () => void; busy?: boolean }) {
   const { toast } = useApp();
   const [failed, setFailed] = useState(false);
   const copy = (label: string, value: string) =>
@@ -30,7 +30,7 @@ export function VietQRCard({ info, onReported }: { info: VietQRInfo; onReported?
           ))}
         </dl>
         <p className="form-hint">Giữ nguyên nội dung <b>{info.content}</b> để cửa hàng đối chiếu. Đơn được xác nhận khi tiền vào tài khoản.</p>
-        {onReported && <button type="button" className="button primary small" onClick={onReported}><Icon name="check" /> Tôi đã chuyển khoản</button>}
+        {onReported && <button type="button" className="button primary small" disabled={busy} aria-busy={busy || undefined} onClick={onReported}><Icon name="check" /> {busy ? 'Đang gửi…' : 'Tôi đã chuyển khoản'}</button>}
       </div>
     </div>
   );

@@ -575,3 +575,246 @@ body.studio .review-section .review-item:last-of-type { margin-bottom: 14px; }
 /* The brand marquee is a band, not an action: dark plum with ivory text, like the announcement strip, so wine stays for actions. */
 :root body.studio .brand-marquee { background: var(--plum); color: var(--on-plum); }
 :root body.studio .brand-marquee i { color: var(--champagne); }
+
+/* ==== Section 4–7 of the design document (07/11/2026) ==================================================================
+   Layout scale: content up to 1320px, spacing from --nera-space-*, light corners from --nera-radius-* (brown.css). */
+:root body.studio { --studio-radius: var(--nera-radius-lg); }
+@media (min-width: 1201px) { :root body.studio .container { max-width: calc(var(--nera-content) + 120px); } }
+:root body.studio :is(.checkout-layout form, .auth-card) { border-radius: var(--nera-radius-lg); }
+:root body.studio :is(.showcase-empty, .rec-status, .rec-history) { border-radius: var(--nera-radius-lg); }
+html { scroll-padding-top: 120px; }
+
+/* Buttons: a clear disabled look, and "busy" while a request runs; nothing important appears on hover only. */
+:root body.studio .button:disabled, :root body.studio .button[aria-busy=true] { opacity: 0.55; cursor: not-allowed; }
+:root body.studio .button[aria-busy=true] { cursor: progress; }
+:root body.studio .product-card:focus-within .quick-view { transform: translateY(0); }
+@media (hover: none) { :root body.studio .quick-view { transform: translateY(0); } }
+
+/* List basis: how a same-for-everyone list is made, so it is never taken for an AI pick. */
+:root body.studio .list-basis { display: inline-flex; align-items: center; gap: 6px; margin-top: var(--nera-space-2); padding: 2px 10px; border: 1px dashed var(--nera-border);
+  border-radius: var(--nera-radius-pill); font-size: 12px; color: var(--nera-muted); background: var(--nera-surface); }
+:root body.studio .list-basis svg { width: 13px; height: 13px; }
+
+/* Recommendation feedback: "Không quan tâm" on the card, a short note with an undo once dismissed. */
+:root body.studio .rec-dismiss { grid-column: 1 / -1; justify-self: start; display: inline-flex; align-items: center; gap: 6px; min-height: 32px; margin-top: 6px; padding: 0 10px;
+  border: 1px solid var(--nera-border); border-radius: var(--nera-radius-pill); background: var(--nera-surface); color: var(--nera-text); font-size: 12.5px; cursor: pointer; }
+:root body.studio .rec-dismiss svg { width: 12px; height: 12px; }
+:root body.studio .rec-dismiss:hover { border-color: var(--nera-text); }
+:root body.studio .rec-dismissed { display: grid; align-content: center; gap: var(--nera-space-3); min-height: 220px; padding: var(--nera-space-5); border: 1px dashed var(--nera-border);
+  border-radius: var(--nera-radius-lg); background: var(--nera-bg); text-align: center; justify-items: center; }
+:root body.studio .rec-dismissed p { margin: 0; font-size: 14px; color: var(--nera-muted); }
+:root body.studio .rec-dismissed b { display: block; color: var(--nera-text); }
+:root body.studio .rec-error { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--nera-space-3); margin-bottom: var(--nera-space-4);
+  padding: var(--nera-space-4) var(--nera-space-5); border: 1px solid color-mix(in oklab, var(--nera-error) 40%, var(--nera-border)); border-radius: var(--nera-radius);
+  background: color-mix(in oklab, var(--nera-error) 6%, var(--nera-surface)); }
+:root body.studio .rec-error p { margin: 0; font-size: 14px; color: var(--nera-text); }
+:root body.studio .rec-error p::before { content: "!"; display: inline-grid; place-items: center; width: 18px; height: 18px; margin-right: 8px; border-radius: 50%; background: var(--nera-error); color: var(--nera-surface); font: 700 12px/1 var(--sans); }
+
+/* Product page: one tab per method; the note under the tabs says what the list is. */
+:root body.studio .rec-tablist { display: flex; flex-wrap: wrap; gap: var(--nera-space-2); margin: 0 0 var(--nera-space-3); }
+:root body.studio .rec-tablist button { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 var(--nera-space-4); border: 1px solid var(--nera-border);
+  border-radius: var(--nera-radius-pill); background: var(--nera-surface); color: var(--nera-text); font-size: 14px; cursor: pointer; }
+:root body.studio .rec-tablist button span { min-width: 22px; padding: 0 6px; border-radius: var(--nera-radius-pill); background: color-mix(in oklab, var(--nera-text) 7%, transparent); font-size: 12px; text-align: center; }
+:root body.studio .rec-tablist button.active { background: var(--nera-primary); border-color: var(--nera-primary); color: var(--nera-on-primary); }
+:root body.studio .rec-tablist button.active span { background: rgb(0 0 0 / 0.24); }
+:root body.studio .rec-tab-note { margin: 0 0 var(--nera-space-4); font-size: 14px; color: var(--nera-muted); }
+
+/* For you: short head, status, method tabs and filters, then the grid; the ring sits in a plum band below it. */
+:root body.studio .foryou-head { padding-bottom: var(--nera-space-4); }
+:root body.studio .foryou-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--nera-space-2); margin-top: var(--nera-space-4); }
+:root body.studio .foryou-controls { display: grid; gap: var(--nera-space-3); margin-bottom: var(--nera-space-5); }
+:root body.studio .foryou-page .muse-modes { gap: var(--nera-space-2); }
+:root body.studio .foryou-page .muse-modes .muse-mode { min-height: 64px; padding: 12px 16px; border-radius: var(--nera-radius); }
+:root body.studio .foryou-page .muse-mode.active { background: var(--nera-blush); border-color: color-mix(in oklab, var(--nera-primary) 35%, var(--nera-border)); }
+:root body.studio .foryou-page .muse-mode.active::before { background: var(--nera-primary); }
+:root body.studio .foryou-filters { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--nera-space-3); }
+:root body.studio .foryou-filters label { display: grid; gap: 4px; font-size: 12.5px; color: var(--nera-muted); }
+:root body.studio .foryou-filters select { min-height: 44px; min-width: 150px; padding: 0 12px; border: 1px solid var(--nera-border); border-radius: var(--nera-radius); background: var(--nera-surface); color: var(--nera-text); font-size: 15px; }
+:root body.studio .foryou-filters .filter-clear { min-height: 44px; }
+:root body.studio .foryou-showcase { display: grid; grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr); gap: var(--nera-space-6); align-items: center; margin-top: var(--nera-space-7);
+  padding: var(--nera-space-6); border-radius: var(--nera-radius-lg); }
+:root body.studio .foryou-showcase .muse-gallery.has-ring { min-height: 440px; }
+:root body.studio .foryou-showcase-copy h2 { font: 400 clamp(26px, 2.6vw, 36px)/1.2 var(--serif); color: var(--on-plum); margin: 6px 0 10px; }
+:root body.studio .foryou-showcase-copy :is(p, .small-label) { color: var(--on-plum-soft); }
+@media (max-width: 900px) { :root body.studio .foryou-showcase { grid-template-columns: minmax(0, 1fr); padding: var(--nera-space-5); } }
+@media (max-width: 600px) { :root body.studio .foryou-filters label { flex: 1 1 140px; } :root body.studio .foryou-filters select { min-width: 0; width: 100%; } }
+
+/* Image search: preview and confirm before anything is uploaded. */
+:root body.studio .upload-confirm { display: grid; justify-items: center; gap: var(--nera-space-3); padding: var(--nera-space-5); text-align: center; cursor: default; }
+:root body.studio .upload-confirm .image-preview { max-height: 280px; width: auto; border-radius: var(--nera-radius); }
+:root body.studio .upload-confirm p { margin: 0; max-width: 34rem; font-size: 14px; color: var(--nera-muted); }
+:root body.studio .upload-actions { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: var(--nera-space-3); margin-top: var(--nera-space-3); }
+:root body.studio .camera-button { justify-self: start; margin-top: var(--nera-space-3); }
+
+/* Catalog drawer: clear and apply side by side. */
+:root body.studio .filter-drawer-footer { display: grid; grid-template-columns: auto 1fr; gap: var(--nera-space-2); }
+
+/* Password with a show/hide switch inside the field. */
+:root body.studio .password-field { position: relative; }
+:root body.studio .password-field input { width: 100%; padding-right: 72px; }
+:root body.studio .password-toggle { position: absolute; top: 0; right: 0; height: 100%; min-width: 64px; padding: 0 12px; border: 0; background: none; color: var(--nera-primary-text); font-size: 13.5px; font-weight: 600; cursor: pointer; }
+
+/* Cart: a small empty state with picks below; the summary stays in view on a desktop. */
+:root body.studio .cart-empty { display: flex; flex-wrap: wrap; align-items: center; gap: var(--nera-space-4); padding: var(--nera-space-5); border: 1px solid var(--nera-border); border-radius: var(--nera-radius-lg); background: var(--nera-surface); }
+:root body.studio .cart-empty > svg { width: 28px; height: 28px; color: var(--nera-muted); }
+:root body.studio .cart-empty > div { flex: 1 1 240px; }
+:root body.studio .cart-empty p { margin: 2px 0 0; font-size: 14px; color: var(--nera-muted); }
+:root body.studio .cart-picks { margin-top: var(--nera-space-7); }
+@media (min-width: 1001px) { :root body.studio .cart-layout > .order-summary, :root body.studio .checkout-layout > .order-summary { position: sticky; top: 112px; align-self: start; } }
+
+/* Shared filter tabs on shop pages (orders, notifications, journal topics). */
+:root body.studio .status-tabs { display: flex; flex-wrap: wrap; align-items: center; gap: var(--nera-space-2); margin: 0 0 var(--nera-space-4); }
+:root body.studio .status-tabs > button:not(.button) { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 14px; border: 1px solid var(--nera-border);
+  border-radius: var(--nera-radius-pill); background: var(--nera-surface); color: var(--nera-text); font-size: 14px; cursor: pointer; text-transform: none; }
+:root body.studio .status-tabs > button span { min-width: 20px; padding: 0 6px; border-radius: var(--nera-radius-pill); background: color-mix(in oklab, var(--nera-text) 7%, transparent); font-size: 12px; text-align: center; }
+:root body.studio .status-tabs > button[aria-pressed=true] { background: var(--nera-primary); border-color: var(--nera-primary); color: var(--nera-on-primary); }
+:root body.studio .status-tabs > button[aria-pressed=true] span { background: rgb(0 0 0 / 0.24); }
+:root body.studio .notification-tools .button { margin-left: auto; }
+
+/* Journal: one featured story beside the others; the article reads in a 760px column with its contents. */
+:root body.studio .journal-editorial { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: var(--nera-space-6); align-items: start; }
+:root body.studio .journal-feature { display: grid; gap: var(--nera-space-4); }
+:root body.studio .journal-feature-photo { display: block; aspect-ratio: 4 / 3; overflow: hidden; border-radius: var(--nera-radius-lg); }
+:root body.studio .journal-feature-photo img { width: 100%; height: 100%; object-fit: cover; }
+:root body.studio .journal-feature h2 { font: 400 clamp(28px, 3vw, 40px)/1.2 var(--serif); margin: 6px 0 10px; }
+:root body.studio .journal-side { display: grid; gap: var(--nera-space-6); }
+:root body.studio .journal-side .journal-photo { aspect-ratio: 16 / 10; }
+@media (max-width: 900px) { :root body.studio .journal-editorial { grid-template-columns: minmax(0, 1fr); } }
+:root body.studio .article-body { max-width: 760px; margin-inline: auto; }
+:root body.studio .article-toc { margin: 0 0 var(--nera-space-6); padding: var(--nera-space-4) var(--nera-space-5); border: 1px solid var(--nera-border); border-radius: var(--nera-radius); background: var(--nera-surface); }
+:root body.studio .article-toc ol { margin: var(--nera-space-2) 0 0; padding-left: 20px; display: grid; gap: 4px; }
+:root body.studio .article-toc a { color: var(--nera-text); font-size: 15px; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--nera-border); }
+:root body.studio .article-toc a:hover { text-decoration-color: var(--nera-primary); }
+:root body.studio :is(.article-products, .article-related) { margin-top: var(--nera-space-8); }
+
+/* Policy pages: facts first, tables that scroll on a phone, numbered steps. */
+:root body.studio .info-structured { max-width: 860px; }
+:root body.studio .info-structured h2 { font: 400 clamp(22px, 2vw, 28px)/1.25 var(--serif); margin: var(--nera-space-6) 0 var(--nera-space-3); }
+:root body.studio .info-structured :is(ul, ol) li { font-size: 15px; line-height: 1.65; }
+:root body.studio .policy-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: var(--nera-space-3); margin: var(--nera-space-5) 0; }
+:root body.studio .policy-facts div { display: grid; gap: 4px; padding: var(--nera-space-4); border: 1px solid var(--nera-border); border-radius: var(--nera-radius); background: var(--nera-surface); }
+:root body.studio .policy-facts b { font: 600 20px/1.3 var(--sans); font-variant-numeric: tabular-nums; }
+:root body.studio .policy-facts span { font-size: 13.5px; color: var(--nera-muted); }
+:root body.studio .policy-table { overflow-x: auto; border: 1px solid var(--nera-border); border-radius: var(--nera-radius); background: var(--nera-surface); }
+:root body.studio .policy-table table { width: 100%; border-collapse: collapse; font-size: 15px; }
+:root body.studio .policy-table :is(th, td) { padding: 12px 16px; text-align: left; border-top: 1px solid var(--nera-border); vertical-align: top; }
+:root body.studio .policy-table thead :is(th, td) { border-top: 0; font-size: 13px; color: var(--nera-muted); font-weight: 500; }
+:root body.studio .policy-table tbody th small { display: block; font-size: 12.5px; font-weight: 400; color: var(--nera-muted); }
+:root body.studio .policy-steps { padding-left: 22px; display: grid; gap: 6px; }
+:root body.studio .policy-updated { font-size: 13.5px; color: var(--nera-muted); }
+
+/* Compare: the attribute column stays put while the designs scroll sideways; differing rows are marked in words. */
+:root body.studio .compare-table th[scope=row] { position: sticky; left: 0; z-index: 1; background: var(--nera-surface); }
+:root body.studio .compare-diff { display: block; width: max-content; margin-top: 4px; padding: 0 8px; border-radius: var(--nera-radius-pill); background: var(--nera-blush); color: var(--nera-primary-text); font-size: 11.5px; font-weight: 600; }
+:root body.studio .compare-table tr.is-different td { background: color-mix(in oklab, var(--nera-blush) 30%, var(--nera-surface)); }
+:root body.studio :is(.compare-scroll, .policy-table) { position: relative; }
+
+/* Touch targets (section 5: about 44×44 px for the main actions) on touch screens. Small icons keep their look;
+   an invisible ::after extends where they can be tapped. */
+@media (pointer: coarse) {
+  :root body.studio .header-actions { gap: 0; }
+  :root body.studio .header-actions .icon-btn { min-width: 40px; min-height: 44px; }
+  :root body.studio .product-cart { position: relative; } /* the heart is already absolutely placed on the photo */
+  :root body.studio :is(.product-heart, .product-cart)::after { content: ""; position: absolute; inset: -9px; }
+  :root body.studio :is(.size-button, .filter-mobile-toggle, .rec-dismiss, .status-tabs > button) { min-height: 44px; }
+  :root body.studio .quantity-control button { min-width: 44px; min-height: 44px; }
+}
+
+/* Change password and contact forms. */
+:root body.studio .password-form { margin-top: var(--nera-space-7); padding-top: var(--nera-space-6); border-top: 1px solid var(--nera-border); display: grid; gap: var(--nera-space-3); }
+:root body.studio .password-form h2 { font: 400 clamp(22px, 2vw, 28px)/1.25 var(--serif); margin: 0; }
+:root body.studio .password-form .button { justify-self: start; }
+:root body.studio .contact-form { display: grid; gap: var(--nera-space-3); padding: var(--nera-space-5); border: 1px solid var(--nera-border); border-radius: var(--nera-radius-lg); background: var(--nera-surface); }
+:root body.studio .contact-form textarea { width: 100%; box-sizing: border-box; padding: 12px; border: 1px solid var(--nera-border); border-radius: 12px; font: 400 16px/1.5 var(--sans); background: var(--nera-surface); color: var(--nera-text); }
+:root body.studio .contact-form .button { justify-self: start; }
+:root body.studio .contact-trap { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; }
+:root body.studio .contact-sent { display: grid; gap: var(--nera-space-2); justify-items: start; padding: var(--nera-space-5); border: 1px solid var(--nera-border); border-radius: var(--nera-radius-lg); background: var(--nera-surface); }
+:root body.studio .contact-sent p { margin: 0; }
+@media (max-width: 560px) {
+  :root body.studio .contact-form .field-row, :root body.studio .password-form .field-row { grid-template-columns: 1fr; }
+}
+
+/* Image search: a note when the photo is too small for CLIP's 224 px input. */
+:root body.studio .image-search-note { display: flex; gap: 8px; align-items: center; margin: 0 0 12px; color: var(--nera-text); }
+:root body.studio .image-search-note svg { width: 18px; height: 18px; color: var(--nera-primary); }
+
+/* Taste quiz: colour swatch in front of the colour name. */
+.quiz-option .quiz-swatch { display: inline-block; width: 12px; height: 12px; margin-right: 7px; border-radius: 50%; border: 1px solid var(--nera-border); vertical-align: -1px; }
+
+/* ===== Document §12: motion budget =====
+   Hover and state transitions 180–350 ms; entrance reveals at most 350 ms; hover effects only with a real mouse
+   (touch screens keep a "hover" after a tap, so nothing lifts or zooms there). prefers-reduced-motion already turns
+   every transition and animation off (style.css). */
+:root body.studio :is(.product-photo, .category-photo, .journal-photo, .style-tile, .story-image, .detail-image, .collection-tile, .article-hero-frame) :is(img, picture img),
+:root body.studio .product-photo > img, :root body.studio .product-photo > a > img { transition-duration: .3s; }
+:root body.studio :is(.product-card, .product-photo, .category-card, .journal-card, .wardrobe-row a) { transition-duration: .25s; }
+:root body.studio :is(.scroll-reveal, .image-reveal) { transition-duration: .35s; }
+:root body.studio :is(.wordmark .brand-star, .shipping-progress > span, .muse-portrait, .cover-roundel, .cover-inset) { transition-duration: .3s; }
+@media (hover: hover) and (pointer: fine) {
+  :root body.studio .product-card:hover .product-photo :is(img, picture img),
+  :root body.studio .product-card:hover .catalog-product-photo > a > :is(img, picture > img) { scale: 1; transform: scale(1.04); }
+}
+@media (hover: none), (pointer: coarse) {
+  :root body.studio .product-card:hover { transform: none; }
+  :root body.studio :is(.product-card, .category-card, .journal-card):hover :is(.product-photo, .category-photo, .journal-photo) :is(img, picture img),
+  :root body.studio .product-card:hover .product-photo > :is(img, a > img, picture > img, a > picture > img) { transform: none; scale: 1; }
+}
+
+/* Home hero: three photos at three depths in a CSS perspective, drifting at most 4 / 8 / 12 px with the mouse. */
+:root body.studio .hero-stack { position: relative; height: min(640px, 70svh); margin: clamp(24px, 4vw, 56px) max(16px, calc((100vw - 1320px) / 2 + 24px)) clamp(24px, 4vw, 56px) 0; perspective: 1200px; }
+:root body.studio .hero-layer { position: absolute; display: block; overflow: hidden; border-radius: var(--nera-radius-lg); background: var(--nera-surface);
+  box-shadow: 0 18px 40px -24px rgb(50 29 38 / .35); transition: transform .2s ease-out;
+  transform: translate3d(calc(var(--hero-x, 0) * var(--depth, 0) * 2px), calc(var(--hero-y, 0) * var(--depth, 0) * 2px), 0); }
+:root body.studio .hero-layer img { width: 100%; height: 100%; object-fit: cover; }
+:root body.studio .hero-layer-0 { top: 0; right: 0; width: 56%; height: 82%; }
+:root body.studio .hero-layer-1 { left: 4%; top: 14%; width: 40%; height: 58%; }
+:root body.studio .hero-layer-2 { left: 26%; bottom: 0; width: 34%; height: 46%; border: 6px solid var(--nera-surface); }
+:root body.studio .hero-layer:only-child { inset: 0; width: auto; height: auto; }
+:root body.studio .hero-layer:focus-visible { outline: 3px solid var(--nera-primary); outline-offset: 4px; }
+:root body.studio .hero-tag { position: absolute; left: 10px; right: 10px; bottom: 10px; display: grid; gap: 2px; padding: 8px 10px; border-radius: var(--nera-radius-sm);
+  background: color-mix(in oklab, var(--nera-surface) 92%, transparent); color: var(--nera-text); font-size: 13px; line-height: 1.35; }
+:root body.studio .hero-tag b { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+:root body.studio .hero-stack-error { display: grid; place-items: center; }
+:root body.studio .hero-mode-toggle { display: inline-flex; align-items: center; gap: 8px; margin-top: 18px; min-height: 44px; padding: 0 4px;
+  color: var(--nera-primary); font-weight: 600; text-decoration: underline; text-underline-offset: 4px; }
+:root body.studio .hero-mode-toggle svg { width: 18px; height: 18px; }
+@media (max-width: 900px) {
+  :root body.studio .hero-stack { height: 420px; margin: 8px 16px 24px; }
+}
+@media (max-width: 420px) { :root body.studio .hero-stack { height: 360px; } }
+
+/* Product page: hover zoom follows the mouse; thumbnails cross-fade when a design has several photos. */
+:root body.studio .detail-image .detail-photo { transition: transform .25s ease-out; transform-origin: var(--zoom-at, 50% 50%); }
+:root body.studio .detail-image[data-zoom] .detail-photo { transform: scale(1.8); }
+:root body.studio .detail-image[data-zoom] { cursor: zoom-in; }
+:root body.studio .detail-photo { animation: photo-in .25s ease-out; }
+@keyframes photo-in { from { opacity: 0; } to { opacity: 1; } }
+:root body.studio .image-zoom-hint .hint-touch { display: none; }
+@media (hover: none), (pointer: coarse) {
+  :root body.studio .image-zoom-hint .hint-fine { display: none; }
+  :root body.studio .image-zoom-hint .hint-touch { display: inline; }
+}
+:root body.studio .detail-thumbs { display: flex; gap: 8px; margin-top: 10px; overflow-x: auto; }
+:root body.studio .detail-thumbs button { flex: 0 0 72px; padding: 0; border: 2px solid transparent; border-radius: var(--nera-radius-sm); overflow: hidden; transition: border-color .2s; }
+:root body.studio .detail-thumbs button[aria-pressed=true] { border-color: var(--nera-primary); }
+
+/* ===== Document §13: loading, error and saved states (shop and admin) ===== */
+.empty-state .empty-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-top: 8px; }
+.page-loading, .section-loading { display: grid; gap: 14px; }
+.section-loading { padding: 20px 0; }
+.skeleton.skeleton-title { height: 44px; width: 60%; border-radius: var(--nera-radius-sm, 8px); }
+.skeleton.skeleton-block { height: 260px; border-radius: var(--nera-radius, 12px); }
+.save-status { display: flex; align-items: center; gap: 6px; margin: 8px 0 0; color: var(--nera-success); font-size: 14px; }
+.save-status svg { width: 16px; height: 16px; }
+button[aria-busy=true], .button[aria-busy=true] { cursor: progress; }
+/* Contrast: the 3D toggle uses the text colour (wine alone is too dark on the dark theme); buttons on the plum band
+   take the band's light text colour. */
+:root body.studio .hero-mode-toggle { color: var(--nera-text); text-decoration-color: var(--nera-primary); }
+:root body.studio .foryou-showcase-copy .button.outline { color: inherit; border-color: currentColor; background: transparent; }
+:root body.studio .foryou-showcase-copy .button.outline:hover { background: color-mix(in oklab, currentColor 14%, transparent); }
+/* Hero: room between the kicker and the title's tall accents; a shorter photo stack so the next section shows sooner. */
+:root body.studio .wardrobe-copy > .small-label { display: block; margin-bottom: 22px; }
+@media (min-width: 901px) { :root body.studio .hero-stack { height: min(560px, 62svh); } }
+
+/* While a page loads, its placeholder fills the screen so the footer is never on screen and then pushed away (CLS). */
+:root body.studio :is(.page-loading, .initial-loading) { min-height: 100svh; align-content: start; }

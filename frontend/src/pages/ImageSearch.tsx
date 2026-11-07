@@ -1,6 +1,6 @@
-import { useEffect, useState, type DragEvent } from 'react';
+import { useEffect, useRef, useState, type DragEvent } from 'react';
 import { api, errorMessage } from '../api';
-import { Breadcrumb, EmptyState, ProductGrid, Skeletons } from '../components/common';
+import { Breadcrumb, ProductGrid, Skeletons } from '../components/common';
 import { Img } from '../components/Img';
 import { useQuickView } from '../components/ProductDetail';
 import { useApp } from '../context';
@@ -8,7 +8,7 @@ import { usePageReady } from '../hooks/usePageReady';
 import { Icon } from '../icons';
 import type { Product } from '../types';
 
-interface SearchResult { items: Product[]; method: string; model?: string }
+interface SearchResult { items: Product[]; method: string; model?: string; notes?: string[] }
 type Output = { preview: string; status: 'loading' } | { preview: string; status: 'done'; result: SearchResult } | { preview: string; status: 'error'; message: string };
 
 const modelLabel = (model?: string) => (!model || model === 'openai/clip-vit-base-patch32' ? 'CLIP ViT-B/32' : model.split('/').at(-1));
@@ -18,18 +18,41 @@ const SAMPLES: [string, string][] = [
   ['fashion-city', 'Áo khoác đỏ rượu'], ['hero-editorial', 'Trench xanh trên phố'], ['denim', 'Jeans năng động'], ['mens-suit', 'Vest xanh navy'],
 ];
 
+const TYPES = ['image/jpeg', 'image/png', 'image/webp'];
+const MAX_MB = 5;
+
+/** Why a file cannot be searched, in words, or '' when it can. The server checks again (type, size, 25 megapixel). */
+function invalid(file: File) {
+  if (!TYPES.includes(file.type)) return `“${file.name}” không phải ảnh JPG, PNG hoặc WebP.`;
+  if (file.size > MAX_MB * 1024 * 1024) return `Ảnh nặng ${(file.size / 1024 / 1024).toFixed(1).replace('.', ',')} MB; tối đa ${MAX_MB} MB.`;
+  return '';
+}
+
 export default function ImageSearch() {
   const { requireLogin, toast } = useApp();
   const openQuick = useQuickView();
+  // A chosen photo stays in the browser until the shopper confirms the search; nothing is uploaded on pick.
+  const [picked, setPicked] = useState<{ file: File; preview: string } | null>(null);
+  const [pickError, setPickError] = useState('');
   const [output, setOutput] = useState<Output | null>(null);
   const [dragging, setDragging] = useState(false);
+  const fileInput = useRef<HTMLInputElement>(null);
+  const [touch] = useState(() => typeof window !== 'undefined' && matchMedia('(pointer: coarse)').matches);
   usePageReady(true, '/tim-bang-anh');
-  useEffect(() => () => { if (output) URL.revokeObjectURL(output.preview); }, [output]);
+  useEffect(() => () => { if (picked) URL.revokeObjectURL(picked.preview); }, [picked]);
 
-  async function submit(file: File | undefined) {
-    if (!requireLogin() || !file) return;
-    if (file.size > 5 * 1024 * 1024) { toast('Ảnh tối đa 5 MB. Vui lòng chọn ảnh nhỏ hơn.', true); return; }
-    const preview = URL.createObjectURL(file);
+  function pick(file: File | undefined) {
+    if (!file) return;
+    const problem = invalid(file);
+    setPickError(problem);
+    if (problem) return;
+    setOutput(null);
+    setPicked({ file, preview: URL.createObjectURL(file) });
+  }
+  function clear() { setPicked(null); setOutput(null); setPickError(''); }
+
+  async function submit(file: File | undefined, preview = picked?.preview) {
+    if (!requireLogin() || !file || !preview) return;
     setOutput({ preview, status: 'loading' });
     const form = new FormData();
     form.append('file', file);
@@ -44,8 +67,12 @@ export default function ImageSearch() {
   async function trySample(name: string) {
     if (!requireLogin()) return;
     try {
+      // A sample is one of the shop's own photos, so choosing it is the confirmation.
       const blob = await (await fetch(`/static/images/${name}.jpg`)).blob();
-      await submit(new File([blob], `${name}.jpg`, { type: blob.type || 'image/jpeg' }));
+      const file = new File([blob], `${name}.jpg`, { type: blob.type || 'image/jpeg' });
+      const preview = URL.createObjectURL(file);
+      setPicked({ file, preview });
+      await submit(file, preview);
     } catch (err) {
       toast(errorMessage(err), true);
     }
@@ -61,19 +88,33 @@ export default function ImageSearch() {
         <p>Thấy một bộ đồ bạn thích ngoài phố hay trên mạng? Tải ảnh lên, CLIP sẽ tìm những thiết kế có dáng, màu và chất liệu gần nhất.</p>
       </div>
       <div className="image-search-start">
-      <label className={`upload-area ${dragging ? 'dragover' : ''}`.trim()} id="image-drop" htmlFor="image-file"
-        onDragEnter={onDrag(true)} onDragOver={onDrag(true)} onDragLeave={onDrag(false)}
-        onDrop={event => { onDrag(false)(event); void submit(event.dataTransfer.files[0]); }}>
-        <Icon name="camera" />
-        <h2>Cho chúng mình xem cảm hứng của bạn.</h2>
-        <p>Kéo thả ảnh vào đây hoặc nhấn để chọn ảnh</p>
-        <span className="button outline small"><Icon name="upload" /> Chọn hình ảnh</span>
-        <span className="form-hint">JPG, PNG, WebP · Tối đa 5 MB · 25 megapixel</span>
-      </label>
-      {!output && (
+      {picked && !output ? (
+        <div className="upload-area upload-confirm">
+          <img src={picked.preview} alt="Ảnh bạn vừa chọn" className="image-preview" />
+          <p>Ảnh <b>{picked.file.name}</b> vẫn ở trên máy bạn. Bấm tìm để gửi ảnh tới NÉRA; ảnh chỉ được xử lý trong bộ nhớ và không được lưu.</p>
+          <div className="upload-actions">
+            <button type="button" className="button primary" onClick={() => void submit(picked.file)}><Icon name="search" /> Tìm thiết kế tương tự</button>
+            <button type="button" className="button outline small" onClick={() => fileInput.current?.click()}>Đổi ảnh</button>
+            <button type="button" className="underlined" onClick={clear}>Xóa ảnh</button>
+          </div>
+        </div>
+      ) : (
+        <label className={`upload-area ${dragging ? 'dragover' : ''}`.trim()} id="image-drop" htmlFor="image-file"
+          onDragEnter={onDrag(true)} onDragOver={onDrag(true)} onDragLeave={onDrag(false)}
+          onDrop={event => { onDrag(false)(event); pick(event.dataTransfer.files[0]); }}>
+          <Icon name="camera" />
+          <h2>Cho chúng mình xem cảm hứng của bạn.</h2>
+          <p>Kéo thả ảnh vào đây hoặc nhấn để chọn ảnh. Bạn sẽ xem lại ảnh trước khi tìm.</p>
+          <span className="button outline small"><Icon name="upload" /> Chọn hình ảnh</span>
+          <span className="form-hint">JPG, PNG, WebP · Tối đa {MAX_MB} MB · 25 megapixel</span>
+        </label>
+      )}
+      {touch && !picked && <label className="button outline camera-button" htmlFor="image-camera"><Icon name="camera" /> Chụp ảnh bằng camera</label>}
+      {pickError && <p className="form-error" role="alert">{pickError}</p>}
+      {!output && !picked && (
         <section className="image-samples" aria-labelledby="samples-title">
           <h2 id="samples-title">Chưa có ảnh trong tay? Thử một ảnh mẫu</h2>
-          <p>Bấm vào một ảnh để xem kết quả ngay.</p>
+          <p>Ảnh mẫu là ảnh của NÉRA; bấm vào một ảnh để tìm ngay.</p>
           <ul>
             {SAMPLES.map(([name, label]) => (
               <li key={name}><button type="button" onClick={() => void trySample(name)}><Img src={`/static/images/${name}.jpg`} alt="" width={160} height={200} sizes="160px" /><span>{label}</span></button></li>
@@ -82,20 +123,26 @@ export default function ImageSearch() {
           <ol className="showcase-steps">
             <li><span><b>Ảnh nào cũng được:</b> ảnh chụp màn hình, ảnh đường phố, ảnh sản phẩm.</span></li>
             <li><span><b>So theo hình ảnh,</b> không theo tên: dáng, màu, họa tiết, chất liệu.</span></li>
-            <li><span><b>Mỗi kết quả có điểm tương đồng,</b> mở nhanh hoặc thêm vào giỏ ngay.</span></li>
+            <li><span><b>Đây là tìm kiếm theo nội dung bằng CLIP,</b> không dùng lịch sử của bạn; mỗi kết quả có độ tương đồng hình ảnh.</span></li>
           </ol>
         </section>
       )}
       </div>
-      <input id="image-file" type="file" accept="image/jpeg,image/png,image/webp" hidden onChange={event => { void submit(event.target.files?.[0]); event.target.value = ''; }} />
+      <input id="image-file" ref={fileInput} type="file" accept="image/jpeg,image/png,image/webp" hidden onChange={event => { pick(event.target.files?.[0]); event.target.value = ''; }} />
+      <input id="image-camera" type="file" accept="image/*" capture="environment" hidden onChange={event => { pick(event.target.files?.[0]); event.target.value = ''; }} />
       <div id="image-search-output">
         {output && (
           <div className="image-search-layout">
-            <div><span className="small-label">CẢM HỨNG CỦA BẠN</span><img src={output.preview} className="image-preview" alt="Ảnh bạn vừa tải lên" style={{ marginTop: 15 }} /></div>
+            <div>
+              <span className="small-label">CẢM HỨNG CỦA BẠN</span><img src={output.preview} className="image-preview" alt="Ảnh bạn vừa tải lên" style={{ marginTop: 15 }} />
+              <div className="upload-actions"><button type="button" className="button outline small" onClick={() => fileInput.current?.click()}>Tìm bằng ảnh khác</button><button type="button" className="underlined" onClick={clear}>Xóa ảnh</button></div>
+            </div>
             <div className="image-search-results">
               {output.status === 'loading' && <><p className="recommendation-note">Đang tìm những thiết kế đồng điệu với ảnh của bạn…</p><Skeletons n={4} /></>}
-              {output.status === 'done' && <><p className="recommendation-note">{output.result.items.length} thiết kế có hình ảnh tương đồng · {modelLabel(output.result.model)}</p><ProductGrid items={output.result.items} score source="clipImage" onQuick={openQuick} /></>}
-              {output.status === 'error' && <EmptyState title="Cảm hứng cần thêm một chút chuẩn bị" description={output.message} button="" icon="camera" />}
+              {output.status === 'done' && <><p className="recommendation-note">{output.result.items.length} thiết kế tương đồng hình ảnh · tìm theo nội dung bằng {modelLabel(output.result.model)}, không dùng lịch sử của bạn</p>{output.result.notes?.map(note => <p key={note} className="form-hint image-search-note" role="note"><Icon name="camera" /> {note}</p>)}<ProductGrid items={output.result.items} score source="clipImage" onQuick={openQuick} /></>}
+              {output.status === 'error' && (
+                <div className="rec-error" role="alert"><p><b>Chưa tìm được.</b> {output.message}</p><button type="button" className="button primary small" onClick={() => void submit(picked?.file, output.preview)}>Thử lại</button></div>
+              )}
             </div>
           </div>
         )}

@@ -4,6 +4,12 @@ from app.models import Interaction, now
 
 WEIGHTS = {'view': 1.0, 'favorite': 3.0, 'cart': 4.0, 'purchase': 5.0}
 
+def automated(request):
+    """True when the browser declares itself automated (navigator.webdriver, sent as X-Automation: 1 by the React client).
+    Test tools such as Playwright do this, so UI checks do not feed views into CF training or clicks into the A/B numbers.
+    A bot that hides itself is not caught: this keeps honest automation out, it is not bot protection."""
+    return request is not None and request.headers.get('x-automation') == '1'
+
 def record(db, user_id, product_id, kind):
     # Debounce refreshes/repeated actions without suppressing separate purchases.
     if kind != 'purchase':

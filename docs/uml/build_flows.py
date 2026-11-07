@@ -19,13 +19,13 @@ TEXTS = {'bấm link sang trang khác': 'bấm logo về trang chủ'}
 FLOWS = [
     ('Luồng 1 Tổng quan toàn hệ thống', ['00']),
     ('Luồng 2 Khởi động và tải trang', ['01', '02']),
-    ('Luồng 3 Tài khoản', ['10', '11', '12', '13']),
-    ('Luồng 4 Xem và mua sắm', ['20', '21', '22', '25', '23', '24', '26']),
+    ('Luồng 3 Tài khoản', ['10', '11', '12', '13', '14']),
+    ('Luồng 4 Xem và mua sắm', ['20', '21', '22', '25', '23', '24', '26', '27']),
     ('Luồng 5 Đặt hàng và thanh toán', ['30', '31', '32', '33']),
-    ('Luồng 6 Gợi ý sản phẩm', ['40', '41', '44', '45']),
+    ('Luồng 6 Gợi ý sản phẩm', ['40', '47', '41', '44', '45', '46']),
     ('Luồng 7 Tìm kiếm thông minh', ['42', '43']),
-    ('Luồng 8 Quản trị cửa hàng', ['50', '51', '57', '56']),
-    ('Luồng 9 Quản trị mô hình gợi ý', ['52', '53', '55', '54', '58']),
+    ('Luồng 8 Quản trị cửa hàng', ['50', '59', '51', '57', '56']),
+    ('Luồng 9 Quản trị mô hình gợi ý', ['52', '53', '60', '55', '61', '54', '58']),
 ]
 
 # Lifelines read left to right: people, what they touch, the server, its services, storage, then outside systems.

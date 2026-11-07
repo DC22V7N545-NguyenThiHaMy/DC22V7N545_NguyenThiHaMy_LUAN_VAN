@@ -16,6 +16,23 @@ METHODS = ['hybrid', *ENGINES, 'clip']
 CF_ONLY = tuple(ENGINES)
 ACTIONS = {'purchase': 'mua', 'cart': 'thêm vào giỏ', 'favorite': 'yêu thích', 'view': 'xem'}
 ACTION_RANK = ['view', 'favorite', 'cart', 'purchase']
+# Taste-quiz answers lift matching designs above the popularity order while a shopper has no history (fixed boosts).
+PREFERENCE_BOOSTS = {'gender': 0.12, 'style': 0.1, 'color': 0.06, 'budget': 0.03}
+MESSAGES = {
+    'personalized': 'Gợi ý từ lịch sử tương tác của bạn',
+    'preferences': 'Dựa trên sở thích bạn chọn. Khi bạn xem, lưu hoặc mua vài món, gợi ý sẽ chuyển sang dựa trên lịch sử của bạn.',
+    'guest_preferences': 'Dựa trên sở thích bạn chọn, chỉ lưu trên trình duyệt này. Đăng nhập rồi xem, lưu hoặc mua vài món để nhận gợi ý từ lịch sử của bạn.',
+    'popular_fallback': 'Khám phá những thiết kế được yêu thích. Lưu vài món để chúng mình hiểu gu của bạn hơn.',
+}
+
+def preference_matches(preferences, product):
+    """The quiz answers this design matches, in words; the same tests that add PREFERENCE_BOOSTS to its score."""
+    hits = [product.gender] if preferences.get('gender') == product.gender else []
+    if preferences.get('style') == product.style: hits.append(f'phong cách {product.style}')
+    if preferences.get('color') == product.color: hits.append(f'màu {product.color}')
+    if preferences.get('budget') and product.price <= preferences['budget']:
+        hits.append('dưới ' + f"{int(preferences['budget']):,}".replace(',', '.') + 'đ')
+    return hits
 
 _fitted = {'version': None, 'interactions': [], 'models': {}}
 _fitted_lock = threading.Lock()
@@ -83,7 +100,23 @@ def contributions(products, cf, method, embeddings, profile, alpha):
             blended += share[name] * weighted / top
     return history, signals, blended
 
-def session_recommend(db, recent_ids, k=8):
+def also_interested(db, product, k=8):
+    """Item-to-item collaborative filtering: designs the same shoppers also viewed, saved or bought (cosine between
+    the product's column and every other column of the user–item matrix). In stock only; the product itself is left out."""
+    products = active_products(db)
+    ids = [p.id for p in products]
+    if product.id not in ids:
+        return {'items': [], 'status': 'none', 'message': 'Thiết kế này không còn trong catalog.'}
+    _, cf = behaviour(db, {**get_config(db), 'engine': 'collaborative'}, 'hybrid', ids)
+    row = np.asarray(cf.similarity[ids.index(product.id)], dtype=np.float32).ravel()
+    ranked = sorted((i for i in range(len(products)) if row[i] > 0 and products[i].id != product.id and sum(v.stock for v in products[i].variants)),
+                    key=lambda i: (-float(row[i]), products[i].id))[:k]
+    if not ranked:
+        return {'items': [], 'status': 'none', 'message': 'Chưa đủ lượt xem, lưu và mua chung để tìm những thiết kế được quan tâm cùng.'}
+    return {'items': [{**serialize_product(products[i]), 'score': round(float(row[i]), 5), 'reason_code': 'also_interested'} for i in ranked], 'status': 'cf',
+            'message': 'Những người đã xem, lưu hoặc mua thiết kế này cũng quan tâm các món sau.'}
+
+def session_recommend(db, recent_ids, k=8, exclude=frozenset()):
     """Next-item suggestions from the products viewed in this browser session, newest first; works for guests (cold start).
 
     score(i) = α·scale(Σ_r γ^r · sim_CF(h_r, i)) + (1−α)·scale(Σ_r γ^r · cos_CLIP(h_r, i)) + w_M·scale(Σ_r γ^r · T(h_r, i)),
@@ -119,7 +152,7 @@ def session_recommend(db, recent_ids, k=8):
     results = []
     for i in sorted(range(len(products)), key=lambda i: (-float(scores[i]), products[i].id)):
         product = products[i]
-        if i in recent or scores[i] <= 0 or not sum(v.stock for v in product.variants):
+        if i in recent or scores[i] <= 0 or product.id in exclude or not sum(v.stock for v in product.variants):
             continue
         if sequence_part[i] > max(behaviour_part[i], visual_part[i]):
             row = int(np.argmax(chain[:, i]))
@@ -130,6 +163,7 @@ def session_recommend(db, recent_ids, k=8):
             similarity = cf.similarity[recent[row], i] if signal == 'behaviour' else cosine[row, i]
         source = products[recent[row]]
         results.append({**serialize_product(product), 'score': round(float(scores[i]), 5), 'reason': f'Vì bạn vừa xem “{source.name}”',
+                        'reason_code': 'similar_style' if signal == 'visual' else 'based_on_your_interactions',
                         'because': {'id': source.id, 'name': source.name, 'thumbnail': source.thumbnail, 'action': 'xem', 'signal': signal,
                                     'similarity': round(float(similarity), 3)}})
         if len(results) >= k:
@@ -141,7 +175,9 @@ def get_alpha(db):
     setting = db.get(Setting, 'alpha')
     return float(setting.value) if setting else settings.hybrid_alpha
 
-def recommend(db, user=None, method='hybrid', k=12, gender=None, max_price=None):
+def recommend(db, user=None, method='hybrid', k=12, gender=None, max_price=None, color=None, size=None, exclude=frozenset(), guest_preferences=None, log=True):
+    """Top-K for a shopper. `guest_preferences` are a guest's quiz answers kept in their browser; a signed-in shopper's own
+    profile answers always win, and neither is used once there is history."""
     products = active_products(db)
     ids = [p.id for p in products]
     config = get_config(db)
@@ -177,17 +213,24 @@ def recommend(db, user=None, method='hybrid', k=12, gender=None, max_price=None)
     if not np.any(scores):
         scores = scale_scores(cf.popularity)
         status = 'popular_fallback'
-    preferences = json.loads(user.preferences) if user else {}
+    preferences = json.loads(user.preferences) if user else dict(guest_preferences or {})
+    matched = {}
     if not history and preferences:
+        # No history means no CF and no CLIP profile: quiz answers re-order the popularity list, and the list says so.
         for i, product in enumerate(products):
+            hits = preference_matches(preferences, product)
             if preferences.get('gender') == product.gender:
-                scores[i] += 0.12
+                scores[i] += PREFERENCE_BOOSTS['gender']
             if preferences.get('style') == product.style:
-                scores[i] += 0.1
+                scores[i] += PREFERENCE_BOOSTS['style']
             if preferences.get('color') == product.color:
-                scores[i] += 0.06
+                scores[i] += PREFERENCE_BOOSTS['color']
             if preferences.get('budget') and product.price <= preferences['budget']:
-                scores[i] += 0.03
+                scores[i] += PREFERENCE_BOOSTS['budget']
+            if hits:
+                matched[i] = hits
+        if matched and status == 'popular_fallback':
+            status = 'preferences'
     purchased = {r.product_id for r in history if r.interaction_type == 'purchase'}
     strongest = {}
     for r in history:
@@ -200,17 +243,23 @@ def recommend(db, user=None, method='hybrid', k=12, gender=None, max_price=None)
     results = []
     for i in ranked:
         product = products[i]
-        if product.id in purchased or (gender and product.gender != gender) or (max_price and product.price > max_price) or not sum(v.stock for v in product.variants):
+        if product.id in purchased or product.id in exclude or (gender and product.gender != gender) or (max_price and product.price > max_price) \
+                or (color and product.color != color) or not sum(v.stock for v in product.variants) \
+                or (size and not any(v.size == size and v.stock > 0 for v in product.variants)):
             continue
         data = serialize_product(product)
-        reason = 'Được yêu thích trong bộ sưu tập'
+        # The reason code names the part of the score that ranked this design (app/ai/reasons.py).
+        code, reason = 'popular_fallback', 'Được quan tâm nhiều trong bộ sưu tập'
         if status == 'personalized':
-            if clip_scores[i] > 0 and (method == 'clip' or effective_alpha < 0.5):
-                reason = 'Có hình ảnh và phong cách gần với những món bạn quan tâm'
-            elif cf_scores[i] > 0:
-                reason = 'Được người có sở thích tương tự quan tâm'
-        elif preferences.get('style') == product.style:
-            reason = 'Phù hợp phong cách bạn đã chọn'
+            content, habits = float(visual_part[i] + text_part[i]), float(behaviour_part[i] + sequence_part[i])
+            if scores[i] <= 0:
+                code, reason = 'catalog_fill', 'Thêm cho đủ danh sách; chưa có tín hiệu riêng cho món này'
+            elif method == 'clip' or (method not in CF_ONLY and content > habits):
+                code, reason = 'similar_style', 'Gần về hình ảnh và mô tả với những món bạn đã quan tâm'
+            else:
+                code, reason = 'based_on_your_interactions', 'Được người có sở thích tương tự quan tâm'
+        elif i in matched:
+            code, reason = 'selected_preferences', 'Khớp sở thích bạn chọn: ' + ' · '.join(matched[i])
         if explained:
             rows, signals, blended = explained
             best = int(np.argmax(blended[:, i]))
@@ -222,25 +271,28 @@ def recommend(db, user=None, method='hybrid', k=12, gender=None, max_price=None)
                 data['because'] = {'id': source.id, 'name': source.name, 'thumbnail': source.thumbnail, 'action': action,
                                    'signal': signal, 'similarity': round(float(signals[signal][best, i]), 3)}
                 reason = f'Vì bạn đã {action} “{source.name}”'
+                code = 'similar_style' if signal == 'visual' else 'based_on_your_interactions'
         # When "what people chose next" is the strongest single reason, say so about the user's latest product.
         if last_product and status == 'personalized' and sequence_part[i] > 0 and sequence_part[i] >= max(behaviour_part[i], visual_part[i], text_part[i]):
             data['because'] = {'id': last_product.id, 'name': last_product.name, 'thumbnail': last_product.thumbnail, 'action': 'chọn',
                                'signal': 'sequence', 'similarity': round(float(sequence.next_after(sequence.index[last_product.id])[i]), 3)}
             reason = f'Người chọn “{last_product.name}” thường chọn tiếp món này'
+            code = 'based_on_your_interactions'
         if method == 'hybrid' and status == 'personalized':
             # Behaviour = CF + next-product chain; content = CLIP + written description.
             habits = float(behaviour_part[i] + sequence_part[i])
             content = float(visual_part[i] + text_part[i])
             if habits + content > 0:
                 data['parts'] = {'behaviour': round(habits / (habits + content), 3), 'visual': round(content / (habits + content), 3)}
-        data.update(score=round(float(scores[i]), 5), reason=reason)
+        data.update(score=round(float(scores[i]), 5), reason=reason, reason_code=code)
         results.append(data)
-        if user:
-            # A fallback list is the same for everyone, so it is logged as "popular", not under the requested method.
-            logged = method if status == 'personalized' else 'popular'
+        if user and log:
+            # A fallback list is the same for everyone, so it is logged as "popular", not under the requested method;
+            # a list re-ordered by quiz answers is logged as "preferences".
+            logged = method if status == 'personalized' else 'preferences' if status == 'preferences' else 'popular'
             db.add(RecommendationLog(user_id=user.id, product_id=product.id, recommendation_method=logged, score=float(scores[i])))
         if len(results) >= k:
             break
     db.commit()
     return {'items': results, 'method': method, 'status': status, 'clip_ready': bool(embeddings), 'alpha': alpha, 'effective_alpha': effective_alpha,
-            'message': 'Gợi ý từ lịch sử tương tác của bạn' if status == 'personalized' else 'Khám phá những thiết kế được yêu thích. Lưu vài món để chúng mình hiểu gu của bạn hơn.'}
+            'message': MESSAGES['guest_preferences' if status == 'preferences' and not user else status]}

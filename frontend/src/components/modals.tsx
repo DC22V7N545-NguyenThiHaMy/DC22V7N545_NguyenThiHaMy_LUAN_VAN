@@ -2,6 +2,9 @@ import { useState } from 'react';
 import { api, errorMessage } from '../api';
 import { useApp } from '../context';
 import { Icon } from '../icons';
+import { colorHex } from '../format';
+import { saveGuestPreferences } from '../guestPrefs';
+import { REC_GLOSSARY } from '../recGlossary';
 import { Img } from './Img';
 import type { User } from '../types';
 
@@ -29,33 +32,47 @@ export function SizeGuide() {
   );
 }
 
-type QuizKey = 'gender' | 'style' | 'budget';
-const QUIZ_STEPS: { label: string; title: string; key: QuizKey; options: [string | number, string][] }[] = [
-  { label: 'MỞ ĐẦU TỪ BẠN', title: 'Tủ đồ này dành cho ai?', key: 'gender', options: [['Nữ', 'Nét riêng của nàng'], ['Nam', 'Phong thái của chàng'], ['Unisex', 'Tự do là chính mình'], ['Phụ kiện', 'Một chi tiết. Rất riêng.']] },
-  { label: 'MỘT CHÚT VỀ GU', title: 'Điều gì khiến bạn rung động?', key: 'style', options: [['Tối giản', 'Ít hơn, nhưng có chủ đích'], ['Thanh lịch', 'Chỉn chu, không gắng gượng'], ['Nữ tính', 'Nhẹ nhàng và đầy cảm hứng'], ['Năng động', 'Thoải mái theo từng nhịp sống']] },
-  { label: 'VỪA GU, VỪA TÚI TIỀN', title: 'Một khoảng giá thoải mái?', key: 'budget', options: [[700000, 'Dưới 700.000đ'], [1000000, 'Dưới 1.000.000đ'], [1500000, 'Dưới 1.500.000đ'], [3000000, 'Dưới 3.000.000đ']] },
+type QuizKey = 'gender' | 'style' | 'color' | 'budget';
+// [value, title, hint]. Colours are the four most common in the catalog, plus "any colour" (no colour preference).
+const QUIZ_STEPS: { label: string; title: string; key: QuizKey; options: [string | number, string, string][] }[] = [
+  { label: 'MỞ ĐẦU TỪ BẠN', title: 'Tủ đồ này dành cho ai?', key: 'gender', options: [['Nữ', 'Nữ', 'Nét riêng của nàng'], ['Nam', 'Nam', 'Phong thái của chàng'], ['Unisex', 'Unisex', 'Tự do là chính mình'], ['Phụ kiện', 'Phụ kiện', 'Một chi tiết. Rất riêng.']] },
+  { label: 'MỘT CHÚT VỀ GU', title: 'Điều gì khiến bạn rung động?', key: 'style', options: [['Tối giản', 'Tối giản', 'Ít hơn, nhưng có chủ đích'], ['Thanh lịch', 'Thanh lịch', 'Chỉn chu, không gắng gượng'], ['Nữ tính', 'Nữ tính', 'Nhẹ nhàng và đầy cảm hứng'], ['Năng động', 'Năng động', 'Thoải mái theo từng nhịp sống']] },
+  { label: 'GAM MÀU', title: 'Gam màu bạn hay chọn?', key: 'color', options: [['', 'Màu nào cũng được', 'Không ưu tiên màu'], ['Đen', 'Đen', 'Dễ phối, luôn đúng'], ['Trắng', 'Trắng', 'Sáng và nhẹ'], ['Nâu', 'Nâu', 'Ấm và trầm'], ['Xanh dương', 'Xanh dương', 'Tươi và thoáng']] },
+  { label: 'VỪA GU, VỪA TÚI TIỀN', title: 'Một khoảng giá thoải mái?', key: 'budget', options: [[700000, 'Dưới 700.000đ', 'Mỗi thiết kế'], [1000000, 'Dưới 1.000.000đ', 'Mỗi thiết kế'], [1500000, 'Dưới 1.500.000đ', 'Mỗi thiết kế'], [3000000, 'Dưới 3.000.000đ', 'Mỗi thiết kế']] },
 ];
 
-/** Three-step taste quiz; saves the answers to the profile when signed in, then opens the filtered catalog. */
-export function StyleQuiz() {
+/**
+ * Four-step taste quiz (AI-01). Signed in: the answers go to the profile. Guest: they stay in this browser (guestPrefs.ts).
+ * With `onDone` (the "for you" page) the list is re-ranked in place; otherwise the filtered catalog opens.
+ */
+export function StyleQuiz({ onDone }: { onDone?: () => void } = {}) {
   const { user, setUser, toast, closeModal, go } = useApp();
   const [stepIndex, setStepIndex] = useState(0);
-  const [answers, setAnswers] = useState<Record<QuizKey, string | number>>({ gender: 'Nữ', style: 'Thanh lịch', budget: 1500000 });
+  const [answers, setAnswers] = useState<Record<QuizKey, string | number>>({
+    gender: user?.preferences.gender || 'Nữ', style: user?.preferences.style || 'Thanh lịch', color: user?.preferences.color || '', budget: 1500000,
+  });
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const step = QUIZ_STEPS[stepIndex];
+  const last = stepIndex === QUIZ_STEPS.length - 1;
 
   async function finish() {
     setBusy(true);
     try {
       if (user) {
-        const saved = await api<User>('/profile', { method: 'PUT', body: { full_name: user.full_name, ...user.preferences, ...answers, color: user.preferences.color || '' } });
+        const saved = await api<User>('/profile', { method: 'PUT', body: { full_name: user.full_name, ...user.preferences, ...answers } });
         setUser(saved);
-        toast('Đã lưu gu của bạn. Cảm hứng mới đang chờ.');
+      } else {
+        saveGuestPreferences({ gender: String(answers.gender), style: String(answers.style), color: String(answers.color), budget: Number(answers.budget) });
       }
-      const query = new URLSearchParams({ gender: String(answers.gender), style: String(answers.style), max_price: String(answers.budget) });
       closeModal();
-      go('/san-pham?' + query);
+      if (onDone) {
+        onDone();
+        toast(user ? 'Đã lưu gu của bạn. Gợi ý đã được xếp lại theo sở thích này.' : 'Đã ghi nhớ sở thích trên trình duyệt này. Gợi ý đã được xếp lại.');
+      } else {
+        if (user) toast('Đã lưu gu của bạn. Cảm hứng mới đang chờ.');
+        go('/san-pham?' + new URLSearchParams({ gender: String(answers.gender), style: String(answers.style), max_price: String(answers.budget) }));
+      }
     } catch (err) {
       setError(errorMessage(err));
       setBusy(false);
@@ -65,21 +82,21 @@ export function StyleQuiz() {
   return (
     <div className="style-quiz">
       <div className="quiz-progress">{QUIZ_STEPS.map((_, i) => <span key={i} className={i <= stepIndex ? 'active' : ''} />)}</div>
-      <span className="small-label">{step.label} · {stepIndex + 1}/3</span>
+      <span className="small-label">{step.label} · {stepIndex + 1}/{QUIZ_STEPS.length}</span>
       <h2>{step.title}</h2>
       <p>Không có lựa chọn đúng sai. Chỉ có điều bạn thích.</p>
       <div className="quiz-options">
-        {step.options.map(([value, label]) => (
-          <button key={value} className={`quiz-option ${String(answers[step.key]) === String(value) ? 'selected' : ''}`} data-quiz-key={step.key} data-quiz-value={value}
-            onClick={() => setAnswers(current => ({ ...current, [step.key]: step.key === 'budget' ? +value : value }))}>
-            <span>{step.key === 'budget' ? label : value}</span><small>{step.key === 'budget' ? 'Mỗi thiết kế' : label}</small><i><Icon name="check" /></i>
+        {step.options.map(([value, title, hint]) => (
+          <button key={String(value)} className={`quiz-option ${String(answers[step.key]) === String(value) ? 'selected' : ''}`} data-quiz-key={step.key} data-quiz-value={value}
+            aria-pressed={String(answers[step.key]) === String(value)} onClick={() => setAnswers(current => ({ ...current, [step.key]: step.key === 'budget' ? +value : value }))}>
+            <span>{step.key === 'color' && value ? <i className="quiz-swatch" style={{ background: colorHex[String(value)] }} aria-hidden="true" /> : null}{title}</span><small>{hint}</small><i><Icon name="check" /></i>
           </button>
         ))}
       </div>
       <div className="quiz-actions">
         {stepIndex ? <button className="text-button" data-quiz-back onClick={() => setStepIndex(i => i - 1)}>← Quay lại</button> : <span className="form-hint">Chỉ mất khoảng 30 giây</span>}
-        <button className="button primary round" data-quiz-next disabled={busy} onClick={() => (stepIndex < 2 ? setStepIndex(i => i + 1) : void finish())}>
-          {stepIndex === 2 ? 'Tìm thiết kế của tôi' : 'Tiếp tục'} <Icon name="arrow" />
+        <button className="button primary round" data-quiz-next disabled={busy} onClick={() => (last ? void finish() : setStepIndex(i => i + 1))}>
+          {last ? (onDone ? 'Xếp lại gợi ý' : 'Tìm thiết kế của tôi') : 'Tiếp tục'} <Icon name="arrow" />
         </button>
       </div>
       <div className="form-error" id="quiz-error">{error}</div>
@@ -87,19 +104,15 @@ export function StyleQuiz() {
   );
 }
 
+/** The four ways NÉRA picks designs, in the same words as every label in the shop and the admin pages (recGlossary.ts). */
 export function MuseExplainer() {
-  const items = [
-    ['sparkles', 'Gợi ý kết hợp', 'Kết hợp tín hiệu từ lịch sử xem, yêu thích, giỏ hàng và mua sắm với đặc trưng hình ảnh, văn bản của sản phẩm.'],
-    ['heart', 'Cùng gu với bạn', 'Lọc cộng tác tìm mối liên hệ giữa những sản phẩm được các nhóm người dùng cùng quan tâm.'],
-    ['eye', 'Cảm hứng tương đồng', 'CLIP so sánh đặc trưng ảnh và mô tả với những thiết kế bạn từng quan tâm.'],
-  ];
   return (
     <div className="muse-explainer">
-      <span className="small-label">ĐƯỢC CHỌN BẰNG GU. ĐƯỢC HIỂU BẰNG CÔNG NGHỆ.</span>
-      <h2>Một chút hiểu bạn,<br />thêm nhiều cảm hứng.</h2>
-      <p>Không có một khuôn mẫu chung cho tất cả. Bạn có thể khám phá cùng một catalog từ ba góc nhìn.</p>
-      {items.map(([name, title, text]) => <div key={title}><Icon name={name} /><section><h3>{title}</h3><p>{text}</p></section></div>)}
-      <small>Khi chưa có đủ tín hiệu, NÉRA sử dụng tuyển chọn phổ biến và sở thích bạn đã chọn. Gợi ý là gợi mở để bạn khám phá; điểm xếp hạng không phải xác suất bạn sẽ yêu thích sản phẩm.</small>
+      <span className="small-label">CÁCH NÉRA GỢI Ý</span>
+      <h2>Bốn cách chọn,<br />luôn ghi rõ cách nào.</h2>
+      <p>Mỗi danh sách gợi ý ghi nó đến từ đâu, và mỗi thẻ ghi vì sao món đó xuất hiện.</p>
+      {REC_GLOSSARY.map(g => <div key={g.key}><Icon name={g.icon} /><section><h3>{g.name}</h3><p>{g.customer}</p></section></div>)}
+      <small>Gợi ý đổi ở lần tải tiếp theo sau khi bạn xem, lưu hoặc mua khi đã đăng nhập; không cập nhật tức thì. “Không quan tâm” ẩn món đó khỏi gợi ý của bạn cho tới khi bạn hoàn tác, và không được dùng để huấn luyện mô hình. Điểm xếp hạng không phải xác suất bạn sẽ thích sản phẩm.</small>
     </div>
   );
 }

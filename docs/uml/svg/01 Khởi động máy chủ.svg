@@ -10,8 +10,8 @@
 <rect x="244" y="74" width="142" height="40" rx="4" fill="#ffffff" stroke="#000000"/><text x="315" y="99" text-anchor="middle" font-weight="bold">FastAPI (routes)</text>
 <line x1="508" y1="114" x2="508" y2="634" stroke="#000000" stroke-dasharray="6 5"/>
 <rect x="430" y="74" width="157" height="40" rx="4" fill="#ffffff" stroke="#000000"/><text x="508" y="99" text-anchor="middle" font-weight="bold">Alembic migrations</text>
-<line x1="702" y1="114" x2="702" y2="634" stroke="#000000" stroke-dasharray="6 5"/>
-<rect x="647" y="74" width="110" height="40" rx="4" fill="#ffffff" stroke="#000000"/><text x="702" y="99" text-anchor="middle" font-weight="bold">CSDL SQLite</text>
+<line x1="701" y1="114" x2="701" y2="634" stroke="#000000" stroke-dasharray="6 5"/>
+<rect x="634" y="74" width="135" height="40" rx="4" fill="#ffffff" stroke="#000000"/><text x="701" y="99" text-anchor="middle" font-weight="bold">CSDL PostgreSQL</text>
 <line x1="892" y1="114" x2="892" y2="634" stroke="#000000" stroke-dasharray="6 5"/>
 <rect x="836" y="74" width="112" height="40" rx="4" fill="#ffffff" stroke="#000000"/><text x="892" y="99" text-anchor="middle" font-weight="bold">CLIP encoder</text>
 <line x1="1085" y1="114" x2="1085" y2="634" stroke="#000000" stroke-dasharray="6 5"/>
@@ -22,19 +22,19 @@
 <rect x="501" y="210" width="14" height="26" fill="#ffffff" stroke="#000000"/>
 <line x1="315" y1="210" x2="501" y2="210" stroke="#000000" marker-end="url(#solid)"/>
 <text x="411.5" y="204" text-anchor="middle">2: upgrade_database()</text>
-<rect x="695" y="256" width="14" height="26" fill="#ffffff" stroke="#000000"/>
-<line x1="508" y1="256" x2="695" y2="256" stroke="#000000" marker-end="url(#solid)"/>
-<text x="605.0" y="250" text-anchor="middle">3: create_all + ALTER cũ</text>
-<rect x="695" y="302" width="14" height="26" fill="#ffffff" stroke="#000000"/>
-<line x1="508" y1="302" x2="695" y2="302" stroke="#000000" marker-end="url(#solid)"/>
-<text x="605.0" y="296" text-anchor="middle">4: alembic upgrade head (0001→0005)</text>
-<line x1="702" y1="348" x2="515" y2="348" stroke="#000000" stroke-dasharray="6 4" marker-end="url(#open)"/>
-<text x="605.0" y="342" text-anchor="middle">5: phiên bản CSDL</text>
+<rect x="694" y="256" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<line x1="508" y1="256" x2="694" y2="256" stroke="#000000" marker-end="url(#solid)"/>
+<text x="604.5" y="250" text-anchor="middle">3: create_all + ALTER cũ</text>
+<rect x="694" y="302" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<line x1="508" y1="302" x2="694" y2="302" stroke="#000000" marker-end="url(#solid)"/>
+<text x="604.5" y="296" text-anchor="middle">4: alembic upgrade head (0001→0005)</text>
+<line x1="701" y1="348" x2="515" y2="348" stroke="#000000" stroke-dasharray="6 4" marker-end="url(#open)"/>
+<text x="604.5" y="342" text-anchor="middle">5: phiên bản CSDL</text>
 <line x1="508" y1="394" x2="322" y2="394" stroke="#000000" stroke-dasharray="6 4" marker-end="url(#open)"/>
 <text x="411.5" y="388" text-anchor="middle">6: sẵn sàng</text>
-<rect x="695" y="440" width="14" height="26" fill="#ffffff" stroke="#000000"/>
-<line x1="315" y1="440" x2="695" y2="440" stroke="#000000" marker-end="url(#solid)"/>
-<text x="508.5" y="434" text-anchor="middle">7: đánh dấu tác vụ dở dang = thất bại</text>
+<rect x="694" y="440" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<line x1="315" y1="440" x2="694" y2="440" stroke="#000000" marker-end="url(#solid)"/>
+<text x="508.0" y="434" text-anchor="middle">7: đánh dấu tác vụ dở dang = thất bại</text>
 <rect x="885" y="486" width="14" height="26" fill="#ffffff" stroke="#000000"/>
 <line x1="315" y1="486" x2="885" y2="486" stroke="#000000" marker-end="url(#open)"/>
 <text x="603.5" y="480" text-anchor="middle">8: luồng nền: nạp CLIP (CLIP_WARMUP)</text>

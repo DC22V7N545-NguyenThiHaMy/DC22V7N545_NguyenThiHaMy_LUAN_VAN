@@ -1,61 +1,64 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1712" height="858" viewBox="0 0 1712 858" font-family="Arial, Helvetica, sans-serif" font-size="13">
+<svg xmlns="http://www.w3.org/2000/svg" width="1712" height="904" viewBox="0 0 1712 904" font-family="Arial, Helvetica, sans-serif" font-size="13">
 <style>text{paint-order:stroke;stroke:#ffffff;stroke-width:4px;stroke-linejoin:round;fill:#000000}</style>
 <defs><marker id="solid" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#000000"/></marker><marker id="open" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M0,0 L10,5 L0,10" fill="none" stroke="#000000" stroke-width="1.4"/></marker></defs>
-<rect width="1712" height="858" fill="#ffffff"/>
-<rect x="6" y="6" width="1700" height="846" fill="none" stroke="#000000" stroke-width="1"/>
+<rect width="1712" height="904" fill="#ffffff"/>
+<rect x="6" y="6" width="1700" height="892" fill="none" stroke="#000000" stroke-width="1"/>
 <path d="M6,6 H348 V20 L336,30 H6 z" fill="#ffffff" stroke="#000000"/><text x="14" y="23" font-weight="bold">sd 40 Gợi ý Dành riêng cho bạn (Hybrid, A/B)</text>
-<line x1="125" y1="114" x2="125" y2="818" stroke="#000000" stroke-dasharray="6 5"/>
+<line x1="125" y1="114" x2="125" y2="864" stroke="#000000" stroke-dasharray="6 5"/>
 <rect x="70" y="74" width="110" height="40" rx="4" fill="#ffffff" stroke="#000000"/><text x="125" y="99" text-anchor="middle" font-weight="bold">Khách hàng</text>
-<line x1="314" y1="114" x2="314" y2="818" stroke="#000000" stroke-dasharray="6 5"/>
+<line x1="314" y1="114" x2="314" y2="864" stroke="#000000" stroke-dasharray="6 5"/>
 <rect x="247" y="74" width="135" height="40" rx="4" fill="#ffffff" stroke="#000000"/><text x="314" y="99" text-anchor="middle" font-weight="bold">Giao diện React</text>
-<line x1="505" y1="114" x2="505" y2="818" stroke="#000000" stroke-dasharray="6 5"/>
+<line x1="505" y1="114" x2="505" y2="864" stroke="#000000" stroke-dasharray="6 5"/>
 <rect x="434" y="74" width="142" height="40" rx="4" fill="#ffffff" stroke="#000000"/><text x="505" y="99" text-anchor="middle" font-weight="bold">FastAPI (routes)</text>
-<line x1="695" y1="114" x2="695" y2="818" stroke="#000000" stroke-dasharray="6 5"/>
+<line x1="695" y1="114" x2="695" y2="864" stroke="#000000" stroke-dasharray="6 5"/>
 <rect x="640" y="74" width="110" height="40" rx="4" fill="#ffffff" stroke="#000000"/><text x="695" y="99" text-anchor="middle" font-weight="bold">Dịch vụ A/B</text>
-<line x1="884" y1="114" x2="884" y2="818" stroke="#000000" stroke-dasharray="6 5"/>
+<line x1="884" y1="114" x2="884" y2="864" stroke="#000000" stroke-dasharray="6 5"/>
 <rect x="817" y="74" width="135" height="40" rx="4" fill="#ffffff" stroke="#000000"/><text x="884" y="99" text-anchor="middle" font-weight="bold">Bộ gợi ý Hybrid</text>
-<line x1="1137" y1="114" x2="1137" y2="818" stroke="#000000" stroke-dasharray="6 5"/>
+<line x1="1137" y1="114" x2="1137" y2="864" stroke="#000000" stroke-dasharray="6 5"/>
 <rect x="1000" y="74" width="275" height="40" rx="4" fill="#ffffff" stroke="#000000"/><text x="1137" y="99" text-anchor="middle" font-weight="bold">Mô hình hành vi (CF/ALS/EASE/RP3β)</text>
-<line x1="1393" y1="114" x2="1393" y2="818" stroke="#000000" stroke-dasharray="6 5"/>
+<line x1="1393" y1="114" x2="1393" y2="864" stroke="#000000" stroke-dasharray="6 5"/>
 <rect x="1315" y="74" width="157" height="40" rx="4" fill="#ffffff" stroke="#000000"/><text x="1393" y="99" text-anchor="middle" font-weight="bold">Kho embedding .npz</text>
-<line x1="1587" y1="114" x2="1587" y2="818" stroke="#000000" stroke-dasharray="6 5"/>
-<rect x="1532" y="74" width="110" height="40" rx="4" fill="#ffffff" stroke="#000000"/><text x="1587" y="99" text-anchor="middle" font-weight="bold">CSDL SQLite</text>
+<line x1="1586" y1="114" x2="1586" y2="864" stroke="#000000" stroke-dasharray="6 5"/>
+<rect x="1519" y="74" width="135" height="40" rx="4" fill="#ffffff" stroke="#000000"/><text x="1586" y="99" text-anchor="middle" font-weight="bold">CSDL PostgreSQL</text>
 <rect x="307" y="164" width="14" height="26" fill="#ffffff" stroke="#000000"/>
 <line x1="125" y1="164" x2="307" y2="164" stroke="#000000" marker-end="url(#solid)"/>
 <text x="219.5" y="158" text-anchor="middle">1: mở Dành riêng cho bạn</text>
 <rect x="498" y="210" width="14" height="26" fill="#ffffff" stroke="#000000"/>
 <line x1="314" y1="210" x2="498" y2="210" stroke="#000000" marker-end="url(#solid)"/>
-<text x="409.5" y="204" text-anchor="middle">2: GET /recommendations/auto?visitor</text>
+<text x="409.5" y="204" text-anchor="middle">2: GET /recommendations/auto?visitor&amp;bộ lọc</text>
 <rect x="688" y="256" width="14" height="26" fill="#ffffff" stroke="#000000"/>
 <line x1="505" y1="256" x2="688" y2="256" stroke="#000000" marker-end="url(#solid)"/>
 <text x="600.0" y="250" text-anchor="middle">3: resolve: nhóm A/B (SHA-256)</text>
 <line x1="695" y1="302" x2="512" y2="302" stroke="#000000" stroke-dasharray="6 4" marker-end="url(#open)"/>
 <text x="600.0" y="296" text-anchor="middle">4: phương pháp của nhóm</text>
-<rect x="877" y="348" width="14" height="26" fill="#ffffff" stroke="#000000"/>
-<line x1="505" y1="348" x2="877" y2="348" stroke="#000000" marker-end="url(#solid)"/>
-<text x="694.5" y="342" text-anchor="middle">5: recommend(user, method)</text>
-<rect x="1580" y="394" width="14" height="26" fill="#ffffff" stroke="#000000"/>
-<line x1="884" y1="394" x2="1580" y2="394" stroke="#000000" marker-end="url(#solid)"/>
-<text x="1235.5" y="388" text-anchor="middle">6: sản phẩm + tương tác</text>
-<rect x="1130" y="440" width="14" height="26" fill="#ffffff" stroke="#000000"/>
-<line x1="884" y1="440" x2="1130" y2="440" stroke="#000000" marker-end="url(#solid)"/>
-<text x="1010.5" y="434" text-anchor="middle">7: fit + điểm hành vi (γ độ mới)</text>
-<rect x="1386" y="486" width="14" height="26" fill="#ffffff" stroke="#000000"/>
-<line x1="884" y1="486" x2="1386" y2="486" stroke="#000000" marker-end="url(#solid)"/>
-<text x="1138.5" y="480" text-anchor="middle">8: hồ sơ CLIP có trọng số</text>
-<rect x="877" y="532" width="14" height="26" fill="#ffffff" stroke="#000000"/>
-<path d="M891,532 H924 V550 H891" fill="none" stroke="#000000" marker-end="url(#solid)"/>
-<text x="930" y="545">9: Hybrid = α·CF + (1−α)·CLIP</text>
+<rect x="1579" y="348" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<line x1="505" y1="348" x2="1579" y2="348" stroke="#000000" marker-end="url(#solid)"/>
+<text x="1045.5" y="342" text-anchor="middle">5: món đang ẩn bằng "Không quan tâm"</text>
+<rect x="877" y="394" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<line x1="505" y1="394" x2="877" y2="394" stroke="#000000" marker-end="url(#solid)"/>
+<text x="694.5" y="388" text-anchor="middle">6: recommend(user, method, bộ lọc, món ẩn)</text>
+<rect x="1579" y="440" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<line x1="884" y1="440" x2="1579" y2="440" stroke="#000000" marker-end="url(#solid)"/>
+<text x="1235.0" y="434" text-anchor="middle">7: sản phẩm đang bán + tương tác</text>
+<rect x="1130" y="486" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<line x1="884" y1="486" x2="1130" y2="486" stroke="#000000" marker-end="url(#solid)"/>
+<text x="1010.5" y="480" text-anchor="middle">8: điểm hành vi (fit lại khi dữ liệu đổi, γ độ mới)</text>
+<rect x="1386" y="532" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<line x1="884" y1="532" x2="1386" y2="532" stroke="#000000" marker-end="url(#solid)"/>
+<text x="1138.5" y="526" text-anchor="middle">9: hồ sơ CLIP có trọng số</text>
 <rect x="877" y="578" width="14" height="26" fill="#ffffff" stroke="#000000"/>
 <path d="M891,578 H924 V596 H891" fill="none" stroke="#000000" marker-end="url(#solid)"/>
-<text x="930" y="591">10: giải thích: món lịch sử đóng góp nhiều nhất</text>
-<rect x="1580" y="624" width="14" height="26" fill="#ffffff" stroke="#000000"/>
-<line x1="884" y1="624" x2="1580" y2="624" stroke="#000000" marker-end="url(#solid)"/>
-<text x="1235.5" y="618" text-anchor="middle">11: RecommendationLog</text>
-<line x1="884" y1="670" x2="512" y2="670" stroke="#000000" stroke-dasharray="6 4" marker-end="url(#open)"/>
-<text x="694.5" y="664" text-anchor="middle">12: món + because + parts</text>
-<line x1="505" y1="716" x2="321" y2="716" stroke="#000000" stroke-dasharray="6 4" marker-end="url(#open)"/>
-<text x="409.5" y="710" text-anchor="middle">13: danh sách + nhóm A/B</text>
-<line x1="314" y1="762" x2="132" y2="762" stroke="#000000" stroke-dasharray="6 4" marker-end="url(#open)"/>
-<text x="219.5" y="756" text-anchor="middle">14: vòng xoay 3D + "Vì bạn đã …"</text>
+<text x="930" y="591">10: α_eff·s(CF) + (1−α_eff)·s(CLIP); không đủ tín hiệu → sở thích / phổ biến</text>
+<rect x="877" y="624" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<path d="M891,624 H924 V642 H891" fill="none" stroke="#000000" marker-end="url(#solid)"/>
+<text x="930" y="637">11: loại đã mua, hết hàng; hòa điểm theo id; reason_code</text>
+<rect x="1579" y="670" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<line x1="884" y1="670" x2="1579" y2="670" stroke="#000000" marker-end="url(#solid)"/>
+<text x="1235.0" y="664" text-anchor="middle">12: RecommendationLog (trừ trình duyệt tự động)</text>
+<line x1="884" y1="716" x2="512" y2="716" stroke="#000000" stroke-dasharray="6 4" marker-end="url(#open)"/>
+<text x="694.5" y="710" text-anchor="middle">13: món + reason_code + because</text>
+<line x1="505" y1="762" x2="321" y2="762" stroke="#000000" stroke-dasharray="6 4" marker-end="url(#open)"/>
+<text x="409.5" y="756" text-anchor="middle">14: danh sách + trạng thái + nhóm A/B</text>
+<line x1="314" y1="808" x2="132" y2="808" stroke="#000000" stroke-dasharray="6 4" marker-end="url(#open)"/>
+<text x="219.5" y="802" text-anchor="middle">15: nhãn nguồn, "Vì bạn đã …", nút Không quan tâm</text>
 </svg>

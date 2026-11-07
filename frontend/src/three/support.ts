@@ -14,8 +14,8 @@ export function webglAvailable(): boolean {
   return cached;
 }
 
-/** 3D motion only when the visitor has not asked for reduced motion and the browser can draw it. */
-export const use3D = () => typeof window !== 'undefined' && motionAllowed() && webglAvailable();
+/** 3D motion only when the visitor has not asked for reduced motion and the browser can draw it. A plain check, not a hook. */
+export const allow3D = () => typeof window !== 'undefined' && motionAllowed() && webglAvailable();
 
 /** Device pixel ratio capped so a 4K phone does not render four times the pixels it can show. */
 export const pixelRatio = () => Math.min(window.devicePixelRatio || 1, 1.75);

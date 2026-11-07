@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useState, useSyncExternalStore, type ReactNode } from 'react';
 import { useLocation } from 'react-router';
 import { A } from '../../components/common';
 import { Img } from '../../components/Img';
@@ -10,8 +10,11 @@ const NAV: [string, [string, string, string][]][] = [
   ['', [['', 'Tổng quan', 'grid']]],
   ['Bán hàng', [['don-hang', 'Đơn hàng', 'box'], ['san-pham', 'Sản phẩm', 'bag'], ['danh-muc', 'Danh mục', 'grid'], ['thuong-hieu', 'Thương hiệu', 'box'], ['ma-giam-gia', 'Mã giảm giá', 'ticket']]],
   ['Khách hàng', [['nguoi-dung', 'Người dùng', 'user'], ['tuong-tac', 'Tương tác', 'heart']]],
-  ['Gợi ý AI', [['ai', 'Mô hình gợi ý', 'sparkles'], ['danh-gia', 'Đánh giá mô hình', 'chart'], ['online', 'Thử nghiệm A/B', 'eye'], ['dataset', 'Dữ liệu', 'database']]],
+  ['Gợi ý AI', [['ai', 'Mô hình gợi ý', 'sparkles'], ['danh-gia', 'Đánh giá mô hình', 'chart'], ['phuong-phap', 'Phương pháp & bằng chứng', 'book'], ['online', 'Thử nghiệm A/B', 'eye'], ['dataset', 'Dữ liệu', 'database']]],
+  ['Hệ thống', [['cai-dat', 'Cài đặt', 'settings']]],
 ];
+/** The menu label of an admin section, used as the browser tab title. */
+export const sectionTitle = (section: string) => NAV.flatMap(([, items]) => items).find(([path]) => path === section)?.[1];
 const PAGE_SIZE = 20;
 // Columns holding numbers: right-aligned so digits line up.
 const NUMERIC = new Set(['Giá bán', 'Giá', 'Tồn kho', 'Tổng tiền', 'Điểm tương tác', 'Đã bán', 'Doanh thu', 'Đơn tối thiểu', 'Đã dùng', 'Trọng số', 'K', 'Precision', 'Recall', 'NDCG', 'Hit Rate', 'Coverage', 'Thời gian', 'Người xem', 'Hiển thị', 'Nhấp', 'CTR', 'Chuyển đổi']);
@@ -20,10 +23,27 @@ const plain = (text: string) => text.normalize('NFD').replace(/[\u0300-\u036f]/g
 
 export const methodLabels: Record<string, string> = {
   collaborative: 'Lọc cộng tác', als: 'ALS (phân rã ma trận)', ease: 'EASE (hồi quy item)', rp3beta: 'RP3β (bước đi ngẫu nhiên)', clip: 'CLIP', hybrid: 'Hybrid',
+  popular: 'Phổ biến (baseline)', preferences: 'Theo sở thích (chưa có lịch sử)',
 };
 export const eventLabels: Record<string, string> = { view: 'Lượt xem', favorite: 'Yêu thích', cart: 'Thêm giỏ', purchase: 'Mua mô phỏng' };
 const runLabels: Record<string, string> = { 'generate-embeddings': 'Tạo đặc trưng CLIP', 'rebuild-cf': 'Xây dựng lọc cộng tác', evaluate: 'Đánh giá mô hình' };
 const statusLabels = { completed: 'Hoàn tất', running: 'Đang xử lý', failed: 'Có lỗi' };
+
+// When each section's data last arrived from the server (document §14: numbers always carry their time).
+const fetchedAt = new Map<string, number>();
+const listeners = new Set<() => void>();
+export function markFetched(section: string) {
+  fetchedAt.set(section, Date.now());
+  listeners.forEach(listener => listener());
+}
+const subscribe = (listener: () => void) => { listeners.add(listener); return () => { listeners.delete(listener); }; };
+
+function DataStamp({ section }: { section: string }) {
+  const at = useSyncExternalStore(subscribe, () => fetchedAt.get(section) ?? 0);
+  if (!at) return null;
+  const when = new Date(at).toLocaleString('vi-VN', { hour: '2-digit', minute: '2-digit', second: '2-digit', day: '2-digit', month: '2-digit', year: 'numeric' });
+  return <p className="admin-stamp"><Icon name="clock" /> Số liệu lấy từ máy chủ lúc {when}. Tải lại trang để cập nhật.</p>;
+}
 
 export function AdminShell({ section, children }: { section: string; children: ReactNode }) {
   return (
@@ -39,7 +59,7 @@ export function AdminShell({ section, children }: { section: string; children: R
         </nav>
         <A href="/" className="admin-back">Về cửa hàng</A>
       </aside>
-      <section className="admin-main">{children}</section>
+      <section className="admin-main"><DataStamp section={section} />{children}</section>
     </div>
   );
 }
@@ -66,6 +86,14 @@ export function FilterTabs({ tabs, current, label }: { tabs: { key: string; labe
   );
 }
 
+/** Save text the page already holds (a run's results) as a file; nothing is fetched again. */
+export function downloadFile(name: string, content: string, type: string) {
+  const url = URL.createObjectURL(new Blob([content], { type }));
+  const link = Object.assign(document.createElement('a'), { href: url, download: name });
+  document.body.append(link); link.click(); link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
 export function AdminHead({ title, description, action }: { title: string; description: string; action?: ReactNode }) {
   return <div className="admin-head"><div><h1>{title}</h1><p>{description}</p></div>{action}</div>;
 }
@@ -89,7 +117,8 @@ export function Table({ headers, rows, search, searchLabel = 'Tìm trong bảng'
           <span className="admin-table-count">{matches.length} / {rows.length} dòng</span>
         </div>
       )}
-      <div className="admin-table-wrap">
+      {/* A table wider than its box scrolls; keyboard users reach the scroll box with Tab (WCAG 2.1.1). */}
+      <div className="admin-table-wrap" tabIndex={0} role="region" aria-label={`Bảng ${headers.slice(0, 3).join(", ").toLowerCase()}`}>
         <table className="admin-table">
           <thead><tr>{headers.map((h, j) => <th key={h} className={numeric(j)}>{h}</th>)}</tr></thead>
           <tbody>

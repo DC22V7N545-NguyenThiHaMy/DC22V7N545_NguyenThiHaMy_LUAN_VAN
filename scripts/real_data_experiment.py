@@ -9,7 +9,7 @@ import gzip
 import json
 import sys
 import time
-from collections import Counter, defaultdict
+from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 from io import BytesIO
@@ -127,7 +127,7 @@ def fetch(job):
 def images(args):
     IMAGES.mkdir(exist_ok=True)
     items = json.loads(SUBSET.read_text(encoding='utf-8'))['items']
-    done = failed = 0
+    failed = 0
     with ThreadPoolExecutor(args.workers) as pool:
         for n, (index, ok) in enumerate(pool.map(fetch, [(i, it['image_url']) for i, it in enumerate(items)]), 1):
             failed += not ok

@@ -2,7 +2,8 @@ import { useEffect } from 'react';
 import { motionAllowed } from '../format';
 
 /**
- * Gentle parallax for the large editorial photos marked `data-parallax` (value = largest drift in px, default 20):
+ * Very light parallax for the large editorial photos marked `data-parallax` (value = largest drift in px, default and
+ * maximum 8, document §12):
  * the photo inside its frame moves a little slower than the page. Desktop with a mouse and motion allowed only.
  * One scroll listener for the whole app; only frames on screen are measured, at most once per frame. The CSS
  * (`studio.css`, "Editorial motion") turns the `--parallax` offset into a `translate` on the photo.
@@ -24,7 +25,7 @@ export function useParallax() {
         const rect = el.getBoundingClientRect();
         // -1 when the frame's centre sits at the bottom edge of the viewport, +1 at the top edge.
         const progress = Math.max(-1, Math.min(1, (half - (rect.top + rect.height / 2)) / (half + rect.height / 2)));
-        el.style.setProperty('--parallax', `${(progress * Number(el.dataset.parallax || 20)).toFixed(1)}px`);
+        el.style.setProperty('--parallax', `${(progress * Math.min(8, Number(el.dataset.parallax || 8))).toFixed(1)}px`);
       });
     };
     const schedule = () => { if (!frame) frame = requestAnimationFrame(update); };

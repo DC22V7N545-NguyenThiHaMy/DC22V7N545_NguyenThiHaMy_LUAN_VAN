@@ -12,8 +12,8 @@
 <rect x="434" y="74" width="142" height="40" rx="4" fill="#ffffff" stroke="#000000"/><text x="505" y="99" text-anchor="middle" font-weight="bold">FastAPI (routes)</text>
 <line x1="695" y1="114" x2="695" y2="818" stroke="#000000" stroke-dasharray="6 5"/>
 <rect x="640" y="74" width="110" height="40" rx="4" fill="#ffffff" stroke="#000000"/><text x="695" y="99" text-anchor="middle" font-weight="bold">payOS</text>
-<line x1="885" y1="114" x2="885" y2="818" stroke="#000000" stroke-dasharray="6 5"/>
-<rect x="830" y="74" width="110" height="40" rx="4" fill="#ffffff" stroke="#000000"/><text x="885" y="99" text-anchor="middle" font-weight="bold">CSDL SQLite</text>
+<line x1="884" y1="114" x2="884" y2="818" stroke="#000000" stroke-dasharray="6 5"/>
+<rect x="817" y="74" width="135" height="40" rx="4" fill="#ffffff" stroke="#000000"/><text x="884" y="99" text-anchor="middle" font-weight="bold">CSDL PostgreSQL</text>
 <rect x="307" y="164" width="14" height="26" fill="#ffffff" stroke="#000000"/>
 <line x1="125" y1="164" x2="307" y2="164" stroke="#000000" marker-end="url(#solid)"/>
 <text x="219.5" y="158" text-anchor="middle">1: chọn payOS, đặt hàng</text>
@@ -39,9 +39,9 @@
 <rect x="498" y="532" width="14" height="26" fill="#ffffff" stroke="#000000"/>
 <path d="M512,532 H545 V550 H512" fill="none" stroke="#000000" marker-end="url(#solid)"/>
 <text x="551" y="545">9: kiểm chữ ký + số tiền</text>
-<rect x="878" y="578" width="14" height="26" fill="#ffffff" stroke="#000000"/>
-<line x1="505" y1="578" x2="878" y2="578" stroke="#000000" marker-end="url(#solid)"/>
-<text x="695.0" y="572" text-anchor="middle">10: "Đã thanh toán" (một lần)</text>
+<rect x="877" y="578" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<line x1="505" y1="578" x2="877" y2="578" stroke="#000000" marker-end="url(#solid)"/>
+<text x="694.5" y="572" text-anchor="middle">10: "Đã thanh toán" (một lần)</text>
 <rect x="307" y="624" width="14" height="26" fill="#ffffff" stroke="#000000"/>
 <line x1="695" y1="624" x2="321" y2="624" stroke="#000000" marker-end="url(#solid)"/>
 <text x="504.5" y="618" text-anchor="middle">11: quay về /payments/payos/return</text>

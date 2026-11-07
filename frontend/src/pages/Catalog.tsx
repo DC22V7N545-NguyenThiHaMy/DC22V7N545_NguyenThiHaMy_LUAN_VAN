@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { useLocation } from 'react-router';
 import { api } from '../api';
-import { Breadcrumb, EmptyState, ErrorState, ProductGrid } from '../components/common';
+import { Breadcrumb, EmptyState, ErrorState, PageLoading, ProductGrid } from '../components/common';
 import { useQuickView } from '../components/ProductDetail';
 import { useApp } from '../context';
 import { colorHex, money } from '../format';
@@ -35,7 +35,7 @@ export default function Catalog() {
 
   const q = params.get('q') || '';
   const semantic = params.get('ai') === '1' && q.length >= 2;
-  const { data, error } = useAsync(async (): Promise<ProductPage & { meaning?: SemanticResult }> => {
+  const { data, error, reload } = useAsync(async (): Promise<ProductPage & { meaning?: SemanticResult }> => {
     if (semantic) {
       const meaning = await api<SemanticResult>(`/search/semantic?q=${encodeURIComponent(q)}&k=24`);
       return { items: meaning.items, total: meaning.items.length, page: 1, pages: 1, meaning };
@@ -64,8 +64,8 @@ export default function Catalog() {
     go(window.location.pathname + (next.size ? '?' + next : ''), { scroll: false });
   }
 
-  if (error) return <ErrorState error={error} />;
-  if (!data) return null;
+  if (error) return <ErrorState error={error} onRetry={reload} />;
+  if (!data) return <PageLoading label="Đang tải bộ sưu tập…" />;
 
   const gender = params.get('gender') || '';
   const style = params.get('style') || '';
@@ -150,7 +150,11 @@ export default function Catalog() {
             <button type="button" className="filter-clear" data-action="clear-filters" onClick={() => go('/san-pham')}>Xóa tất cả bộ lọc</button>
             <div className="filter-group"><label className="filter-option"><input name="sale" type="checkbox" value="true" defaultChecked={params.get('sale') === 'true'} />Chỉ xem thiết kế ưu đãi</label></div>
           </form>
-          <div className="filter-drawer-footer"><button className="button primary wide" data-studio-action="close-filters" onClick={() => setFiltersOpen(false)}>Xem thiết kế phù hợp →</button></div>
+          {/* Filters apply as soon as they change; the drawer's buttons close it or start over. */}
+          <div className="filter-drawer-footer">
+            <button type="button" className="button outline" onClick={() => { go('/san-pham'); setFiltersOpen(false); }}>Xóa lọc</button>
+            <button className="button primary" data-studio-action="close-filters" onClick={() => setFiltersOpen(false)}>Áp dụng · xem {data.total} thiết kế</button>
+          </div>
         </aside>
         <button className="filter-scrim" data-studio-action="close-filters" aria-label="Đóng bộ lọc" onClick={() => setFiltersOpen(false)} />
         <div>
@@ -197,7 +201,7 @@ export default function Catalog() {
           )}
           {data.items.length
             ? <ProductGrid items={data.items} catalog source={data.meaning?.status === 'clip' ? 'clipText' : undefined} tracking={tracking} onQuick={openQuick} />
-            : <EmptyState title="Chưa tìm thấy thiết kế phù hợp" description="Thử đổi từ khóa hoặc bớt một vài bộ lọc để khám phá thêm nhé." button="Xem tất cả" href="/san-pham" icon="search" />}
+            : <EmptyState title="Chưa tìm thấy thiết kế phù hợp" description="Thử đổi từ khóa hoặc bớt một vài bộ lọc để khám phá thêm nhé." button="Xóa bộ lọc" href="/san-pham" icon="search" />}
           {!data.items.length && q && !semantic && (
             <p className="semantic-suggest">Từ khóa không khớp tên sản phẩm? <button type="button" className="underlined" onClick={() => updateQuery({ ai: '1', page: '' })}><Icon name="sparkles" /> Thử tìm “{q}” bằng AI</button></p>
           )}

@@ -8,15 +8,25 @@ import { GoogleMark, Icon } from '../icons';
 type Mode = 'login' | 'register' | 'verify' | 'forgot' | 'reset';
 
 interface FieldProps { id: string; name: string; label: string; attrs: Record<string, string | number | boolean> }
-const Field = ({ id, name, label, attrs }: FieldProps) => (
-  <div className="field"><label htmlFor={id}>{label}</label><input id={id} name={name} {...attrs} /></div>
-);
+function Field({ id, name, label, attrs }: FieldProps) {
+  const [shown, setShown] = useState(false);
+  if (attrs.type !== 'password') return <div className="field"><label htmlFor={id}>{label}</label><input id={id} name={name} {...attrs} /></div>;
+  return (
+    <div className="field">
+      <label htmlFor={id}>{label}</label>
+      <div className="password-field">
+        <input id={id} name={name} {...attrs} type={shown ? 'text' : 'password'} />
+        <button type="button" className="password-toggle" aria-controls={id} aria-pressed={shown} onClick={() => setShown(v => !v)}>{shown ? 'Ẩn' : 'Hiện'}<span className="visually-hidden"> mật khẩu</span></button>
+      </div>
+    </div>
+  );
+}
 const PasswordField = ({ id, name, label }: { id: string; name: string; label: string }) => (
   <Field id={id} name={name} label={label} attrs={{ type: 'password', required: true, minLength: 8, maxLength: 128, placeholder: 'Ít nhất 8 ký tự', autoComplete: 'new-password' }} />
 );
 
 function ResendButton({ resendAt, onResend }: { resendAt: number; onResend: () => Promise<void> }) {
-  const [now, setNow] = useState(Date.now());
+  const [now, setNow] = useState(() => Date.now());
   const [busy, setBusy] = useState(false);
   useEffect(() => {
     const timer = setInterval(() => setNow(Date.now()), 1000);

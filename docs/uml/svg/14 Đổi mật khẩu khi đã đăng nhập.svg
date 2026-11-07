@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1017" height="628" viewBox="0 0 1017 628" font-family="Arial, Helvetica, sans-serif" font-size="13">
+<style>text{paint-order:stroke;stroke:#ffffff;stroke-width:4px;stroke-linejoin:round;fill:#000000}</style>
+<defs><marker id="solid" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#000000"/></marker><marker id="open" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M0,0 L10,5 L0,10" fill="none" stroke="#000000" stroke-width="1.4"/></marker></defs>
+<rect width="1017" height="628" fill="#ffffff"/>
+<rect x="6" y="6" width="1005" height="616" fill="none" stroke="#000000" stroke-width="1"/>
+<path d="M6,6 H284 V20 L272,30 H6 z" fill="#ffffff" stroke="#000000"/><text x="14" y="23" font-weight="bold">sd 14 Đổi mật khẩu khi đã đăng nhập</text>
+<line x1="125" y1="114" x2="125" y2="588" stroke="#000000" stroke-dasharray="6 5"/>
+<rect x="70" y="74" width="110" height="40" rx="4" fill="#ffffff" stroke="#000000"/><text x="125" y="99" text-anchor="middle" font-weight="bold">Khách hàng</text>
+<line x1="314" y1="114" x2="314" y2="588" stroke="#000000" stroke-dasharray="6 5"/>
+<rect x="247" y="74" width="135" height="40" rx="4" fill="#ffffff" stroke="#000000"/><text x="314" y="99" text-anchor="middle" font-weight="bold">Giao diện React</text>
+<line x1="505" y1="114" x2="505" y2="588" stroke="#000000" stroke-dasharray="6 5"/>
+<rect x="434" y="74" width="142" height="40" rx="4" fill="#ffffff" stroke="#000000"/><text x="505" y="99" text-anchor="middle" font-weight="bold">FastAPI (routes)</text>
+<line x1="695" y1="114" x2="695" y2="588" stroke="#000000" stroke-dasharray="6 5"/>
+<rect x="624" y="74" width="142" height="40" rx="4" fill="#ffffff" stroke="#000000"/><text x="695" y="99" text-anchor="middle" font-weight="bold">Dịch vụ xác thực</text>
+<line x1="884" y1="114" x2="884" y2="588" stroke="#000000" stroke-dasharray="6 5"/>
+<rect x="817" y="74" width="135" height="40" rx="4" fill="#ffffff" stroke="#000000"/><text x="884" y="99" text-anchor="middle" font-weight="bold">CSDL PostgreSQL</text>
+<rect x="307" y="164" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<line x1="125" y1="164" x2="307" y2="164" stroke="#000000" marker-end="url(#solid)"/>
+<text x="219.5" y="158" text-anchor="middle">1: mật khẩu hiện tại, mật khẩu mới, nhập lại</text>
+<rect x="307" y="210" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<path d="M321,210 H354 V228 H321" fill="none" stroke="#000000" marker-end="url(#solid)"/>
+<text x="360" y="223">2: kiểm tra nhập lại khớp</text>
+<rect x="498" y="256" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<line x1="314" y1="256" x2="498" y2="256" stroke="#000000" marker-end="url(#solid)"/>
+<text x="409.5" y="250" text-anchor="middle">3: POST /api/auth/change-password</text>
+<rect x="688" y="302" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<line x1="505" y1="302" x2="688" y2="302" stroke="#000000" marker-end="url(#solid)"/>
+<text x="600.0" y="296" text-anchor="middle">4: giới hạn số lần thử</text>
+<rect x="688" y="348" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<path d="M702,348 H735 V366 H702" fill="none" stroke="#000000" marker-end="url(#solid)"/>
+<text x="741" y="361">5: xác minh Argon2 mật khẩu hiện tại</text>
+<rect x="877" y="394" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<line x1="695" y1="394" x2="877" y2="394" stroke="#000000" marker-end="url(#solid)"/>
+<text x="789.5" y="388" text-anchor="middle">6: băm mật khẩu mới, hủy mọi phiên cũ</text>
+<rect x="877" y="440" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<line x1="695" y1="440" x2="877" y2="440" stroke="#000000" marker-end="url(#solid)"/>
+<text x="789.5" y="434" text-anchor="middle">7: tạo phiên mới</text>
+<line x1="505" y1="486" x2="321" y2="486" stroke="#000000" stroke-dasharray="6 4" marker-end="url(#open)"/>
+<text x="409.5" y="480" text-anchor="middle">8: cookie phiên mới</text>
+<line x1="314" y1="532" x2="132" y2="532" stroke="#000000" stroke-dasharray="6 4" marker-end="url(#open)"/>
+<text x="219.5" y="526" text-anchor="middle">9: "Đã đổi mật khẩu", thiết bị khác bị đăng xuất</text>
+</svg>

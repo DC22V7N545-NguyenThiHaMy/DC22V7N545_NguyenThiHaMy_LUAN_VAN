@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type PointerEvent as ReactPointerEvent } from 'react';
 import { api, errorMessage } from '../api';
 import { COMPARE_LIMIT, toggleCompare, useCompare } from '../compare';
 import { useApp } from '../context';
@@ -8,7 +8,6 @@ import type { Cart, Product } from '../types';
 import { A } from './common';
 import { Img } from './Img';
 import { SizeGuide, ZoomPhoto } from './modals';
-import { GarmentStage } from './Stages';
 
 /** Product detail shared by the full page and the quick-view dialog (`modal`). */
 export function ProductDetailView({ p, modal = false }: { p: Product; modal?: boolean }) {
@@ -40,7 +39,18 @@ export function ProductDetailView({ p, modal = false }: { p: Product; modal?: bo
     }
   }
 
-  const zoom = () => showModal(<ZoomPhoto src={p.thumbnail} alt={p.name} caption={`${p.name} · ${p.color}`} />);
+  // Photos: thumbnails appear (and cross-fade) only when a design has more than one; today every design has one photo.
+  const photos = p.images?.length ? p.images : [p.thumbnail];
+  const [shown, setShown] = useState(0);
+  const photo = photos[Math.min(shown, photos.length - 1)];
+  const zoom = () => showModal(<ZoomPhoto src={photo} alt={p.name} caption={`${p.name} · ${p.color}`} />);
+  // Hover zoom (document §12, product page): a real mouse magnifies under the pointer; touch taps open the large photo.
+  const [lens, setLens] = useState<string | null>(null);
+  const magnify = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (modal || event.pointerType !== 'mouse') return;
+    const rect = event.currentTarget.getBoundingClientRect();
+    setLens(`${((event.clientX - rect.left) / rect.width * 100).toFixed(1)}% ${((event.clientY - rect.top) / rect.height * 100).toFixed(1)}%`);
+  };
   const imageProps = modal ? {} : {
     'data-studio-zoom': 'true', role: 'button', tabIndex: 0, 'aria-label': 'Phóng to ảnh thiết kế', onClick: zoom,
     onKeyDown: (event: React.KeyboardEvent) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); zoom(); } },
@@ -49,11 +59,23 @@ export function ProductDetailView({ p, modal = false }: { p: Product; modal?: bo
   return (
     <>
       <div className="product-detail">
-        <div className={`detail-image ${!modal && p.thumbnail.includes('/catalog-') ? 'catalog-detail-photo' : ''}`.trim()} {...imageProps}>
-          <Img src={p.thumbnail} alt={p.name} width={700} height={900} fetchPriority="high" sizes="(max-width: 900px) 100vw, 50vw" />
-          {!modal && <GarmentStage src={p.thumbnail} onPress={zoom} />}
-          {p.original_price ? <span className="product-badge sale">ƯU ĐÃI ĐẶC BIỆT</span> : null}
-          {!modal && <span className="image-zoom-hint"><Icon name="search" /> Rê để nghiêng, kéo để xoay, chạm để phóng to</span>}
+        <div className="detail-gallery">
+          <div className={`detail-image ${!modal && photo.includes('/catalog-') ? 'catalog-detail-photo' : ''}`.trim()} {...imageProps}
+            data-zoom={lens ? 'on' : undefined} style={lens ? { '--zoom-at': lens } as React.CSSProperties : undefined}
+            onPointerMove={magnify} onPointerLeave={() => setLens(null)}>
+            <Img key={photo} className="detail-photo" src={photo} alt={p.name} width={700} height={900} fetchPriority="high" sizes="(max-width: 900px) 100vw, 50vw" />
+            {p.original_price ? <span className="product-badge sale">ƯU ĐÃI ĐẶC BIỆT</span> : null}
+            {!modal && <span className="image-zoom-hint"><Icon name="search" /> <span className="hint-fine">Rê chuột để xem cận, bấm để phóng to</span><span className="hint-touch">Chạm để phóng to</span></span>}
+          </div>
+          {!modal && photos.length > 1 && (
+            <div className="detail-thumbs" role="group" aria-label="Ảnh của thiết kế">
+              {photos.map((src, i) => (
+                <button key={src} type="button" aria-label={`Ảnh ${i + 1} trên ${photos.length}`} aria-pressed={src === photo} onClick={() => setShown(i)}>
+                  <Img src={src} alt="" width={96} height={120} sizes="96px" />
+                </button>
+              ))}
+            </div>
+          )}
         </div>
         <div className="detail-copy">
           <span className="small-label">{p.brand} · {p.category}</span>
@@ -94,7 +116,7 @@ export function ProductDetailView({ p, modal = false }: { p: Product; modal?: bo
           </div>
           <div className="detail-actions">
             <button className="button primary" data-add-cart={p.id} disabled={!available.length || busy} onClick={() => void addToCart()}><Icon name="bag" /> Thêm vào giỏ hàng</button>
-            <button className={`icon-btn ${favorites.has(p.id) ? 'saved' : ''}`} data-favorite={p.id} aria-label="Yêu thích sản phẩm" onClick={() => void toggleFavorite(p.id)}><Icon name="heart" /></button>
+            <button className={`icon-btn ${favorites.has(p.id) ? 'saved' : ''}`} data-favorite={p.id} aria-label={favorites.has(p.id) ? 'Bỏ yêu thích' : 'Yêu thích sản phẩm'} aria-pressed={favorites.has(p.id)} onClick={() => void toggleFavorite(p.id)}><Icon name="heart" /></button>
             <button className={`icon-btn compare-toggle ${comparing.includes(p.id) ? 'saved' : ''}`} aria-pressed={comparing.includes(p.id)}
               aria-label={comparing.includes(p.id) ? 'Bỏ khỏi so sánh' : 'Thêm vào so sánh'} title="So sánh"
               onClick={() => {
@@ -136,7 +158,7 @@ export function ProductDetailView({ p, modal = false }: { p: Product; modal?: bo
               <details>
                 <summary>Giao hàng & đổi trả <span>+</span></summary>
                 <div className="accordion-content">
-                  <p>Miễn phí giao hàng cho đơn từ 999.000đ; đơn nhỏ hơn có phí mô phỏng 30.000đ. Chính sách tham khảo: đổi trả trong 30 ngày khi còn nguyên tem và chưa sử dụng.</p>
+                  <p>Miễn phí giao hàng cho đơn từ 999.000đ; đơn nhỏ hơn có phí theo khu vực, từ 20.000đ (TP.HCM) đến 40.000đ (miền Bắc). Chính sách tham khảo của dự án: đổi trả trong 30 ngày khi còn nguyên tem và chưa sử dụng.</p>
                   <A href="/thong-tin/giao-hang" className="underlined">Xem thông tin chi tiết →</A>
                 </div>
               </details>

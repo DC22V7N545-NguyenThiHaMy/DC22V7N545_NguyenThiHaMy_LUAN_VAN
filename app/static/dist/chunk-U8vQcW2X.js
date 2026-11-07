@@ -1,4 +1,4 @@
-import{t as e}from"./app.js";import{_ as t,g as n,p as r,r as i,t as a,u as o,x as s}from"./chunk-h3c-r4Xo.js";var c=`
+import{a as e}from"./app.js";import{_ as t,g as n,p as r,r as i,t as a,u as o,x as s}from"./chunk-h3c-r4Xo.js";var c=`
   varying vec2 vUv;
   void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }
 `,l=`

@@ -32,6 +32,8 @@ export function useAsync<T>(loader: () => Promise<T>, deps: unknown[]) {
       trackNavigation(-1);
       if (mine === token.current) setLoading(false);
     });
+    // The token is a request counter, not a DOM ref: bumping its latest value is what discards this request's answer.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     return () => { token.current++; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [...deps, version]);

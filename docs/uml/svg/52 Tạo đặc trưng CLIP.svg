@@ -16,8 +16,8 @@
 <rect x="829" y="74" width="112" height="40" rx="4" fill="#ffffff" stroke="#000000"/><text x="885" y="99" text-anchor="middle" font-weight="bold">CLIP encoder</text>
 <line x1="1078" y1="114" x2="1078" y2="680" stroke="#000000" stroke-dasharray="6 5"/>
 <rect x="1000" y="74" width="157" height="40" rx="4" fill="#ffffff" stroke="#000000"/><text x="1078" y="99" text-anchor="middle" font-weight="bold">Kho embedding .npz</text>
-<line x1="1272" y1="114" x2="1272" y2="680" stroke="#000000" stroke-dasharray="6 5"/>
-<rect x="1217" y="74" width="110" height="40" rx="4" fill="#ffffff" stroke="#000000"/><text x="1272" y="99" text-anchor="middle" font-weight="bold">CSDL SQLite</text>
+<line x1="1271" y1="114" x2="1271" y2="680" stroke="#000000" stroke-dasharray="6 5"/>
+<rect x="1204" y="74" width="135" height="40" rx="4" fill="#ffffff" stroke="#000000"/><text x="1271" y="99" text-anchor="middle" font-weight="bold">CSDL PostgreSQL</text>
 <rect x="307" y="164" width="14" height="26" fill="#ffffff" stroke="#000000"/>
 <line x1="125" y1="164" x2="307" y2="164" stroke="#000000" marker-end="url(#solid)"/>
 <text x="219.5" y="158" text-anchor="middle">1: Tạo / cập nhật CLIP</text>
@@ -29,9 +29,9 @@
 <text x="600.0" y="250" text-anchor="middle">3: chạy luồng nền (khóa tác vụ)</text>
 <line x1="505" y1="302" x2="321" y2="302" stroke="#000000" stroke-dasharray="6 4" marker-end="url(#open)"/>
 <text x="409.5" y="296" text-anchor="middle">4: 202 + run id</text>
-<rect x="1265" y="348" width="14" height="26" fill="#ffffff" stroke="#000000"/>
-<line x1="695" y1="348" x2="1265" y2="348" stroke="#000000" marker-end="url(#solid)"/>
-<text x="983.5" y="342" text-anchor="middle">5: sản phẩm đang bán</text>
+<rect x="1264" y="348" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<line x1="695" y1="348" x2="1264" y2="348" stroke="#000000" marker-end="url(#solid)"/>
+<text x="983.0" y="342" text-anchor="middle">5: sản phẩm đang bán</text>
 <rect x="688" y="394" width="14" height="26" fill="#ffffff" stroke="#000000"/>
 <path d="M702,394 H735 V412 H702" fill="none" stroke="#000000" marker-end="url(#solid)"/>
 <text x="741" y="407">6: fingerprint = model + metadata + ảnh</text>
@@ -41,9 +41,9 @@
 <rect x="1071" y="486" width="14" height="26" fill="#ffffff" stroke="#000000"/>
 <line x1="695" y1="486" x2="1071" y2="486" stroke="#000000" marker-end="url(#solid)"/>
 <text x="886.5" y="480" text-anchor="middle">8: lưu image / text / combined</text>
-<rect x="1265" y="532" width="14" height="26" fill="#ffffff" stroke="#000000"/>
-<line x1="695" y1="532" x2="1265" y2="532" stroke="#000000" marker-end="url(#solid)"/>
-<text x="983.5" y="526" text-anchor="middle">9: ProductEmbedding + ModelRun</text>
+<rect x="1264" y="532" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<line x1="695" y1="532" x2="1264" y2="532" stroke="#000000" marker-end="url(#solid)"/>
+<text x="983.0" y="526" text-anchor="middle">9: ProductEmbedding + ModelRun</text>
 <rect x="498" y="578" width="14" height="26" fill="#ffffff" stroke="#000000"/>
 <line x1="314" y1="578" x2="498" y2="578" stroke="#000000" marker-end="url(#solid)"/>
 <text x="409.5" y="572" text-anchor="middle">10: thăm dò trạng thái mỗi 2,5 giây</text>

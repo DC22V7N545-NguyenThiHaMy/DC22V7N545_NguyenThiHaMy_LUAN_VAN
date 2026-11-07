@@ -5,7 +5,6 @@ import threading
 from stat import S_ISREG
 import numpy as np
 from PIL import Image
-from sqlalchemy import select
 from app.config import settings, ROOT
 from app.models import ProductEmbedding, now
 from .preprocessing import normalize

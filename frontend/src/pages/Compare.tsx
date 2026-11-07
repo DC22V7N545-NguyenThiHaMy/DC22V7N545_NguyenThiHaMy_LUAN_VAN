@@ -1,10 +1,11 @@
 import type { ReactNode } from 'react';
 import { api } from '../api';
-import { A, Breadcrumb, ErrorState } from '../components/common';
+import { A, Breadcrumb, ErrorState, LoadError, PageLoading, SectionLoading } from '../components/common';
 import { Img } from '../components/Img';
 import { useQuickView } from '../components/ProductDetail';
 import { clearCompare, COMPARE_LIMIT, toggleCompare, useCompare } from '../compare';
 import { useApp } from '../context';
+import { recentlyViewed } from '../track';
 import { colorHex, money } from '../format';
 import { useAsync } from '../hooks/useAsync';
 import { usePageReady } from '../hooks/usePageReady';
@@ -14,26 +15,29 @@ import type { Product, ProductPage } from '../types';
 export default function ComparePage() {
   const ids = useCompare();
   const openQuick = useQuickView();
-  const { data, error } = useAsync(() => Promise.all(ids.map(id => api<Product>(`/products/${id}`).catch(() => null))), [ids.join(',')]);
+  const { data, error, reload } = useAsync(() => Promise.all(ids.map(id => api<Product>(`/products/${id}`).catch(() => null))), [ids.join(',')]);
   usePageReady(!!data, '/so-sanh');
-  if (error) return <ErrorState error={error} />;
-  if (!data) return null;
+  if (error) return <ErrorState error={error} onRetry={reload} />;
+  if (!data) return <PageLoading label="Đang tải bảng so sánh…" />;
   const products = data.filter((p): p is Product => !!p);
   const cheapest = Math.min(...products.map(p => p.price));
   const bestRated = Math.max(...products.map(p => p.rating ?? 0));
   // Empty places left in the table, numbered after the designs already in it.
   const open = Array.from({ length: Math.max(0, COMPARE_LIMIT - products.length) }, (_, i) => products.length + i + 1);
-  const rows: [string, (p: Product) => ReactNode][] = [
-    ['Giá', p => <b className={products.length > 1 && p.price === cheapest ? 'compare-best' : ''}>{money(p.price)}{p.original_price ? <small> (gốc {money(p.original_price)})</small> : null}</b>],
-    ['Thương hiệu', p => p.brand],
-    ['Danh mục', p => p.category],
-    ['Dành cho', p => p.gender],
-    ['Màu sắc', p => <span className="compare-color"><span style={{ background: colorHex[p.color] || '#b5ad98' }} />{p.color}</span>],
-    ['Chất liệu', p => p.material],
-    ['Phong cách', p => p.style],
-    ['Kích thước còn hàng', p => p.variants.filter(v => v.stock > 0).map(v => v.size).join(', ') || 'Tạm hết hàng'],
-    ['Đánh giá', p => (p.rating ? <span className={products.length > 1 && p.rating === bestRated ? 'compare-best' : ''}>{'★'.repeat(Math.round(p.rating))} {p.rating} ({p.review_count})</span> : 'Chưa có')],
+  const sizes = (p: Product) => p.variants.filter(v => v.stock > 0).map(v => v.size).join(', ') || 'Tạm hết hàng';
+  const rows: [string, (p: Product) => ReactNode, (p: Product) => unknown][] = [
+    ['Giá', p => <b className={products.length > 1 && p.price === cheapest ? 'compare-best' : ''}>{money(p.price)}{p.original_price ? <small> (gốc {money(p.original_price)})</small> : null}</b>, p => p.price],
+    ['Thương hiệu', p => p.brand, p => p.brand],
+    ['Danh mục', p => p.category, p => p.category],
+    ['Dành cho', p => p.gender, p => p.gender],
+    ['Màu sắc', p => <span className="compare-color"><span style={{ background: colorHex[p.color] || '#b5ad98' }} />{p.color}</span>, p => p.color],
+    ['Chất liệu', p => p.material || 'Chưa có thông tin', p => p.material],
+    ['Phong cách', p => p.style, p => p.style],
+    ['Kích thước còn hàng', sizes, sizes],
+    ['Tồn kho', p => (p.stock ? `${p.stock} sản phẩm` : 'Tạm hết hàng'), p => (p.stock ? 'có' : 'hết')],
+    ['Đánh giá', p => (p.rating ? <span className={products.length > 1 && p.rating === bestRated ? 'compare-best' : ''}>{'★'.repeat(Math.round(p.rating))} {p.rating} ({p.review_count})</span> : 'Chưa có'), p => p.rating ?? null],
   ];
+  const differs = (value: (p: Product) => unknown) => products.length > 1 && new Set(products.map(value)).size > 1;
   return (
     <section className="container page-space">
       <Breadcrumb label="So sánh thiết kế" />
@@ -63,7 +67,12 @@ export default function ComparePage() {
                 </tr>
               </thead>
               <tbody>
-                {rows.map(([label, cell]) => <tr key={label}><th scope="row">{label}</th>{products.map(p => <td key={p.id}>{cell(p)}</td>)}{open.map(n => <td key={'slot' + n} />)}</tr>)}
+                {rows.map(([label, cell, value]) => (
+                  <tr key={label} className={differs(value) ? 'is-different' : undefined}>
+                    <th scope="row">{label}{differs(value) && <span className="compare-diff">Khác nhau</span>}</th>
+                    {products.map(p => <td key={p.id}>{cell(p)}</td>)}{open.map(n => <td key={'slot' + n} />)}
+                  </tr>
+                ))}
               </tbody>
             </table>
           </div>
@@ -114,10 +123,17 @@ function CompareShowcase() {
 
 /** Popular designs (or ones from the same category as the first compared item) that can be added right here. */
 function StarterPicks({ ids, near }: { ids: number[]; near?: Product }) {
-  const { toast } = useApp();
+  const { toast, favorites } = useApp();
   const query = near ? `category=${near.category_id}&sort=popular&limit=12` : 'sort=popular&limit=12';
-  const { data } = useAsync(() => api<ProductPage>('/products?' + query), [query]);
+  const own = [...new Set([...recentlyViewed(), ...favorites])].filter(id => !ids.includes(id)).slice(0, 4);
+  const { data, error, reload } = useAsync(async () => {
+    const mine = (await Promise.all(own.map(id => api<Product>(`/products/${id}`).catch(() => null)))).filter((p): p is Product => !!p && p.stock > 0);
+    if (mine.length) return { items: mine, own: true };
+    return { items: (await api<ProductPage>('/products?' + query)).items, own: false };
+  }, [query, own.join(',')]);
   const picks = (data?.items || []).filter(p => !ids.includes(p.id)).slice(0, 4);
+  if (error) return <LoadError what="gợi ý để so sánh" error={error} onRetry={reload} />;
+  if (!data) return <SectionLoading label="Đang tìm thiết kế để so sánh…" />;
   if (!picks.length) return null;
   const add = (p: Product) => {
     if (!toggleCompare(p.id)) toast(`Chỉ so sánh tối đa ${COMPARE_LIMIT} thiết kế. Bỏ bớt một món trong bảng nhé.`, true);
@@ -126,8 +142,8 @@ function StarterPicks({ ids, near }: { ids: number[]; near?: Product }) {
     <section className="starter-picks" aria-labelledby="starter-title">
       <div className="starter-picks-head">
         <div>
-          <h2 id="starter-title">{near ? 'Thêm một món để đặt cạnh' : 'Bắt đầu với những thiết kế được yêu thích'}</h2>
-          <p>{near ? `Cùng danh mục ${near.category.toLowerCase()}, được quan tâm nhiều nhất.` : 'Bấm So sánh để thêm ngay, không cần rời trang.'}</p>
+          <h2 id="starter-title">{data?.own ? 'Từ những món bạn vừa xem và yêu thích' : near ? 'Thêm một món để đặt cạnh' : 'Bắt đầu với những thiết kế được yêu thích'}</h2>
+          <p>{data?.own ? 'Bấm So sánh để đặt chúng cạnh nhau.' : near ? `Cùng danh mục ${near.category.toLowerCase()}, được quan tâm nhiều nhất.` : 'Bấm So sánh để thêm ngay, không cần rời trang.'}</p>
         </div>
       </div>
       <ul className="starter-grid">

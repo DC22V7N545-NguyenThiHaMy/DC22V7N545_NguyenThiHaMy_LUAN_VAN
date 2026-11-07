@@ -10,8 +10,8 @@
 <rect x="247" y="74" width="135" height="40" rx="4" fill="#ffffff" stroke="#000000"/><text x="314" y="99" text-anchor="middle" font-weight="bold">Giao diện React</text>
 <line x1="505" y1="114" x2="505" y2="404" stroke="#000000" stroke-dasharray="6 5"/>
 <rect x="434" y="74" width="142" height="40" rx="4" fill="#ffffff" stroke="#000000"/><text x="505" y="99" text-anchor="middle" font-weight="bold">FastAPI (routes)</text>
-<line x1="695" y1="114" x2="695" y2="404" stroke="#000000" stroke-dasharray="6 5"/>
-<rect x="640" y="74" width="110" height="40" rx="4" fill="#ffffff" stroke="#000000"/><text x="695" y="99" text-anchor="middle" font-weight="bold">CSDL SQLite</text>
+<line x1="694" y1="114" x2="694" y2="404" stroke="#000000" stroke-dasharray="6 5"/>
+<rect x="627" y="74" width="135" height="40" rx="4" fill="#ffffff" stroke="#000000"/><text x="694" y="99" text-anchor="middle" font-weight="bold">CSDL PostgreSQL</text>
 <rect x="307" y="164" width="14" height="26" fill="#ffffff" stroke="#000000"/>
 <line x1="125" y1="164" x2="307" y2="164" stroke="#000000" marker-end="url(#solid)"/>
 <text x="219.5" y="158" text-anchor="middle">1: tạo / sửa mã (%, số tiền, freeship)</text>
@@ -21,9 +21,9 @@
 <rect x="498" y="256" width="14" height="26" fill="#ffffff" stroke="#000000"/>
 <path d="M512,256 H545 V274 H512" fill="none" stroke="#000000" marker-end="url(#solid)"/>
 <text x="551" y="269">3: kiểm tra loại, giá trị, % ≤ 100</text>
-<rect x="688" y="302" width="14" height="26" fill="#ffffff" stroke="#000000"/>
-<line x1="505" y1="302" x2="688" y2="302" stroke="#000000" marker-end="url(#solid)"/>
-<text x="600.0" y="296" text-anchor="middle">4: lưu (mã duy nhất)</text>
+<rect x="687" y="302" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<line x1="505" y1="302" x2="687" y2="302" stroke="#000000" marker-end="url(#solid)"/>
+<text x="599.5" y="296" text-anchor="middle">4: lưu (mã duy nhất)</text>
 <line x1="505" y1="348" x2="321" y2="348" stroke="#000000" stroke-dasharray="6 4" marker-end="url(#open)"/>
 <text x="409.5" y="342" text-anchor="middle">5: danh sách + số lượt đã dùng</text>
 </svg>

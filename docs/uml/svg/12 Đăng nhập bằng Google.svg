@@ -12,8 +12,8 @@
 <rect x="434" y="74" width="142" height="40" rx="4" fill="#ffffff" stroke="#000000"/><text x="505" y="99" text-anchor="middle" font-weight="bold">FastAPI (routes)</text>
 <line x1="695" y1="114" x2="695" y2="588" stroke="#000000" stroke-dasharray="6 5"/>
 <rect x="639" y="74" width="112" height="40" rx="4" fill="#ffffff" stroke="#000000"/><text x="695" y="99" text-anchor="middle" font-weight="bold">Google OAuth</text>
-<line x1="885" y1="114" x2="885" y2="588" stroke="#000000" stroke-dasharray="6 5"/>
-<rect x="830" y="74" width="110" height="40" rx="4" fill="#ffffff" stroke="#000000"/><text x="885" y="99" text-anchor="middle" font-weight="bold">CSDL SQLite</text>
+<line x1="884" y1="114" x2="884" y2="588" stroke="#000000" stroke-dasharray="6 5"/>
+<rect x="817" y="74" width="135" height="40" rx="4" fill="#ffffff" stroke="#000000"/><text x="884" y="99" text-anchor="middle" font-weight="bold">CSDL PostgreSQL</text>
 <rect x="307" y="164" width="14" height="26" fill="#ffffff" stroke="#000000"/>
 <line x1="125" y1="164" x2="307" y2="164" stroke="#000000" marker-end="url(#solid)"/>
 <text x="219.5" y="158" text-anchor="middle">1: bấm Đăng nhập với Google</text>
@@ -33,9 +33,9 @@
 <text x="600.0" y="388" text-anchor="middle">6: đổi code lấy hồ sơ</text>
 <line x1="695" y1="440" x2="512" y2="440" stroke="#000000" stroke-dasharray="6 4" marker-end="url(#open)"/>
 <text x="600.0" y="434" text-anchor="middle">7: email, google_sub</text>
-<rect x="878" y="486" width="14" height="26" fill="#ffffff" stroke="#000000"/>
-<line x1="505" y1="486" x2="878" y2="486" stroke="#000000" marker-end="url(#solid)"/>
-<text x="695.0" y="480" text-anchor="middle">8: liên kết hoặc tạo tài khoản</text>
+<rect x="877" y="486" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<line x1="505" y1="486" x2="877" y2="486" stroke="#000000" marker-end="url(#solid)"/>
+<text x="694.5" y="480" text-anchor="middle">8: liên kết hoặc tạo tài khoản</text>
 <line x1="505" y1="532" x2="321" y2="532" stroke="#000000" stroke-dasharray="6 4" marker-end="url(#open)"/>
 <text x="409.5" y="526" text-anchor="middle">9: cookie phiên + chuyển hướng</text>
 </svg>

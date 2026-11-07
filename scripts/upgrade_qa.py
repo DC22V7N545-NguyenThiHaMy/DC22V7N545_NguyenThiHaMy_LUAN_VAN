@@ -1,6 +1,5 @@
 """Validate expanded catalog and storefront interactions in installed Chrome."""
 from pathlib import Path
-import json
 from playwright.sync_api import sync_playwright
 
 ROOT=Path(__file__).resolve().parents[1]

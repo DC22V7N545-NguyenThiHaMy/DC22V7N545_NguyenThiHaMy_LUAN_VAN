@@ -1,16 +1,18 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useLocation } from 'react-router';
 import { api, errorMessage } from '../api';
-import { A, Breadcrumb, EmptyState, ErrorState } from '../components/common';
+import { A, Breadcrumb, EmptyState, ErrorState, LoadError, PageLoading, ProductGrid, SectionHeading, Skeletons } from '../components/common';
+import { useQuickView } from '../components/ProductDetail';
 import { Img } from '../components/Img';
 import { useApp } from '../context';
 import { money, orderCode } from '../format';
 import { useAsync } from '../hooks/useAsync';
+import { usePending } from '../hooks/usePending';
 import { usePageReady } from '../hooks/usePageReady';
 import { Icon } from '../icons';
 import { PaymentLogo } from '../components/PaymentLogo';
 import { VietQRCard } from '../components/VietQR';
-import { EMPTY_CART, type Cart, type PlacedOrder, type ShippingZone, type VoucherPreview } from '../types';
+import { EMPTY_CART, type Cart, type PlacedOrder, type ProductPage, type ShippingZone, type VoucherPreview } from '../types';
 import { AuthPanel } from './Auth';
 
 /** Shipping is free from 999.000đ; otherwise the chosen province's zone, or the flat estimate before one is picked. */
@@ -40,7 +42,7 @@ function Summary({ cart, checkout = false, busy = false, voucher = null, zone }:
       {checkout ? (
         <>
           <p style={{ textAlign: 'left', marginBottom: 13 }}>Dự án học thuật: giao hàng mô phỏng. Chuyển khoản VietQR / payOS là giao dịch thật vào tài khoản đã cấu hình.</p>
-          <button type="submit" form="checkout-form" className="button primary wide" disabled={busy}>Xác nhận đặt hàng <Icon name="arrow" /></button>
+          <button type="submit" form="checkout-form" className="button primary wide" disabled={busy} aria-busy={busy || undefined}>{busy ? 'Đang đặt hàng…' : <>Xác nhận đặt hàng <Icon name="arrow" /></>}</button>
         </>
       ) : <A href="/thanh-toan" className="button primary wide">Tiến hành đặt hàng <Icon name="arrow" /></A>}
       <p><Icon name="shield" /> Thông tin của bạn được bảo vệ.</p>
@@ -69,26 +71,48 @@ function CheckoutHead({ title, note, pathname, steps = true }: { title: string; 
   );
 }
 
+/** Under an empty cart: designs people love, labelled as such (the same for everyone, not a personal pick). */
+function CartStarterPicks() {
+  const openQuick = useQuickView();
+  const { data, error, reload } = useAsync(() => api<ProductPage>('/products?sort=popular&limit=4'), []);
+  if (error) return <LoadError what="gợi ý khám phá" error={error} onRetry={reload} />;
+  if (!data) return <Skeletons n={4} />;
+  if (!data.items.length) return null;
+  return (
+    <section className="cart-picks" aria-labelledby="cart-picks-title">
+      <SectionHeading kicker="GỢI Ý KHÁM PHÁ" title={<span id="cart-picks-title">Bắt đầu từ những thiết kế <em>được yêu thích</em></span>} href="/san-pham?sort=popular" label="Xem thêm" basis="Được quan tâm nhiều nhất · giống nhau với mọi người" />
+      <ProductGrid items={data.items} className="four-column" onQuick={openQuick} />
+    </section>
+  );
+}
+
 export function CartPage() {
   const { user, setCart, toast } = useApp();
   const { pathname } = useLocation();
-  const { data: cart, error, mutate } = useAsync(() => (user ? api<Cart>('/cart') : Promise.resolve(EMPTY_CART)), [user?.id]);
+  const { data: cart, error, mutate, reload } = useAsync(() => (user ? api<Cart>('/cart') : Promise.resolve(EMPTY_CART)), [user?.id]);
   usePageReady(!!cart, '/gio-hang');
   useEffect(() => { if (cart && user) setCart(cart); }, [cart, user, setCart]);
 
-  async function change(run: () => Promise<Cart>, message?: string) {
+  const [busyLine, setBusyLine] = useState<number | null>(null);
+  async function change(line: number, run: () => Promise<Cart>, message?: string) {
+    if (busyLine !== null) return;
+    setBusyLine(line);
     try {
       const next = await run();
       mutate(next);
       setCart(next);
       if (message) toast(message);
     } catch (err) {
+      // The server's answer (stock, price) wins; the cart is read again so the page never shows a stale line.
       toast(errorMessage(err), true);
+      mutate(await api<Cart>('/cart').catch(() => cart!));
+    } finally {
+      setBusyLine(null);
     }
   }
 
-  if (error) return <ErrorState error={error} />;
-  if (!cart) return null;
+  if (error) return <ErrorState error={error} onRetry={reload} />;
+  if (!cart) return <PageLoading label="Đang tải giỏ hàng…" />;
   const c = cart;
   return (
     <section className="container page-space">
@@ -104,16 +128,17 @@ export function CartPage() {
                 <div>
                   <h3><A href={`/san-pham/${item.product.id}`}>{item.product.name}</A></h3>
                   <p>{item.product.color} · Kích thước {item.size}</p>
-                  <div className="quantity-control">
-                    <button data-quantity-id={item.id} data-quantity={item.quantity - 1} aria-label="Giảm số lượng" disabled={item.quantity === 1}
-                      onClick={() => void change(() => api<Cart>('/cart/' + item.id, { method: 'PATCH', body: { quantity: item.quantity - 1 } }))}>−</button>
-                    <span>{item.quantity}</span>
-                    <button data-quantity-id={item.id} data-quantity={item.quantity + 1} aria-label="Tăng số lượng" disabled={item.quantity >= Math.min(20, item.stock)}
-                      onClick={() => void change(() => api<Cart>('/cart/' + item.id, { method: 'PATCH', body: { quantity: item.quantity + 1 } }))}>+</button>
+                  <div className="quantity-control" aria-busy={busyLine === item.id || undefined}>
+                    <button data-quantity-id={item.id} data-quantity={item.quantity - 1} aria-label={`Giảm số lượng ${item.product.name}`} disabled={item.quantity === 1 || busyLine !== null}
+                      onClick={() => void change(item.id, () => api<Cart>('/cart/' + item.id, { method: 'PATCH', body: { quantity: item.quantity - 1 } }))}>−</button>
+                    <span aria-live="polite">{item.quantity}</span>
+                    <button data-quantity-id={item.id} data-quantity={item.quantity + 1} aria-label={`Tăng số lượng ${item.product.name}`} disabled={item.quantity >= Math.min(20, item.stock) || busyLine !== null}
+                      onClick={() => void change(item.id, () => api<Cart>('/cart/' + item.id, { method: 'PATCH', body: { quantity: item.quantity + 1 } }))}>+</button>
                   </div>
+                  {item.quantity >= item.stock && <p className="form-hint">Chỉ còn {item.stock} sản phẩm cho kích thước này.</p>}
                 </div>
                 <div className="cart-item-total">{money(item.product.price * item.quantity)}
-                  <button data-remove-cart={item.id} onClick={() => void change(() => api<Cart>('/cart/' + item.id, { method: 'DELETE' }), 'Đã bỏ thiết kế khỏi giỏ hàng.')}>Xóa</button>
+                  <button data-remove-cart={item.id} disabled={busyLine !== null} aria-label={`Xóa ${item.product.name} khỏi giỏ`} onClick={() => void change(item.id, () => api<Cart>('/cart/' + item.id, { method: 'DELETE' }), 'Đã bỏ thiết kế khỏi giỏ hàng.')}>Xóa</button>
                 </div>
               </article>
             ))}
@@ -124,8 +149,14 @@ export function CartPage() {
           <Summary cart={c} />
         </div>
       ) : (
-        <EmptyState title="Một khoảng trống cho những điều đẹp" description="Chọn vài thiết kế bạn yêu để bắt đầu câu chuyện phong cách mới."
-          button={user ? 'Khám phá bộ sưu tập' : 'Đăng nhập để mua sắm'} href={user ? '/san-pham' : '/tai-khoan'} />
+        <>
+          <div className="cart-empty">
+            <Icon name="bag" />
+            <div><b>Giỏ hàng đang trống.</b><p>{user ? 'Chọn vài thiết kế bạn yêu để bắt đầu.' : 'Đăng nhập để thêm thiết kế vào giỏ; giỏ được lưu theo tài khoản.'}</p></div>
+            <A className="button primary small" href={user ? '/san-pham' : '/tai-khoan'}>{user ? 'Khám phá bộ sưu tập' : 'Đăng nhập để mua sắm'} <Icon name="arrow" /></A>
+          </div>
+          <CartStarterPicks />
+        </>
       )}
     </section>
   );
@@ -134,10 +165,14 @@ export function CartPage() {
 export function CheckoutPage() {
   const { user, setCart, toast, providers } = useApp();
   const { pathname } = useLocation();
-  const { data: cart, error } = useAsync(() => (user ? api<Cart>('/cart') : Promise.resolve(EMPTY_CART)), [user?.id]);
-  const { data: shipping } = useAsync(() => api<{ free_from: number; zones: ShippingZone[] }>('/shipping/zones'), []);
+  const { data: cart, error, reload } = useAsync(() => (user ? api<Cart>('/cart') : Promise.resolve(EMPTY_CART)), [user?.id]);
+  const { data: shipping, error: shippingError, reload: reloadShipping } = useAsync(() => api<{ free_from: number; zones: ShippingZone[] }>('/shipping/zones'), []);
+  const { run, pending } = usePending();
+  // Set the moment the order is sent and never cleared on success: a second submit (double click, Enter twice) is ignored.
+  const placing = useRef(false);
   const [placed, setPlaced] = useState<PlacedOrder | null>(null);
   const [reported, setReported] = useState(false);
+  const [transferError, setTransferError] = useState('');
   const [formError, setFormError] = useState('');
   const [busy, setBusy] = useState(false);
   const [voucher, setVoucher] = useState<VoucherPreview | null>(null);
@@ -161,19 +196,20 @@ export function CheckoutPage() {
   usePageReady(!user || !!cart, '/thanh-toan' + (placed ? '-xong' : ''));
   useEffect(() => { if (cart && user) setCart(cart); }, [cart, user, setCart]);
 
-  async function reportTransfer(id: number) {
+  const reportTransfer = (id: number) => run('transfer', async () => {
+    setTransferError('');
     try {
       await api(`/orders/${id}/transferred`, { method: 'POST' });
       setReported(true);
       toast('Cảm ơn bạn! NÉRA sẽ xác nhận ngay khi nhận được chuyển khoản.');
     } catch (err) {
-      toast(errorMessage(err), true);
+      setTransferError(errorMessage(err));
     }
-  }
+  });
 
   if (!user) return <AuthPanel />;
-  if (error) return <ErrorState error={error} />;
-  if (!cart) return null;
+  if (error) return <ErrorState error={error} onRetry={reload} />;
+  if (!cart) return <PageLoading label="Đang tải đơn hàng của bạn…" />;
 
   if (placed) {
     return (
@@ -185,7 +221,8 @@ export function CheckoutPage() {
           <p>Đơn hàng #{orderCode(placed.id)} đã được lưu thành công.<br />Tổng cộng: {money(placed.total)}{placed.vietqr ? ' · Vui lòng chuyển khoản để hoàn tất.' : ' · Giao hàng mô phỏng.'}</p>
           {placed.vietqr && (reported
             ? <p className="voucher-ok"><Icon name="check" /> Đã ghi nhận. Đơn sẽ chuyển sang “Đã thanh toán” khi cửa hàng nhận được tiền.</p>
-            : <VietQRCard info={placed.vietqr} onReported={() => void reportTransfer(placed.id)} />)}
+            : <VietQRCard info={placed.vietqr} busy={pending('transfer')} onReported={() => void reportTransfer(placed.id)} />)}
+          {transferError && <p className="form-error" role="alert">Chưa gửi được: {transferError} Bấm “Tôi đã chuyển khoản” để thử lại.</p>}
           {placed.payment_error && <p className="form-error" role="alert">{placed.payment_error}</p>}
           <A className="button primary" href="/don-hang">Xem đơn hàng <Icon name="box" /></A>
           <A className="button outline" href="/san-pham">Tiếp tục khám phá <Icon name="arrow" /></A>
@@ -199,21 +236,26 @@ export function CheckoutPage() {
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (placing.current) return;
+    placing.current = true;
     const values = Object.fromEntries(new FormData(event.currentTarget));
     setFormError('');
     setBusy(true);
     try {
       const order = await api<PlacedOrder>('/orders', { method: 'POST', body: { ...values, voucher_code: voucher?.code || '' } });
       setCart(EMPTY_CART);
-      // payOS: the order is saved as "awaiting payment" and the shopper continues on the payOS page.
+      // payOS: the order is saved as "awaiting payment" and the shopper continues on the payOS page; the button stays
+      // locked while the browser leaves.
       if (order.payment_url) { window.location.href = order.payment_url; return; }
       setPlaced(order);
+      setBusy(false);
       window.scrollTo(0, 0);
     } catch (err) {
+      // Failed: nothing was ordered (the server rolls back), the form keeps what was typed and can be sent again.
+      placing.current = false;
+      setBusy(false);
       setFormError(errorMessage(err));
       toast(errorMessage(err), true);
-    } finally {
-      setBusy(false);
     }
   }
 
@@ -234,6 +276,7 @@ export function CheckoutPage() {
               <option value="" disabled>Chọn tỉnh / thành phố</option>
               {shipping?.zones.map(z => <optgroup key={z.key} label={`${z.label} · ${money(z.fee)} · ${z.days}`}>{z.provinces.map(p => <option key={p}>{p}</option>)}</optgroup>)}
             </select>
+            {shippingError && <LoadError what="bảng phí giao hàng theo tỉnh" error={shippingError} onRetry={reloadShipping} />}
             {zone && <span className="form-hint">Giao trong {zone.days} · phí {cart.total >= (shipping?.free_from ?? 999000) ? 'miễn phí (đơn từ 999.000đ)' : money(zone.fee)}</span>}
           </div>
           <div className="field"><label htmlFor="checkout-address">Địa chỉ nhận hàng</label><textarea id="checkout-address" name="address" placeholder="Số nhà, đường, phường/xã" required minLength={10} maxLength={500} autoComplete="street-address" /></div>
@@ -268,7 +311,7 @@ export function CheckoutPage() {
       {/* Phones: the total and the order button stay in reach while the form scrolls. */}
       <div className="checkout-mobile-bar">
         <span>Tổng cộng<b>{money(grandTotal(cart, voucher, zone))}</b></span>
-        <button type="submit" form="checkout-form" className="button primary" disabled={busy}>Đặt hàng <Icon name="arrow" /></button>
+        <button type="submit" form="checkout-form" className="button primary" disabled={busy} aria-busy={busy || undefined}>{busy ? 'Đang đặt…' : <>Đặt hàng <Icon name="arrow" /></>}</button>
       </div>
     </section>
   );

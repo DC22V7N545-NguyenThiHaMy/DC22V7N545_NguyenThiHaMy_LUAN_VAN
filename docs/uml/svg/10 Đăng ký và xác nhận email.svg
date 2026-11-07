@@ -12,8 +12,8 @@
 <rect x="434" y="74" width="142" height="40" rx="4" fill="#ffffff" stroke="#000000"/><text x="505" y="99" text-anchor="middle" font-weight="bold">FastAPI (routes)</text>
 <line x1="695" y1="114" x2="695" y2="864" stroke="#000000" stroke-dasharray="6 5"/>
 <rect x="624" y="74" width="142" height="40" rx="4" fill="#ffffff" stroke="#000000"/><text x="695" y="99" text-anchor="middle" font-weight="bold">Dịch vụ xác thực</text>
-<line x1="885" y1="114" x2="885" y2="864" stroke="#000000" stroke-dasharray="6 5"/>
-<rect x="830" y="74" width="110" height="40" rx="4" fill="#ffffff" stroke="#000000"/><text x="885" y="99" text-anchor="middle" font-weight="bold">CSDL SQLite</text>
+<line x1="884" y1="114" x2="884" y2="864" stroke="#000000" stroke-dasharray="6 5"/>
+<rect x="817" y="74" width="135" height="40" rx="4" fill="#ffffff" stroke="#000000"/><text x="884" y="99" text-anchor="middle" font-weight="bold">CSDL PostgreSQL</text>
 <line x1="1075" y1="114" x2="1075" y2="864" stroke="#000000" stroke-dasharray="6 5"/>
 <rect x="1020" y="74" width="110" height="40" rx="4" fill="#ffffff" stroke="#000000"/><text x="1075" y="99" text-anchor="middle" font-weight="bold">Mailer SMTP</text>
 <rect x="307" y="164" width="14" height="26" fill="#ffffff" stroke="#000000"/>
@@ -22,17 +22,17 @@
 <rect x="498" y="210" width="14" height="26" fill="#ffffff" stroke="#000000"/>
 <line x1="314" y1="210" x2="498" y2="210" stroke="#000000" marker-end="url(#solid)"/>
 <text x="409.5" y="204" text-anchor="middle">2: POST /api/auth/register</text>
-<rect x="878" y="256" width="14" height="26" fill="#ffffff" stroke="#000000"/>
-<line x1="505" y1="256" x2="878" y2="256" stroke="#000000" marker-end="url(#solid)"/>
-<text x="695.0" y="250" text-anchor="middle">3: kiểm tra email / username trùng</text>
-<line x1="885" y1="302" x2="512" y2="302" stroke="#000000" stroke-dasharray="6 4" marker-end="url(#open)"/>
-<text x="695.0" y="296" text-anchor="middle">4: chưa tồn tại</text>
+<rect x="877" y="256" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<line x1="505" y1="256" x2="877" y2="256" stroke="#000000" marker-end="url(#solid)"/>
+<text x="694.5" y="250" text-anchor="middle">3: kiểm tra email / username trùng</text>
+<line x1="884" y1="302" x2="512" y2="302" stroke="#000000" stroke-dasharray="6 4" marker-end="url(#open)"/>
+<text x="694.5" y="296" text-anchor="middle">4: chưa tồn tại</text>
 <rect x="688" y="348" width="14" height="26" fill="#ffffff" stroke="#000000"/>
 <line x1="505" y1="348" x2="688" y2="348" stroke="#000000" marker-end="url(#solid)"/>
 <text x="600.0" y="342" text-anchor="middle">5: băm Argon2, tạo user chưa xác nhận</text>
-<rect x="878" y="394" width="14" height="26" fill="#ffffff" stroke="#000000"/>
-<line x1="695" y1="394" x2="878" y2="394" stroke="#000000" marker-end="url(#solid)"/>
-<text x="790.0" y="388" text-anchor="middle">6: lưu user + mã 6 số (SHA-256)</text>
+<rect x="877" y="394" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<line x1="695" y1="394" x2="877" y2="394" stroke="#000000" marker-end="url(#solid)"/>
+<text x="789.5" y="388" text-anchor="middle">6: lưu user + mã 6 số (SHA-256)</text>
 <rect x="1068" y="440" width="14" height="26" fill="#ffffff" stroke="#000000"/>
 <line x1="505" y1="440" x2="1068" y2="440" stroke="#000000" marker-end="url(#open)"/>
 <text x="790.0" y="434" text-anchor="middle">7: gửi mã xác nhận (hết hạn 10 phút)</text>
@@ -44,15 +44,15 @@
 <rect x="498" y="578" width="14" height="26" fill="#ffffff" stroke="#000000"/>
 <line x1="314" y1="578" x2="498" y2="578" stroke="#000000" marker-end="url(#solid)"/>
 <text x="409.5" y="572" text-anchor="middle">10: POST /api/auth/verify-email</text>
-<rect x="878" y="624" width="14" height="26" fill="#ffffff" stroke="#000000"/>
-<line x1="505" y1="624" x2="878" y2="624" stroke="#000000" marker-end="url(#solid)"/>
-<text x="695.0" y="618" text-anchor="middle">11: so mã, đếm lần sai</text>
+<rect x="877" y="624" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<line x1="505" y1="624" x2="877" y2="624" stroke="#000000" marker-end="url(#solid)"/>
+<text x="694.5" y="618" text-anchor="middle">11: so mã, đếm lần sai</text>
 <rect x="688" y="670" width="14" height="26" fill="#ffffff" stroke="#000000"/>
 <line x1="505" y1="670" x2="688" y2="670" stroke="#000000" marker-end="url(#solid)"/>
 <text x="600.0" y="664" text-anchor="middle">12: tạo phiên</text>
-<rect x="878" y="716" width="14" height="26" fill="#ffffff" stroke="#000000"/>
-<line x1="695" y1="716" x2="878" y2="716" stroke="#000000" marker-end="url(#solid)"/>
-<text x="790.0" y="710" text-anchor="middle">13: lưu hash token</text>
+<rect x="877" y="716" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<line x1="695" y1="716" x2="877" y2="716" stroke="#000000" marker-end="url(#solid)"/>
+<text x="789.5" y="710" text-anchor="middle">13: lưu hash token</text>
 <line x1="505" y1="762" x2="321" y2="762" stroke="#000000" stroke-dasharray="6 4" marker-end="url(#open)"/>
 <text x="409.5" y="756" text-anchor="middle">14: Set-Cookie phiên HttpOnly</text>
 <line x1="314" y1="808" x2="132" y2="808" stroke="#000000" stroke-dasharray="6 4" marker-end="url(#open)"/>

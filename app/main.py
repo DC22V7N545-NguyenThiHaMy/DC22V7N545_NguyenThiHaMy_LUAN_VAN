@@ -1,4 +1,5 @@
 import logging
+import mimetypes
 import threading
 from contextlib import asynccontextmanager
 from urllib.parse import urlparse
@@ -10,6 +11,7 @@ from fastapi.templating import Jinja2Templates
 from sqlalchemy import update
 from starlette.exceptions import HTTPException as StarletteHTTPException
 from fastapi.middleware.cors import CORSMiddleware
+from starlette.middleware.gzip import GZipMiddleware
 from app.config import ROOT, settings
 from app.database import engine, SessionLocal
 from app.models import ModelRun, now
@@ -57,6 +59,25 @@ def warm_up_clip():
         logging.getLogger(__name__).exception('CLIP warm-up failed')
 
 app = FastAPI(title='NÉRA • API thời trang & gợi ý', version='1.0.0', lifespan=lifespan)
+
+# The Windows registry often lacks these (webp can even come back empty): static files would go out as octet-stream.
+for kind, ext in [('font/woff2', '.woff2'), ('font/woff', '.woff'), ('image/webp', '.webp'), ('image/avif', '.avif')]:
+    mimetypes.add_type(kind, ext)
+
+class StaticGZip:
+    """Gzip for the files under /static (scripts, styles, SVG, JSON): about 1 MB less on a first visit, since uvicorn
+    serves them as they are and no proxy sits in front. Images, fonts and video are already compressed and are skipped.
+    API answers and pages are left alone: they can hold account data next to text a visitor typed (BREACH)."""
+    def __init__(self, app):
+        self.app = app
+        self.gzip = GZipMiddleware(app, minimum_size=1024, compresslevel=6)
+
+    async def __call__(self, scope, receive, send):
+        if scope['type'] == 'http' and scope['path'].startswith('/static/'):
+            return await self.gzip(scope, receive, send)
+        return await self.app(scope, receive, send)
+
+app.add_middleware(StaticGZip)
 
 @app.middleware('http')
 async def security_headers(request: Request, call_next):

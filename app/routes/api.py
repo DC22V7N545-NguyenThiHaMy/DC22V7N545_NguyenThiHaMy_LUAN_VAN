@@ -1,17 +1,15 @@
 import io
 import json
-from pathlib import Path
-from datetime import timedelta
 from fastapi import APIRouter, Depends, HTTPException, UploadFile, File, Query, Request
 from PIL import Image, ImageOps, UnidentifiedImageError
-from sqlalchemy import select, func, delete, update, or_
+from sqlalchemy import select, func, update, or_
 from sqlalchemy.orm import Session
 from app.database import get_db
 from app.models import (Product, ProductVariant, Category, Brand,
                         Review, Interaction, Favorite, Cart, CartItem, Order, OrderItem)
-from app.schemas import *
+from app.schemas import CartAdd, Checkout, ContactIn, InteractionIn, Profile, Quantity, RecEventBatch, ReviewIn
 from app.services.auth import ai_throttle, current_user, optional_user, admin_user, public_user
-from app.services.interactions import record
+from app.services.interactions import automated, record
 from app.services.commerce import GATEWAYS, settle_payment
 from app.repositories.catalog import serialize_product, active_products
 from app.config import ROOT, settings
@@ -98,9 +96,9 @@ def get_product(db, product_id):
     return product
 
 @router.get('/products/{product_id}')
-def product_detail(product_id: int, user=Depends(optional_user), db: Session = Depends(get_db)):
+def product_detail(product_id: int, request: Request, user=Depends(optional_user), db: Session = Depends(get_db)):
     product = get_product(db, product_id)
-    if user:
+    if user and not automated(request):
         record(db, user.id, product_id, 'view')
         db.commit()
     return serialize_product(product, db)
@@ -296,6 +294,10 @@ def online_payment(db, order, request=None):
 def checkout(payload: Checkout, request: Request, user=Depends(current_user), db: Session = Depends(get_db)):
     from app.services.commerce import VoucherError, add_order_event, claim_voucher, confirm_order, price_with_voucher, shipping_fee
     cart = user_cart(db, user.id)
+    # One checkout at a time per shopper: a double click or a second tab waits on this row lock, then finds the cart
+    # already emptied by the first order and gets "cart is empty" instead of a second order (PostgreSQL; SQLite writes
+    # are serialised anyway).
+    db.execute(select(Cart.id).where(Cart.id == cart.id).with_for_update())
     items = list(db.scalars(select(CartItem).where(CartItem.cart_id == cart.id)))
     if not items: raise HTTPException(400, 'Giỏ hàng của bạn đang trống.')
     if payload.payment_method != 'cod' and not gateway_module(payload.payment_method).configured():
@@ -376,6 +378,9 @@ def report_transfer(order_id: int, user=Depends(current_user), db: Session = Dep
     """VietQR has no callback: the shopper reports the transfer, the shop confirms when the money shows up in the account."""
     from app.services.commerce import add_order_event
     order = owned_order(db, user, order_id)
+    # Reporting twice (double click, retry after a lost response) changes nothing and is not an error.
+    if order.payment_method == 'vietqr' and order.status != 'Đã hủy' and order.payment_status == 'Chờ xác nhận chuyển khoản':
+        return serialize_order(order)
     if order.payment_method != 'vietqr' or order.status == 'Đã hủy' or order.payment_status != 'Chờ thanh toán':
         raise HTTPException(409, 'Đơn hàng không ở trạng thái chờ chuyển khoản.')
     order.payment_status = 'Chờ xác nhận chuyển khoản'
@@ -388,6 +393,8 @@ def report_transfer(order_id: int, user=Depends(current_user), db: Session = Dep
 def cancel_own_order(order_id: int, user=Depends(current_user), db: Session = Depends(get_db)):
     from app.services.commerce import cancel_order
     order = owned_order(db, user, order_id)
+    if order.status == 'Đã hủy':
+        return serialize_order(order)  # cancelling twice is a no-op, not an error
     # Only before shipping and before an online payment went through (a paid order needs a refund, handled by the shop).
     if order.status != 'Đã xác nhận' or order.payment_status == 'Đã thanh toán':
         raise HTTPException(409, 'Đơn hàng đã được xử lý hoặc đã thanh toán, vui lòng liên hệ cửa hàng để hủy.')
@@ -447,11 +454,18 @@ def similar(product_id: int, k: int = Query(6, ge=1, le=24), db: Session = Depen
     product = get_product(db, product_id)
     catalog = active_products(db)
     vectors = load_embeddings(db, catalog)
+    # Only designs that can be bought: out-of-stock ones are left out of both lists.
+    catalog = [p for p in catalog if p.id == product_id or sum(v.stock for v in p.variants)]
     if product_id not in vectors:
         fallback = [p for p in catalog if p.category_id == product.category_id and p.id != product_id][:k]
-        return {'items': [serialize_product(p) for p in fallback], 'status': 'category_fallback', 'message': 'Cùng danh mục • CLIP chưa sẵn sàng cho sản phẩm này.'}
-    ranked = sorted(((p, float(vectors[product_id] @ vectors[p.id])) for p in catalog if p.id != product_id and p.id in vectors), key=lambda v: -v[1])[:k]
-    return {'items': [{**serialize_product(p), 'score': round(score, 5)} for p, score in ranked], 'status': 'clip', 'message': 'Tương tự về hình ảnh và mô tả, phân tích bởi CLIP.'}
+        return {'items': [{**serialize_product(p), 'reason_code': 'same_category'} for p in fallback], 'status': 'category_fallback', 'message': 'Cùng danh mục • CLIP chưa sẵn sàng cho sản phẩm này.'}
+    ranked = sorted(((p, float(vectors[product_id] @ vectors[p.id])) for p in catalog if p.id != product_id and p.id in vectors), key=lambda v: (-v[1], v[0].id))[:k]
+    return {'items': [{**serialize_product(p), 'score': round(score, 5), 'reason_code': 'similar_style'} for p, score in ranked], 'status': 'clip', 'message': 'Tương tự về hình ảnh và mô tả, phân tích bởi CLIP.'}
+
+@router.get('/recommendations/also/{product_id}')
+def also_interested(product_id: int, k: int = Query(8, ge=1, le=24), db: Session = Depends(get_db)):
+    from app.ai.hybrid_recommender import also_interested
+    return also_interested(db, get_product(db, product_id), k)
 
 @router.get('/recommendations/outfit/{product_id}')
 def outfit(product_id: int, db: Session = Depends(get_db)):
@@ -466,9 +480,11 @@ async def semantic(q: str = Query(min_length=2, max_length=150), k: int = Query(
     return await run_in_threadpool(semantic_search, db, q, k)
 
 @router.get('/recommendations/session')
-def session(ids: str = Query('', max_length=200, pattern=r'^[0-9,]*$'), k: int = Query(8, ge=1, le=24), db: Session = Depends(get_db)):
+def session(ids: str = Query('', max_length=200, pattern=r'^[0-9,]*$'), k: int = Query(8, ge=1, le=24), visitor: str = Query('', max_length=36),
+            user=Depends(optional_user), db: Session = Depends(get_db)):
     from app.ai.hybrid_recommender import session_recommend
-    return session_recommend(db, [int(x) for x in ids.split(',') if x][:10], k)
+    from app.services.feedback import hidden_products
+    return session_recommend(db, [int(x) for x in ids.split(',') if x][:10], k, hidden_products(db, user.id if user else None, visitor))
 
 @router.get('/recommendations/history')
 def recommendation_history(k: int = Query(12, ge=1, le=48), user=Depends(current_user), db: Session = Depends(get_db)):
@@ -482,26 +498,36 @@ def recommendation_history(k: int = Query(12, ge=1, le=48), user=Depends(current
                       for r in rows if r.product_id in products]}
 
 @router.get('/recommendations/{method}')
-def recommendations(method: str, k: int = Query(12, ge=1, le=48), gender: str = '', max_price: int | None = None,
-                    visitor: str = Query('', max_length=36), user=Depends(optional_user), db: Session = Depends(get_db)):
+def recommendations(method: str, request: Request, k: int = Query(12, ge=1, le=48), gender: str = '', max_price: int | None = None,
+                    color: str = Query('', max_length=50), size: str = Query('', max_length=20),
+                    visitor: str = Query('', max_length=36), pref_gender: str = Query('', max_length=20), pref_style: str = Query('', max_length=100),
+                    pref_color: str = Query('', max_length=50), pref_budget: int | None = Query(None, ge=0, le=100000000),
+                    user=Depends(optional_user), db: Session = Depends(get_db)):
     from app.ai.hybrid_recommender import METHODS, recommend
     from app.services.experiments import resolve
+    from app.services.feedback import hidden_products
     group = None
     # "auto" is the A/B-tested default of the "for you" page; an explicit method is the shopper's own choice and is not part of the test.
     if method == 'auto': method, group = resolve(db, user, visitor)
     if method not in METHODS: raise HTTPException(404, 'Phương pháp không tồn tại.')
-    return {**recommend(db, user, method, k, gender or None, max_price), 'experiment_group': group}
+    hidden = hidden_products(db, user.id if user else None, visitor)
+    # A guest's quiz answers live in their browser and come with the request; they are never stored on the server.
+    answers = None if user else {key: value for key, value in {'gender': pref_gender, 'style': pref_style, 'color': pref_color, 'budget': pref_budget}.items() if value}
+    result = recommend(db, user, method, k, gender or None, max_price, color or None, size or None, hidden, answers, log=not automated(request))
+    return {**result, 'experiment_group': group, 'hidden': len(hidden)}
 
 @router.post('/rec-events', status_code=202)
-def rec_events(payload: RecEventBatch, user=Depends(optional_user), db: Session = Depends(get_db)):
+def rec_events(payload: RecEventBatch, request: Request, user=Depends(optional_user), db: Session = Depends(get_db)):
     from app.models import RecEvent
     from app.services.experiments import EXPERIMENT_SLOT, assign, get_experiment
     known = set(db.scalars(select(Product.id).where(Product.id.in_({e.product_id for e in payload.events}))))
     experiment = get_experiment(db)
     # The group is recomputed on the server, never taken from the client.
     group = assign(experiment, user.id if user else None, payload.visitor)
+    # An automated browser's impressions and clicks are measurement noise; its "Không quan tâm" still works.
+    skip = {'impression', 'click'} if automated(request) else set()
     for e in payload.events:
-        if e.product_id in known:
+        if e.product_id in known and e.event not in skip:
             db.add(RecEvent(user_id=user.id if user else None, visitor=payload.visitor, slot=e.slot, method=e.method, product_id=e.product_id,
                             event=e.event, position=e.position, experiment_group=group if e.slot == EXPERIMENT_SLOT else None))
     db.commit()
@@ -527,6 +553,8 @@ async def search_image(file: UploadFile = File(...), user=Depends(current_user),
     from app.ai.image_search import image_search
     from starlette.concurrency import run_in_threadpool
     image = await read_image(file)
+    # CLIP sees a 224 × 224 crop: a much smaller photo is upscaled and blurs, so the shopper is told to try a clearer one.
+    notes = [f'Ảnh khá nhỏ ({image.width} × {image.height} px), kết quả có thể kém chính xác. Thử ảnh rõ hơn, chụp gần món đồ.'] if min(image.size) < 224 else []
     try:
         result = await run_in_threadpool(image_search, db, image)
     except Exception:
@@ -534,7 +562,7 @@ async def search_image(file: UploadFile = File(...), user=Depends(current_user),
         logging.exception('CLIP image search failed')
         raise HTTPException(503, 'CLIP chưa sẵn sàng. Quản trị viên có thể kiểm tra mô hình trong khu vực AI.')
     if result is None: raise HTTPException(503, 'Chưa có embedding CLIP. Vui lòng tạo đặc trưng trong trang quản trị AI trước.')
-    return {'items': result, 'method': 'CLIP image cosine similarity', 'model': settings.clip_model}
+    return {'items': result, 'method': 'CLIP image cosine similarity', 'model': settings.clip_model, 'notes': notes}
 
 @router.post('/admin/uploads')
 async def upload_image(file: UploadFile = File(...), user=Depends(admin_user)):
@@ -545,11 +573,30 @@ async def upload_image(file: UploadFile = File(...), user=Depends(admin_user)):
     image.save(ROOT / 'app/static/uploads' / filename, 'JPEG', quality=88)
     return {'path': '/static/uploads/' + filename}
 
+@router.post('/contact', status_code=202)
+def contact(payload: ContactIn, request: Request, user=Depends(optional_user), db: Session = Depends(get_db)):
+    """A message to the shop: delivered to every admin as an in-app notification (and by e-mail when SMTP is set up).
+    Nothing is stored when the hidden "website" field is filled, which only bots do."""
+    from app.models import User
+    from app.services.auth import throttle
+    from app.services.commerce import notify
+    throttle(request)
+    if payload.website:
+        return {'ok': True}
+    admins = list(db.scalars(select(User).where(User.role == 'admin')))
+    if not admins:
+        raise HTTPException(503, 'Bản cài đặt chưa có quản trị viên để nhận tin nhắn.')
+    sender = f'{payload.name} <{payload.email}>' + (f' · tài khoản #{user.id}' if user else ' · khách')
+    for admin in admins:
+        notify(db, admin, 'contact', f'Liên hệ · {payload.topic}', f'Từ {sender}\n\n{payload.message.strip()}')
+    db.commit()
+    return {'ok': True, 'delivered_to': len(admins)}
+
 @router.get('/info/{slug}')
 def info(slug: str):
     pages = {
         've-chung-toi': ('Chúng mình là NÉRA', 'Thời trang đẹp bắt đầu từ cảm giác được là chính mình. NÉRA là nền tảng khám phá phong cách cá nhân, kết hợp tuyển chọn thiết kế và công nghệ gợi ý. Đây là dự án học thuật; toàn bộ đơn hàng và thanh toán được mô phỏng.'),
-        'giao-hang': ('Giao hàng & đổi trả', 'Trong bản mô phỏng: miễn phí giao hàng cho đơn từ 999.000đ, phí giao hàng 30.000đ cho đơn nhỏ hơn. Thời gian dự kiến 3–5 ngày làm việc. Hỗ trợ đổi sản phẩm trong 30 ngày nếu còn nguyên tem và chưa sử dụng. Dự án không phát sinh vận chuyển hoặc thanh toán thật.'),
+        'giao-hang': ('Giao hàng & đổi trả', 'Trong bản mô phỏng: miễn phí giao hàng cho đơn từ 999.000đ; đơn nhỏ hơn có phí theo khu vực, từ 20.000đ (TP.HCM) đến 40.000đ (miền Bắc). Thời gian dự kiến 1–5 ngày tùy khu vực. Hỗ trợ đổi sản phẩm trong 30 ngày nếu còn nguyên tem và chưa sử dụng. Dự án không phát sinh vận chuyển hoặc thanh toán thật.'),
         'bao-mat': ('Quyền riêng tư', 'Lịch sử xem, yêu thích, giỏ hàng và mua hàng được lưu trong cơ sở dữ liệu để cá nhân hóa gợi ý. Mật khẩu được bảo vệ bằng Argon2, phiên đăng nhập dùng cookie HttpOnly. Ảnh tìm kiếm chỉ được xử lý trong bộ nhớ và không lưu. Ảnh đại diện bạn tải lên được lưu trên máy chủ cho đến khi bạn đổi hoặc xóa. Dữ liệu thử nghiệm có nhãn mô phỏng.'),
         'lien-he': ('Luôn ở đây cùng bạn', 'Nếu cần hỗ trợ sử dụng, hãy xem hướng dẫn README đi kèm dự án hoặc liên hệ người quản trị bản cài đặt của bạn. Đây là website đồ án, chưa có bộ phận chăm sóc khách hàng thương mại.'),
         'kich-thuoc': ('Tìm kích thước vừa vặn', 'S: ngực 82–86 cm, eo 64–68 cm. M: ngực 86–90 cm, eo 68–72 cm. L: ngực 90–94 cm, eo 72–76 cm. XL: ngực 94–98 cm, eo 76–80 cm. Số đo mang tính tham khảo; ưu tiên so sánh với món đồ bạn đang mặc thoải mái.')}

@@ -1,0 +1,15 @@
+# Lint only (no formatter): errors that are bugs or dead code, not style. `python -m ruff check .`
+target-version = "py311"
+extend-exclude = ["frontend", "data", "artifacts", "app/static", "db_migrations/versions"]
+
+[lint]
+# pyflakes (undefined names, unused imports/variables, redefinitions) and pycodestyle's error classes
+# E4 (imports), E7 (statements, e.g. comparisons to None/True, bare except, lambda assignment), E9 (syntax/IO).
+select = ["E4", "E7", "E9", "F"]
+# The codebase writes short guards on one line (`if not x: return`, `db.add(x); db.commit()`), names small lambdas and uses
+# `l` in comprehensions on purpose; those are style, not defects.
+ignore = ["E701", "E702", "E731", "E741"]
+
+[lint.per-file-ignores]
+# The test settings must be in the environment before the app (and its config) is imported.
+"tests/conftest.py" = ["E402"]

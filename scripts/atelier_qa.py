@@ -1,7 +1,6 @@
 """Visual QA of the seasonal cover and personalized selection, in local Chrome."""
 from pathlib import Path
 from playwright.sync_api import sync_playwright
-import json
 
 ROOT=Path(__file__).resolve().parents[1]
 BASE='http://127.0.0.1:8010'

@@ -11,9 +11,9 @@ from sqlalchemy.orm import Session
 from app.config import settings
 from app.database import get_db
 from app.models import User, Session as AuthSession
-from app.schemas import Register, Login, VerifyEmail, ResendCode, EmailIn, ResetPassword
+from app.schemas import Register, Login, VerifyEmail, ResendCode, EmailIn, ResetPassword, ChangePassword
 from app.services import google_oauth, mailer
-from app.services.auth import optional_user, start_session, hasher, verify_password, public_user, throttle, revoke_sessions
+from app.services.auth import current_user, optional_user, start_session, hasher, verify_password, public_user, throttle, revoke_sessions
 from app.services.verification import issue_code, check_code
 
 log = logging.getLogger(__name__)
@@ -106,6 +106,21 @@ def reset_password(payload: ResetPassword, response: Response, request: Request,
     db.commit()
     start_session(db, user, response)
     return public_user(user)
+
+@router.post('/change-password')
+def change_password(payload: ChangePassword, response: Response, request: Request, user=Depends(current_user), db: Session = Depends(get_db)):
+    """Signed-in change: the current password proves it is the owner; every other session is signed out."""
+    throttle(request)
+    if not verify_password(payload.current_password, user.password_hash):
+        raise HTTPException(400, 'Mật khẩu hiện tại chưa đúng. Tài khoản đăng nhập bằng Google có thể đặt mật khẩu qua “Quên mật khẩu”.')
+    if payload.new_password == payload.current_password:
+        raise HTTPException(422, 'Mật khẩu mới cần khác mật khẩu hiện tại.')
+    account = db.get(User, user.id)
+    account.password_hash = hasher.hash(payload.new_password)
+    revoke_sessions(db, account.id)
+    db.commit()
+    start_session(db, account, response)
+    return {'ok': True, 'message': 'Đã đổi mật khẩu. Các phiên đăng nhập khác đã được đăng xuất.'}
 
 @router.post('/logout')
 def logout(request: Request, response: Response, db: Session = Depends(get_db)):

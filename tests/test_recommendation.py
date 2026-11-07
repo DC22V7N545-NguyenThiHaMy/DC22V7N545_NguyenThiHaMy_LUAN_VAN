@@ -124,3 +124,55 @@ def test_real_clip_image_and_text():
     assert np.linalg.norm(image_vector)==pytest.approx(1,abs=1e-5)
     assert np.linalg.norm(text_vector)==pytest.approx(1,abs=1e-5)
     assert float(image_vector@text_vector)>0
+
+def test_novelty_and_diversity_measure_what_they_say():
+    from collections import Counter
+    from app.ai.evaluation import diversity, novelty
+    # Two identical looks have no diversity; two orthogonal ones are fully diverse.
+    vectors={1:np.array([1,0],dtype=np.float32),2:np.array([1,0],dtype=np.float32),3:np.array([0,1],dtype=np.float32)}
+    assert diversity([[1,2]],vectors)==pytest.approx(0)
+    assert diversity([[1,3]],vectors)==pytest.approx(1)
+    # An item every user touched is less novel than one nobody touched.
+    reach=Counter({1:10})
+    assert novelty([[1]],reach,10)<novelty([[2]],reach,10)
+
+def test_leakage_checks_count_what_the_split_should_prevent():
+    from app.ai.evaluation import leakage_checks
+    # User 1 ends on product 3; user 2 keeps interacting later, which leave-last-out keeps in train.
+    rows=[row(1,1,offset=0,idx=1),row(1,2,offset=1,idx=2),row(1,3,offset=2,idx=3),
+          row(2,1,offset=0,idx=4),row(2,2,offset=5,idx=5),row(2,4,offset=6,idx=6),row(2,5,offset=7,idx=7)]
+    train,tests=temporal_split(rows)
+    checks=leakage_checks(rows,train,tests)
+    assert checks['test_item_in_train']==0 and checks['same_user_after_cutoff']==0
+    # Train holds 5 rows. User 1's cutoff is day 2: user 2's rows on days 5 and 6 are later (2 of 5). User 2's cutoff is day 7: none.
+    assert abs(checks['other_users_later_share']-(2/5+0)/2)<1e-9
+    # A train row planted after the cutoff is caught.
+    planted=train+[row(1,3,offset=9,idx=8)]
+    assert leakage_checks(rows,planted,tests)['test_item_in_train']==1
+
+def test_confidence_is_paired_and_reproducible():
+    from app.ai.evaluation import confidence
+    m=lambda values:[{'ndcg_at_k':v,'hit_rate_at_k':float(v>0)} for v in values]
+    users=[0.0,0.2,0.5,0.0,1.0,0.3,0.0,0.6]
+    metrics={'hybrid':m([v+0.1 for v in users]),'collaborative':m(users),'clip':m(users),'popular':m([0.0]*8)}
+    first,second=confidence(metrics,10),confidence(metrics,10)
+    assert first==second  # fixed seed
+    pair={(p['a'],p['b']):p for p in first['pairs']}
+    # Hybrid beats CF by exactly 0.1 for every user: the paired interval collapses on 0.1 even though each method's own interval is wide.
+    better=pair[('hybrid','collaborative')]
+    assert better['significant'] and abs(better['ci'][0]-0.1)<1e-9 and abs(better['ci'][1]-0.1)<1e-9 and better['wins']==8
+    lo,hi=first['per_method']['collaborative']['ndcg_at_k']
+    assert hi-lo>0.2
+    same=pair[('clip','popular')]
+    assert same['wins']==5 and same['ties']==3 and same['losses']==0
+
+def test_global_split_check_holds_out_only_new_products_after_the_cutoff():
+    from app.ai.evaluation import global_split_check
+    from types import SimpleNamespace as NS
+    rows=[row(u,p,offset=d,idx=i) for i,(u,p,d) in enumerate([(1,1,0),(1,2,1),(1,2,8),(1,3,9),(2,1,0),(2,2,2),(2,4,9),(3,2,0),(3,3,1),(3,1,9),
+                                                               (4,1,3),(4,2,4),(4,3,5),(5,1,1),(5,3,2),(5,4,9)],start=1)]
+    products=[NS(id=i,name=f'p{i}',description=f'mô tả {i}',color='Đen',material='Cotton',style='Tối giản',gender='Nữ',category=NS(name='Áo')) for i in range(1,6)]
+    result=global_split_check(rows,[1,2,3,4,5],products,{},{'engine':'collaborative','gamma':1.0,'markov_weight':0.0,'text_weight':0.0},0.5,3)
+    assert result is not None and result['users']>=3
+    # Train holds exactly the interactions before the cut-off (user 1 re-touching product 2 afterwards is not a test item).
+    assert result['train_interactions']==sum(r.created_at<__import__('datetime').datetime.fromisoformat(result['cutoff']) for r in rows)

@@ -24,6 +24,14 @@ def test_lazy_chunks_share_the_versioned_bundle(client):
     assert re.fullmatch(r'/static/dist/app\.js\?v=\d+',entry.group(1))
     assert json.loads(import_map.group(1))['imports']['/static/dist/app.js']==entry.group(1)
 
+def test_home_preloads_its_hero_list_and_only_the_admin_waits_for_admin_css(client):
+    # The home hero's list starts downloading with the bundle; the URL must be the one Wardrobe.tsx asks for.
+    preload='<link rel="preload" href="/api/products?sort=popular&limit=24" as="fetch" crossorigin="anonymous">'
+    assert preload in client.get('/').text and client.get('/api/products?sort=popular&limit=24').status_code==200
+    assert 'rel="preload"' not in client.get('/san-pham').text
+    admin_css=lambda path: re.search(r'<link rel="stylesheet" href="/static/css/admin\.css[^>]*>',client.get(path).text).group(0)
+    assert 'media="print"' in admin_css('/san-pham') and 'media=' not in admin_css('/quan-tri/ai')
+
 def test_unknown_address_shows_the_shop_404_page(client):
     # A browser gets the shop (whose catch-all route draws the "lost" page) with a real 404 status.
     page=client.get('/khong-ton-tai',headers={'accept':'text/html,application/xhtml+xml'})

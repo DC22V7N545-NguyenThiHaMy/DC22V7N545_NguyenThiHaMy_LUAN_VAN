@@ -1,132 +1,43 @@
-import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react';
+import { Fragment, useEffect, useRef, useState } from 'react';
 import { api } from '../api';
-import { A, EmptyState, ErrorState, ProductCard, ProductGrid, SectionHeading } from '../components/common';
-import { Img, preloadImage } from '../components/Img';
+import { A, EmptyState, ErrorState, LoadError, PageLoading, ProductCard, ProductGrid, SectionHeading, Skeletons } from '../components/common';
+import { Img } from '../components/Img';
 import { useQuickView } from '../components/ProductDetail';
 import { StyleQuiz } from '../components/modals';
 import { Wardrobe } from '../components/Wardrobe';
 import { useApp } from '../context';
 import { motionAllowed } from '../format';
+import { preferenceQuery } from '../guestPrefs';
 import { useAsync } from '../hooks/useAsync';
-import { useEditorialMotion } from '../hooks/useEditorialMotion';
 import { usePageReady } from '../hooks/usePageReady';
 import { Icon } from '../icons';
-import { recentlyViewed, type Tracking } from '../track';
-import type { JournalItem, Product, ProductPage, Recommendations, Storefront } from '../types';
+import { recentlyViewed, visitorId, type Tracking } from '../track';
+import type { JournalItem, ProductPage, Recommendations, Storefront } from '../types';
 import { JournalCard } from './Journal';
 
-interface Slide { eyebrow: string; title: ReactNode; description: ReactNode; image: string; caption: string; label: string; href: string; button: string }
-
-const SLIDES: Slide[] = [
-  { eyebrow: 'BỘ SƯU TẬP THU / ĐÔNG 2026', title: <>Khác biệt.<br /><em>Từ chính bạn.</em></>, description: <>Không chỉ là những gì bạn mặc.<br />Là cách bạn kể câu chuyện của riêng mình.</>, image: 'hero-beige.jpg', caption: 'Vẻ đẹp từ những điều giản đơn.', label: 'NGHỆ THUẬT CỦA ĐỜI THƯỜNG', href: '/san-pham?sort=newest', button: 'Khám phá bộ sưu tập' },
-  { eyebrow: 'NHỮNG NGÀY THẬT DỊU DÀNG', title: <>Một chút nắng.<br /><em>Một chút riêng.</em></>, description: <>Những phom dáng thảnh thơi, gam màu nhẹ tênh.<br />Để mỗi ngày đều có một lý do để đẹp.</>, image: 'dress-satin.jpg', caption: 'Mang theo một khoảng trời riêng.', label: 'CẢM HỨNG NỮ TÍNH', href: '/san-pham?gender=Nữ&style=Nữ tính', button: 'Tìm nét riêng của nàng' },
-  { eyebrow: 'TỦ ĐỒ CÓ CHỦ ĐÍCH', title: <>Giản đơn.<br /><em>Không đơn điệu.</em></>, description: <>Thiết kế dễ mặc, dễ kết hợp và luôn đúng gu.<br />Cho những ngày bạn muốn là chính mình.</>, image: 'store.jpg', caption: 'Những điều bạn muốn mặc lại.', label: 'THIẾT KẾ CHO MỖI NGÀY', href: '/san-pham?style=Tối giản', button: 'Khám phá đồ thiết yếu' },
-];
-const INSET_IMAGES = ['dress-garden.jpg', 'dress-floral.jpg', 'jacket-casual.jpg'];
-const INSET_LABELS = ['Chút riêng của nàng.', 'Nhẹ một chút, yêu hơn.', 'Đơn giản mà có gu.'];
-const HERO_ALTS = ['Hai nàng thơ trong những thiết kế màu kem thanh lịch', 'Đầm maxi xanh nhẹ nhàng trên bãi biển', 'Tuyển chọn áo khoác cho những ngày thường'];
 const TAB_LABEL: Record<string, string> = { Nữ: 'Thời trang nữ', Nam: 'Thời trang nam' };
 
-function Hero({ total }: { total: number }) {
-  const { showModal } = useApp();
-  const [slide, setSlide] = useState(0);
-  const [paused, setPaused] = useState(false);
-  const [hovered, setHovered] = useState(false);
-  const [focused, setFocused] = useState(false);
-  const area = useRef<HTMLElement>(null);
-  const photo = useRef<HTMLImageElement>(null);
-  const copy = useRef<HTMLDivElement>(null);
-  const first = useRef(true);
-  const current = SLIDES[slide];
-
-  useEditorialMotion(area, '.cover-edition,.atelier-cover-copy .eyebrow,.atelier-cover-copy h1,.atelier-cover-copy>p,.cover-cta-row,.cover-footnote,.cover-inset', []);
-  useEffect(() => { SLIDES.slice(1).forEach(s => preloadImage('/static/images/' + s.image)); }, []);
-
-  useEffect(() => {
-    if (!motionAllowed() || paused || hovered || focused) return;
-    const timer = setInterval(() => { if (!document.hidden) setSlide(s => (s + 1) % SLIDES.length); }, 7500);
-    return () => clearInterval(timer);
-  }, [paused, hovered, focused]);
-
-  useEffect(() => {
-    if (first.current) { first.current = false; return; }
-    if (!motionAllowed()) return;
-    photo.current?.animate([{ opacity: 0.35, transform: 'scale(1.06)' }, { opacity: 1, transform: 'scale(1)' }], { duration: 900, easing: 'ease-out' });
-    copy.current?.animate([{ opacity: 0, transform: 'translateY(14px)' }, { opacity: 1, transform: 'translateY(0)' }], { duration: 550, easing: 'ease-out' });
-    document.querySelector('.cover-inset')?.animate([{ opacity: 0.2, translate: '0 12px' }, { opacity: 1, translate: '0 0' }], { duration: 600, easing: 'ease-out' });
-  }, [slide]);
-
-  const change = (index: number) => setSlide((index + 3) % 3);
-  return (
-    <section ref={area} className="hero editorial-hero atelier-hero" aria-label="Cảm hứng thời trang NÉRA" aria-roledescription="bộ sưu tập trình chiếu"
-      onMouseEnter={() => setHovered(true)} onMouseLeave={() => setHovered(false)}
-      onFocus={() => setFocused(true)} onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setFocused(false); }}>
-      <div className="hero-copy atelier-cover-copy" ref={copy}>
-        <div className="cover-edition"><span>NÉRA / TUYỂN TẬP PHONG CÁCH</span><span>THU — ĐÔNG 2026</span></div>
-        <span className="eyebrow">{current.eyebrow}</span>
-        <h1>{current.title}</h1>
-        <p>{current.description}</p>
-        <div className="cover-cta-row">
-          <A href={current.href} className="button primary hero-cta">{current.button} <Icon name="arrow" /></A>
-          <button className="cover-personal-link" data-studio-action="quiz" onClick={() => showModal(<StyleQuiz />, true)}>Tìm gu của tôi <span>✧</span></button>
-        </div>
-        <div className="cover-footnote">
-          <span className="cover-footnote-mark">✳</span>
-          <div><b>Được chọn bằng gu.</b><span>Được hiểu bằng công nghệ.</span></div>
-          <div className="cover-catalog-count"><b>{total}</b><span>thiết kế để khám phá</span></div>
-        </div>
-        <span className="cover-watermark" aria-hidden="true">N.</span>
-      </div>
-      <div className="hero-image atelier-cover-image">
-        <Img ref={photo} id="hero-photo" src={'/static/images/' + current.image} sizes="(max-width: 900px) 100vw, 55vw" alt={HERO_ALTS[slide]} style={{ objectPosition: slide === 1 ? '50% 35%' : '50% 40%' }} fetchPriority="high" width={1800} height={1200} />
-        <div className="cover-image-topline"><span>MỘT MÙA CẢM HỨNG MỚI</span><span>NÉRA ®</span></div>
-        <div className="cover-roundel" aria-hidden="true">
-          <svg viewBox="0 0 100 100"><defs><path id="vela-roundel-path" d="M50,50 m-36,0 a36,36 0 1,1 72,0 a36,36 0 1,1 -72,0" /></defs><text><textPath href="#vela-roundel-path" textLength="222">MỘT CHÚT TINH TẾ · MỘT PHIÊN BẢN RIÊNG · </textPath></text></svg>
-          <span>✳</span>
-        </div>
-        <A className="cover-inset" href={current.href} aria-label="Khám phá cảm hứng nữ tính">
-          <div className="inset-pin" aria-hidden="true" />
-          <Img id="hero-inset-photo" src={'/static/images/' + INSET_IMAGES[slide]} sizes="300px" alt={INSET_LABELS[slide]} width={400} height={550} />
-          <span><i>{INSET_LABELS[slide]}</i><Icon name="arrow-diagonal" /></span>
-        </A>
-        <div className="hero-image-label"><span>{current.label}</span><p>{current.caption}</p></div>
-        <span className="cover-vertical-label">PHONG CÁCH KHÔNG CẦN MỘT KHUÔN MẪU.</span>
-      </div>
-      <div className="hero-slider-controls cover-slider-footer">
-        <div className="cover-current"><span className="hero-slide-number"><b id="slide-number">{String(slide + 1).padStart(2, '0')}</b><span> / 03</span></span><span className="cover-current-label">Một mùa. Nhiều cảm hứng.</span></div>
-        <div className="hero-dots cover-collection-tabs">
-          {[['Thanh lịch tự nhiên', 'hero-beige.jpg'], ['Một khoảng trời riêng', 'dress-satin.jpg'], ['Giản đơn mỗi ngày', 'store.jpg']].map(([label, image], i) => (
-            <button key={image} className={`hero-dot ${i === slide ? 'active' : ''}`} data-hero-slide={i} aria-label={`Bộ sưu tập ${i + 1}`} aria-pressed={i === slide} onClick={() => change(i)}>
-              <Img src={'/static/images/' + image} alt="" width={38} height={43} sizes="48px" /><span><small>0{i + 1} / CẢM HỨNG</small><b>{label}</b></span><i aria-hidden="true" />
-            </button>
-          ))}
-        </div>
-        <div className="hero-arrows">
-          <button className="hero-pause" data-hero-pause aria-label={paused ? 'Tiếp tục trình chiếu' : 'Tạm dừng trình chiếu'} aria-pressed={paused} onClick={() => setPaused(p => !p)}>{paused ? '▷' : 'Ⅱ'}</button>
-          <button data-hero-direction="-1" aria-label="Bộ sưu tập trước" onClick={() => change(slide - 1)}><Icon name="arrow" /></button>
-          <button data-hero-direction="1" aria-label="Bộ sưu tập tiếp theo" onClick={() => change(slide + 1)}><Icon name="arrow" /></button>
-        </div>
-      </div>
-    </section>
-  );
-}
-
 const HOME_TRACKING: Tracking = { slot: 'home', method: 'hybrid' };
+const HOME_FALLBACK: Tracking = { slot: 'home', method: 'popular' };
+const HOME_PREFERENCES: Tracking = { slot: 'home', method: 'preferences' };
 const SESSION_TRACKING: Tracking = { slot: 'session', method: 'session' };
 
 /** "Because you just viewed": next-item suggestions from this browser's recent views; hidden until something was viewed. */
 function SessionRail() {
   const openQuick = useQuickView();
   const [recent] = useState(recentlyViewed);
-  const { data } = useAsync(
-    () => (recent.length ? api<Recommendations>(`/recommendations/session?k=4&ids=${recent.join(',')}`) : Promise.resolve(null)),
+  const { data, error, reload, loading } = useAsync(
+    () => (recent.length ? api<Recommendations>(`/recommendations/session?k=4&ids=${recent.join(',')}&visitor=${visitorId()}`) : Promise.resolve(null)),
     [recent.join(',')],
   );
+  if (!recent.length) return null;
+  if (error) return <section className="container section session-section"><LoadError what="gợi ý theo những món bạn vừa xem" error={error} onRetry={reload} /></section>;
+  if (loading && !data) return <section className="container section session-section" aria-busy="true"><Skeletons n={4} /></section>;
   if (!data?.items.length) return null;
   return (
     <section className="container section session-section">
       <SectionHeading kicker="VÌ BẠN VỪA XEM" title={<>Tiếp nối <em>cảm hứng vừa rồi.</em></>} description={data.message} href={null} />
-      <ProductGrid items={data.items} reason source="session" tracking={SESSION_TRACKING} className="four-column" onQuick={openQuick} />
+      <ProductGrid items={data.items} reason source="session" feedback tracking={SESSION_TRACKING} className="four-column" onQuick={openQuick} />
     </section>
   );
 }
@@ -135,30 +46,34 @@ function HomeProducts({ total }: { total: number }) {
   const { user, homeTab, setHomeTab } = useApp();
   const openQuick = useQuickView();
   const query = homeTab === 'Tất cả' ? '' : `&gender=${encodeURIComponent(homeTab)}`;
-  const { data, loading } = useAsync(
-    () => (user ? api<Recommendations>('/recommendations/hybrid?k=6' + query) : api<ProductPage>('/products?limit=6' + query)) as Promise<{ items: Product[]; status?: string }>,
+  const { data, loading, error, reload } = useAsync(
+    () => api<Recommendations>(`/recommendations/hybrid?k=6&visitor=${visitorId()}` + query + preferenceQuery(!!user)),
     [homeTab, user?.id],
   );
-  // Only a signed-in shopper with enough history gets personal picks; everyone else sees the shop's own selection, said plainly.
+  // Only a signed-in shopper with enough history gets personal picks; a guest or a new shopper gets popular designs, said plainly.
   const personal = !!user && data?.status === 'personalized';
-  const fallback = !!user && !!data && data.status !== 'personalized';
+  const chosen = data?.status === 'preferences';
   const grid = useRef<HTMLDivElement>(null);
   const first = useRef(true);
   useEffect(() => {
     if (first.current) { if (data) first.current = false; return; }
     if (!motionAllowed()) return;
     grid.current?.querySelectorAll('.product-card').forEach((card, i) =>
-      card.animate([{ opacity: 0, transform: 'translateY(15px)' }, { opacity: 1, transform: 'none' }], { duration: 450, delay: i * 45, fill: 'both', easing: 'ease-out' }));
+      card.animate([{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }], { duration: 280, delay: i * 30, fill: 'both', easing: 'ease-out' }));
   }, [data]);
 
   return (
     <>
-      {/* A signed-in shopper's heading waits for the answer, so it never flashes the wrong kind of list. */}
-      {(!user || data) && (personal
-        ? <SectionHeading kicker="GỢI Ý CÁ NHÂN · HYBRID" title={<>Những lựa chọn <em>dành cho bạn</em> <span className="sparkle">✧</span></>} description="Từ những gì bạn đã xem, lưu và mua, kết hợp với hình ảnh và mô tả sản phẩm. Mỗi thẻ ghi rõ vì sao nó xuất hiện." href="/danh-rieng-cho-ban" label="Xem tất cả gợi ý" />
-        : <SectionHeading kicker={fallback ? 'ĐANG ĐƯỢC QUAN TÂM · CHƯA CÁ NHÂN HÓA' : 'TUYỂN CHỌN BỞI NÉRA'} title={<>Những lựa chọn <em>nổi bật</em></>}
-            description={fallback ? 'Bạn chưa có đủ lịch sử để NÉRA cá nhân hóa, nên đây là những thiết kế được quan tâm chung. Xem hoặc lưu vài món, gợi ý riêng sẽ xuất hiện ở đây.' : <>Tuyển chọn chung của NÉRA, giống nhau với mọi người. Gợi ý riêng theo gu của bạn nằm ở <A href="/danh-rieng-cho-ban" className="underlined">Dành cho bạn</A>.</>}
-            label="Xem tất cả thiết kế" />)}
+      {/* The heading waits for the answer, so it never flashes the wrong kind of list. */}
+      {data && (personal
+        ? <SectionHeading kicker="DÀNH RIÊNG CHO BẠN · GỢI Ý TỪ NÉRA AI" title={<>Một góc riêng, <em>đúng gu bạn</em> <span className="sparkle">✧</span></>} description="Từ những món bạn đã xem, lưu và mua, kết hợp với hình ảnh sản phẩm. Mỗi thẻ ghi vì sao nó xuất hiện; bấm “Không quan tâm” để ẩn món không hợp." href="/danh-rieng-cho-ban" label="Xem tất cả gợi ý" />
+        : chosen
+        ? <SectionHeading kicker="GỢI Ý THEO SỞ THÍCH BẠN CHỌN · CHƯA DÙNG LỊCH SỬ" title={<>Bắt đầu từ <em>gu bạn đã chọn</em></>}
+            description="Bạn chưa có lượt xem, lưu hoặc mua nào, nên đây là những thiết kế được quan tâm nhiều, ưu tiên món khớp sở thích bạn chọn. Mỗi thẻ ghi sở thích nào khớp."
+            href="/danh-rieng-cho-ban" label="Xem trang Dành cho bạn" />
+        : <SectionHeading kicker="GỢI Ý KHÁM PHÁ · CHƯA CÁ NHÂN HÓA" title={<>Bắt đầu từ những thiết kế <em>được yêu thích</em></>}
+            description={user ? 'Bạn chưa có đủ lượt xem, lưu hoặc mua để NÉRA hiểu gu, nên đây là những thiết kế được quan tâm chung. Xem hoặc lưu vài món, gợi ý riêng sẽ xuất hiện ở đây.' : <>Giống nhau với mọi người. <A href="/tai-khoan" className="underlined">Đăng nhập</A> và lưu vài món bạn thích để nhận gợi ý riêng.</>}
+            href="/danh-rieng-cho-ban" label="Xem trang Dành cho bạn" />)}
       <div className="product-tabs">
         {['Tất cả', 'Nữ', 'Nam', 'Unisex', 'Phụ kiện'].map(tab => (
           <button key={tab} className={`tab-button ${homeTab === tab ? 'active' : ''}`} data-home-tab={tab} onClick={() => setHomeTab(tab)}>{TAB_LABEL[tab] ?? tab}</button>
@@ -166,8 +81,11 @@ function HomeProducts({ total }: { total: number }) {
         <span className="collection-count">{total} thiết kế, vô vàn câu chuyện.</span>
       </div>
       <div id="home-products" ref={grid} aria-busy={loading || undefined}>
+        {error && <div className="rec-error" role="alert"><p>Chưa tải được gợi ý. {(error as Error).message}</p><button type="button" className="button outline small" onClick={reload}>Thử lại</button></div>}
+        {!data && !error && <Skeletons n={6} />}
         {data && (data.items.length
-          ? <ProductGrid items={data.items} reason={!!user} source={personal ? 'hybrid' : fallback ? 'popular' : undefined} tracking={user ? HOME_TRACKING : undefined} onQuick={openQuick} />
+          ? <ProductGrid items={data.items} reason={personal || chosen} source={personal ? 'hybrid' : chosen ? 'preferences' : 'popular'} feedback={personal || chosen}
+              tracking={personal ? HOME_TRACKING : chosen ? HOME_PREFERENCES : HOME_FALLBACK} onQuick={openQuick} />
           : <EmptyState title="Một chút cảm hứng mới đang đến" description="Hãy ghé các bộ sưu tập khác nhé." />)}
       </div>
     </>
@@ -187,28 +105,33 @@ export default function Home() {
   const openQuick = useQuickView();
   const { showModal } = useApp();
   const rail = useRef<HTMLDivElement>(null);
-  const { data, error } = useAsync(async () => {
+  const { data, error, reload } = useAsync(async () => {
     const [summary, latest, popular, articles] = await Promise.all([
       api<Storefront>('/storefront'), api<ProductPage>('/products?sort=newest&limit=8'), api<ProductPage>('/products?sort=popular&limit=4'), api<JournalItem[]>('/journal'),
     ]);
     return { summary, latest, popular, articles };
   }, []);
   usePageReady(!!data, '/');
-  if (error) return <ErrorState error={error} />;
-  if (!data) return null;
+  if (error) return <ErrorState error={error} onRetry={reload} />;
+  if (!data) return <PageLoading label="Đang mở NÉRA…" />;
   const { summary, latest, popular, articles } = data;
   const scrollRail = (direction: number) => rail.current?.scrollBy({ left: direction * (rail.current.clientWidth * 0.8), behavior: motionAllowed() ? 'smooth' : 'instant' });
 
   return (
     <>
+      {/* One hero: the most-loved designs as a light editorial stack, the 3D rail on request (components/Wardrobe.tsx). */}
       <Wardrobe />
-      <Hero total={summary.total} />
       <div className="container"><div className="benefit-strip">
         <div><Icon name="truck" /> Miễn phí vận chuyển từ 999.000đ</div><div><Icon name="return" /> Đổi trả dễ dàng trong 30 ngày</div>
         <div><Icon name="shield" /> An tâm trong từng lựa chọn</div><div><Icon name="sparkles" /> Phong cách dành riêng cho bạn</div>
       </div></div>
+      <section className="container section selected-section" id="selected">
+        <HomeProducts total={summary.total} />
+        <div className="section-bottom"><A href="/san-pham" className="button outline round">Xem thêm trong tủ đồ NÉRA <Icon name="arrow" /></A></div>
+      </section>
+      <SessionRail />
       <section className="container section category-section">
-        <SectionHeading kicker="TÌM CẢM HỨNG TỪ NHỮNG ĐIỀU BẠN YÊU" title={<>Mỗi ngày, <em>một phiên bản mới.</em></>} description="Một tủ đồ đủ phong phú, cho mọi nhịp sống của bạn." href={null} />
+        <SectionHeading kicker="BỘ SƯU TẬP" title={<>Mỗi ngày, <em>một phiên bản mới.</em></>} description="Một tủ đồ đủ phong phú, cho mọi nhịp sống của bạn." href={null} basis="Theo danh mục · không phải gợi ý AI" />
         <div className="category-grid">
           {GENDER_TILES.map(([g, title, image], i) => (
             <A key={g} href={`/san-pham?gender=${encodeURIComponent(g)}`} className="category-card" style={{ '--card-index': i } as React.CSSProperties}>
@@ -218,13 +141,8 @@ export default function Home() {
           ))}
         </div>
       </section>
-      <section className="container section selected-section" id="selected">
-        <HomeProducts total={summary.total} />
-        <div className="section-bottom"><A href="/san-pham" className="button outline round">Xem thêm trong tủ đồ NÉRA <Icon name="arrow" /></A></div>
-      </section>
-      <SessionRail />
       <section className="season-story">
-        <div className="story-image" data-parallax="24"><Img src="/static/images/dress-garden.jpg" alt="Thiết kế đầm hoa trong nắng" loading="lazy" sizes="(max-width: 900px) 100vw, 50vw" /><span className="story-caption">MỘT KHOẢNG TRỜI, MỘT CHÚT RIÊNG.</span></div>
+        <div className="story-image" data-parallax="8"><Img src="/static/images/dress-garden.jpg" alt="Thiết kế đầm hoa trong nắng" loading="lazy" sizes="(max-width: 900px) 100vw, 50vw" /><span className="story-caption">MỘT KHOẢNG TRỜI, MỘT CHÚT RIÊNG.</span></div>
         <div className="story-copy">
           <span className="small-label">CÂU CHUYỆN CỦA MÙA</span><span className="story-decoration" aria-hidden="true">✳</span>
           <h2>Chậm một nhịp.<br /><em>Đẹp theo cách riêng.</em></h2>
@@ -236,7 +154,7 @@ export default function Home() {
       </section>
       <div className="brand-marquee" aria-hidden="true"><div>{Array.from({ length: 4 }, (_, i) => <Fragment key={i}><span>MẶC ĐIỀU BẠN YÊU</span><i>✳</i><span>YÊU ĐIỀU BẠN MẶC</span><i>✳</i></Fragment>)}</div></div>
       <section className="container section new-section">
-        <SectionHeading kicker="MỚI ĐẾN TRONG TỦ ĐỒ" title={<>Chào những cảm hứng <em>mới.</em></>} description="Những thiết kế vừa có mặt. Có lẽ, món bạn đang tìm ở ngay đây." href="/san-pham?sort=newest" label="Tất cả hàng mới" />
+        <SectionHeading kicker="MỚI ĐẾN TRONG TỦ ĐỒ" title={<>Chào những cảm hứng <em>mới.</em></>} description="Những thiết kế vừa có mặt. Có lẽ, món bạn đang tìm ở ngay đây." href="/san-pham?sort=newest" label="Tất cả hàng mới" basis="Mới nhất trước · không phải gợi ý AI" />
         <div className="rail-wrap">
           <div className="product-rail" id="new-rail" ref={rail}>{latest.items.map((p, index) => <ProductCard key={p.id} p={p} index={index} onQuick={openQuick} />)}</div>
           <div className="rail-controls">
@@ -249,7 +167,7 @@ export default function Home() {
         </div>
       </section>
       <section className="container section style-section">
-        <SectionHeading kicker="KHÔNG CẦN GIỐNG AI KHÁC" title={<>Hôm nay, bạn muốn <em>là ai?</em></>} description="Chọn một phong cách. Để phần cảm hứng còn lại cho chúng mình." href={null} />
+        <SectionHeading kicker="CẢM HỨNG PHỐI ĐỒ" title={<>Hôm nay, bạn muốn <em>là ai?</em></>} description="Chọn một phong cách. Để phần cảm hứng còn lại cho chúng mình." href={null} basis="Theo phong cách · tuyển chọn biên tập" />
         <div className="style-grid">
           {STYLE_TILES.map(([style, text, image]) => (
             <A key={style} href={`/san-pham?style=${encodeURIComponent(style)}`} className="style-tile">
@@ -271,7 +189,7 @@ export default function Home() {
         </div>
       </section>
       <section className="container section popular-section">
-        <SectionHeading kicker="NHỮNG THIẾT KẾ ĐƯỢC QUAN TÂM" title={<>Một chút yêu thích, <em>thêm chút cảm hứng.</em></>} description="Sắp xếp theo tương tác trong cửa hàng. Dữ liệu thử nghiệm có bao gồm tương tác mô phỏng." href="/san-pham?sort=popular" label="Xem bộ sưu tập" />
+        <SectionHeading kicker="BÁN CHẠY · ĐƯỢC QUAN TÂM" title={<>Một chút yêu thích, <em>thêm chút cảm hứng.</em></>} description="Sắp xếp theo tương tác trong cửa hàng; dữ liệu thử nghiệm có tương tác mô phỏng." href="/san-pham?sort=popular" label="Xem bộ sưu tập" basis="Được quan tâm nhiều nhất · giống nhau với mọi người" />
         <ProductGrid items={popular.items} className="four-column" onQuick={openQuick} />
       </section>
       <section className="journal-section"><div className="container section">

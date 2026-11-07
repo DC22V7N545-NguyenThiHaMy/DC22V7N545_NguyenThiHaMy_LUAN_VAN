@@ -24,7 +24,7 @@ Dữ liệu seed, đơn hàng, thanh toán là mô phỏng và phải luôn đư
 | Test | pytest + FastAPI TestClient; Playwright (tùy chọn, dev) cho QA trình duyệt |
 | Migration | Alembic (`alembic.ini`, `db_migrations/`) chạy sau `create_all` + `migrate()` cũ qua `upgrade_database()` |
 | Đóng gói / CI | `Dockerfile` + `docker-compose.yml` (CPU-only torch, chưa chạy thử trong repo này); GitHub Actions `.github/workflows/ci.yml` |
-| Không có | linter/formatter cấu hình sẵn |
+| Lint | ruff cho Python (`ruff.toml`) và oxlint cho React/TS (`frontend/.oxlintrc.json`): chỉ luật bắt lỗi (import/biến thừa, tên chưa định nghĩa, luật hooks), không có luật style. **Không có formatter** |
 
 ## 3. Bản đồ mã nguồn
 
@@ -61,10 +61,12 @@ Chạy từ gốc repo, PowerShell:
 .\.venv\Scripts\python.exe -m pytest -q               # ~5 s, DB tạm, an toàn. Baseline 26/10/2026: 38 passed, 1 skipped
 $env:RUN_CLIP_TESTS='1'; .\.venv\Scripts\python.exe -m pytest -q   # thêm test CLIP thật (cần cache model)
 cd frontend; npm ci; npm run typecheck; npm test; npm run build   # giao diện React (build ghi app/static/dist)
+.\.venv\Scripts\python.exe -m ruff check .            # lint Python (chỉ bắt lỗi)
+cd frontend; npm run lint                               # lint React/TS (oxlint)
 node --check app/static/js/app.js                     # chỉ cho giao diện JS cũ (dự phòng)
 ```
 
-Không có lệnh lint/format chính thức. **Không tự chạy black/ruff/prettier lên toàn repo** — sẽ viết lại toàn bộ style hiện có.
+Lint chỉ bắt lỗi, không đổi style. Không có formatter: **không chạy `ruff format`, black hay prettier lên repo**, và không dùng `--fix` với luật style — sẽ viết lại toàn bộ style hiện có. Kiểm tra trên trình duyệt có ghi dữ liệu thì dùng `scripts/browser_checks/` (server cô lập, không đụng database `nera`).
 
 ## 5. Script có tác dụng phụ — hỏi trước khi chạy
 

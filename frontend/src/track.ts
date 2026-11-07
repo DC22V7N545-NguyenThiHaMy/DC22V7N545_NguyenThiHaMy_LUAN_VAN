@@ -1,8 +1,10 @@
 // Online evaluation: impressions and clicks of recommended products, batched to /api/rec-events.
 // The visitor id is a random per-browser id (no personal data); the A/B group is decided by the server.
+import { AUTOMATED, automationHeader } from './api';
+
 
 /** for_you: the automatic (A/B-tested) "for you" list; pick: the same page after the shopper chose a method; session: "because you just viewed". */
-export type Slot = 'for_you' | 'pick' | 'home' | 'similar' | 'outfit' | 'search' | 'session';
+export type Slot = 'for_you' | 'pick' | 'home' | 'similar' | 'also' | 'detail' | 'outfit' | 'search' | 'session';
 
 const RECENT = 'nera_recent';
 
@@ -70,6 +72,8 @@ function schedule() {
 }
 
 export function track(tracking: Tracking, productId: number, event: 'impression' | 'click', position: number) {
+  // Automated browsers are not counted (the server drops them too); see api.ts.
+  if (AUTOMATED) return;
   if (event === 'impression') {
     const key = `${tracking.slot}:${tracking.method}:${productId}`;
     if (seen.has(key)) return;
@@ -77,6 +81,18 @@ export function track(tracking: Tracking, productId: number, event: 'impression'
   }
   queue.push({ ...tracking, product_id: productId, event, position });
   if (event === 'click') flush(); else schedule();
+}
+
+/**
+ * "Không quan tâm" on a recommendation card, or its undo. Sent at once (not batched) because the next list the shopper
+ * loads must already leave the design out. Never used as training data (app/services/feedback.py).
+ */
+export async function sendFeedback(tracking: Tracking, productId: number, event: 'dismiss' | 'restore') {
+  const response = await fetch('/api/rec-events', {
+    method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', ...automationHeader },
+    body: JSON.stringify({ visitor: visitorId(), events: [{ ...tracking, product_id: productId, event, position: 0 }] }),
+  });
+  if (!response.ok) throw new Error('Chưa lưu được lựa chọn. Vui lòng thử lại.');
 }
 
 if (typeof window !== 'undefined') {

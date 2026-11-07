@@ -125,6 +125,18 @@ class ProductIn(BaseModel):
     stock: int = Field(default=20, ge=0, le=10000)
     sizes: list[str] = Field(default=['S', 'M', 'L'], min_length=1, max_length=10)
 
+class ChangePassword(BaseModel):
+    current_password: str = Field(min_length=1, max_length=128)
+    new_password: str = Field(min_length=8, max_length=128)
+
+class ContactIn(BaseModel):
+    name: str = Field(min_length=2, max_length=100)
+    email: str = Field(pattern=r'^[^@\s]+@[^@\s]+\.[^@\s]+$', max_length=200)
+    topic: Literal['Đơn hàng', 'Sản phẩm', 'Tài khoản', 'Gợi ý', 'Khác'] = 'Khác'
+    message: str = Field(min_length=10, max_length=2000)
+    # Hidden from people; bots that fill every field put something here.
+    website: str = Field(default='', max_length=200)
+
 class TaxonomyIn(BaseModel):
     name: str = Field(min_length=2, max_length=100)
     description: str = Field(default='', max_length=1000)
@@ -147,10 +159,11 @@ class ModelSettings(BaseModel):
     text_weight: float = Field(default=0.2, ge=0, le=1)
 
 class RecEventIn(BaseModel):
-    slot: Literal['for_you', 'pick', 'home', 'similar', 'outfit', 'search', 'session']
+    slot: Literal['for_you', 'pick', 'home', 'similar', 'also', 'detail', 'outfit', 'search', 'session']
     method: str = Field(pattern=r'^[a-z_]{2,30}$')
     product_id: int
-    event: Literal['impression', 'click']
+    # dismiss / restore: the shopper's "không quan tâm" and its undo (app/services/feedback.py).
+    event: Literal['impression', 'click', 'dismiss', 'restore']
     position: int = Field(default=0, ge=0, le=200)
 
 class RecEventBatch(BaseModel):
@@ -161,6 +174,8 @@ class Experiment(BaseModel):
     enabled: bool
     a: RecMethod = 'hybrid'
     b: RecMethod = 'collaborative'
+    name: str = Field(default='', max_length=80)
+    hypothesis: str = Field(default='', max_length=400)
 
     @model_validator(mode='after')
     def different_arms(self):

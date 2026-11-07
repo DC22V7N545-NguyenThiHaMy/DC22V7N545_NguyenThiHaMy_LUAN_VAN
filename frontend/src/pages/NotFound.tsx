@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { useLocation } from 'react-router';
 import { api } from '../api';
-import { A, Breadcrumb, ProductGrid } from '../components/common';
+import { A, Breadcrumb, LoadError, ProductGrid } from '../components/common';
 import { useQuickView } from '../components/ProductDetail';
 import { useApp } from '../context';
 import { useAsync } from '../hooks/useAsync';
@@ -28,7 +28,7 @@ export default function NotFound() {
   const { pathname } = useLocation();
   const openQuick = useQuickView();
   const [query, setQuery] = useState('');
-  const { data } = useAsync(() => api<ProductPage>('/products?sort=popular&limit=4'), []);
+  const { data, error: picksError, reload } = useAsync(() => api<ProductPage>('/products?sort=popular&limit=4'), []);
   usePageReady(true, pathname, 'Không tìm thấy trang');
   const submit = (event: FormEvent) => {
     event.preventDefault();
@@ -51,6 +51,7 @@ export default function NotFound() {
         <A className="button primary small" href="/">Về trang chủ</A>
         {SHORTCUTS.map(([href, label]) => <A key={href} className="button outline small" href={href}>{label}</A>)}
       </nav>
+      {picksError && <LoadError what="thiết kế gợi ý" error={picksError} onRetry={reload} />}
       {!!data?.items.length && (
         <section className="lost-picks" aria-labelledby="lost-picks-title">
           <h2 id="lost-picks-title">Được yêu thích nhất lúc này</h2>

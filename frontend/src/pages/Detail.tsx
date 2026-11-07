@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { useParams } from 'react-router';
 import { api, errorMessage } from '../api';
-import { A, Breadcrumb, EmptyState, ErrorState, ProductGrid } from '../components/common';
+import { A, Breadcrumb, ErrorState, LoadError, PageLoading, ProductGrid, type RecSource } from '../components/common';
 import { OutfitBuilder } from '../components/Outfit';
 import { ProductDetailView, useQuickView } from '../components/ProductDetail';
 import { useApp } from '../context';
@@ -9,10 +9,56 @@ import { formatDate } from '../format';
 import { useAsync } from '../hooks/useAsync';
 import { usePageReady } from '../hooks/usePageReady';
 import { Icon } from '../icons';
-import { rememberView, type Tracking } from '../track';
-import type { Outfit, Product, Review, Similar } from '../types';
+import { rememberView, visitorId, type Tracking } from '../track';
+import type { Outfit, Product, Recommendations, Review, Similar } from '../types';
 
 const SIMILAR_TRACKING: Tracking = { slot: 'similar', method: 'clip' };
+const ALSO_TRACKING: Tracking = { slot: 'also', method: 'collaborative' };
+const DETAIL_TRACKING: Tracking = { slot: 'detail', method: 'hybrid' };
+
+interface RecTab { key: string; label: string; note: string; items: Product[]; source: RecSource; tracking: Tracking; feedback?: boolean }
+
+/**
+ * Up to three blocks, each named after what it really is: A — close in look (CLIP on image + description), B — what
+ * people with the same interest also looked at (item-to-item CF), C — personal picks (Hybrid, only when the shopper
+ * really has history). Shown as tabs so the page stays short; a block with nothing to show is left out.
+ */
+function RecommendationTabs({ product, similar }: { product: Product; similar: Similar }) {
+  const { user } = useApp();
+  const openQuick = useQuickView();
+  const { data: also, error: alsoError, reload: reloadAlso } = useAsync(() => api<Similar>(`/recommendations/also/${product.id}?k=8`), [product.id]);
+  const { data: mine, error: mineError, reload: reloadMine } = useAsync(() => (user ? api<Recommendations>(`/recommendations/hybrid?k=9&visitor=${visitorId()}`) : Promise.resolve(null)), [user?.id, product.id]);
+  // A list that failed is named with a retry; it is never silently left out (it would look like "nothing to suggest").
+  const failures = [alsoError && <LoadError key="also" what="“Người có sở thích tương tự cũng quan tâm”" error={alsoError} onRetry={reloadAlso} />,
+    mineError && <LoadError key="mine" what="“Có thể bạn sẽ thích”" error={mineError} onRetry={reloadMine} />].filter(Boolean);
+  const tabs: RecTab[] = [
+    { key: 'clip', label: similar.status === 'clip' ? 'Có phong cách tương tự' : 'Cùng danh mục', source: similar.status === 'clip' ? 'similar' : 'category', tracking: SIMILAR_TRACKING,
+      note: `${similar.message} Danh sách này giống nhau với mọi người.`, items: similar.items },
+    { key: 'cf', label: 'Người có sở thích tương tự cũng quan tâm', source: 'also', tracking: ALSO_TRACKING, note: also?.message || '', items: also?.items ?? [] },
+    { key: 'hybrid', label: 'Có thể bạn sẽ thích', source: 'hybrid', tracking: DETAIL_TRACKING, feedback: true,
+      note: 'Từ những món bạn đã xem, lưu và mua, kết hợp với hình ảnh sản phẩm. Chỉ hiện khi bạn có đủ lịch sử.',
+      items: mine?.status === 'personalized' ? mine.items.filter(p => p.id !== product.id).slice(0, 8) : [] },
+  ].filter(tab => tab.items.length) as RecTab[];
+  const [chosen, setChosen] = useState('');
+  const current = tabs.find(tab => tab.key === chosen) || tabs[0];
+  if (!current) return failures.length ? <section className="section rec-tabs">{failures}</section> : null;
+  return (
+    <section className="section rec-tabs" style={{ paddingBottom: 0 }} aria-labelledby="rec-tabs-title">
+      <div className="section-heading"><div><span className="small-label">GỢI Ý THÊM</span><h2 id="rec-tabs-title">Có thể bạn <em>cũng yêu.</em></h2></div></div>
+      <div className="rec-tablist" role="tablist" aria-label="Cách gợi ý">
+        {tabs.map(tab => (
+          <button key={tab.key} type="button" role="tab" id={`rec-tab-${tab.key}`} aria-controls="rec-tab-panel" aria-selected={tab.key === current.key}
+            className={tab.key === current.key ? 'active' : undefined} onClick={() => setChosen(tab.key)}>{tab.label}<span>{tab.items.length}</span></button>
+        ))}
+      </div>
+      {failures}
+      <div role="tabpanel" id="rec-tab-panel" aria-labelledby={`rec-tab-${current.key}`}>
+        <p className="rec-tab-note">{current.note}</p>
+        <ProductGrid key={current.key} items={current.items} source={current.source} reason={current.key === 'hybrid'} feedback={current.feedback} tracking={current.tracking} onQuick={openQuick} />
+      </div>
+    </section>
+  );
+}
 
 function ReviewForm({ productId, onSaved }: { productId: number; onSaved: () => void }) {
   const { toast } = useApp();
@@ -88,8 +134,8 @@ export default function Detail() {
     return () => document.body.classList.remove('detail-route');
   }, [!!data]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  if (error) return <ErrorState error={error} />;
-  if (!data) return null;
+  if (error) return <ErrorState error={error} onRetry={reload} />;
+  if (!data) return <PageLoading label="Đang tải thiết kế…" />;
   const { p, similar, reviews, outfit } = data;
 
   return (
@@ -110,10 +156,7 @@ export default function Detail() {
         )) : <p className="form-hint">Chưa có đánh giá. Hãy là người đầu tiên kể câu chuyện của bạn với thiết kế này.</p>}
         {user ? <ReviewForm productId={productId} onSaved={reload} /> : <A href="/tai-khoan" className="underlined" style={{ marginTop: 16 }}>Đăng nhập để chia sẻ cảm nhận →</A>}
       </div>
-      <div className="section" style={{ paddingBottom: 0 }}>
-        <div className="section-heading"><div><span className="small-label">{similar.status === 'clip' ? 'TƯƠNG TỰ VỀ HÌNH ẢNH · CLIP' : 'CÙNG DANH MỤC'}</span><h2>Có thể bạn <em>cũng yêu.</em></h2><p>{similar.message} Danh sách này giống nhau với mọi người, không dựa vào lịch sử của bạn.</p></div></div>
-        {similar.items.length ? <ProductGrid items={similar.items} source={similar.status === 'clip' ? 'similar' : 'category'} tracking={SIMILAR_TRACKING} onQuick={openQuick} /> : <EmptyState title="Một thiết kế thật riêng" description="Những lựa chọn cùng phong cách sẽ sớm xuất hiện." />}
-      </div>
+      <RecommendationTabs key={p.id} product={p} similar={similar} />
     </section>
   );
 }

@@ -49,7 +49,7 @@ function Announcement() {
         await el.animate([{ transform: 'translateY(0)', opacity: 1 }, { transform: 'translateY(-22px)', opacity: 0 }], { duration: 300, easing: 'ease-in', fill: 'forwards' }).finished;
         flushSync(() => setIndex(i => (i + 1) % MESSAGES.length));
         el.getAnimations().forEach(animation => animation.cancel());
-        await el.animate([{ transform: 'translateY(22px)', opacity: 0 }, { transform: 'translateY(0)', opacity: 1 }], { duration: 380, easing: 'cubic-bezier(.16,1,.3,1)' }).finished;
+        await el.animate([{ transform: 'translateY(22px)', opacity: 0 }, { transform: 'translateY(0)', opacity: 1 }], { duration: 300, easing: 'cubic-bezier(.16,1,.3,1)' }).finished;
       } catch {
         // an animation cancelled by navigation or unmount is not an error
       } finally {

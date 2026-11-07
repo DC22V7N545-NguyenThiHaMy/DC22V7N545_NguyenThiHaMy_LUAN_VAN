@@ -24,61 +24,63 @@ CASES = {
     'o_store': 'Quản trị cửa hàng', 'o_model': 'Quản trị mô hình gợi ý', 'o_report': 'Thống kê và báo cáo',
     # Account
     'register': 'Đăng ký tài khoản', 'verify': 'Xác nhận email bằng mã', 'login': 'Đăng nhập', 'google': 'Đăng nhập bằng Google', 'reset': 'Đặt lại mật khẩu',
-    'logout': 'Đăng xuất', 'profile': 'Cập nhật hồ sơ và sở thích', 'avatar': 'Đổi ảnh đại diện', 'history': 'Xem lịch sử đã xem',
+    'logout': 'Đăng xuất', 'profile': 'Cập nhật hồ sơ và sở thích', 'avatar': 'Đổi ảnh đại diện', 'history': 'Xem lịch sử đã xem', 'change_pw': 'Đổi mật khẩu',
     # Shopping
     'browse': 'Xem danh mục và lọc sản phẩm', 'keyword': 'Tìm theo từ khóa', 'detail': 'Xem chi tiết sản phẩm', 'compare': 'So sánh sản phẩm', 'journal': 'Đọc bài viết cảm hứng',
     'favorite': 'Lưu thiết kế yêu thích', 'cart': 'Quản lý giỏ hàng', 'review': 'Đánh giá sản phẩm', 'review_photo': 'Đính kèm ảnh đánh giá', 'notice': 'Xem thông báo',
+    'contact': 'Gửi liên hệ tới cửa hàng',
     # Orders
     'checkout': 'Đặt hàng', 'shipping': 'Tính phí vận chuyển theo tỉnh', 'voucher': 'Áp dụng mã giảm giá', 'pay_cod': 'Thanh toán khi nhận hàng', 'pay_qr': 'Chuyển khoản VietQR', 'pay_os': 'Thanh toán qua payOS',
     'track': 'Theo dõi đơn hàng', 'cancel': 'Hủy đơn hàng', 'pay_again': 'Thanh toán lại đơn', 'order_mail': 'Gửi email xác nhận đơn',
     # AI
     'for_you': 'Xem gợi ý Dành riêng cho bạn', 'session': 'Xem gợi ý theo phiên', 'similar': 'Xem sản phẩm tương tự', 'outfit': 'Xem gợi ý phối đồ', 'semantic': 'Tìm bằng câu mô tả',
-    'image': 'Tìm bằng ảnh', 'quiz': 'Làm trắc nghiệm phong cách', 'reason': 'Xem lý do gợi ý',
+    'image': 'Tìm bằng ảnh', 'quiz': 'Chọn sở thích (trắc nghiệm phong cách)', 'reason': 'Xem lý do gợi ý', 'dismiss': 'Ẩn gợi ý không quan tâm',
     # Admin
     'dashboard': 'Xem tổng quan', 'products': 'Quản lý sản phẩm', 'upload': 'Tải ảnh sản phẩm', 'taxonomy': 'Quản lý danh mục và thương hiệu', 'orders': 'Quản lý đơn hàng',
-    'confirm_pay': 'Xác nhận đã nhận tiền', 'vouchers': 'Quản lý mã giảm giá', 'users': 'Xem người dùng và tương tác',
+    'confirm_pay': 'Xác nhận đã nhận tiền', 'vouchers': 'Quản lý mã giảm giá', 'users': 'Xem người dùng và tương tác', 'import_csv': 'Nhập sản phẩm từ CSV',
     'embed': 'Tạo đặc trưng CLIP', 'cf': 'Xây lại mô hình hành vi', 'evaluate': 'Đánh giá mô hình', 'config': 'Cấu hình mô hình gợi ý', 'experiment': 'Thí nghiệm A/B',
-    'analytics': 'Xem thống kê', 'export': 'Xuất báo cáo Excel và CSV',
+    'analytics': 'Xem thống kê', 'export': 'Xuất báo cáo Excel và CSV', 'methodology': 'Xem phương pháp và bằng chứng', 'audit': 'Xem nhật ký và hoàn tác cấu hình',
 }
 
 # left/right: actors beside the system box. cases: (key, column, row). uses: (actor, case). include/extend: (from, to).
 DIAGRAMS = [
     {'title': 'UC00 Tổng quát hệ thống NÉRA', 'left': ['guest', 'customer', 'admin'], 'right': ['google', 'smtp', 'payos', 'bank'],
-     'cases': [('o_shop', 0, 0), ('o_ai', 0, 1), ('o_account', 0, 2), ('o_order', 0, 3), ('o_store', 0, 4), ('o_model', 0, 5), ('o_report', 0, 6)],
+     'cases': [('o_shop', 0, 0), ('o_ai', 0, 1), ('o_account', 1, 2), ('o_order', 1, 3.5), ('o_store', 0, 4), ('o_model', 0, 5), ('o_report', 0, 6)],
      'uses': [('guest', 'o_shop'), ('guest', 'o_ai'), ('guest', 'o_account'), ('customer', 'o_order'), ('admin', 'o_store'), ('admin', 'o_model'), ('admin', 'o_report'),
               ('google', 'o_account'), ('smtp', 'o_account'), ('smtp', 'o_order'), ('payos', 'o_order'), ('bank', 'o_order')],
      'generalize': [('customer', 'guest'), ('admin', 'customer')]},
     {'title': 'UC01 Quản lý tài khoản', 'left': ['guest', 'customer', 'admin'], 'right': ['smtp', 'google'],
-     'cases': [('register', 0, 0), ('verify', 1, 0), ('reset', 0, 1), ('login', 0, 2), ('google', 1, 2), ('logout', 0, 3), ('profile', 0, 4), ('avatar', 0, 5), ('history', 0, 6)],
-     'uses': [('guest', 'register'), ('guest', 'reset'), ('guest', 'login'), ('customer', 'logout'), ('customer', 'profile'), ('customer', 'avatar'), ('customer', 'history'),
+     'cases': [('register', 0, 0), ('verify', 1, 0), ('reset', 0, 1), ('login', 0, 2), ('google', 1, 2), ('logout', 0, 3), ('profile', 0, 4), ('avatar', 0, 5), ('history', 0, 6), ('change_pw', 0, 7)],
+     'uses': [('guest', 'register'), ('guest', 'reset'), ('guest', 'login'), ('customer', 'logout'), ('customer', 'profile'), ('customer', 'avatar'), ('customer', 'history'), ('customer', 'change_pw'),
               ('smtp', 'verify'), ('smtp', 'reset'), ('google', 'google')],
      'include': [('register', 'verify')], 'extend': [('google', 'login')], 'generalize': [('customer', 'guest'), ('admin', 'customer')]},
     {'title': 'UC02 Xem và mua sắm sản phẩm', 'left': ['guest', 'customer'], 'right': [],
-     'cases': [('browse', 0, 0), ('keyword', 1, 0), ('detail', 0, 1), ('compare', 0, 2), ('journal', 0, 3), ('favorite', 0, 4), ('cart', 0, 5), ('review', 0, 6), ('review_photo', 1, 6), ('notice', 0, 7)],
-     'uses': [('guest', 'browse'), ('guest', 'detail'), ('guest', 'compare'), ('guest', 'journal'), ('customer', 'favorite'), ('customer', 'cart'), ('customer', 'review'), ('customer', 'notice')],
+     'cases': [('browse', 0, 0), ('keyword', 1, 0), ('detail', 0, 1), ('compare', 0, 2), ('journal', 0, 3), ('contact', 0, 4), ('favorite', 0, 5), ('cart', 0, 6), ('review', 0, 7), ('review_photo', 1, 7), ('notice', 0, 8)],
+     'uses': [('guest', 'browse'), ('guest', 'detail'), ('guest', 'compare'), ('guest', 'journal'), ('guest', 'contact'), ('customer', 'favorite'), ('customer', 'cart'), ('customer', 'review'), ('customer', 'notice')],
      'extend': [('keyword', 'browse'), ('review_photo', 'review')], 'generalize': [('customer', 'guest')]},
     {'title': 'UC03 Đặt hàng và thanh toán', 'left': ['customer'], 'right': ['smtp', 'bank', 'payos'],
      'cases': [('shipping', 1, 0), ('order_mail', 1, 1), ('voucher', 1, 2), ('checkout', 0, 2.5), ('pay_cod', 1, 3), ('pay_qr', 1, 4), ('pay_os', 1, 5), ('track', 0, 6.5), ('cancel', 1, 6), ('pay_again', 1, 7)],
      'uses': [('customer', 'checkout'), ('customer', 'track'), ('smtp', 'order_mail'), ('payos', 'pay_os'), ('bank', 'pay_qr')],
      'include': [('checkout', 'shipping'), ('checkout', 'order_mail')], 'extend': [('voucher', 'checkout'), ('pay_cod', 'checkout'), ('pay_qr', 'checkout'), ('pay_os', 'checkout'), ('cancel', 'track'), ('pay_again', 'track')]},
     {'title': 'UC04 Nhận gợi ý và tìm kiếm thông minh', 'left': ['guest', 'customer'], 'right': [],
-     'cases': [('for_you', 0, 0), ('reason', 1, 0), ('session', 0, 1), ('similar', 0, 2), ('outfit', 0, 3), ('semantic', 0, 4), ('image', 0, 5), ('quiz', 0, 6)],
-     'uses': [('guest', 'for_you'), ('guest', 'session'), ('guest', 'similar'), ('guest', 'outfit'), ('guest', 'semantic'), ('customer', 'image'), ('customer', 'quiz')],
-     'extend': [('reason', 'for_you')], 'generalize': [('customer', 'guest')]},
+     'cases': [('for_you', 0, 0), ('reason', 1, 0), ('dismiss', 1, 1), ('session', 0, 1), ('similar', 0, 2), ('outfit', 0, 3), ('semantic', 0, 4), ('quiz', 0, 5), ('image', 0, 6)],
+     'uses': [('guest', 'for_you'), ('guest', 'session'), ('guest', 'similar'), ('guest', 'outfit'), ('guest', 'semantic'), ('guest', 'quiz'), ('customer', 'image')],
+     'extend': [('reason', 'for_you'), ('dismiss', 'for_you')], 'generalize': [('customer', 'guest')]},
     {'title': 'UC05 Quản trị cửa hàng', 'left': ['admin'], 'right': [],
-     'cases': [('dashboard', 0, 0), ('products', 0, 1), ('upload', 1, 1), ('taxonomy', 0, 2), ('orders', 0, 3), ('confirm_pay', 1, 3), ('vouchers', 0, 4), ('users', 0, 5)],
+     'cases': [('dashboard', 0, 0), ('products', 0, 1), ('upload', 1, 1), ('import_csv', 1, 2), ('taxonomy', 0, 2), ('orders', 0, 3), ('confirm_pay', 1, 3), ('vouchers', 0, 4), ('users', 0, 5)],
      'uses': [('admin', 'dashboard'), ('admin', 'products'), ('admin', 'taxonomy'), ('admin', 'orders'), ('admin', 'vouchers'), ('admin', 'users')],
-     'include': [('products', 'upload')], 'extend': [('confirm_pay', 'orders')]},
+     'include': [('products', 'upload')], 'extend': [('confirm_pay', 'orders'), ('import_csv', 'products')]},
     {'title': 'UC06 Quản trị mô hình gợi ý và báo cáo', 'left': ['admin'], 'right': [],
-     'cases': [('embed', 0, 0), ('cf', 0, 1), ('evaluate', 0, 2), ('config', 0, 3), ('experiment', 0, 4), ('analytics', 0, 5), ('export', 1, 5)],
-     'uses': [('admin', 'embed'), ('admin', 'cf'), ('admin', 'evaluate'), ('admin', 'config'), ('admin', 'experiment'), ('admin', 'analytics')],
-     'extend': [('export', 'analytics')]},
+     'cases': [('embed', 0, 0), ('cf', 0, 1), ('evaluate', 0, 2), ('methodology', 0, 3), ('config', 0, 4), ('audit', 1, 4), ('experiment', 0, 5), ('analytics', 0, 6), ('export', 1, 6)],
+     'uses': [('admin', 'embed'), ('admin', 'cf'), ('admin', 'evaluate'), ('admin', 'methodology'), ('admin', 'config'), ('admin', 'experiment'), ('admin', 'analytics')],
+     'extend': [('export', 'analytics'), ('audit', 'config')]},
 ]
 
 STYLE = {'visible': True, 'enabled': True, 'lineColor': '#000000', 'fillColor': '#ffffff', 'fontColor': '#000000', 'font': 'Arial;13;0',
          'parentStyle': False, 'containerChangeable': False, 'containerExtending': False}
 CASE_W, CASE_H, COL_GAP, ROW_H = 200, 62, 130, 82
 ACTOR_W, ACTOR_H, SIDE = 96, 82, 330
+ACTOR_GAP = 150  # top-to-top distance between two actors on one side: figure, two lines of name and the generalization arrow
 TOP, BOX_PAD = 70, 34
 
 def new_id():
@@ -213,9 +215,22 @@ class Builder:
         actor_views = {}
         for side, keys in (('left', spec.get('left', [])), ('right', spec.get('right', []))):
             step = box_height / (len(keys) or 1)
+            # Level with the middle of the actor's use cases: a line to a far row then never cuts another ellipse.
+            wanted = []
             for index, key in enumerate(keys):
+                rows = [case_views[case]['top'] + CASE_H / 2 for actor, case in spec.get('uses', []) if actor == key]
+                wanted.append(sum(rows) / len(rows) - ACTOR_H / 2 if rows else box_top + step * index + (step - ACTOR_H) / 2)
+            # Keep the listed order top to bottom, at least ACTOR_GAP apart, inside the system box's height.
+            tops = []
+            for top in wanted:
+                tops.append(max(top, tops[-1] + ACTOR_GAP) if tops else max(top, box_top))
+            overflow = tops[-1] + ACTOR_H - (box_top + box_height) if tops else 0
+            if overflow > 0:
+                tops = [max(box_top, top - overflow) for top in tops]
+                for i in range(1, len(tops)):
+                    tops[i] = max(tops[i], tops[i - 1] + ACTOR_GAP)
+            for key, top in zip(keys, tops):
                 left = (box_left - SIDE + 24) if side == 'left' else (box_left + box_width + 130)
-                top = box_top + step * index + (step - ACTOR_H) / 2
                 actor_views[key] = classifier_view('UMLActorView', diagram, self.actor(key), ACTORS[key], left, round(top), ACTOR_W, ACTOR_H)
                 diagram['ownedViews'].append(actor_views[key])
 

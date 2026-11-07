@@ -10,6 +10,10 @@ export class ApiError extends Error {
 
 interface Options { method?: string; body?: unknown; headers?: Record<string, string> }
 
+/** Test tools and other honest automation set navigator.webdriver; the server then keeps their traffic out of the data. */
+export const AUTOMATED = typeof navigator !== 'undefined' && navigator.webdriver === true;
+export const automationHeader: Record<string, string> = AUTOMATED ? { 'X-Automation': '1' } : {};
+
 // Same-origin JSON client. FormData bodies are sent as-is; the session cookie travels with every call.
 export async function api<T = any>(url: string, options: Options = {}): Promise<T> {
   const { body } = options;
@@ -17,7 +21,7 @@ export async function api<T = any>(url: string, options: Options = {}): Promise<
   const response = await fetch('/api' + url, {
     method: options.method,
     credentials: 'same-origin',
-    headers: { ...(body && !isForm ? { 'Content-Type': 'application/json' } : {}), ...options.headers },
+    headers: { ...(body && !isForm ? { 'Content-Type': 'application/json' } : {}), ...automationHeader, ...options.headers },
     body: body === undefined ? undefined : isForm || typeof body === 'string' ? (body as BodyInit) : JSON.stringify(body),
   });
   const data = await response.json().catch(() => ({ detail: 'Không thể kết nối máy chủ.' }));

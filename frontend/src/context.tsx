@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import { api, errorMessage } from './api';
+import { calmRoute } from './format';
 import { navigateWithTransition } from './hooks/transition';
 import { EMPTY_CART, type Cart, type Named, type Providers, type User } from './types';
 
@@ -112,7 +113,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
     // changes (filters, sorting), stays instant so shopping and checkout are not slowed down by the effect.
     // The scroll reset happens with the route change itself, so it is hidden by the curtain too.
     const move = () => { navigate(url, { replace }); if (scroll) window.scrollTo(0, 0); };
-    if (target.pathname === '/' && target.pathname !== window.location.pathname) navigateWithTransition(move);
+    // Leaving checkout, the account or the admin is immediate too (no 3D on those pages, document §12).
+    if (target.pathname === '/' && target.pathname !== window.location.pathname && !calmRoute()) navigateWithTransition(move);
     else move();
   }, [navigate]);
 
@@ -124,8 +126,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
     return false;
   }, [go, location.pathname, location.search, toast]);
 
+  const savingFavorite = useRef(new Set<number>());
   const toggleFavorite = useCallback(async (id: number) => {
-    if (!requireLogin()) return;
+    if (!requireLogin() || savingFavorite.current.has(id)) return;
+    savingFavorite.current.add(id);
     try {
       const data = await api<{ favorite: boolean }>('/favorites/' + id, { method: 'POST' });
       setFavorites(current => {
@@ -137,6 +141,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
       toast(data.favorite ? 'Đã cất vào góc yêu thích của bạn.' : 'Đã bỏ khỏi danh sách yêu thích.');
     } catch (err) {
       toast(errorMessage(err), true);
+    } finally {
+      savingFavorite.current.delete(id);
     }
   }, [requireLogin, toast]);
 

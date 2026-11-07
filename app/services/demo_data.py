@@ -2,7 +2,7 @@
 import json
 import random
 from datetime import timedelta
-from sqlalchemy import select, func
+from sqlalchemy import select
 from app.config import ROOT
 from app.models import (Product, ProductVariant, ProductImage, User, Category, Brand, Interaction,
                         Review, Order, OrderItem, Setting, now)

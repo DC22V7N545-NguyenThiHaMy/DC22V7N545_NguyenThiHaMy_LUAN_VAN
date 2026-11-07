@@ -124,6 +124,9 @@ NERA = {
              # A wine fill is too dark to read as text on the dark page; links and wine text use a light rose instead.
              'primary-text': '#e8aabb', 'on-primary': '#ffffff', 'on-deep': '#faf8f5'},
 }
+# Section 4 of the design document: one spacing scale (4/8/12/16/24/32/48/64 px) and light, consistent corners.
+SCALE = {**{f'--nera-space-{i}': f'{v}px' for i, v in enumerate([4, 8, 12, 16, 24, 32, 48, 64], 1)},
+         '--nera-radius-sm': '8px', '--nera-radius': '12px', '--nera-radius-lg': '16px', '--nera-radius-pill': '999px', '--nera-content': '1320px'}
 # The older names that now resolve to an official token (the rest of the stylesheets keep using them).
 ALIASES = {'--bg': 'bg', '--white': 'surface', '--ink': 'text', '--muted': 'muted', '--line': 'border', '--brand': 'primary',
            '--brand-deep': 'primary-hover', '--accent-text': 'primary-text', '--on-brand': 'on-primary', '--plum': 'deep', '--velvet': 'deep',
@@ -166,6 +169,8 @@ def tokens(mode, resolved=False):
     if resolved:
         return values
     official = {f'--nera-{k}': v for k, v in NERA[mode].items()}
+    if mode == 'light':  # spacing and radius are the same in both modes, so they are declared once
+        official.update(SCALE)
     return {**official, **values, **{k: f'var(--nera-{v})' for k, v in ALIASES.items() if k in values}}
 
 def palette(mode):

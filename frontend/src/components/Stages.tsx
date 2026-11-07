@@ -2,32 +2,11 @@ import { useEffect, useRef, useState } from 'react';
 import { useApp } from '../context';
 import { money } from '../format';
 import { Icon } from '../icons';
-import type { Garment } from '../three/garment';
 import type { Ring, RingItem } from '../three/ring';
-import { use3D } from '../three/support';
+import { allow3D } from '../three/support';
 import type { Product } from '../types';
 import { A } from './common';
 import { optimizedUrl } from './Img';
-
-/**
- * Product photo as draped fabric (product page). The plain <img> stays underneath for layout, SEO and the no-WebGL case;
- * it is hidden only once the 3D panel has its texture.
- */
-export function GarmentStage({ src, onPress }: { src: string; onPress: () => void }) {
-  const host = useRef<HTMLDivElement>(null);
-  const [ready, setReady] = useState(false);
-  useEffect(() => {
-    if (!use3D() || !host.current) return;
-    let garment: Garment | null = null;
-    let disposed = false;
-    import('../three/garment').then(({ Garment }) => {
-      if (disposed || !host.current) return;
-      garment = new Garment(host.current, optimizedUrl(src, 960), () => setReady(true), onPress);
-    }).catch(() => undefined);
-    return () => { disposed = true; garment?.dispose(); setReady(false); };
-  }, [src]); // eslint-disable-line react-hooks/exhaustive-deps
-  return <div ref={host} className={`garment-stage ${ready ? 'is-ready' : ''}`.trim()} aria-hidden="true" />;
-}
 
 /** The for-you picks on a turning ring. Returns null without WebGL / with reduced motion so the page keeps its still portraits. */
 export function RingStage({ products }: { products: Product[] }) {
@@ -35,7 +14,7 @@ export function RingStage({ products }: { products: Product[] }) {
   const host = useRef<HTMLDivElement>(null);
   const ring = useRef<Ring | null>(null);
   const [front, setFront] = useState<RingItem | null>(null);
-  const [live] = useState(use3D);
+  const [live] = useState(allow3D);
   const key = products.map(p => p.id).join(',');
   useEffect(() => {
     if (!live || !host.current || !products.length) return;

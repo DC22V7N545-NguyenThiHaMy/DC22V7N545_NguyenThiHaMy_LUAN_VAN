@@ -1,21 +1,24 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { useParams } from 'react-router';
 import { api, errorMessage } from '../../api';
-import { A, EmptyState, ErrorState } from '../../components/common';
+import { A, EmptyState, ErrorState, LoadError, SectionLoading } from '../../components/common';
 import { Img } from '../../components/Img';
 import { useApp } from '../../context';
-import { colorHex, formatDate, formatDay, GENDERS, money, num, orderCode, STYLES } from '../../format';
+import { colorHex, formatDate, formatDay, formatTime, GENDERS, money, num, orderCode, STYLES } from '../../format';
 import { useAsync } from '../../hooks/useAsync';
+import { usePending } from '../../hooks/usePending';
 import { usePageReady } from '../../hooks/usePageReady';
 import { Icon } from '../../icons';
-import type { AdminEvent, AdminUser, AIStatus, Analytics, DatasetInfo, Dashboard, EvalRow, EvalRun, ModelConfig, ModelRun, Named, OnlineMetrics, Order, Product, Voucher } from '../../types';
+import type { AdminEvent, AdminUser, AIStatus, Analytics, AuditEntry, DatasetInfo, Dashboard, EvalRow, EvalRun, ImportReport, InteractionSummary, ModelConfig, ModelRun, Named, OnlineMetrics, Order, Product, SettingsOverview, Voucher } from '../../types';
 import { AuthPanel } from '../Auth';
-import { AdminHead, AdminShell, BarChart, ColumnChart, eventLabels, FilterTabs, methodLabels, ProductCell, RunList, Table, useFilterTab } from './adminUi';
+import { ByKTable, ConfidencePanel, GlobalSplitPanel, LeakageList, MethodologySection, ShortHistoryTable } from './Methodology';
+import { AdminHead, AdminShell, BarChart, markFetched, sectionTitle, ColumnChart, downloadFile, eventLabels, FilterTabs, methodLabels, ProductCell, RunList, Table, useFilterTab } from './adminUi';
 
 /** Loads a section's data and applies the shared page polish once it has arrived. */
 function useSection<T>(section: string, loader: () => Promise<T>) {
   const result = useAsync(loader, [section]);
-  usePageReady(!!result.data, '/quan-tri/' + section);
+  usePageReady(!!result.data, '/quan-tri/' + section, sectionTitle(section));
+  useEffect(() => { if (result.data) markFetched(section); }, [result.data, section]);
   return result;
 }
 
@@ -48,9 +51,9 @@ function useRunPolling(onSettled: () => void) {
 }
 
 function Dashboard() {
-  const { data: d, error } = useSection('', () => api<Dashboard>('/admin/dashboard'));
-  if (error) return <ErrorState error={error} />;
-  if (!d) return null;
+  const { data: d, error, reload } = useSection('', () => api<Dashboard>('/admin/dashboard'));
+  if (error) return <ErrorState error={error} onRetry={reload} />;
+  if (!d) return <SectionLoading />;
   const a = d.attention;
   // Most urgent first: the count is the headline, the link is the next step.
   const tasks: { count: number; title: string; calm: string; action: string; href: string }[] = [
@@ -72,7 +75,8 @@ function Dashboard() {
         ))}
       </section>
       <div className="admin-metrics">
-        {([['Doanh thu', money(d.revenue), 'Không tính đơn hủy'], ['Đơn hàng', num(d.orders), 'Tổng số đơn'], ['Người dùng', num(d.users), 'Gồm tài khoản mô phỏng'], ['Sản phẩm', num(d.products), 'Đang bán']] as [string, ReactNode, string][]).map(([label, value, hint]) => (
+        {([['Doanh thu', money(d.revenue), 'Không tính đơn hủy'], ['Đơn hàng', num(d.orders), 'Tổng số đơn'], ['Người dùng', num(d.users), 'Gồm tài khoản mô phỏng'], ['Sản phẩm', num(d.products), 'Đang bán'],
+           ['Xem → mua', d.conversion_30d.rate === null ? '—' : `${(d.conversion_30d.rate * 100).toFixed(1)}%`, `${num(d.conversion_30d.buyers)} / ${num(d.conversion_30d.viewers)} người xem trong ${d.conversion_30d.days} ngày`]] as [string, ReactNode, string][]).map(([label, value, hint]) => (
           <article className="metric-card" key={label}><span className="small-label">{label}</span><strong>{value}</strong><p>{hint}</p></article>
         ))}
       </div>
@@ -101,6 +105,15 @@ function Dashboard() {
         </div>
       </div>
       <div className="admin-panels">
+        <RecommenderSummary r={d.recommender} />
+        <article className="admin-panel"><h2>Đơn hàng gần đây</h2>
+          {d.recent_orders.length ? <ul className="recent-orders">{d.recent_orders.map(o => (
+            <li key={o.id}><span><b>#{orderCode(o.id)}</b> {o.full_name}<small>{formatDate(o.created_at)}</small></span><span className="order-status-cell" data-tone={STATUS_TONE[o.status]}>{o.status}</span><b>{money(o.total)}</b></li>
+          ))}</ul> : <p>Chưa có đơn hàng.</p>}
+          <A className="underlined" href="/quan-tri/don-hang">Tất cả đơn hàng →</A>
+        </article>
+      </div>
+      <div className="admin-panels">
         <article className="admin-panel"><h2>Sản phẩm được quan tâm nhất</h2>
           <Table headers={['Sản phẩm', 'Điểm tương tác', 'Giá']} rows={d.popular.map(p => [<ProductCell thumbnail={p.thumbnail} name={p.name} />, num(p.interactions_score), money(p.price)])} />
         </article>
@@ -108,6 +121,22 @@ function Dashboard() {
       </div>
       <ShopAnalytics />
     </>
+  );
+}
+
+/** One line each: CLIP features, the latest offline evaluation (Hybrid against CF, never assumed better), the A/B test. */
+function RecommenderSummary({ r }: { r: Dashboard['recommender'] }) {
+  const e = r.evaluation;
+  return (
+    <article className="admin-panel"><h2>Hệ gợi ý</h2>
+      <div className="ai-status-line"><span>Đặc trưng CLIP hợp lệ</span><b className={r.embeddings < r.products ? 'is-warn' : ''}>{r.embeddings} / {r.products}</b></div>
+      <div className="ai-status-line"><span>Đánh giá gần nhất</span><b>{e ? `#${e.id} · ${formatDate(e.created_at)} · K = ${e.k}` : 'Chưa có'}</b></div>
+      {e && <div className="ai-status-line"><span>NDCG cao nhất · Hybrid so với CF</span><b>{shortName(e.best)} · {e.hybrid_minus_cf === null ? '—' : signedPoints(e.hybrid_minus_cf)}</b></div>}
+      {e?.simulated && <p className="form-hint">Đánh giá trên dữ liệu mô phỏng ({num(e.users)} người dùng): chưa đủ bằng chứng cho khách thật.</p>}
+      <div className="ai-status-line"><span>Thử nghiệm A/B</span><b>{r.experiment.enabled ? (r.experiment.name || `${shortName(r.experiment.a)} và ${shortName(r.experiment.b)}`) : 'Không chạy'}</b></div>
+      {r.failed_runs_today > 0 && <p className="form-error" role="alert">{r.failed_runs_today} tác vụ AI có lỗi hôm nay. Xem trang Mô hình gợi ý.</p>}
+      <div className="ai-task-buttons"><A className="button outline small" href="/quan-tri/ai">Mô hình gợi ý</A><A className="button outline small" href="/quan-tri/danh-gia">Đánh giá</A></div>
+    </article>
   );
 }
 
@@ -119,8 +148,9 @@ const PAYMENT_SHORT: Record<string, string> = { cod: 'COD', vietqr: 'VietQR', pa
 /** Conversion funnel, order value, vouchers, payments and revenue that followed a recommendation click; plus Excel exports. */
 function ShopAnalytics() {
   const [days, setDays] = useState(30);
-  const { data: a } = useAsync(() => api<Analytics>(`/admin/analytics?days=${days}`), [days]);
-  if (!a) return null;
+  const { data: a, error, reload } = useAsync(() => api<Analytics>(`/admin/analytics?days=${days}`), [days]);
+  if (error) return <LoadError what="thống kê bán hàng" error={error} onRetry={reload} />;
+  if (!a) return <SectionLoading label="Đang tải thống kê…" />;
   const top = a.funnel[0]?.users || 1;
   return (
     <>
@@ -217,17 +247,20 @@ function VoucherForm({ voucher, onSaved }: { voucher: Voucher | null; onSaved: (
 function VouchersSection() {
   const { showModal } = useApp();
   const { data: vouchers, error, reload } = useSection('ma-giam-gia', () => api<Voucher[]>('/admin/vouchers'));
-  if (error) return <ErrorState error={error} />;
-  if (!vouchers) return null;
+  if (error) return <ErrorState error={error} onRetry={reload} />;
+  if (!vouchers) return <SectionLoading />;
   const edit = (v: Voucher | null) => showModal(<VoucherForm voucher={v} onSaved={reload} />, true);
   const value = (v: Voucher) => (v.kind === 'percent' ? `${v.value}%${v.max_discount ? ` (tối đa ${money(v.max_discount)})` : ''}` : v.kind === 'fixed' ? money(v.value) : `Ship tối đa ${money(v.value)}`);
   return (
     <>
       <AdminHead title="Mã giảm giá" description={`${vouchers.length} mã. Khách nhập mã ở bước đặt hàng.`}
         action={<button className="button primary small" onClick={() => edit(null)}><Icon name="plus" /> Tạo mã</button>} />
-      <Table headers={['Mã', 'Loại', 'Giá trị', 'Đơn tối thiểu', 'Đã dùng', 'Trạng thái', 'Thao tác']} rows={vouchers.map(v => [
-        <b>{v.code}</b>, VOUCHER_KINDS[v.kind], value(v), money(v.min_order), `${v.used_count}${v.usage_limit ? ' / ' + v.usage_limit : ''}`,
-        <span className="status-pill">{v.active ? 'Đang áp dụng' : 'Tạm dừng'}</span>,
+      <p className="admin-note">Điều kiện (đơn tối thiểu, mức giảm tối đa, số lượt) được kiểm tra lại ở máy chủ khi khách đặt hàng. Mã chưa có ngày hết hạn; “Sắp hết lượt” khi đã dùng từ 80% số lượt.</p>
+      <Table headers={['Mã', 'Loại', 'Giá trị', 'Điều kiện', 'Đơn tối thiểu', 'Đã dùng', 'Trạng thái', 'Thao tác']} rows={vouchers.map(v => [
+        <b>{v.code}</b>, VOUCHER_KINDS[v.kind], value(v), v.description, money(v.min_order), `${v.used_count}${v.usage_limit ? ' / ' + v.usage_limit : ''}`,
+        v.active && v.usage_limit && v.used_count >= v.usage_limit ? <span className="status-pill failed">Hết lượt</span>
+          : v.active && v.usage_limit && v.used_count >= v.usage_limit * 0.8 ? <span className="status-pill running">Sắp hết lượt</span>
+          : <span className={`status-pill ${v.active ? 'completed' : ''}`}>{v.active ? 'Đang áp dụng' : 'Tạm dừng'}</span>,
         <button className="table-action" onClick={() => edit(v)}>Sửa</button>,
       ])} />
     </>
@@ -313,26 +346,33 @@ const stockCell = (stock: number) => (stock > LOW_STOCK ? stock : <span classNam
 function ProductsSection() {
   const { showModal, closeModal, toast } = useApp();
   const tab = useFilterTab('tat-ca');
-  const { data: all, error, reload } = useSection('san-pham', () => api<(Product & { clip_text?: string })[]>('/admin/products'));
-  if (error) return <ErrorState error={error} />;
-  if (!all) return null;
+  const { data: all, error, reload } = useSection('san-pham', () => api<(Product & { clip_text?: string; embedding?: 'ok' | 'stale' | 'missing' })[]>('/admin/products'));
+  if (error) return <ErrorState error={error} onRetry={reload} />;
+  if (!all) return <SectionLoading />;
   const low = all.filter(p => p.stock <= LOW_STOCK);
-  const products = tab === 'sap-het' ? low : all;
+  const stale = all.filter(p => p.embedding && p.embedding !== 'ok');
+  const products = tab === 'sap-het' ? low : tab === 'clip' ? stale : all;
   const edit = (p: (typeof products)[number] | null) => showModal(<ProductForm product={p} onSaved={reload} />, true);
   const archive = (id: number) => showModal(
     <>
       <h2>Ngừng bán thiết kế này?</h2>
       <p className="modal-note" style={{ marginBottom: 25 }}>Thiết kế sẽ được lưu trữ để giữ nguyên lịch sử đơn hàng.</p>
-      <button className="button primary" data-confirm-archive={id} onClick={async () => {
-        try { await api('/admin/products/' + id, { method: 'DELETE' }); closeModal(); toast('Đã ngừng bán thiết kế.'); reload(); } catch (err) { toast(errorMessage(err), true); }
+      <button className="button primary" data-confirm-archive={id} onClick={async event => {
+        // Locked while the request runs (no second request from a double click); unlocked again only if it failed.
+        const button = event.currentTarget; button.disabled = true; button.setAttribute('aria-busy', 'true');
+        try { await api('/admin/products/' + id, { method: 'DELETE' }); closeModal(); toast('Đã ngừng bán thiết kế.'); reload(); }
+        catch (err) { button.disabled = false; button.removeAttribute('aria-busy'); toast(`Chưa ngừng bán được: ${errorMessage(err)}`, true); }
       }}>Xác nhận ngừng bán</button>
     </>, true);
   return (
     <>
       <AdminHead title="Sản phẩm" description={`${all.length} sản phẩm đang bán.`} action={<button className="button primary small" data-action="admin-add-product" onClick={() => edit(null)}><Icon name="plus" /> Thêm sản phẩm</button>} />
-      <FilterTabs label="Lọc sản phẩm" current={tab} tabs={[{ key: 'tat-ca', label: 'Tất cả', count: all.length }, { key: 'sap-het', label: `Sắp hết hàng (≤ ${LOW_STOCK})`, count: low.length, urgent: true }]} />
-      <Table key={tab} headers={['Sản phẩm', 'Danh mục', 'Giá bán', 'Tồn kho', 'Thao tác']} searchLabel="Tìm theo tên hoặc danh mục" search={products.map(p => `${p.name} ${p.category}`)} rows={products.map(p => [
-        <ProductCell thumbnail={p.thumbnail} name={p.name} />, p.category, money(p.price), stockCell(p.stock),
+      <FilterTabs label="Lọc sản phẩm" current={tab} tabs={[{ key: 'tat-ca', label: 'Tất cả', count: all.length }, { key: 'sap-het', label: `Sắp hết hàng (≤ ${LOW_STOCK})`, count: low.length, urgent: true },
+        { key: 'clip', label: 'Cần cập nhật CLIP', count: stale.length, urgent: true }]} />
+      {tab === 'clip' && stale.length > 0 && <p className="admin-note">Ảnh, mô tả hoặc mô hình của các thiết kế này đã đổi (hoặc chưa từng tạo đặc trưng). Cập nhật ở trang <A href="/quan-tri/ai">Mô hình gợi ý</A>; tác vụ chạy nền, không ảnh hưởng mua hàng.</p>}
+      <Table key={tab} headers={['Sản phẩm', 'Danh mục', 'Giá bán', 'Tồn kho', 'Biến thể', 'CLIP', 'Thao tác']} searchLabel="Tìm theo tên hoặc danh mục" search={products.map(p => `${p.name} ${p.category}`)} rows={products.map(p => [
+        <ProductCell thumbnail={p.thumbnail} name={p.name} />, p.category, money(p.price), stockCell(p.stock), p.variants.map(v => v.size).join(', ') || '—',
+        <span className={`status-pill ${p.embedding === 'ok' ? 'completed' : 'failed'}`}>{p.embedding === 'ok' ? 'Hợp lệ' : p.embedding === 'stale' ? 'Đã cũ' : 'Chưa tạo'}</span>,
         <><button className="table-action" data-edit-product={p.id} onClick={() => edit(p)}>Chỉnh sửa</button><button className="table-action danger" data-archive-product={p.id} onClick={() => archive(p.id)}>Ngừng bán</button></>,
       ])} />
     </>
@@ -377,15 +417,17 @@ function TaxonomySection({ section }: { section: 'danh-muc' | 'thuong-hieu' }) {
   const { showModal, closeModal, refreshTaxonomy, toast } = useApp();
   const kind = section === 'danh-muc' ? 'categories' : 'brands';
   const { data: items, error, reload } = useSection(section, () => api<Named[]>('/' + kind));
-  if (error) return <ErrorState error={error} />;
-  if (!items) return null;
+  if (error) return <ErrorState error={error} onRetry={reload} />;
+  if (!items) return <SectionLoading />;
   const form = (item: Named | null) => showModal(<TaxonomyForm kind={kind} item={item} onSaved={reload} />, true);
   const remove = (id: number) => showModal(
     <>
       <h2>Xóa mục này?</h2>
       <p className="form-hint" style={{ marginBottom: 25 }}>Chỉ có thể xóa mục chưa được sản phẩm sử dụng.</p>
-      <button className="button primary" data-confirm-taxonomy={id} data-kind={kind} onClick={async () => {
-        try { await api(`/admin/taxonomy/${kind}/${id}`, { method: 'DELETE' }); closeModal(); await refreshTaxonomy(); toast('Đã xóa.'); reload(); } catch (err) { toast(errorMessage(err), true); }
+      <button className="button primary" data-confirm-taxonomy={id} data-kind={kind} onClick={async event => {
+        const button = event.currentTarget; button.disabled = true; button.setAttribute('aria-busy', 'true');
+        try { await api(`/admin/taxonomy/${kind}/${id}`, { method: 'DELETE' }); closeModal(); await refreshTaxonomy(); toast('Đã xóa.'); reload(); }
+        catch (err) { button.disabled = false; button.removeAttribute('aria-busy'); toast(`Chưa xóa được: ${errorMessage(err)}`, true); }
       }}>Xác nhận xóa</button>
     </>, true);
   return (
@@ -400,14 +442,23 @@ function TaxonomySection({ section }: { section: 'danh-muc' | 'thuong-hieu' }) {
   );
 }
 
+const USER_TABS: { key: string; label: string; test: (u: AdminUser) => boolean }[] = [
+  { key: 'tat-ca', label: 'Tất cả', test: () => true }, { key: 'that', label: 'Khách đăng ký thật', test: u => !u.simulated && u.role !== 'admin' },
+  { key: 'mo-phong', label: 'Mô phỏng', test: u => u.simulated }, { key: 'quan-tri', label: 'Quản trị', test: u => u.role === 'admin' },
+];
+
 function UsersSection() {
-  const { data: users, error } = useSection('nguoi-dung', () => api<AdminUser[]>('/admin/users'));
-  if (error) return <ErrorState error={error} />;
-  if (!users) return null;
+  const tab = useFilterTab('tat-ca');
+  const { data: all, error, reload } = useSection('nguoi-dung', () => api<AdminUser[]>('/admin/users'));
+  if (error) return <ErrorState error={error} onRetry={reload} />;
+  if (!all) return <SectionLoading />;
+  const current = USER_TABS.find(t => t.key === tab) || USER_TABS[0];
+  const users = all.filter(current.test);
   return (
     <>
-      <AdminHead title="Người dùng" description={`${users.length} tài khoản trong hệ thống.`} />
-      <Table headers={['Họ tên', 'Email', 'Vai trò', 'Dữ liệu', 'Ngày tham gia']} searchLabel="Tìm theo tên hoặc email" search={users.map(u => `${u.name} ${u.email}`)} rows={users.map(u => [
+      <AdminHead title="Người dùng" description={`${all.length} tài khoản trong hệ thống. Trang chỉ đọc; mật khẩu không bao giờ hiển thị.`} />
+      <FilterTabs label="Lọc người dùng" current={current.key} tabs={USER_TABS.map(t => ({ key: t.key, label: t.label, count: all.filter(t.test).length }))} />
+      <Table key={current.key} headers={['Họ tên', 'Email', 'Vai trò', 'Dữ liệu', 'Ngày tham gia']} searchLabel="Tìm theo tên hoặc email" search={users.map(u => `${u.name} ${u.email}`)} rows={users.map(u => [
         u.name, u.email, u.role === 'admin' ? 'Quản trị' : 'Khách hàng', u.simulated ? <span className="status-pill">Mô phỏng</span> : 'Đăng ký thật', formatDate(u.created_at),
       ])} />
     </>
@@ -427,11 +478,15 @@ const STATUS_TONE: Record<string, string> = { 'Đã xác nhận': 'due', 'Đang 
 function OrdersSection() {
   const { showModal, toast } = useApp();
   const tab = useFilterTab('tat-ca');
+  const [from, setFrom] = useState('');
+  const [to, setTo] = useState('');
   const { data: all, error, reload } = useSection('don-hang', () => api<Order[]>('/admin/orders'));
-  if (error) return <ErrorState error={error} />;
-  if (!all) return null;
+  const { run, pending } = usePending();
+  if (error) return <ErrorState error={error} onRetry={reload} />;
+  if (!all) return <SectionLoading />;
   const current = ORDER_TABS.find(t => t.key === tab) || ORDER_TABS[0];
-  const orders = all.filter(current.test);
+  const inRange = (o: Order) => (!from || o.created_at.slice(0, 10) >= from) && (!to || o.created_at.slice(0, 10) <= to);
+  const orders = all.filter(current.test).filter(inRange);
   const detail = (o: Order) => showModal(
     <>
       <h2>Đơn hàng #{o.id}</h2>
@@ -446,21 +501,32 @@ function OrdersSection() {
     <>
       <AdminHead title="Đơn hàng" description="Xử lý đơn chờ giao trước. Đổi trạng thái ngay ở cột Trạng thái; bấm Xem đơn để xem chi tiết." />
       <FilterTabs label="Lọc đơn hàng theo trạng thái" current={current.key} tabs={ORDER_TABS.map(t => ({ key: t.key, label: t.label, urgent: t.urgent, count: all.filter(t.test).length }))} />
+      <div className="date-range">
+        <label>Từ ngày<input type="date" value={from} max={to || undefined} onChange={event => setFrom(event.target.value)} /></label>
+        <label>Đến ngày<input type="date" value={to} min={from || undefined} onChange={event => setTo(event.target.value)} /></label>
+        {(from || to) && <button type="button" className="table-action" onClick={() => { setFrom(''); setTo(''); }}>Bỏ lọc ngày</button>}
+      </div>
       <Table key={current.key} headers={['Mã đơn', 'Người nhận', 'Tổng tiền', 'Thanh toán', 'Ngày tạo', 'Trạng thái', 'Chi tiết']} searchLabel="Tìm theo mã đơn, người nhận, trạng thái" search={orders.map(o => `${orderCode(o.id)} ${o.full_name} ${o.phone} ${o.status} ${o.payment_status ?? ''}`)} rows={orders.map(o => [
         '#' + orderCode(o.id), o.full_name, money(o.total),
         <span className="payment-cell">{PAYMENT_SHORT[o.payment_method || 'cod']} · {o.payment_status}
           {o.payment_method === 'vietqr' && o.status !== 'Đã hủy' && o.payment_status !== 'Đã thanh toán' && (
-            <button className="table-action" onClick={async () => {
+            <button className="table-action" disabled={pending(`pay-${o.id}`)} aria-busy={pending(`pay-${o.id}`) || undefined} onClick={() => void run(`pay-${o.id}`, async () => {
               if (!window.confirm(`Đã thấy khoản chuyển với nội dung NERA${String(o.id).padStart(5, '0')} trong tài khoản?`)) return;
-              try { await api(`/admin/orders/${o.id}/payment`, { method: 'PATCH', body: { paid: true } }); toast('Đã xác nhận thanh toán.'); reload(); } catch (err) { toast(errorMessage(err), true); }
-            }}>Xác nhận đã nhận tiền</button>
+              try { await api(`/admin/orders/${o.id}/payment`, { method: 'PATCH', body: { paid: true } }); toast('Đã xác nhận thanh toán.'); reload(); } catch (err) { toast(`Chưa xác nhận được: ${errorMessage(err)}`, true); }
+            })}>{pending(`pay-${o.id}`) ? 'Đang xác nhận…' : 'Xác nhận đã nhận tiền'}</button>
           )}
         </span>,
         formatDate(o.created_at),
         <span className="order-status-cell" data-tone={STATUS_TONE[o.status]}>
-          <select data-order-status={o.id} aria-label={`Trạng thái đơn ${o.id}`} defaultValue={o.status} onChange={async event => {
-            try { await api('/admin/orders/' + o.id, { method: 'PATCH', body: { status: event.target.value } }); toast('Đã cập nhật trạng thái đơn hàng.'); } catch (err) { toast(errorMessage(err), true); }
-            reload();
+          <select data-order-status={o.id} aria-label={`Trạng thái đơn ${o.id}`} defaultValue={o.status} disabled={pending(`status-${o.id}`)} aria-busy={pending(`status-${o.id}`) || undefined} onChange={event => {
+            const select = event.target;
+            // Cancelling returns stock and cannot be undone from here, so it asks first.
+            if (select.value === 'Đã hủy' && !window.confirm(`Hủy đơn #${orderCode(o.id)} của ${o.full_name}? Sản phẩm sẽ được trả lại kho.`)) { select.value = o.status; return; }
+            void run(`status-${o.id}`, async () => {
+              try { await api('/admin/orders/' + o.id, { method: 'PATCH', body: { status: select.value } }); toast('Đã cập nhật trạng thái đơn hàng.'); }
+              catch (err) { select.value = o.status; toast(`Chưa đổi được trạng thái: ${errorMessage(err)}`, true); }
+              reload();
+            });
           }}>{['Đã xác nhận', 'Đang giao', 'Đã giao', 'Đã hủy'].map(s => <option key={s}>{s}</option>)}</select>
         </span>,
         <button className="table-action" data-order-detail={o.id} onClick={() => detail(o)}>Xem đơn</button>,
@@ -470,87 +536,220 @@ function OrdersSection() {
 }
 
 function InteractionsSection() {
-  const { data: events, error } = useSection('tuong-tac', () => api<AdminEvent[]>('/admin/interactions'));
-  if (error) return <ErrorState error={error} />;
-  if (!events) return null;
+  const { data: events, error, reload } = useSection('tuong-tac', () => api<AdminEvent[]>('/admin/interactions'));
+  const { data: sum, error: sumError, reload: reloadSum } = useAsync(() => api<InteractionSummary>('/admin/interactions/summary'), []);
+  if (error) return <ErrorState error={error} onRetry={reload} />;
+  if (!events) return <SectionLoading />;
+  const top = sum?.funnel[0]?.users || 1;
   return (
     <>
-      <AdminHead title="Tương tác" description="100 tương tác gần nhất của khách: xem, yêu thích, thêm giỏ và mua." />
+      <AdminHead title="Tương tác" description="Tín hiệu hành vi dùng để huấn luyện lọc cộng tác: xem, yêu thích, thêm giỏ và mua." />
+      {sumError && <LoadError what="tóm tắt tương tác" error={sumError} onRetry={reloadSum} />}
+      {sum && (
+        <div className="admin-panels admin-panels-wide">
+          <article className="admin-panel"><h2>Tương tác theo ngày · {sum.days} ngày</h2>
+            {sum.daily.length ? <ColumnChart label="Tương tác theo ngày" items={sum.daily.map(d => ({ label: formatDay(d.date), value: d.view + d.favorite + d.cart + d.purchase }))} format={num} /> : <p>Chưa có tương tác trong giai đoạn này.</p>}
+            <p className="form-hint">{num(sum.events)} sự kiện, trong đó {num(sum.simulated)} mô phỏng; {num(sum.folded)} sự kiện trùng (cùng người, sản phẩm, loại, ngày) được CF gộp làm một. {sum.timezone}</p>
+          </article>
+          <div className="admin-stack">
+            <article className="admin-panel"><h2>Phễu: xem → yêu thích → giỏ → mua</h2>
+              <BarChart items={sum.funnel.map(f => ({ label: FUNNEL_LABELS[f.stage] || f.stage, value: f.users }))} format={v => `${num(v)} người (${(v / top * 100).toFixed(1)}%)`} />
+              <p className="form-hint">Số người khác nhau ở mỗi bước, không phải số lượt.</p>
+            </article>
+            <article className="admin-panel"><h2>Từ sự kiện tới tín hiệu huấn luyện</h2>
+              <div className="ai-status-line"><span>Trọng số</span><b>{Object.entries(sum.weights).map(([k, v]) => `${eventLabels[k] || k} ${v}`).join(' · ')}</b></div>
+              <ul className="hybrid-rules">{sum.rules.map(rule => <li key={rule}>{rule}</li>)}</ul>
+            </article>
+          </div>
+        </div>
+      )}
       <Table headers={['Người dùng', 'Sản phẩm', 'Hành vi', 'Trọng số', 'Nguồn', 'Ngày']} searchLabel="Tìm theo người dùng hoặc sản phẩm" search={events.map(e => `${e.user} ${e.product}`)} rows={events.map(e => [e.user, e.product, eventLabels[e.type], e.weight, e.simulated ? 'Mô phỏng' : 'Ứng dụng', formatDate(e.created_at)])} />
     </>
   );
 }
 
-function AiSection({ section }: { section: 'ai' | 'cai-dat' }) {
+const TASK_NAMES: Record<string, string> = { 'generate-embeddings': 'Tạo / cập nhật CLIP', 'rebuild-cf': 'Bản chụp ma trận CF', evaluate: 'Đánh giá mô hình' };
+const seconds = (run: ModelRun) => (run.finished_at ? Math.max(0, (new Date(run.finished_at).getTime() - new Date(run.created_at).getTime()) / 1000) : null);
+const STAGE_NAMES: Record<string, string> = { view: 'xem', favorite: 'yêu thích', cart: 'thêm giỏ', purchase: 'mua' };
+
+/**
+ * UI-38. The core recommender in four zones: CLIP features, collaborative filtering, how Hybrid mixes the two, and the
+ * task history. Extensions (Markov, TF-IDF, ALS / EASE / RP3β, session, outfit) live under "Nâng cao".
+ */
+function AiSection() {
   const { toast } = useApp();
-  const { data: a, error, reload } = useSection(section, () => api<AIStatus>('/admin/ai/status'));
-  const polling = useRunPolling(reload);
+  const { data: a, error, reload } = useSection('ai', () => api<AIStatus>('/admin/ai/status'));
+  const { data: log, error: logError, reload: reloadLog } = useAsync(() => api<AuditEntry[]>('/admin/audit?area=hybrid,model,job'), []);
+  const { run, pending } = usePending();
+  const [savedAt, setSavedAt] = useState('');
+  const polling = useRunPolling(() => { reload(); reloadLog(); });
   const [alpha, setAlpha] = useState<number | null>(null);
   const [formError, setFormError] = useState('');
   const [busy, setBusy] = useState<string | null>(null);
   useEffect(() => { if (a) { setAlpha(a.alpha); if (a.runs.some(r => r.status === 'running')) polling.start(); } }, [a]); // eslint-disable-line react-hooks/exhaustive-deps
-  if (error) return <ErrorState error={error} />;
-  if (!a || alpha === null) return null;
+  if (error) return <ErrorState error={error} onRetry={reload} />;
+  if (!a || alpha === null) return <SectionLoading />;
   const runs = polling.runs ?? a.runs;
+  const h = a.embedding_health, cf = a.cf;
+  const changes = (log || []).filter(e => e.area !== 'job');
+  const reverted = new Set(changes.map(e => e.reverts).filter(Boolean));
 
-  async function startTask(kind: string) {
+  async function startTask(kind: string, question: string) {
+    if (!window.confirm(question)) return;
     setBusy(kind);
     try {
       await api(`/admin/ai/${kind}?k=10`, { method: 'POST' });
       toast('Đã bắt đầu tác vụ. Bạn có thể tiếp tục dùng website.');
       polling.start();
-      reload();
+      reload(); reloadLog();
     } catch (err) {
       toast(errorMessage(err), true);
     } finally {
       setBusy(null);
     }
   }
-  async function saveAlpha(event: FormEvent) {
+  const saveAlpha = (event: FormEvent) => {
     event.preventDefault();
-    setFormError('');
-    try { await api('/admin/ai/settings', { method: 'PUT', body: { alpha } }); toast('Đã lưu trọng số kết hợp.'); } catch (err) { setFormError(errorMessage(err)); }
-  }
+    void run('alpha', async () => {
+      setFormError(''); setSavedAt('');
+      try {
+        await api('/admin/ai/settings', { method: 'PUT', body: { alpha } });
+        setSavedAt(`Đã lưu α = ${alpha} lúc ${new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })}; thay đổi đã vào nhật ký.`);
+        reload(); reloadLog();
+      } catch (err) {
+        setFormError(`Chưa lưu được: ${errorMessage(err)} α vẫn là ${a!.alpha}.`);
+      }
+    });
+  };
+  const revert = (entry: AuditEntry) => run(`revert-${entry.id}`, async () => {
+    if (!window.confirm(`Hoàn tác thay đổi #${entry.id} (${entry.summary})?`)) return;
+    try { await api(`/admin/audit/${entry.id}/revert`, { method: 'POST' }); toast('Đã hoàn tác. Thay đổi được ghi vào nhật ký.'); reload(); reloadLog(); } catch (err) { toast(`Chưa hoàn tác được: ${errorMessage(err)}`, true); }
+  });
 
   return (
     <>
-      <AdminHead title="Mô hình gợi ý" description="Cập nhật dữ liệu cho AI và chọn cách kết hợp hành vi của khách với hình ảnh sản phẩm." />
-      <div className="admin-ai-grid">
-        <article className="admin-panel">
-          <h2>Đặc trưng hình ảnh & văn bản</h2>
-          <div className="ai-status-line"><span>Mô hình</span><b>{a.model}</b></div>
-          <div className="ai-status-line"><span>Thiết bị</span><b>{a.device.toUpperCase()}</b></div>
-          <div className="ai-status-line"><span>Embedding hợp lệ</span><b>{a.embedding_health.valid} / {a.embedding_health.total}</b></div>
-          <div className="health-meter" aria-hidden="true"><span style={{ width: `${(a.embedding_health.valid / Math.max(1, a.embedding_health.total)) * 100}%` }} /></div>
-          <div className="ai-status-line"><span>Chưa tạo</span><b className={a.embedding_health.missing ? 'is-warn' : ''}>{a.embedding_health.missing}</b></div>
-          <div className="ai-status-line"><span>Đã cũ (ảnh, mô tả hoặc mô hình đổi)</span><b className={a.embedding_health.stale ? 'is-warn' : ''}>{a.embedding_health.stale}</b></div>
-          <div className="ai-status-line"><span>Chỉ có văn bản (thiếu ảnh)</span><b>{a.embedding_health.text_only}</b></div>
-          <div className="ai-status-line"><span>Số chiều · cập nhật gần nhất</span><b>{a.embedding_health.dimension || '—'} · {a.embedding_health.updated_at ? formatDate(a.embedding_health.updated_at) : 'chưa có'}</b></div>
-          {a.embedding_health.needs_update.length > 0 && (
-            <ul className="health-list">{a.embedding_health.needs_update.map(p => <li key={p.id}><span>{p.name}</span><small>{p.reason}</small></li>)}</ul>
-          )}
-          <p>{a.embedding_health.missing + a.embedding_health.stale
-            ? 'CLIP, Hybrid và tìm bằng ảnh bỏ qua các thiết kế chưa có đặc trưng hợp lệ. Bấm cập nhật; sản phẩm không đổi sẽ được bỏ qua.'
-            : 'Mọi thiết kế đang bán đều có đặc trưng hợp lệ. Cập nhật lại sau khi thêm sản phẩm hoặc đổi ảnh, mô tả.'} Lần chạy đầu cần tải mô hình từ Hugging Face.</p>
-          <div className="ai-task-buttons"><button className="button primary small" data-ai-task="generate-embeddings" disabled={busy === 'generate-embeddings'} onClick={() => void startTask('generate-embeddings')}><Icon name="sparkles" /> Tạo / cập nhật CLIP</button></div>
+      <AdminHead title="Mô hình gợi ý" description="Hệ gợi ý cốt lõi gồm bốn phần: đặc trưng CLIP, lọc cộng tác (CF), cách Hybrid kết hợp hai nguồn, và lịch sử tác vụ. Các thành phần mở rộng nằm ở mục Nâng cao cuối trang." />
+      <div className="ai-zones">
+        <article className="admin-panel ai-zone">
+          <h2><span className="zone-index">1</span> CLIP & chất lượng dữ liệu</h2>
+          <div className="ai-status-line"><span>Mô hình · thiết bị</span><b>{a.model} · {a.device.toUpperCase()}</b></div>
+          <div className="ai-status-line"><span>Nguồn đặc trưng</span><b>60% ảnh + 40% văn bản (tên, mô tả, màu, chất liệu, phong cách)</b></div>
+          <div className="ai-status-line"><span>Đặc trưng hợp lệ</span><b>{h.valid} / {h.total}</b></div>
+          <div className="health-meter" aria-hidden="true"><span style={{ width: `${(h.valid / Math.max(1, h.total)) * 100}%` }} /></div>
+          <div className="ai-status-line"><span>Chưa tạo · đã cũ · chỉ có văn bản</span><b className={h.missing + h.stale ? 'is-warn' : ''}>{h.missing} · {h.stale} · {h.text_only}</b></div>
+          <div className="ai-status-line"><span>Số chiều · đồng bộ gần nhất</span><b>{h.dimension || '—'} · {h.updated_at ? formatDate(h.updated_at) : 'chưa có'}</b></div>
+          {h.needs_update.length > 0 && <ul className="health-list">{h.needs_update.map(p => <li key={p.id}><span>{p.name}</span><small>{p.reason}</small></li>)}</ul>}
+          <p>Thiết kế chưa có đặc trưng hợp lệ bị CLIP, Hybrid và tìm bằng ảnh bỏ qua. Cập nhật chỉ xử lý món mới hoặc đã đổi ảnh, mô tả; chạy nền, không chặn mua hàng.</p>
+          <div className="ai-task-buttons"><button className="button primary small" data-ai-task="generate-embeddings" disabled={busy === 'generate-embeddings'}
+            onClick={() => void startTask('generate-embeddings', `Tạo / cập nhật đặc trưng CLIP cho ${h.missing + h.stale || 'các'} thiết kế? Tác vụ ghi file vào data/embeddings và chạy nền.`)}><Icon name="sparkles" /> Tạo / cập nhật CLIP</button></div>
         </article>
-        <article className="admin-panel">
-          <h2>Lọc cộng tác & kết hợp</h2>
-          <p>Kéo sang phải để tin vào hành vi của khách nhiều hơn, sang trái để tin vào độ giống về hình ảnh và mô tả. Khách có ít lịch sử sẽ tự dựa nhiều hơn vào hình ảnh.</p>
+
+        <article className="admin-panel ai-zone">
+          <h2><span className="zone-index">2</span> Lọc cộng tác (CF)</h2>
+          <div className="ai-status-line"><span>Thuật toán trong Hybrid</span><b>{methodLabels[cf.engine] || cf.engine}</b></div>
+          <div className="ai-status-line"><span>Tương tác dùng để huấn luyện</span><b>{num(cf.interactions)}</b></div>
+          <div className="ai-status-line"><span>Người dùng · sản phẩm có tương tác</span><b>{num(cf.users)} · {num(cf.items)} / {num(cf.catalog)}</b></div>
+          <div className="ai-status-line"><span>Độ thưa ma trận người dùng–sản phẩm</span><b>{(cf.sparsity * 100).toFixed(1)}%</b></div>
+          <div className="ai-status-line"><span>Trọng số theo loại</span><b>{Object.entries(cf.weights).map(([k, v]) => `${STAGE_NAMES[k] || k} ${v}`).join(' · ')}</b></div>
+          <div className="ai-status-line"><span>Ngưỡng</span><b>Không có ngưỡng tối thiểu; trùng trong ngày tính một lần</b></div>
+          <div className="ai-status-line"><span>Mô hình trong bộ nhớ</span><b className={cf.cached ? '' : 'is-warn'}>{cf.cached ? `Khớp dữ liệu hiện tại (${cf.cached_models} mô hình)` : 'Sẽ fit lại ở lần gợi ý tiếp theo'}</b></div>
+          <div className="ai-status-line"><span>Bản chụp ma trận gần nhất</span><b>{cf.last_rebuild ? `#${cf.last_rebuild.id} · ${formatDate(cf.last_rebuild.at)}` : 'Chưa có'}</b></div>
+          <p>Gợi ý trực tiếp tự fit lại CF khi tương tác thay đổi. Nút dưới chỉ lưu một bản chụp ma trận tương đồng ra <code>data/embeddings/cf.npz</code> để kiểm tra; nó không đổi gợi ý đang chạy.</p>
+          <div className="ai-task-buttons"><button className="button outline small" data-ai-task="rebuild-cf" disabled={busy === 'rebuild-cf'}
+            onClick={() => void startTask('rebuild-cf', 'Lưu bản chụp ma trận CF ra data/embeddings/cf.npz?')}>Lưu bản chụp CF <Icon name="return" /></button></div>
+        </article>
+
+        <article className="admin-panel ai-zone">
+          <h2><span className="zone-index">3</span> Hybrid</h2>
+          <p className="hybrid-formula">điểm = α · <i>CF</i> + (1 − α) · <i>CLIP</i></p>
+          <ul className="hybrid-rules">
+            <li><b>Chuẩn hóa:</b> mỗi nguồn bỏ điểm âm rồi chia cho giá trị lớn nhất của chính nó (thang 0–1) trước khi cộng.</li>
+            <li><b>α hiệu dụng</b> = α × min(1, số sản phẩm đã tương tác / 5): người ít lịch sử dựa nhiều hơn vào CLIP.</li>
+            <li><b>Dự phòng:</b> thiếu CLIP → chỉ CF; thiếu CF → chỉ CLIP; thiếu cả hai → danh sách phổ biến, ghi rõ “chưa cá nhân hóa”.</li>
+            <li><b>Mục tiêu:</b> xếp hạng tốt hơn (NDCG@K); chọn α trên tập validation ở trang <A href="/quan-tri/danh-gia">Đánh giá mô hình</A>, không chọn trên tập test.</li>
+          </ul>
           <form id="ai-settings-form" onSubmit={saveAlpha}>
-            <label className="form-hint" htmlFor="alpha">Tỉ trọng hành vi α</label>
+            <label className="form-hint" htmlFor="alpha">Tỉ trọng hành vi α (đang dùng: {a.alpha})</label>
             <div className="range-field"><input type="range" id="alpha" name="alpha" min={0} max={1} step={0.05} value={alpha} onChange={event => setAlpha(+event.target.value)} /><output id="alpha-value">{alpha.toFixed(2)}</output></div>
-            <p className="form-hint">Hybrid = α × CF + (1 − α) × CLIP</p>
-            <div className="ai-task-buttons">
-              <button type="submit" className="button outline small">Lưu trọng số <Icon name="check" /></button>
-              <button type="button" className="button primary small" data-ai-task="rebuild-cf" disabled={busy === 'rebuild-cf'} onClick={() => void startTask('rebuild-cf')}>Xây dựng lại CF <Icon name="return" /></button>
-            </div>
-            <div className="form-error">{formError}</div>
+            <p className="form-hint">Kéo thanh chỉ xem trước; hệ thống chỉ đổi khi bấm Lưu, và mỗi lần lưu được ghi vào nhật ký bên dưới.</p>
+            <div className="ai-task-buttons"><button type="submit" className="button primary small" disabled={alpha === a.alpha || pending('alpha')} aria-busy={pending('alpha') || undefined}>{pending('alpha') ? 'Đang lưu…' : <>Lưu α <Icon name="check" /></>}</button>
+              {alpha !== a.alpha && <button type="button" className="underlined" onClick={() => setAlpha(a.alpha)}>Bỏ thay đổi</button>}</div>
+            <div className="form-error" role={formError ? 'alert' : undefined}>{formError}</div>
+            {savedAt && !formError && <p className="save-status" role="status"><Icon name="check" /> {savedAt}</p>}
           </form>
+          <h3 className="audit-title">Nhật ký cấu hình</h3>
+          {logError && <LoadError what="nhật ký cấu hình" error={logError} onRetry={reloadLog} />}
+          {changes.length ? (
+            <ul className="audit-list">
+              {changes.slice(0, 8).map(e => (
+                <li key={e.id}>
+                  <div><b>#{e.id} · {e.summary}</b><small>{e.by} · {formatDate(e.at)}{e.reverts ? ` · hoàn tác #${e.reverts}` : ''}</small></div>
+                  {!e.reverts && !reverted.has(e.id) && e.before && <button type="button" className="table-action" disabled={pending(`revert-${e.id}`)} aria-busy={pending(`revert-${e.id}`) || undefined} onClick={() => void revert(e)}>{pending(`revert-${e.id}`) ? 'Đang hoàn tác…' : 'Hoàn tác'}</button>}
+                  {reverted.has(e.id) && <span className="status-pill">Đã hoàn tác</span>}
+                </li>
+              ))}
+            </ul>
+          ) : <p className="form-hint">Chưa có thay đổi nào được ghi lại.</p>}
+        </article>
+
+        <article className="admin-panel ai-zone">
+          <h2><span className="zone-index">4</span> Tác vụ & lịch sử</h2>
+          <p className="form-hint">Mỗi lần chỉ chạy một tác vụ AI; tác vụ mới bị từ chối khi đang có tác vụ chạy.</p>
+          <Table headers={['Tác vụ', 'Trạng thái', 'Bắt đầu', 'Thời lượng', 'Người chạy', 'Ghi chú']} rows={runs.map(r => [
+            `${TASK_NAMES[r.kind] || r.kind} · #${r.id}`,
+            <span className={`status-pill ${r.status}`}>{r.status === 'completed' ? 'Hoàn tất' : r.status === 'running' ? 'Đang chạy' : 'Có lỗi'}</span>,
+            formatDate(r.created_at), seconds(r) === null ? '—' : `${seconds(r)!.toFixed(1)} giây`,
+            (log || []).find(e => e.area === 'job' && e.run_id === r.id)?.by ?? '—',
+            <span className={r.status === 'failed' ? 'run-error' : undefined}>{r.message}</span>,
+          ])} />
         </article>
       </div>
-      <ModelPanel />
-      <article className="admin-panel"><h2>Tác vụ gần đây</h2><div id="ai-runs"><RunList runs={runs} /></div></article>
+      <details className="admin-panel ai-advanced">
+        <summary>Nâng cao · thành phần mở rộng ngoài lõi CF + CLIP</summary>
+        <p>Chuỗi mua kế tiếp (Markov), độ giống mô tả (TF-IDF), các mô hình hành vi ALS / EASE / RP3β, gợi ý theo phiên và “Hoàn thiện set đồ” đang chạy nhưng không phải phần cốt lõi của đề tài. Mọi thay đổi ở đây cũng được ghi vào nhật ký và hoàn tác được.</p>
+        <ModelPanel onSaved={reloadLog} />
+      </details>
+    </>
+  );
+}
+
+/** UI-39. Read-only: what is configured, never secret values; research settings are changed on the AI page by admins only. */
+function SettingsSection() {
+  const { data: s, error, reload } = useSection('cai-dat', () => api<SettingsOverview>('/admin/settings/overview'));
+  if (error) return <ErrorState error={error} onRetry={reload} />;
+  if (!s) return <SectionLoading />;
+  const set = (on: boolean) => <span className={`status-pill ${on ? 'completed' : ''}`}>{on ? 'Đã cấu hình' : 'Chưa cấu hình'}</span>;
+  const yes = (on: boolean) => (on ? 'Bật' : 'Tắt');
+  return (
+    <>
+      <AdminHead title="Cài đặt" description="Tình trạng cấu hình của bản cài đặt. Trang chỉ đọc: giá trị lấy từ file .env trên máy chủ; khóa và mật khẩu không bao giờ được gửi tới trình duyệt." />
+      <div className="admin-panels">
+        <article className="admin-panel"><h2>Giao diện</h2>
+          <div className="ai-status-line"><span>Giao diện khách</span><b>{s.appearance.frontend === 'react' ? 'React (mặc định)' : s.appearance.frontend}</b></div>
+          <div className="ai-status-line"><span>Chủ đề</span><b>{s.appearance.theme}</b></div>
+        </article>
+        <article className="admin-panel"><h2>Vận hành</h2>
+          <div className="ai-status-line"><span>Miễn phí giao hàng từ</span><b>{money(s.operations.free_shipping_from)} · {s.operations.zones} khu vực phí</b></div>
+          <div className="ai-status-line"><span>Hạn thanh toán chuyển khoản</span><b>{s.operations.payment_timeout_minutes} phút</b></div>
+          <div className="ai-status-line"><span>VietQR</span>{set(s.operations.vietqr)}</div>
+          <div className="ai-status-line"><span>payOS</span>{set(s.operations.payos)}</div>
+          <div className="ai-status-line"><span>Gửi email (SMTP)</span>{set(s.operations.email)}</div>
+          <div className="ai-status-line"><span>Đăng nhập Google</span>{set(s.operations.google_login)}</div>
+        </article>
+        <article className="admin-panel"><h2>Bảo mật</h2>
+          <div className="ai-status-line"><span>Cookie chỉ qua HTTPS</span><b>{yes(s.security.cookie_secure)}</b></div>
+          <div className="ai-status-line"><span>Cookie SameSite · thời hạn phiên</span><b>{s.security.cookie_samesite} · {s.security.session_days} ngày</b></div>
+          <div className="ai-status-line"><span>Giới hạn yêu cầu · tác vụ AI</span><b>{s.security.rate_limit_per_minute} · {s.security.ai_rate_limit_per_minute} lần/phút</b></div>
+          <div className="ai-status-line"><span>Ảnh tải lên tối đa</span><b>{s.security.max_upload_mb} MB</b></div>
+          <div className="ai-status-line"><span>Nguồn CORS được phép</span><b>{s.security.cors_origins || 'Không (chỉ cùng website)'}</b></div>
+          {!s.security.cookie_secure && <p className="form-hint">Bật COOKIE_SECURE khi triển khai qua HTTPS.</p>}
+        </article>
+        <article className="admin-panel"><h2>Gợi ý AI</h2>
+          <div className="ai-status-line"><span>Mô hình CLIP · thiết bị</span><b>{s.ai.clip_model} · {s.ai.clip_device.toUpperCase()}</b></div>
+          <div className="ai-status-line"><span>α đang dùng</span><b>{s.ai.alpha}</b></div>
+          <p>Cấu hình nghiên cứu (α, mô hình hành vi, thí nghiệm A/B) chỉ đổi được ở trang <A href="/quan-tri/ai">Mô hình gợi ý</A> và <A href="/quan-tri/online">Thử nghiệm A/B</A>, chỉ quản trị viên, có nhật ký và hoàn tác.</p>
+        </article>
+      </div>
     </>
   );
 }
@@ -563,14 +762,20 @@ const ENGINE_HELP: Record<string, string> = {
 };
 
 /** Which behaviour model powers Hybrid, its hyperparameters and the recency decay γ. */
-function ModelPanel() {
+function ModelPanel({ onSaved }: { onSaved?: () => void }) {
   const { toast } = useApp();
-  const { data: config, reload } = useAsync(() => api<ModelConfig>('/admin/ai/models'), []);
+  const { data: config, error, reload } = useAsync(() => api<ModelConfig>('/admin/ai/models'), []);
   const [engine, setEngine] = useState<string | null>(null);
+  const { run, pending } = usePending();
+  const [result, setResult] = useState<{ ok: boolean; text: string } | null>(null);
   useEffect(() => { if (config) setEngine(config.engine); }, [config]);
-  if (!config || !engine) return null;
+  if (error) return <LoadError what="cấu hình mô hình" error={error} onRetry={reload} />;
+  if (!config || !engine) return <SectionLoading label="Đang tải cấu hình mô hình…" />;
+  const saving = pending('models');
 
-  async function store(c: Omit<ModelConfig, 'presets'>, message: string) {
+  const store = (c: Omit<ModelConfig, 'presets'>, message: string) => run('models', async () => {
+    if (!window.confirm(`Áp dụng ngay cho hệ gợi ý đang chạy (trang chủ, “Dành cho bạn”): mô hình hành vi ${methodLabels[c.engine] || c.engine}, γ = ${c.gamma}. Thay đổi được ghi vào nhật ký và hoàn tác được. Tiếp tục?`)) return;
+    setResult(null);
     try {
       await api('/admin/ai/models', { method: 'PUT', body: {
         engine: c.engine, gamma: c.gamma, markov_weight: c.markov_weight, text_weight: c.text_weight, als_factors: c.als.factors,
@@ -578,11 +783,13 @@ function ModelPanel() {
         ease_regularization: c.ease.regularization, rp3_alpha: c.rp3beta.alpha, rp3_beta: c.rp3beta.beta,
       } });
       toast(message);
+      setResult({ ok: true, text: `${message} (${new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })})` });
       reload();
+      onSaved?.();
     } catch (err) {
-      toast(errorMessage(err), true);
+      setResult({ ok: false, text: `Chưa lưu được: ${errorMessage(err)} Cấu hình đang dùng không đổi.` });
     }
-  }
+  });
   function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const v = Object.fromEntries(new FormData(event.currentTarget)) as Record<string, string>;
@@ -601,8 +808,8 @@ function ModelPanel() {
       <p>Chọn mô hình hành vi dùng trong Hybrid và trang chủ, tinh chỉnh siêu tham số và trọng số độ mới γ. Món tương tác thứ n tính từ món gần nhất được nhân γⁿ: γ = 1 coi mọi món như nhau, γ nhỏ ưu tiên phiên duyệt hiện tại. Cấu hình tốt nhất phụ thuộc dữ liệu. Trên dữ liệu Amazon Fashion thật, RP3β cộng chuỗi mua kế tiếp và độ giống mô tả thắng (NDCG@10 0,108). Trên tương tác mô phỏng của cửa hàng, cấu hình gốc tốt hơn, vì thứ tự mua và mô tả ở đó không mang tín hiệu.</p>
       {config.presets && (
         <div className="ai-task-buttons model-presets">
-          <button type="button" className="button outline small" onClick={() => void store(config.presets!.original, 'Đã dùng cấu hình gốc (CF + CLIP).')}>Cấu hình gốc</button>
-          <button type="button" className="button outline small" onClick={() => void store(config.presets!.amazon, 'Đã dùng cấu hình tối ưu trên dữ liệu thật Amazon.')}>Tối ưu cho dữ liệu thật (Amazon)</button>
+          <button type="button" className="button outline small" disabled={saving} onClick={() => void store(config.presets!.original, 'Đã dùng cấu hình gốc (CF + CLIP).')}>Cấu hình gốc</button>
+          <button type="button" className="button outline small" disabled={saving} onClick={() => void store(config.presets!.amazon, 'Đã dùng cấu hình tối ưu trên dữ liệu thật Amazon.')}>Tối ưu cho dữ liệu thật (Amazon)</button>
         </div>
       )}
       <form className="model-form" onSubmit={save} key={JSON.stringify(config)}>
@@ -629,7 +836,8 @@ function ModelPanel() {
           {field('rp3_beta', 'Phạt phổ biến β', config.rp3beta.beta, '0.05', 0, 1)}
         </fieldset>
         </details>
-        <div className="ai-task-buttons"><button type="submit" className="button primary small">Lưu cấu hình mô hình <Icon name="check" /></button></div>
+        <div className="ai-task-buttons"><button type="submit" className="button primary small" disabled={saving} aria-busy={saving || undefined}>{saving ? 'Đang lưu…' : 'Lưu cấu hình mô hình'}</button></div>
+              {result && <p className={result.ok ? 'save-status' : 'form-error'} role={result.ok ? 'status' : 'alert'}>{result.text}</p>}
       </form>
     </article>
   );
@@ -639,14 +847,14 @@ function EvaluationSection() {
   const { toast } = useApp();
   const { data: evaluations, error, reload } = useSection('danh-gia', () => api<EvalRun[]>('/admin/evaluations'));
   // The live settings, to tell whether the run on screen still describes the system as it runs now.
-  const { data: live } = useAsync(() => Promise.all([api<AIStatus>('/admin/ai/status'), api<ModelConfig>('/admin/ai/models')]), [evaluations?.[0]?.id]);
+  const { data: live, error: liveError, reload: reloadLive } = useAsync(() => Promise.all([api<AIStatus>('/admin/ai/status'), api<ModelConfig>('/admin/ai/models')]), [evaluations?.[0]?.id]);
   const polling = useRunPolling(reload);
   const [k, setK] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
   const last = evaluations?.[0];
   useEffect(() => { if (evaluations) setK(last?.result.results[0]?.k || 10); }, [evaluations]); // eslint-disable-line react-hooks/exhaustive-deps
-  if (error) return <ErrorState error={error} />;
-  if (!evaluations || k === null) return null;
+  if (error) return <ErrorState error={error} onRetry={reload} />;
+  if (!evaluations || k === null) return <SectionLoading />;
 
   async function run() {
     setBusy(true);
@@ -662,21 +870,27 @@ function EvaluationSection() {
   }
   const r = last?.result;
   const metricKeys = ['precision_at_k', 'recall_at_k', 'ndcg_at_k', 'hit_rate_at_k', 'coverage'] as const;
+  const running = (polling.runs ?? []).some(run => run.kind === 'evaluate' && run.status === 'running');
   return (
     <>
       <AdminHead title="Đánh giá mô hình" description={`So sánh ${r ? r.results.length : 'các'} mô hình gợi ý offline trên cùng một cách chia dữ liệu. Chọn K rồi bấm Chạy đánh giá; chỉ số chất lượng càng cao càng tốt, thời gian càng thấp càng tốt.`}
         action={<div className="admin-head-actions">
           <select id="evaluation-k" aria-label="Chọn K" value={k} onChange={event => setK(+event.target.value)}>{[5, 10, 20].map(v => <option key={v} value={v}>K = {v}</option>)}</select>
-          <button className="button primary small" data-ai-task="evaluate" disabled={busy} onClick={() => void run()}><Icon name="chart" /> Chạy đánh giá</button>
+          <button className="button primary small" data-ai-task="evaluate" disabled={busy || running} onClick={() => void run()}><Icon name="chart" /> {running ? 'Đang chạy…' : 'Chạy đánh giá'}</button>
+          {last && <button className="button outline small" onClick={() => downloadFile(`nera-danh-gia-${last.id}.json`, JSON.stringify({ run: last.id, created_at: last.created_at, ...last.result }, null, 2), 'application/json')}>Tải JSON</button>}
+          {last && <button className="button outline small" onClick={() => downloadFile(`nera-danh-gia-${last.id}.csv`, evaluationCsv(last), 'text/csv')}>Tải CSV</button>}
         </div>} />
+      {running && <div className="experiment-verdict is-wait" role="status"><b>Đang chạy đánh giá…</b><p>Kết quả mới sẽ thay bảng dưới đây khi tác vụ xong; mọi lần chạy đều được lưu với mã riêng.</p></div>}
       {!last || !r ? (
         <EmptyState title="Chưa có kết quả đánh giá" description="Tạo đầy đủ embedding CLIP rồi chạy đánh giá. Hệ thống không hiển thị chỉ số khi chưa có dữ liệu hợp lệ." button="" icon="chart" />
       ) : (
         <>
           <div className="admin-note admin-note-inline">
             <span className="status-pill">{r.simulated ? 'Dữ liệu mô phỏng' : 'Dữ liệu thật'}</span>
-            {r.simulated ? 'Kết quả trên tương tác mô phỏng, không phải thực nghiệm với khách hàng thật. ' : ''}{num(r.users)} người dùng · {num(r.train_interactions)} tương tác train · {num(r.test_interactions)} tương tác test · {formatDate(last.created_at)}
+            <span className="status-pill">Offline</span>
+            Lần chạy #{last.id} · {formatDate(last.created_at)}{r.run_info ? ` · ${r.run_info.clip_model}` : ''} · {num(r.users)} người dùng · {num(r.train_interactions)} tương tác train · {num(r.test_interactions)} tương tác test
           </div>
+          {liveError && <LoadError what="cấu hình hiện tại để so với lần chạy" error={liveError} onRetry={reloadLive} />}
           {live && <StaleRunWarning r={r} alpha={live[0].alpha} config={live[1]} missing={live[0].embedding_health.missing + live[0].embedding_health.stale} />}
           <EvaluationReading r={r} />
           <div className="evaluation-chart-grid">
@@ -691,7 +905,49 @@ function EvaluationSection() {
             ...metricKeys.map(key => { const best = bestOf(r.results, key) === v[key]; return <span className={best ? 'eval-best' : undefined}>{(v[key] * 100).toFixed(2)}%{best && <span className="visually-hidden"> (cao nhất)</span>}</span>; }),
             v.inference_time_ms.toFixed(3) + ' ms',
           ])} />
-          <p className="form-hint" style={{ margin: '-8px 0 20px' }}>Ô đậm là giá trị cao nhất của cột; nhiều ô đậm nghĩa là bằng nhau.</p>
+          <ul className="eval-caveats" aria-label="Lưu ý khi đọc số liệu">
+            <li><b>{r.simulated ? 'Tương tác mô phỏng,' : 'Tương tác thật,'}</b> {r.simulated ? 'không phải thí nghiệm với khách hàng thật' : 'đánh giá offline'}{r.real_interactions !== undefined ? ` (dữ liệu có ${num(r.real_interactions)} tương tác thật)` : ''}; α = {r.alpha}.</li>
+            <li><b>Quy trình:</b> {r.protocol}</li>
+            <li><b>Thời gian:</b> {r.latency_scope}</li>
+            <li>Mỗi người có 1 sản phẩm test nên Recall@K và Hit Rate@K bằng nhau. Coverage = độ phủ catalog: số sản phẩm khác nhau được gợi ý chia cho catalog.</li>
+            <li>“Phổ biến” là baseline: cùng một danh sách cho mọi người. Ô đậm là giá trị cao nhất của cột; nhiều ô đậm nghĩa là bằng nhau.</li>
+          </ul>
+          {r.results.some(v => v.novelty !== undefined) && (
+            <article className="admin-panel"><h2>Ngoài độ chính xác: độ mới, độ đa dạng, nhóm người dùng</h2>
+              <Table headers={['Phương pháp', 'Độ mới (bit)', 'Độ đa dạng', `NDCG · ít lịch sử (< ${r.run_info?.cold_threshold ?? 5} sản phẩm)`, 'NDCG · nhiều lịch sử']} rows={r.results.map(v => [
+                methodLabels[v.model_name] || v.model_name, v.novelty?.toFixed(2) ?? '—', v.diversity?.toFixed(3) ?? '—',
+                v.segments?.cold.users ? `${pct(v.segments.cold.ndcg_at_k ?? 0)} (${v.segments.cold.users} người)` : 'Không có người dùng',
+                v.segments?.warm.users ? `${pct(v.segments.warm.ndcg_at_k ?? 0)} (${v.segments.warm.users} người)` : '—',
+              ])} />
+              <p className="form-hint">Độ mới: trung bình −log₂ tỉ lệ người dùng train đã chạm vào món được gợi ý (cao = ít hiển nhiên). Độ đa dạng: 1 − cosine CLIP trung bình giữa các món trong cùng danh sách (cao = phong cách khác nhau hơn). Cả hai là mô tả, không phải “càng cao càng tốt”.</p>
+            </article>
+          )}
+          <article className="admin-panel"><h2>Nhiều K trong cùng điều kiện</h2>
+            <p>Cùng một cách chia dữ liệu và cùng một lần xếp hạng cho mỗi người; chỉ cắt danh sách ở K khác nhau.</p>
+            <ByKTable r={r} />
+          </article>
+          <article className="admin-panel"><h2>Mức tin cậy</h2>
+            <ConfidencePanel r={r} />
+          </article>
+          <article className="admin-panel"><h2>Độ vững: tách theo mốc thời gian chung</h2>
+            <GlobalSplitPanel r={r} />
+          </article>
+          <article className="admin-panel"><h2>Người ít lịch sử (mô phỏng cold-start)</h2>
+            {r.short_history ? <ShortHistoryTable sh={r.short_history} /> : <p className="form-hint">Lần chạy này được tạo trước khi có mô phỏng ít lịch sử. Chạy lại đánh giá để có số liệu.</p>}
+          </article>
+          <article className="admin-panel"><h2>Kiểm tra rò rỉ dữ liệu</h2>
+            {r.leakage ? <LeakageList leakage={r.leakage} /> : <p className="form-hint">Lần chạy này được tạo trước khi có kiểm tra rò rỉ. Chạy lại đánh giá để có số liệu.</p>}
+          </article>
+          {r.alpha_sweep && (
+            <article className="admin-panel"><h2>Chọn α trên tập validation riêng</h2>
+              <p>Tập validation tách từ <b>train</b> theo cùng cách (sản phẩm cuối của mỗi người trong train), {num(r.alpha_sweep.users)} người dùng, {num(r.alpha_sweep.train_interactions)} tương tác. Tập test ở trên không được dùng để chọn α.</p>
+              <Table headers={['α', 'NDCG (validation)', 'Hit Rate (validation)', '']} rows={r.alpha_sweep.rows.map(row => [
+                row.alpha.toFixed(2), pct(row.ndcg_at_k), pct(row.hit_rate_at_k),
+                [row.alpha === r.alpha_sweep!.best_alpha ? 'Tốt nhất trên validation' : '', row.alpha === r.alpha ? 'Đang dùng' : ''].filter(Boolean).join(' · '),
+              ])} />
+              <p className="form-hint">{r.alpha_sweep.best_alpha === r.alpha ? `α đang dùng (${r.alpha}) cũng là giá trị tốt nhất trên validation.` : `Trên validation, α = ${r.alpha_sweep.best_alpha} tốt nhất; hệ thống vẫn dùng α = ${r.alpha} cho tới khi quản trị viên đổi ở trang Mô hình gợi ý.`} Kết quả test ở trên luôn dùng α đang cấu hình.</p>
+            </article>
+          )}
           <div className="admin-panels">
             <article className="admin-panel">
               <h2>Tái lập kết quả</h2>
@@ -699,6 +955,14 @@ function EvaluationSection() {
               <div className="ai-status-line"><span>α (tỉ trọng hành vi trong Hybrid)</span><b>{r.alpha}</b></div>
               {r.engine && <div className="ai-status-line"><span>Mô hình hành vi trong Hybrid</span><b>{methodLabels[r.engine] || r.engine}</b></div>}
               {r.gamma !== undefined && <div className="ai-status-line"><span>Trọng số độ mới γ</span><b>{r.gamma}</b></div>}
+              <div className="ai-status-line"><span>Mã lần chạy · thời điểm</span><b>#{last.id} · {formatDate(last.created_at)}</b></div>
+              {r.run_info && <>
+                <div className="ai-status-line"><span>Mô hình CLIP · seed ALS</span><b>{r.run_info.clip_model} · {r.run_info.seed}</b></div>
+                <div className="ai-status-line"><span>Ảnh chụp dữ liệu</span><b>{num(r.run_info.snapshot.interactions)} tương tác · id ≤ {r.run_info.snapshot.last_id}{r.run_info.snapshot.to ? ` · đến ${formatDate(r.run_info.snapshot.to)}` : ''}</b></div>
+                <div className="ai-status-line"><span>Tiêu chí liên quan</span><b>{r.run_info.relevance}</b></div>
+                <div className="ai-status-line"><span>Tập ứng viên</span><b>{r.run_info.candidates}</b></div>
+                <div className="ai-status-line"><span>Lọc</span><b>{r.run_info.filters}</b></div>
+              </>}
               <div className="ai-status-line"><span>Chạy lại bằng lệnh</span><b><code>python scripts/evaluate_models.py {r.results[0]?.k}</code></b></div>
               <p>Cách chia dữ liệu theo thời gian và ALS có seed cố định, nên cùng dữ liệu và cùng cấu hình cho cùng chỉ số. Chỉ thời gian suy luận thay đổi theo máy.</p>
             </article>
@@ -711,10 +975,12 @@ function EvaluationSection() {
           </div>
           {evaluations.length > 1 && (
             <article className="admin-panel"><h2>Các lần chạy gần đây</h2>
-              <Table headers={['Ngày chạy', 'K', 'Người dùng', 'NDCG cao nhất', 'Hybrid − CF (NDCG)']} rows={evaluations.map(run => {
+              <Table headers={['Lần chạy', 'K', 'Người dùng', 'NDCG cao nhất', 'Phổ biến (baseline)', 'Hybrid − CF (NDCG)']} rows={evaluations.map(run => {
                 const res = run.result.results;
                 const hybrid = res.find(v => v.model_name === 'hybrid'), cf = res.find(v => v.model_name === 'collaborative');
-                return [formatDate(run.created_at), res[0]?.k ?? '—', num(run.result.users), leaders(res, 'ndcg_at_k'), hybrid && cf ? signedPoints(hybrid.ndcg_at_k - cf.ndcg_at_k) : '—'];
+                const popular = res.find(v => v.model_name === 'popular');
+                return [`#${run.id} · ${formatDate(run.created_at)} ${formatTime(run.created_at)}`, res[0]?.k ?? '—', num(run.result.users), leaders(res, 'ndcg_at_k'),
+                  popular ? pct(popular.ndcg_at_k) : 'Chưa có (code cũ)', hybrid && cf ? signedPoints(hybrid.ndcg_at_k - cf.ndcg_at_k) : '—'];
               })} />
             </article>
           )}
@@ -722,6 +988,14 @@ function EvaluationSection() {
       )}
     </>
   );
+}
+
+/** One row per method, the run's id and K on every row, so the file stands on its own. */
+function evaluationCsv(run: EvalRun) {
+  const head = ['run_id', 'created_at', 'k', 'method', 'precision', 'recall', 'ndcg', 'hit_rate', 'coverage', 'latency_ms', 'novelty', 'diversity', 'simulated', 'users', 'alpha'];
+  const rows = run.result.results.map(v => [run.id, run.created_at, v.k, v.model_name, v.precision_at_k, v.recall_at_k, v.ndcg_at_k, v.hit_rate_at_k, v.coverage, v.inference_time_ms,
+    v.novelty ?? '', v.diversity ?? '', run.result.simulated, run.result.users, run.result.alpha]);
+  return [head, ...rows].map(row => row.join(',')).join('\n');
 }
 
 const METRIC_NAMES: Record<string, string> = { precision_at_k: 'Precision', recall_at_k: 'Recall', ndcg_at_k: 'NDCG', hit_rate_at_k: 'Hit Rate', coverage: 'Coverage' };
@@ -767,6 +1041,7 @@ function EvaluationReading({ r }: { r: EvalRun['result'] }) {
           ? <p className="reading-hint">Ở lần chạy này {shortName(best.model_name)} có NDCG cao nhất trong các mô hình hành vi, còn Hybrid đang dùng {shortName(r.engine)}. Có thể thử đổi mô hình hành vi của Hybrid ở trang <A href="/quan-tri/ai">Mô hình gợi ý</A> rồi chạy lại đánh giá; với {num(r.users)} người dùng{r.simulated ? ' mô phỏng' : ''}, khác biệt này có thể chỉ là ngẫu nhiên.</p>
           : null;
       })()}
+      {(r.simulated || r.users < 100) && <p className="reading-evidence"><span className="status-pill">Chưa đủ bằng chứng</span> {r.simulated ? 'Dữ liệu chủ yếu là mô phỏng' : `Chỉ ${num(r.users)} người dùng test`}: không kết luận cho khách hàng thật từ lần chạy này.</p>}
       <p className="form-hint">Đánh giá offline trên {num(r.users)} người dùng, mỗi người 1 sản phẩm test{r.simulated ? ', dữ liệu mô phỏng' : ''}. Chênh lệch nhỏ có thể chỉ do ngẫu nhiên; không dùng kết quả này để khẳng định một mô hình luôn tốt hơn. Hiệu quả với khách thật được đo ở trang Thử nghiệm A/B.</p>
     </article>
   );
@@ -832,19 +1107,38 @@ function ExperimentVerdict({ m }: { m: OnlineMetrics }) {
   );
 }
 
+function ExperimentHistory() {
+  const { data, error, reload } = useAsync(() => api<AuditEntry[]>('/admin/audit?area=experiment'), []);
+  if (error) return <LoadError what="lịch sử thí nghiệm" error={error} onRetry={reload} />;
+  if (!data?.length) return null;
+  return (
+    <article className="admin-panel"><h2>Lịch sử thay đổi thí nghiệm</h2>
+      <ul className="audit-list">{data.slice(0, 10).map(e => <li key={e.id}><div><b>{e.summary}</b><small>{e.by} · {formatDate(e.at)}</small></div></li>)}</ul>
+    </article>
+  );
+}
+
+// The methods an A/B arm may use: the server's RecMethod (app/schemas). Baselines and fallbacks are not arms.
+const AB_ARMS = ['hybrid', 'collaborative', 'als', 'ease', 'rp3beta', 'clip'];
+
 function OnlineSection() {
   const { toast } = useApp();
   const { data: m, error, reload } = useSection('online', () => api<OnlineMetrics>('/admin/online'));
   const [busy, setBusy] = useState(false);
-  if (error) return <ErrorState error={error} />;
-  if (!m) return null;
+  if (error) return <ErrorState error={error} onRetry={reload} />;
+  if (!m) return <SectionLoading />;
 
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (busy) return;
     const values = Object.fromEntries(new FormData(event.currentTarget)) as Record<string, string>;
+    const on = values.enabled === 'on';
+    if (!window.confirm(on
+      ? `Bật thí nghiệm: khách trên “Dành cho bạn” được chia hai nhóm (${values.a} / ${values.b}) và thấy gợi ý khác nhau. Tiếp tục?`
+      : 'Lưu với thí nghiệm đang tắt: mọi khách dùng Hybrid như bình thường. Tiếp tục?')) return;
     setBusy(true);
     try {
-      await api('/admin/experiment', { method: 'PUT', body: { enabled: values.enabled === 'on', a: values.a, b: values.b } });
+      await api('/admin/experiment', { method: 'PUT', body: { enabled: values.enabled === 'on', a: values.a, b: values.b, name: values.name || '', hypothesis: values.hypothesis || '' } });
       toast('Đã lưu cấu hình thí nghiệm A/B.');
       reload();
     } catch (err) {
@@ -868,20 +1162,29 @@ function OnlineSection() {
           <h2>Thí nghiệm A/B</h2>
           <p>Người dùng (hoặc trình duyệt của khách) được chia ngẫu nhiên nhưng cố định vào nhóm A hoặc B. Trang “Dành riêng cho bạn” ở chế độ tự động dùng phương pháp của nhóm. Đổi phương pháp hoặc bật lại sẽ bắt đầu một lượt thí nghiệm mới.</p>
           <form className="experiment-form" onSubmit={save}>
+            <label className="experiment-wide">Tên thí nghiệm<input name="name" maxLength={80} defaultValue={m.experiment.name || ''} placeholder="Ví dụ: Hybrid so với CF trên Dành cho bạn" /></label>
+            <label className="experiment-wide">Giả thuyết<textarea name="hypothesis" maxLength={400} rows={2} defaultValue={m.experiment.hypothesis || ''} placeholder="Ví dụ: Hybrid tăng CTR so với CF mà không giảm chuyển đổi sau nhấp." /></label>
             <label className="filter-option"><input type="checkbox" name="enabled" defaultChecked={m.experiment.enabled} /> Đang chạy thí nghiệm</label>
-            <label>Nhóm A<select name="a" defaultValue={m.experiment.a}>{Object.entries(methodLabels).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
-            <label>Nhóm B<select name="b" defaultValue={m.experiment.b}>{Object.entries(methodLabels).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
+            <label>Nhóm A<select name="a" defaultValue={m.experiment.a}>{AB_ARMS.map(k => <option key={k} value={k}>{methodLabels[k]}</option>)}</select></label>
+            <label>Nhóm B<select name="b" defaultValue={m.experiment.b}>{AB_ARMS.map(k => <option key={k} value={k}>{methodLabels[k]}</option>)}</select></label>
             <button className="button primary small" type="submit" disabled={busy}>Lưu cấu hình <Icon name="check" /></button>
           </form>
-          {m.experiment.started_at && <p className="form-hint">Lượt hiện tại bắt đầu {formatDate(m.experiment.started_at)}.</p>}
+          {m.experiment.started_at && <p className="form-hint">Lượt hiện tại bắt đầu {formatDate(m.experiment.started_at)}{m.experiment.stopped_at ? `, dừng ${formatDate(m.experiment.stopped_at)}` : m.experiment.enabled ? ', đang chạy' : ''}. Nhóm A là đối chứng (control), nhóm B là phương án thử (treatment).</p>}
+          {m.design && (
+            <dl className="experiment-design">
+              {([['Đơn vị chia nhóm', m.design.unit], ['Tỉ lệ chia', m.design.split], ['Vị trí', m.design.slot], ['Chỉ số chính', m.design.primary_metric], ['Chỉ số bảo vệ', m.design.guardrails], ['Tiêu chí dừng', m.design.stopping]] as const).map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
+            </dl>
+          )}
         </article>
         <article className="admin-panel">
           <h2>Kết quả theo nhóm</h2>
           {arms ? (
             <>
-              <Table headers={['Nhóm', 'Phương pháp', 'Người xem', 'Hiển thị', 'Nhấp', 'CTR', 'Chuyển đổi']} rows={(['A', 'B'] as const).map(g => [
-                g, ONLINE_METHODS[arms[g].method] || arms[g].method, num(arms[g].visitors), num(arms[g].impressions), num(arms[g].clicks), pct(arms[g].ctr), `${num(arms[g].conversions)} (${pct(arms[g].conversion_rate)})`,
+              <Table headers={['Nhóm', 'Phương pháp', 'Trình duyệt', 'Tài khoản', 'Hiển thị', 'Nhấp', 'CTR', 'Giỏ hoặc mua', 'Mua', 'Không quan tâm']} rows={(['A', 'B'] as const).map(g => [
+                g === 'A' ? 'A · đối chứng' : 'B · thử', ONLINE_METHODS[arms[g].method] || arms[g].method, num(arms[g].visitors), num(arms[g].users ?? 0), num(arms[g].impressions), num(arms[g].clicks), pct(arms[g].ctr),
+                `${num(arms[g].conversions)} (${pct(arms[g].conversion_rate)})`, num(arms[g].purchases ?? 0), num(arms[g].dismissals ?? 0),
               ])} />
+              <p className="form-hint">Trình duyệt = số mã trình duyệt khác nhau (gồm khách); Tài khoản = số người đã đăng nhập khác nhau. Hiển thị và nhấp là tổng số lượt.</p>
               <p style={{ marginTop: 14 }}>
                 {test
                   ? <>Kiểm định z hai tỉ lệ cho CTR: z = {test.z}, p = {test.p_value}. {test.p_value < 0.05 ? 'Khác biệt có ý nghĩa thống kê ở mức 5%.' : 'Chưa đủ bằng chứng để kết luận nhóm nào tốt hơn (p ≥ 0,05).'}</>
@@ -892,6 +1195,7 @@ function OnlineSection() {
           ) : <p>Chưa bật thí nghiệm nào. Bật thí nghiệm để so sánh hai phương pháp trên người dùng thật.</p>}
         </article>
       </div>
+      <ExperimentHistory />
       <article className="admin-panel">
         <h2>Hiệu quả theo vị trí gợi ý</h2>
         {m.slots.length ? (
@@ -908,9 +1212,9 @@ function OnlineSection() {
 }
 
 function DatasetSection() {
-  const { data: d, error } = useSection('dataset', () => api<DatasetInfo>('/admin/dataset'));
-  if (error) return <ErrorState error={error} />;
-  if (!d) return null;
+  const { data: d, error, reload } = useSection('dataset', () => api<DatasetInfo>('/admin/dataset'));
+  if (error) return <ErrorState error={error} onRetry={reload} />;
+  if (!d) return <SectionLoading />;
   return (
     <>
       <AdminHead title="Dữ liệu" description="Nguồn dữ liệu, tình trạng ảnh và cách nhập sản phẩm từ file CSV." />
@@ -920,19 +1224,82 @@ function DatasetSection() {
         ))}
       </div>
       <DataHealthPanel h={d.health} products={d.products} images={d.valid_images} />
+      <div className="admin-panels">
+        <article className="admin-panel"><h2>Trường còn thiếu trong catalog</h2>
+          {([['image', 'Ảnh gốc'], ['description', 'Mô tả'], ['material', 'Chất liệu'], ['clip_text', 'Văn bản riêng cho CLIP'], ['variants_in_stock', 'Không còn size nào trong kho']] as const).map(([key, label]) => (
+            <div className="ai-status-line" key={key}><span>{label}</span><b className={d.quality.missing[key] ? 'is-warn' : ''}>{num(d.quality.missing[key])} / {num(d.products)}</b></div>
+          ))}
+          <p className="form-hint">Thiếu “Văn bản riêng cho CLIP” không phải lỗi: CLIP dùng tên, mô tả, màu, chất liệu và phong cách thay thế.</p>
+        </article>
+        <article className="admin-panel"><h2>Độ mới dữ liệu</h2>
+          {([['Sản phẩm thêm gần nhất', d.quality.latest_product], ['Tương tác gần nhất', d.quality.latest_interaction], ['Tương tác thật gần nhất', d.quality.latest_real_interaction], ['Đặc trưng CLIP cập nhật', d.quality.latest_embedding]] as const).map(([label, value]) => (
+            <div className="ai-status-line" key={label}><span>{label}</span><b>{value ? formatDate(value) : 'Chưa có'}</b></div>
+          ))}
+          <div className="ai-status-line"><span>Phiên bản lược đồ dữ liệu</span><b>{d.quality.schema_version || '—'}</b></div>
+          <p className="form-hint">Dữ liệu mô phỏng và dữ liệu thật được tách bằng cột <code>simulated</code>; mọi số liệu mô phỏng có nhãn riêng.</p>
+        </article>
+      </div>
       <article className="admin-panel">
         <h2>Nguồn dữ liệu</h2>
         <p>{d.source}</p>
         <p style={{ marginTop: 13 }}>Catalog hiện có {num(d.products)} thiết kế có ảnh riêng, {num(d.simulated_users)} tài khoản và {num(d.simulated_interactions)} tương tác mô phỏng. Ảnh và metadata nguồn được lưu trong manifest; giá, thông tin mua hàng và lịch sử seed là minh họa.</p>
       </article>
+      <CsvImport />
       <article className="admin-panel">
         <h2>Nhập dữ liệu CSV trên máy</h2>
-        <p>Chạy lệnh trong thư mục dự án. Ảnh phải nằm trong static/images hoặc static/uploads và có đường dẫn /static/... hợp lệ. Bản ghi trùng tên được bỏ qua; lỗi được báo theo dòng.</p>
+        <p>Chạy lệnh trong thư mục dự án. Ảnh phải nằm trong static/images hoặc static/uploads và có đường dẫn /static/... hợp lệ. Bản ghi trùng tên được bỏ qua (không ghi đè); lỗi được báo theo dòng. Nên sao lưu cơ sở dữ liệu trước khi nhập.</p>
         <div className="dataset-columns">python scripts/import_dataset.py data/raw/products.csv</div>
         <p style={{ marginTop: 17 }}>Các cột hỗ trợ</p>
         <div className="dataset-columns">{d.csv_columns.join(', ')}</div>
       </article>
     </>
+  );
+}
+
+const IMPORT_STATUS: Record<string, [string, string]> = { new: ['Sẽ thêm', 'completed'], added: ['Đã thêm', 'completed'], duplicate: ['Trùng tên · bỏ qua', 'running'], error: ['Lỗi', 'failed'] };
+
+/** UI-42: check a product CSV row by row (nothing written), then add only the new, valid rows after a confirmation. */
+function CsvImport() {
+  const { toast } = useApp();
+  const [file, setFile] = useState<File | null>(null);
+  const [report, setReport] = useState<ImportReport | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  async function send(step: 'preview' | 'commit') {
+    if (!file) return;
+    if (step === 'commit' && !window.confirm(`Thêm ${report?.new ?? 0} sản phẩm mới từ “${file.name}”? Các tên đã có sẽ được bỏ qua, không ghi đè.`)) return;
+    const body = new FormData(); body.append('file', file);
+    setBusy(true); setError('');
+    try {
+      const result = await api<ImportReport>(`/admin/import/${step}`, { method: 'POST', body });
+      setReport(result);
+      if (step === 'commit') toast(`Đã thêm ${result.added ?? 0} sản phẩm. Nhớ tạo đặc trưng CLIP cho chúng ở trang Mô hình gợi ý.`);
+    } catch (err) {
+      setError(errorMessage(err)); setReport(null);
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <article className="admin-panel csv-import">
+      <h2>Nhập sản phẩm từ CSV</h2>
+      <p>Bước 1 kiểm tra từng dòng và không ghi gì. Bước 2 chỉ thêm các dòng mới hợp lệ; tên đã có được bỏ qua, không bao giờ ghi đè. Tối đa 2 MB, 1.000 dòng, mã hóa UTF-8.</p>
+      <p className="form-hint">Cột bắt buộc: <code>name, description, price, thumbnail, category, brand</code>. Ảnh dạng <code>/static/images/ten-file.jpg</code> và file phải có sẵn trên máy chủ. Tùy chọn: <code>gender, color, material, style, clip_text, stock, original_price, sizes</code> (size cách nhau bằng <code>|</code>, ví dụ <code>S|M|L</code>). Danh mục hoặc thương hiệu chưa có sẽ được tạo mới.</p>
+      <div className="csv-import-row">
+        <input type="file" accept=".csv,text/csv" aria-label="Chọn file CSV" onChange={event => { setFile(event.target.files?.[0] ?? null); setReport(null); setError(''); }} />
+        <button type="button" className="button outline small" disabled={!file || busy} onClick={() => void send('preview')}>Kiểm tra (không ghi)</button>
+        {report && report.added === undefined && report.new > 0 && <button type="button" className="button primary small" disabled={busy} onClick={() => void send('commit')}>Thêm {report.new} sản phẩm mới</button>}
+      </div>
+      {error && <p className="form-error" role="alert">{error}</p>}
+      {report && (
+        <>
+          <p className="csv-summary">{report.added !== undefined ? `Đã thêm ${report.added} · ` : `${report.new} dòng sẽ thêm · `}{report.duplicates} trùng tên (bỏ qua) · {report.errors} lỗi</p>
+          <Table headers={['Dòng', 'Tên', 'Kết quả', 'Chi tiết']} rows={report.rows.map(r => [
+            r.line, r.name || '—', <span className={`status-pill ${IMPORT_STATUS[r.status][1]}`}>{IMPORT_STATUS[r.status][0]}</span>, [...r.errors, ...r.notes].join(' ') || '—',
+          ])} />
+        </>
+      )}
+    </article>
   );
 }
 
@@ -977,8 +1344,10 @@ function Section({ section }: { section: string }) {
     case 'don-hang': return <OrdersSection />;
     case 'ma-giam-gia': return <VouchersSection />;
     case 'tuong-tac': return <InteractionsSection />;
-    case 'ai': case 'cai-dat': return <AiSection section={section} />;
+    case 'ai': return <AiSection />;
+    case 'cai-dat': return <SettingsSection />;
     case 'danh-gia': return <EvaluationSection />;
+    case 'phuong-phap': return <MethodologySection />;
     case 'online': return <OnlineSection />;
     case 'dataset': return <DatasetSection />;
     default: return <Missing />;

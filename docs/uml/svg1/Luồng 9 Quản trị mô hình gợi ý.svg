@@ -1,34 +1,34 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="2848" height="2678" viewBox="0 0 2848 2678" font-family="Arial, Helvetica, sans-serif" font-size="13">
+<svg xmlns="http://www.w3.org/2000/svg" width="2848" height="3836" viewBox="0 0 2848 3836" font-family="Arial, Helvetica, sans-serif" font-size="13">
 <style>text{paint-order:stroke;stroke:#ffffff;stroke-width:4px;stroke-linejoin:round;fill:#000000}</style>
 <defs><marker id="solid" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#000000"/></marker><marker id="open" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M0,0 L10,5 L0,10" fill="none" stroke="#000000" stroke-width="1.4"/></marker></defs>
-<rect width="2848" height="2678" fill="#ffffff"/>
-<rect x="6" y="6" width="2836" height="2666" fill="none" stroke="#000000"/>
+<rect width="2848" height="3836" fill="#ffffff"/>
+<rect x="6" y="6" width="2836" height="3824" fill="none" stroke="#000000"/>
 <path d="M6,6 H269 V20 L257,30 H6 z" fill="#ffffff" stroke="#000000"/><text x="14" y="23" font-weight="bold">sd Luồng 9 Quản trị mô hình gợi ý</text>
-<line x1="125" y1="114" x2="125" y2="2654" stroke="#000000" stroke-dasharray="6 5"/>
+<line x1="125" y1="114" x2="125" y2="3812" stroke="#000000" stroke-dasharray="6 5"/>
 <rect x="65" y="74" width="120" height="40" rx="4" fill="#ffffff" stroke="#000000"/><text x="125" y="99" text-anchor="middle" font-weight="bold">Quản trị viên</text>
-<line x1="314" y1="114" x2="314" y2="2654" stroke="#000000" stroke-dasharray="6 5"/>
+<line x1="314" y1="114" x2="314" y2="3812" stroke="#000000" stroke-dasharray="6 5"/>
 <rect x="240" y="74" width="149" height="40" rx="4" fill="#ffffff" stroke="#000000"/><text x="314" y="99" text-anchor="middle" font-weight="bold">Script thí nghiệm</text>
-<line x1="504" y1="114" x2="504" y2="2654" stroke="#000000" stroke-dasharray="6 5"/>
+<line x1="504" y1="114" x2="504" y2="3812" stroke="#000000" stroke-dasharray="6 5"/>
 <rect x="437" y="74" width="135" height="40" rx="4" fill="#ffffff" stroke="#000000"/><text x="504" y="99" text-anchor="middle" font-weight="bold">Giao diện React</text>
-<line x1="695" y1="114" x2="695" y2="2654" stroke="#000000" stroke-dasharray="6 5"/>
+<line x1="695" y1="114" x2="695" y2="3812" stroke="#000000" stroke-dasharray="6 5"/>
 <rect x="624" y="74" width="142" height="40" rx="4" fill="#ffffff" stroke="#000000"/><text x="695" y="99" text-anchor="middle" font-weight="bold">FastAPI (routes)</text>
-<line x1="885" y1="114" x2="885" y2="2654" stroke="#000000" stroke-dasharray="6 5"/>
+<line x1="885" y1="114" x2="885" y2="3812" stroke="#000000" stroke-dasharray="6 5"/>
 <rect x="830" y="74" width="110" height="40" rx="4" fill="#ffffff" stroke="#000000"/><text x="885" y="99" text-anchor="middle" font-weight="bold">Tác vụ nền</text>
-<line x1="1075" y1="114" x2="1075" y2="2654" stroke="#000000" stroke-dasharray="6 5"/>
+<line x1="1075" y1="114" x2="1075" y2="3812" stroke="#000000" stroke-dasharray="6 5"/>
 <rect x="1020" y="74" width="110" height="40" rx="4" fill="#ffffff" stroke="#000000"/><text x="1075" y="99" text-anchor="middle" font-weight="bold">Dịch vụ A/B</text>
-<line x1="1264" y1="114" x2="1264" y2="2654" stroke="#000000" stroke-dasharray="6 5"/>
+<line x1="1264" y1="114" x2="1264" y2="3812" stroke="#000000" stroke-dasharray="6 5"/>
 <rect x="1197" y="74" width="135" height="40" rx="4" fill="#ffffff" stroke="#000000"/><text x="1264" y="99" text-anchor="middle" font-weight="bold">Bộ gợi ý Hybrid</text>
-<line x1="1517" y1="114" x2="1517" y2="2654" stroke="#000000" stroke-dasharray="6 5"/>
+<line x1="1517" y1="114" x2="1517" y2="3812" stroke="#000000" stroke-dasharray="6 5"/>
 <rect x="1380" y="74" width="275" height="40" rx="4" fill="#ffffff" stroke="#000000"/><text x="1517" y="99" text-anchor="middle" font-weight="bold">Mô hình hành vi (CF/ALS/EASE/RP3β)</text>
-<line x1="1770" y1="114" x2="1770" y2="2654" stroke="#000000" stroke-dasharray="6 5"/>
+<line x1="1770" y1="114" x2="1770" y2="3812" stroke="#000000" stroke-dasharray="6 5"/>
 <rect x="1699" y="74" width="142" height="40" rx="4" fill="#ffffff" stroke="#000000"/><text x="1770" y="99" text-anchor="middle" font-weight="bold">Đánh giá mô hình</text>
-<line x1="1960" y1="114" x2="1960" y2="2654" stroke="#000000" stroke-dasharray="6 5"/>
+<line x1="1960" y1="114" x2="1960" y2="3812" stroke="#000000" stroke-dasharray="6 5"/>
 <rect x="1904" y="74" width="112" height="40" rx="4" fill="#ffffff" stroke="#000000"/><text x="1960" y="99" text-anchor="middle" font-weight="bold">CLIP encoder</text>
-<line x1="2149" y1="114" x2="2149" y2="2654" stroke="#000000" stroke-dasharray="6 5"/>
+<line x1="2149" y1="114" x2="2149" y2="3812" stroke="#000000" stroke-dasharray="6 5"/>
 <rect x="2082" y="74" width="135" height="40" rx="4" fill="#ffffff" stroke="#000000"/><text x="2149" y="99" text-anchor="middle" font-weight="bold">CSDL PostgreSQL</text>
-<line x1="2343" y1="114" x2="2343" y2="2654" stroke="#000000" stroke-dasharray="6 5"/>
+<line x1="2343" y1="114" x2="2343" y2="3812" stroke="#000000" stroke-dasharray="6 5"/>
 <rect x="2265" y="74" width="157" height="40" rx="4" fill="#ffffff" stroke="#000000"/><text x="2343" y="99" text-anchor="middle" font-weight="bold">Kho embedding .npz</text>
-<line x1="2555" y1="114" x2="2555" y2="2654" stroke="#000000" stroke-dasharray="6 5"/>
+<line x1="2555" y1="114" x2="2555" y2="3812" stroke="#000000" stroke-dasharray="6 5"/>
 <rect x="2462" y="74" width="186" height="40" rx="4" fill="#ffffff" stroke="#000000"/><text x="2555" y="99" text-anchor="middle" font-weight="bold">Dữ liệu Amazon Fashion</text>
 <rect x="497" y="192" width="14" height="26" fill="#ffffff" stroke="#000000"/>
 <line x1="125" y1="192" x2="497" y2="192" stroke="#000000" marker-end="url(#solid)"/>
@@ -78,105 +78,175 @@
 <text x="1959.5" y="926" text-anchor="middle">16: tương tác</text>
 <rect x="1763" y="978" width="14" height="26" fill="#ffffff" stroke="#000000"/>
 <path d="M1777,978 H1810 V996 H1777" fill="none" stroke="#000000" marker-end="url(#solid)"/>
-<text x="1816" y="991">17: temporal split, loại rò rỉ</text>
+<text x="1816" y="991">17: leave-last-out theo thời gian; đếm rò rỉ</text>
 <rect x="1510" y="1024" width="14" height="26" fill="#ffffff" stroke="#000000"/>
 <line x1="1770" y1="1024" x2="1524" y2="1024" stroke="#000000" marker-end="url(#solid)"/>
-<text x="1643.5" y="1018" text-anchor="middle">18: fit CF, ALS, EASE, RP3β</text>
+<text x="1643.5" y="1018" text-anchor="middle">18: fit CF, ALS, EASE, RP3β trên train</text>
 <rect x="2336" y="1070" width="14" height="26" fill="#ffffff" stroke="#000000"/>
 <line x1="1770" y1="1070" x2="2336" y2="1070" stroke="#000000" marker-end="url(#solid)"/>
 <text x="2056.5" y="1064" text-anchor="middle">19: hồ sơ CLIP</text>
 <rect x="1763" y="1116" width="14" height="26" fill="#ffffff" stroke="#000000"/>
 <path d="M1777,1116 H1810 V1134 H1777" fill="none" stroke="#000000" marker-end="url(#solid)"/>
-<text x="1816" y="1129">20: Precision, Recall, NDCG, Hit Rate, Coverage, latency</text>
-<rect x="2142" y="1162" width="14" height="26" fill="#ffffff" stroke="#000000"/>
-<line x1="1770" y1="1162" x2="2142" y2="1162" stroke="#000000" marker-end="url(#solid)"/>
-<text x="1959.5" y="1156" text-anchor="middle">21: ModelEvaluation</text>
-<rect x="688" y="1208" width="14" height="26" fill="#ffffff" stroke="#000000"/>
-<line x1="504" y1="1208" x2="688" y2="1208" stroke="#000000" marker-end="url(#solid)"/>
-<text x="599.5" y="1202" text-anchor="middle">22: GET /api/admin/evaluations</text>
-<line x1="695" y1="1254" x2="511" y2="1254" stroke="#000000" stroke-dasharray="6 4" marker-end="url(#open)"/>
-<text x="599.5" y="1248" text-anchor="middle">23: biểu đồ 6 mô hình</text>
-<rect x="497" y="1350" width="14" height="26" fill="#ffffff" stroke="#000000"/>
-<line x1="125" y1="1350" x2="497" y2="1350" stroke="#000000" marker-end="url(#solid)"/>
-<text x="314.5" y="1344" text-anchor="middle">24: chọn mô hình hành vi, γ, siêu tham số</text>
-<rect x="688" y="1396" width="14" height="26" fill="#ffffff" stroke="#000000"/>
-<line x1="504" y1="1396" x2="688" y2="1396" stroke="#000000" marker-end="url(#solid)"/>
-<text x="599.5" y="1390" text-anchor="middle">25: PUT /api/admin/ai/models</text>
-<rect x="2142" y="1442" width="14" height="26" fill="#ffffff" stroke="#000000"/>
-<line x1="695" y1="1442" x2="2142" y2="1442" stroke="#000000" marker-end="url(#solid)"/>
-<text x="1422.0" y="1436" text-anchor="middle">26: settings['model_config']</text>
-<line x1="695" y1="1488" x2="511" y2="1488" stroke="#000000" stroke-dasharray="6 4" marker-end="url(#open)"/>
-<text x="599.5" y="1482" text-anchor="middle">27: cấu hình mới</text>
-<rect x="2142" y="1534" width="14" height="26" fill="#ffffff" stroke="#000000"/>
-<line x1="1264" y1="1534" x2="2142" y2="1534" stroke="#000000" marker-end="url(#solid)"/>
-<text x="1706.5" y="1528" text-anchor="middle">28: lần gợi ý sau đọc cấu hình mới</text>
-<rect x="497" y="1630" width="14" height="26" fill="#ffffff" stroke="#000000"/>
-<line x1="125" y1="1630" x2="497" y2="1630" stroke="#000000" marker-end="url(#solid)"/>
-<text x="314.5" y="1624" text-anchor="middle">29: bật A/B, chọn phương pháp nhóm A và B</text>
-<rect x="688" y="1676" width="14" height="26" fill="#ffffff" stroke="#000000"/>
-<line x1="504" y1="1676" x2="688" y2="1676" stroke="#000000" marker-end="url(#solid)"/>
-<text x="599.5" y="1670" text-anchor="middle">30: PUT /api/admin/experiment</text>
-<rect x="1068" y="1722" width="14" height="26" fill="#ffffff" stroke="#000000"/>
-<line x1="695" y1="1722" x2="1068" y2="1722" stroke="#000000" marker-end="url(#solid)"/>
-<text x="885.0" y="1716" text-anchor="middle">31: lưu, đặt lại thời điểm bắt đầu</text>
-<rect x="497" y="1768" width="14" height="26" fill="#ffffff" stroke="#000000"/>
-<line x1="125" y1="1768" x2="497" y2="1768" stroke="#000000" marker-end="url(#solid)"/>
-<text x="314.5" y="1762" text-anchor="middle">32: mở Đánh giá online</text>
-<rect x="688" y="1814" width="14" height="26" fill="#ffffff" stroke="#000000"/>
-<line x1="504" y1="1814" x2="688" y2="1814" stroke="#000000" marker-end="url(#solid)"/>
-<text x="599.5" y="1808" text-anchor="middle">33: GET /api/admin/online</text>
-<rect x="1068" y="1860" width="14" height="26" fill="#ffffff" stroke="#000000"/>
-<line x1="695" y1="1860" x2="1068" y2="1860" stroke="#000000" marker-end="url(#solid)"/>
-<text x="885.0" y="1854" text-anchor="middle">34: online_metrics</text>
-<rect x="2142" y="1906" width="14" height="26" fill="#ffffff" stroke="#000000"/>
-<line x1="1075" y1="1906" x2="2142" y2="1906" stroke="#000000" marker-end="url(#solid)"/>
-<text x="1612.0" y="1900" text-anchor="middle">35: rec_events + giỏ/mua trong 24 giờ</text>
-<rect x="1068" y="1952" width="14" height="26" fill="#ffffff" stroke="#000000"/>
-<path d="M1082,1952 H1115 V1970 H1082" fill="none" stroke="#000000" marker-end="url(#solid)"/>
-<text x="1121" y="1965">36: CTR, chuyển đổi, kiểm định z hai tỉ lệ</text>
-<line x1="1075" y1="1998" x2="702" y2="1998" stroke="#000000" stroke-dasharray="6 4" marker-end="url(#open)"/>
-<text x="885.0" y="1992" text-anchor="middle">37: theo nhóm + theo vị trí</text>
-<line x1="695" y1="2044" x2="511" y2="2044" stroke="#000000" stroke-dasharray="6 4" marker-end="url(#open)"/>
-<text x="599.5" y="2038" text-anchor="middle">38: bảng + biểu đồ</text>
-<rect x="307" y="2140" width="14" height="26" fill="#ffffff" stroke="#000000"/>
-<line x1="125" y1="2140" x2="307" y2="2140" stroke="#000000" marker-end="url(#solid)"/>
-<text x="219.5" y="2134" text-anchor="middle">39: real_data_experiment.py prepare --k-core 3</text>
-<rect x="2548" y="2186" width="14" height="26" fill="#ffffff" stroke="#000000"/>
-<line x1="314" y1="2186" x2="2548" y2="2186" stroke="#000000" marker-end="url(#solid)"/>
-<text x="1434.5" y="2180" text-anchor="middle">40: đọc đánh giá + metadata</text>
-<rect x="307" y="2232" width="14" height="26" fill="#ffffff" stroke="#000000"/>
-<path d="M321,2232 H354 V2250 H321" fill="none" stroke="#000000" marker-end="url(#solid)"/>
-<text x="360" y="2245">41: lọc 3-core</text>
-<rect x="2548" y="2278" width="14" height="26" fill="#ffffff" stroke="#000000"/>
-<line x1="314" y1="2278" x2="2548" y2="2278" stroke="#000000" marker-end="url(#solid)"/>
-<text x="1434.5" y="2272" text-anchor="middle">42: tải ảnh (images)</text>
-<rect x="1953" y="2324" width="14" height="26" fill="#ffffff" stroke="#000000"/>
-<line x1="314" y1="2324" x2="1953" y2="2324" stroke="#000000" marker-end="url(#solid)"/>
-<text x="1137.0" y="2318" text-anchor="middle">43: embed ảnh + văn bản</text>
-<rect x="307" y="2370" width="14" height="26" fill="#ffffff" stroke="#000000"/>
-<line x1="125" y1="2370" x2="307" y2="2370" stroke="#000000" marker-end="url(#solid)"/>
-<text x="219.5" y="2364" text-anchor="middle">44: real_data_tuning.py --extra-train --ensemble</text>
-<rect x="307" y="2416" width="14" height="26" fill="#ffffff" stroke="#000000"/>
-<path d="M321,2416 H354 V2434 H321" fill="none" stroke="#000000" marker-end="url(#solid)"/>
-<text x="360" y="2429">45: tách test / validation theo thời gian</text>
-<rect x="1510" y="2462" width="14" height="26" fill="#ffffff" stroke="#000000"/>
-<line x1="314" y1="2462" x2="1510" y2="2462" stroke="#000000" marker-end="url(#solid)"/>
-<text x="915.5" y="2456" text-anchor="middle">46: lưới siêu tham số 6 họ mô hình</text>
-<rect x="1763" y="2508" width="14" height="26" fill="#ffffff" stroke="#000000"/>
-<line x1="314" y1="2508" x2="1763" y2="2508" stroke="#000000" marker-end="url(#solid)"/>
-<text x="1042.0" y="2502" text-anchor="middle">47: chấm test đúng một lần</text>
-<line x1="1770" y1="2554" x2="321" y2="2554" stroke="#000000" stroke-dasharray="6 4" marker-end="url(#open)"/>
-<text x="1042.0" y="2548" text-anchor="middle">48: NDCG@10, KTC 95% bootstrap</text>
-<line x1="314" y1="2600" x2="132" y2="2600" stroke="#000000" stroke-dasharray="6 4" marker-end="url(#open)"/>
-<text x="219.5" y="2594" text-anchor="middle">49: artifacts/real-data-tuning-*.json</text>
+<text x="1816" y="1129">20: 6 phương pháp + baseline Phổ biến; K = 5/10/20; độ phủ, độ mới, đa dạng</text>
+<rect x="1763" y="1162" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<path d="M1777,1162 H1810 V1180 H1777" fill="none" stroke="#000000" marker-end="url(#solid)"/>
+<text x="1816" y="1175">21: chọn α trên validation tách từ train</text>
+<rect x="1763" y="1208" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<path d="M1777,1208 H1810 V1226 H1777" fill="none" stroke="#000000" marker-end="url(#solid)"/>
+<text x="1816" y="1221">22: bootstrap 1.000 lần, so theo cặp</text>
+<rect x="1763" y="1254" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<path d="M1777,1254 H1810 V1272 H1777" fill="none" stroke="#000000" marker-end="url(#solid)"/>
+<text x="1816" y="1267">23: mô phỏng ít lịch sử; tách theo mốc thời gian chung</text>
+<rect x="2142" y="1300" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<line x1="1770" y1="1300" x2="2142" y2="1300" stroke="#000000" marker-end="url(#solid)"/>
+<text x="1959.5" y="1294" text-anchor="middle">24: ModelRun (kết quả) + ModelEvaluation</text>
+<rect x="688" y="1346" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<line x1="504" y1="1346" x2="688" y2="1346" stroke="#000000" marker-end="url(#solid)"/>
+<text x="599.5" y="1340" text-anchor="middle">25: GET /api/admin/evaluations</text>
+<line x1="695" y1="1392" x2="511" y2="1392" stroke="#000000" stroke-dasharray="6 4" marker-end="url(#open)"/>
+<text x="599.5" y="1386" text-anchor="middle">26: bảng, khoảng tin cậy, độ vững</text>
+<rect x="497" y="1488" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<line x1="125" y1="1488" x2="497" y2="1488" stroke="#000000" marker-end="url(#solid)"/>
+<text x="314.5" y="1482" text-anchor="middle">27: mở Phương pháp &amp; bằng chứng</text>
+<rect x="688" y="1534" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<line x1="504" y1="1534" x2="688" y2="1534" stroke="#000000" marker-end="url(#solid)"/>
+<text x="599.5" y="1528" text-anchor="middle">28: GET /api/admin/methodology</text>
+<rect x="2142" y="1580" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<line x1="695" y1="1580" x2="2142" y2="1580" stroke="#000000" marker-end="url(#solid)"/>
+<text x="1422.0" y="1574" text-anchor="middle">29: sản phẩm, tương tác, cấu hình, lần đánh giá gần nhất</text>
+<rect x="2336" y="1626" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<line x1="695" y1="1626" x2="2336" y2="1626" stroke="#000000" marker-end="url(#solid)"/>
+<text x="1519.0" y="1620" text-anchor="middle">30: sức khỏe embedding</text>
+<rect x="1257" y="1672" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<line x1="695" y1="1672" x2="1257" y2="1672" stroke="#000000" marker-end="url(#solid)"/>
+<text x="979.5" y="1666" text-anchor="middle">31: mô hình trong bộ nhớ có khớp dữ liệu</text>
+<rect x="688" y="1718" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<path d="M702,1718 H735 V1736 H702" fill="none" stroke="#000000" marker-end="url(#solid)"/>
+<text x="741" y="1731">32: trạng thái pipeline 8 bước; mã phiên bản đang phục vụ</text>
+<rect x="688" y="1764" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<path d="M702,1764 H735 V1782 H702" fill="none" stroke="#000000" marker-end="url(#solid)"/>
+<text x="741" y="1777">33: so phiên bản với ảnh chụp dữ liệu của lần đánh giá</text>
+<line x1="695" y1="1810" x2="511" y2="1810" stroke="#000000" stroke-dasharray="6 4" marker-end="url(#open)"/>
+<text x="599.5" y="1804" text-anchor="middle">34: định nghĩa, công thức, mã lý do, bằng chứng, hạn chế</text>
+<rect x="497" y="1856" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<line x1="125" y1="1856" x2="497" y2="1856" stroke="#000000" marker-end="url(#solid)"/>
+<text x="314.5" y="1850" text-anchor="middle">35: Tải Markdown / JSON</text>
+<line x1="504" y1="1902" x2="132" y2="1902" stroke="#000000" stroke-dasharray="6 4" marker-end="url(#open)"/>
+<text x="314.5" y="1896" text-anchor="middle">36: tệp cho phụ lục luận văn</text>
+<rect x="497" y="1998" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<line x1="125" y1="1998" x2="497" y2="1998" stroke="#000000" marker-end="url(#solid)"/>
+<text x="314.5" y="1992" text-anchor="middle">37: chọn mô hình hành vi, γ, siêu tham số</text>
+<rect x="688" y="2044" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<line x1="504" y1="2044" x2="688" y2="2044" stroke="#000000" marker-end="url(#solid)"/>
+<text x="599.5" y="2038" text-anchor="middle">38: PUT /api/admin/ai/models</text>
+<rect x="2142" y="2090" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<line x1="695" y1="2090" x2="2142" y2="2090" stroke="#000000" marker-end="url(#solid)"/>
+<text x="1422.0" y="2084" text-anchor="middle">39: settings['model_config']</text>
+<line x1="695" y1="2136" x2="511" y2="2136" stroke="#000000" stroke-dasharray="6 4" marker-end="url(#open)"/>
+<text x="599.5" y="2130" text-anchor="middle">40: cấu hình mới</text>
+<rect x="2142" y="2182" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<line x1="1264" y1="2182" x2="2142" y2="2182" stroke="#000000" marker-end="url(#solid)"/>
+<text x="1706.5" y="2176" text-anchor="middle">41: lần gợi ý sau đọc cấu hình mới</text>
+<rect x="497" y="2278" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<line x1="125" y1="2278" x2="497" y2="2278" stroke="#000000" marker-end="url(#solid)"/>
+<text x="314.5" y="2272" text-anchor="middle">42: đổi α hoặc mô hình hành vi</text>
+<rect x="688" y="2324" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<line x1="504" y1="2324" x2="688" y2="2324" stroke="#000000" marker-end="url(#solid)"/>
+<text x="599.5" y="2318" text-anchor="middle">43: PUT /api/admin/ai/settings | /ai/models</text>
+<rect x="2142" y="2370" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<line x1="695" y1="2370" x2="2142" y2="2370" stroke="#000000" marker-end="url(#solid)"/>
+<text x="1422.0" y="2364" text-anchor="middle">44: lưu cấu hình + mục nhật ký (trước/sau)</text>
+<rect x="497" y="2416" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<line x1="125" y1="2416" x2="497" y2="2416" stroke="#000000" marker-end="url(#solid)"/>
+<text x="314.5" y="2410" text-anchor="middle">45: mở Nhật ký</text>
+<rect x="688" y="2462" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<line x1="504" y1="2462" x2="688" y2="2462" stroke="#000000" marker-end="url(#solid)"/>
+<text x="599.5" y="2456" text-anchor="middle">46: GET /api/admin/audit?area</text>
+<line x1="695" y1="2508" x2="511" y2="2508" stroke="#000000" stroke-dasharray="6 4" marker-end="url(#open)"/>
+<text x="599.5" y="2502" text-anchor="middle">47: ai, khi nào, trước/sau</text>
+<rect x="497" y="2554" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<line x1="125" y1="2554" x2="497" y2="2554" stroke="#000000" marker-end="url(#solid)"/>
+<text x="314.5" y="2548" text-anchor="middle">48: Hoàn tác</text>
+<rect x="688" y="2600" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<line x1="504" y1="2600" x2="688" y2="2600" stroke="#000000" marker-end="url(#solid)"/>
+<text x="599.5" y="2594" text-anchor="middle">49: POST /api/admin/audit/{id}/revert</text>
+<rect x="2142" y="2646" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<line x1="695" y1="2646" x2="2142" y2="2646" stroke="#000000" marker-end="url(#solid)"/>
+<text x="1422.0" y="2640" text-anchor="middle">50: khôi phục giá trị trước + ghi nhật ký</text>
+<rect x="2142" y="2692" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<line x1="1264" y1="2692" x2="2142" y2="2692" stroke="#000000" marker-end="url(#solid)"/>
+<text x="1706.5" y="2686" text-anchor="middle">51: lần gợi ý sau dùng cấu hình đã khôi phục</text>
+<rect x="497" y="2788" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<line x1="125" y1="2788" x2="497" y2="2788" stroke="#000000" marker-end="url(#solid)"/>
+<text x="314.5" y="2782" text-anchor="middle">52: bật A/B, chọn phương pháp nhóm A và B</text>
+<rect x="688" y="2834" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<line x1="504" y1="2834" x2="688" y2="2834" stroke="#000000" marker-end="url(#solid)"/>
+<text x="599.5" y="2828" text-anchor="middle">53: PUT /api/admin/experiment</text>
+<rect x="1068" y="2880" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<line x1="695" y1="2880" x2="1068" y2="2880" stroke="#000000" marker-end="url(#solid)"/>
+<text x="885.0" y="2874" text-anchor="middle">54: lưu, đặt lại thời điểm bắt đầu</text>
+<rect x="497" y="2926" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<line x1="125" y1="2926" x2="497" y2="2926" stroke="#000000" marker-end="url(#solid)"/>
+<text x="314.5" y="2920" text-anchor="middle">55: mở Đánh giá online</text>
+<rect x="688" y="2972" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<line x1="504" y1="2972" x2="688" y2="2972" stroke="#000000" marker-end="url(#solid)"/>
+<text x="599.5" y="2966" text-anchor="middle">56: GET /api/admin/online</text>
+<rect x="1068" y="3018" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<line x1="695" y1="3018" x2="1068" y2="3018" stroke="#000000" marker-end="url(#solid)"/>
+<text x="885.0" y="3012" text-anchor="middle">57: online_metrics</text>
+<rect x="2142" y="3064" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<line x1="1075" y1="3064" x2="2142" y2="3064" stroke="#000000" marker-end="url(#solid)"/>
+<text x="1612.0" y="3058" text-anchor="middle">58: rec_events + giỏ/mua trong 24 giờ</text>
+<rect x="1068" y="3110" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<path d="M1082,3110 H1115 V3128 H1082" fill="none" stroke="#000000" marker-end="url(#solid)"/>
+<text x="1121" y="3123">59: CTR, chuyển đổi, kiểm định z hai tỉ lệ</text>
+<line x1="1075" y1="3156" x2="702" y2="3156" stroke="#000000" stroke-dasharray="6 4" marker-end="url(#open)"/>
+<text x="885.0" y="3150" text-anchor="middle">60: theo nhóm + theo vị trí</text>
+<line x1="695" y1="3202" x2="511" y2="3202" stroke="#000000" stroke-dasharray="6 4" marker-end="url(#open)"/>
+<text x="599.5" y="3196" text-anchor="middle">61: bảng + biểu đồ</text>
+<rect x="307" y="3298" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<line x1="125" y1="3298" x2="307" y2="3298" stroke="#000000" marker-end="url(#solid)"/>
+<text x="219.5" y="3292" text-anchor="middle">62: real_data_experiment.py prepare --k-core 3</text>
+<rect x="2548" y="3344" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<line x1="314" y1="3344" x2="2548" y2="3344" stroke="#000000" marker-end="url(#solid)"/>
+<text x="1434.5" y="3338" text-anchor="middle">63: đọc đánh giá + metadata</text>
+<rect x="307" y="3390" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<path d="M321,3390 H354 V3408 H321" fill="none" stroke="#000000" marker-end="url(#solid)"/>
+<text x="360" y="3403">64: lọc 3-core</text>
+<rect x="2548" y="3436" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<line x1="314" y1="3436" x2="2548" y2="3436" stroke="#000000" marker-end="url(#solid)"/>
+<text x="1434.5" y="3430" text-anchor="middle">65: tải ảnh (images)</text>
+<rect x="1953" y="3482" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<line x1="314" y1="3482" x2="1953" y2="3482" stroke="#000000" marker-end="url(#solid)"/>
+<text x="1137.0" y="3476" text-anchor="middle">66: embed ảnh + văn bản</text>
+<rect x="307" y="3528" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<line x1="125" y1="3528" x2="307" y2="3528" stroke="#000000" marker-end="url(#solid)"/>
+<text x="219.5" y="3522" text-anchor="middle">67: real_data_tuning.py --extra-train --ensemble</text>
+<rect x="307" y="3574" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<path d="M321,3574 H354 V3592 H321" fill="none" stroke="#000000" marker-end="url(#solid)"/>
+<text x="360" y="3587">68: tách test / validation theo thời gian</text>
+<rect x="1510" y="3620" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<line x1="314" y1="3620" x2="1510" y2="3620" stroke="#000000" marker-end="url(#solid)"/>
+<text x="915.5" y="3614" text-anchor="middle">69: lưới siêu tham số 6 họ mô hình</text>
+<rect x="1763" y="3666" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<line x1="314" y1="3666" x2="1763" y2="3666" stroke="#000000" marker-end="url(#solid)"/>
+<text x="1042.0" y="3660" text-anchor="middle">70: chấm test đúng một lần</text>
+<line x1="1770" y1="3712" x2="321" y2="3712" stroke="#000000" stroke-dasharray="6 4" marker-end="url(#open)"/>
+<text x="1042.0" y="3706" text-anchor="middle">71: NDCG@10, KTC 95% bootstrap</text>
+<line x1="314" y1="3758" x2="132" y2="3758" stroke="#000000" stroke-dasharray="6 4" marker-end="url(#open)"/>
+<text x="219.5" y="3752" text-anchor="middle">72: artifacts/real-data-tuning-*.json</text>
 <rect x="16" y="140" width="2816" height="540" fill="none" stroke="#000000" stroke-width="1.2"/>
 <path d="M16,140 H173 V156 L163,164 H16 z" fill="#ffffff" stroke="#000000" stroke-width="1.2"/><text x="24" y="157" font-weight="bold">Tạo đặc trưng CLIP</text>
-<rect x="16" y="696" width="2816" height="586" fill="none" stroke="#000000" stroke-width="1.2"/>
+<rect x="16" y="696" width="2816" height="724" fill="none" stroke="#000000" stroke-width="1.2"/>
 <path d="M16,696 H217 V712 L207,720 H16 z" fill="#ffffff" stroke="#000000" stroke-width="1.2"/><text x="24" y="713" font-weight="bold">Đánh giá mô hình offline</text>
-<rect x="16" y="1298" width="2816" height="264" fill="none" stroke="#000000" stroke-width="1.2"/>
-<path d="M16,1298 H158 V1314 L148,1322 H16 z" fill="#ffffff" stroke="#000000" stroke-width="1.2"/><text x="24" y="1315" font-weight="bold">Cấu hình mô hình</text>
-<rect x="16" y="1578" width="2816" height="494" fill="none" stroke="#000000" stroke-width="1.2"/>
-<path d="M16,1578 H269 V1594 L259,1602 H16 z" fill="#ffffff" stroke="#000000" stroke-width="1.2"/><text x="24" y="1595" font-weight="bold">Thí nghiệm A/B và chỉ số online</text>
-<rect x="16" y="2088" width="2816" height="540" fill="none" stroke="#000000" stroke-width="1.2"/>
-<path d="M16,2088 H321 V2104 L311,2112 H16 z" fill="#ffffff" stroke="#000000" stroke-width="1.2"/><text x="24" y="2105" font-weight="bold">Thí nghiệm dữ liệu thật Amazon Fashion</text>
+<rect x="16" y="1436" width="2816" height="494" fill="none" stroke="#000000" stroke-width="1.2"/>
+<path d="M16,1436 H225 V1452 L215,1460 H16 z" fill="#ffffff" stroke="#000000" stroke-width="1.2"/><text x="24" y="1453" font-weight="bold">Phương pháp và bằng chứng</text>
+<rect x="16" y="1946" width="2816" height="264" fill="none" stroke="#000000" stroke-width="1.2"/>
+<path d="M16,1946 H158 V1962 L148,1970 H16 z" fill="#ffffff" stroke="#000000" stroke-width="1.2"/><text x="24" y="1963" font-weight="bold">Cấu hình mô hình</text>
+<rect x="16" y="2226" width="2816" height="494" fill="none" stroke="#000000" stroke-width="1.2"/>
+<path d="M16,2226 H247 V2242 L237,2250 H16 z" fill="#ffffff" stroke="#000000" stroke-width="1.2"/><text x="24" y="2243" font-weight="bold">Nhật ký và hoàn tác cấu hình</text>
+<rect x="16" y="2736" width="2816" height="494" fill="none" stroke="#000000" stroke-width="1.2"/>
+<path d="M16,2736 H269 V2752 L259,2760 H16 z" fill="#ffffff" stroke="#000000" stroke-width="1.2"/><text x="24" y="2753" font-weight="bold">Thí nghiệm A/B và chỉ số online</text>
+<rect x="16" y="3246" width="2816" height="540" fill="none" stroke="#000000" stroke-width="1.2"/>
+<path d="M16,3246 H321 V3262 L311,3270 H16 z" fill="#ffffff" stroke="#000000" stroke-width="1.2"/><text x="24" y="3263" font-weight="bold">Thí nghiệm dữ liệu thật Amazon Fashion</text>
 </svg>

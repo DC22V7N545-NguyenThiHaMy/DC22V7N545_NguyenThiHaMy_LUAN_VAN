@@ -35,14 +35,14 @@ Tài khoản mẫu chỉ phục vụ phát triển local. Đổi mật khẩu/x�
 ## Docker, CI và migration (tùy chọn)
 
 - **Docker** (chưa được chạy thử trong repo này, cần Docker Desktop): `docker compose up --build` rồi mở <http://localhost:8010>. Image dùng PyTorch bản CPU; `data/` và ảnh upload nằm trong volume. Embedding CLIP chưa có sẵn trong image, hãy tạo ở trang quản trị **Gợi ý & mô hình AI**.
-- **CI**: `.github/workflows/ci.yml` chạy `pytest`, kiểm tra migration khớp model (`alembic check`) và `node --check` cho JS khi push.
+- **CI**: `.github/workflows/ci.yml` chạy lint (ruff, oxlint), `pytest`, kiểm tra migration khớp model (`alembic check`), build giao diện và `node --check` cho JS khi push.
 - **Cơ sở dữ liệu**: PostgreSQL 17, xem và truy vấn bằng pgAdmin 4. Tạo role `nera` và database `nera` (UTF-8, ICU `vi-VN`), rồi đặt trong `.env`: `DATABASE_URL=postgresql+psycopg://nera:MAT_KHAU@127.0.0.1:5432/nera`. Chuyển từ file SQLite cũ một lần: tắt server, chạy `.\.venv\Scripts\python.exe scripts/migrate_sqlite_to_postgres.py` trước khi chạy `start.ps1` (script mở SQLite chỉ đọc, từ chối database đích đã có dữ liệu, đối chiếu rồi mới commit). Vẫn chạy được không cần máy chủ bằng `DATABASE_URL=sqlite:///./data/velastyle.db`.
 - **Migration**: schema do `app/services/migrations.py::upgrade_database()` quản lý (tạo bảng, ALTER cũ, rồi Alembic). Khi sửa model, tạo revision: `.\.venv\Scripts\python.exe -m alembic revision --autogenerate -m "mô tả"`, xem lại file trong `db_migrations/versions/` (phải idempotent), rồi chạy lại server hoặc `scripts/init_db.py`. DB cũ chưa có bảng `alembic_version` được nhận tự động; sao lưu `data/velastyle.db` trước khi nâng cấp.
 - Phát triển: `pip install -r requirements-dev.txt` (kèm `httpx2` cho TestClient của Starlette).
 
 ## Giao diện React, ALS và SigLIP (tùy chọn)
 
-- **Giao diện React** (`frontend/`: React 19, TypeScript, Vite, react-router). Bản build nằm sẵn trong `app/static/dist`, nên chạy dự án không cần Node.js. Khi sửa giao diện: `cd frontend; npm ci; npm run dev` (Vite proxy tới server :8010), rồi `npm run typecheck; npm test; npm run build` và commit `app/static/dist`. Đặt `FRONTEND=legacy` trong `.env` để quay lại giao diện JavaScript thuần cũ (`app/static/js`); server cũng tự dùng bản cũ khi chưa có `app/static/dist`. Markup, class và `data-*` giữ nguyên nên cùng CSS và cùng script QA (`scripts/*_qa.py`) chạy được trên cả hai bản.
+- **Giao diện React** (`frontend/`: React 19, TypeScript, Vite, react-router). Bản build nằm sẵn trong `app/static/dist`, nên chạy dự án không cần Node.js. Khi sửa giao diện: `cd frontend; npm ci; npm run dev` (Vite proxy tới server :8010), rồi `npm run typecheck; npm run lint; npm test; npm run build` và commit `app/static/dist`. Đặt `FRONTEND=legacy` trong `.env` để quay lại giao diện JavaScript thuần cũ (`app/static/js`); server cũng tự dùng bản cũ khi chưa có `app/static/dist`. Markup, class và `data-*` giữ nguyên nên cùng CSS và cùng script QA (`scripts/*_qa.py`) chạy được trên cả hai bản.
 - **Chữ, tương phản, giao diện tối, ảnh** (cập nhật 26/10/2026): cỡ chữ tối thiểu 11px; chữ đạt tương phản WCAG AA (axe-core: 698 → 1 vi phạm trên 19 trang, 1 ở giao diện tối; điểm còn lại là chữ trang trí "V."); giao diện tối theo hệ điều hành hoặc nút trên header; chuyển trang có View Transitions (tự tắt khi bật giảm chuyển động); ảnh dùng AVIF/WebP nhiều kích thước (`scripts/optimize_images.py`, giảm khoảng 80–90% dung lượng ảnh mỗi trang). Ảnh JPG gốc vẫn được giữ cho CLIP và bản dự phòng.
 - **ALS** (`app/ai/als.py`): phân rã ma trận ngầm định (ALS-WR, NumPy thuần) trên cùng ma trận tương tác với CF. Có tại `GET /api/recommendations/als` và là phương pháp thứ tư trong **Đánh giá mô hình** của trang quản trị; không đưa vào ba chế độ của trang "Dành riêng cho bạn". Mặc định nhỏ (4 nhân tố, regularization 10) vì dữ liệu mẫu chỉ có khoảng 50 người dùng. Đo ngày 26/10/2026 trên 51 người dùng test mô phỏng (K=10, NDCG): CF 0,207 · ALS 0,192 · Hybrid 0,168 · CLIP 0,014. Tham số ALS được chọn bằng lưới nhỏ trên chính tập này nên số của ALS hơi lạc quan.
 - **SigLIP / SigLIP 2** thay CLIP: đặt `CLIP_MODEL=google/siglip2-base-patch16-224` trong `.env` (lần đầu tải về cache Hugging Face, khoảng 1,5 GB), rồi vào **Gợi ý & mô hình AI → Tạo / cập nhật CLIP** (257 sản phẩm mất khoảng 3 phút trên CPU). Vector 768 chiều lưu ở `data/embeddings/<tên-mô-hình>/`; đổi mô hình làm mọi embedding cũ không còn hợp lệ cho tới khi tạo lại, và số liệu đánh giá đổi theo. Đo ngày 26/10/2026 trên bản sao dữ liệu (cùng 51 người dùng, K=10, NDCG): chỉ-CLIP 0,014 → 0,019, Hybrid 0,168 → 0,174, chênh lệch nhỏ. Mặc định vẫn là CLIP ViT-B/32 để khớp báo cáo luận văn.
@@ -180,21 +180,28 @@ Nguồn ảnh biên tập: `app/static/images/assets.json` (Unsplash). Catalog m
 # Chuẩn hóa CSV: bỏ thiếu tên/giá/ảnh và trùng tên
 .\.venv\Scripts\python.exe scripts/preprocess.py data/raw/source.csv data/processed/products.csv
 
+# Chỉ kiểm tra (không ghi gì vào database)
+.\.venv\Scripts\python.exe scripts/import_dataset.py data/processed/products.csv --check
+
 # Nhập CSV; bỏ trùng tên, báo lỗi từng dòng, không tải ảnh tùy ý từ Internet
 .\.venv\Scripts\python.exe scripts/import_dataset.py data/processed/products.csv
 ```
 
-Các cột: `name,description,price,gender,color,material,style,thumbnail,category,brand,clip_text`; tùy chọn `stock,sizes,original_price`. `sizes` dùng dấu `|` (ví dụ `S|M|L`). `thumbnail` là đường dẫn `/static/images/ten-anh.jpg` hoặc `/static/uploads/ten-anh.jpg` có thật trên máy. Importer tạo danh mục/thương hiệu khi cần, validate bằng Pydantic và xử lý transaction từng dòng. Sau import, tạo/cập nhật embedding.
+Các cột: `name,description,price,gender,color,material,style,thumbnail,category,brand,clip_text`; tùy chọn `stock,sizes,original_price`. `sizes` dùng dấu `|` (ví dụ `S|M|L`). `thumbnail` là đường dẫn `/static/images/ten-anh.jpg` hoặc `/static/uploads/ten-anh.jpg` có thật trên máy. Importer tạo danh mục/thương hiệu khi cần, validate bằng Pydantic và xử lý transaction từng dòng. Sau import, tạo/cập nhật embedding. Quản trị viên cũng có thể nhập ở trang **Quản trị → Dữ liệu → Nhập sản phẩm từ CSV**: kiểm tra trước rồi mới thêm, dùng chung logic với script.
 
 ## Kiểm thử
 
 ```powershell
 .\.venv\Scripts\python.exe -m pytest -q
+.\.venv\Scripts\python.exe -m ruff check .     # lint Python, chỉ bắt lỗi (ruff.toml)
+cd frontend; npm run lint; cd ..                 # lint React/TS (oxlint)
 
 # Chạy thêm tích hợp pretrained CLIP thật (cần model cache/mạng lần đầu)
 $env:RUN_CLIP_TESTS = '1'
 .\.venv\Scripts\python.exe -m pytest -q
 ```
+
+Kiểm tra trên trình duyệt (luồng mua hàng và quản trị thật, hiệu năng điện thoại): xem `scripts/browser_checks/README.md`. Các script này chạy trên một server cô lập, không đụng database `nera`.
 
 Kiểm thử mặc định dùng SQLite tạm riêng, không tác động database đang sử dụng. Chạy trên PostgreSQL: đặt `TEST_DATABASE_URL` trỏ tới database có tên kết thúc bằng `_test` (database này bị xóa sạch khi chạy test). Bao phủ auth, quyền admin, CSRF khác origin, CRUD, filter/sort, giỏ/đặt hàng/tồn kho, debounce, favorite, cold-start, CF, công thức hybrid, cosine, chống leakage, chỉ số xếp hạng và API gợi ý. Tích hợp CLIP kiểm tra vector ảnh/văn bản thật và chuẩn L2.
 

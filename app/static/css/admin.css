@@ -303,3 +303,98 @@
 :root body.route-admin .experiment-verdict.is-found { box-shadow: inset 3px 0 0 var(--brand); }
 :root body.route-admin .reading-hint { margin: 0 0 10px; padding: 10px 12px; border-radius: 10px; background: var(--nera-bg); border: 1px dashed var(--nera-border); font-size: 14px; color: var(--nera-text); }
 :root body.route-admin .reading-hint a { color: var(--nera-primary-text); text-decoration: underline; text-underline-offset: 3px; }
+
+/* ==== Section 8 of the design document (07/11/2026) ==================================================================== */
+/* AI page: four zones of the core recommender, two by two; extensions folded below. */
+:root body.route-admin .ai-zones { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--admin-gap); margin-bottom: var(--admin-gap); align-items: start; }
+:root body.route-admin .ai-zones > .admin-panel { margin-bottom: 0; }
+:root body.route-admin .ai-zone h2 { display: flex; align-items: center; gap: 10px; }
+:root body.route-admin .zone-index { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--nera-primary); color: var(--nera-on-primary); font: 600 13px/1 var(--sans); }
+:root body.route-admin .hybrid-formula { margin: 0 0 12px; padding: 12px 14px; border-radius: var(--nera-radius); background: var(--nera-bg); border: 1px solid var(--nera-border); font: 500 16px/1.4 var(--sans); color: var(--nera-text); }
+:root body.route-admin .hybrid-formula i { font-style: normal; font-weight: 700; }
+:root body.route-admin .hybrid-rules { margin: 0 0 14px; padding-left: 18px; display: grid; gap: 6px; font-size: 14px; line-height: 1.5; color: var(--nera-text); }
+:root body.route-admin .audit-title { font: 600 14px/1.4 var(--sans); margin: 18px 0 8px; }
+:root body.route-admin .audit-list { list-style: none; margin: 0; padding: 0; display: grid; }
+:root body.route-admin .audit-list li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 0; border-top: 1px solid var(--nera-border); font-size: 14px; }
+:root body.route-admin .audit-list li:first-child { border-top: 0; }
+:root body.route-admin .audit-list b { display: block; font-weight: 600; overflow-wrap: anywhere; }
+:root body.route-admin .audit-list small { color: var(--nera-muted); font-size: 12.5px; }
+:root body.route-admin .run-error { color: var(--nera-error); white-space: normal; }
+:root body.route-admin .ai-advanced summary { cursor: pointer; font: 600 16px/1.4 var(--sans); }
+:root body.route-admin .ai-advanced[open] summary { margin-bottom: 12px; }
+@media (max-width: 1100px) { :root body.route-admin .ai-zones { grid-template-columns: minmax(0, 1fr); } }
+
+/* Evaluation: caveats right under the table; "not enough evidence" stated in words. */
+:root body.route-admin .eval-caveats { margin: -6px 0 var(--admin-gap); padding: 12px 16px 12px 32px; border: 1px solid var(--nera-border); border-radius: var(--admin-radius);
+  background: var(--nera-surface); display: grid; gap: 4px; font-size: 13.5px; line-height: 1.55; color: var(--nera-text); }
+:root body.route-admin .reading-evidence { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 10px; font-size: 14px; color: var(--nera-text); }
+:root body.route-admin .reading-evidence .status-pill { background: var(--nera-blush); color: var(--nera-primary-text); font-weight: 600; }
+
+/* Overview: recent orders as short rows. */
+:root body.route-admin .recent-orders { list-style: none; margin: 0 0 12px; padding: 0; display: grid; }
+:root body.route-admin .recent-orders li { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 12px; align-items: center; padding: 9px 0; border-top: 1px solid var(--nera-border); font-size: 14px; }
+:root body.route-admin .recent-orders li:first-child { border-top: 0; }
+:root body.route-admin .recent-orders small { display: block; font-size: 12.5px; color: var(--nera-muted); }
+:root body.route-admin .recent-orders b { font-variant-numeric: tabular-nums; }
+
+/* Orders: date range next to the status tabs. */
+:root body.route-admin .date-range { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; margin: 0 0 14px; }
+:root body.route-admin .date-range label { display: grid; gap: 4px; font-size: 13px; color: var(--nera-muted); }
+
+/* A/B: the design of the test as a definition list; name and hypothesis span the form. */
+:root body.route-admin .experiment-wide { grid-column: 1 / -1; display: grid; gap: 4px; }
+:root body.route-admin .experiment-wide textarea { width: 100%; box-sizing: border-box; padding: 10px 12px; font: 400 14px/1.5 var(--sans); border: 1px solid color-mix(in oklab, var(--nera-text) 28%, transparent); border-radius: 8px; background: var(--nera-surface); color: var(--nera-text); }
+:root body.route-admin .experiment-design { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 8px; margin: 14px 0 0; }
+:root body.route-admin .experiment-design div { padding: 10px 12px; border: 1px solid var(--nera-border); border-radius: 10px; background: var(--nera-bg); }
+:root body.route-admin .experiment-design dt { font-size: 12px; color: var(--nera-muted); }
+:root body.route-admin .experiment-design dd { margin: 2px 0 0; font-size: 13.5px; color: var(--nera-text); }
+
+/* Admin tables: no tiny text. */
+:root body.route-admin .admin-table { font-size: 14px; }
+:root body.route-admin .admin-table th { font-size: 13px; }
+/* A visually-hidden note inside a cell is absolutely positioned; without a positioned scroll box it escaped the box and widened the page. */
+:root body.route-admin .admin-table-wrap { position: relative; }
+/* Several actions in a page head wrap onto the next line instead of widening the page. */
+:root body.route-admin .admin-head-actions { flex-wrap: wrap; }
+@media (max-width: 700px) { :root body.route-admin .admin-head > div:first-child { min-width: 0; } :root body.route-admin .admin-head-actions { max-width: 100%; } }
+/* Five KPI cards share one row on a desktop instead of leaving the fifth alone. */
+:root body.route-admin .admin-metrics { grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); }
+:root body.route-admin .admin-table-wrap:focus-visible { outline: 2px solid var(--nera-primary-text); outline-offset: 2px; }
+
+/* CSV import: file, check, add; the report below. */
+:root body.route-admin .csv-import-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 12px 0; }
+:root body.route-admin .csv-import-row input[type=file] { font-size: 14px; max-width: 100%; }
+:root body.route-admin .csv-summary { font-weight: 600; color: var(--nera-text); }
+:root body.route-admin .csv-import .admin-table td:last-child { white-space: normal; min-width: 280px; }
+:root body.route-admin .csv-import .admin-table td:nth-child(3) { white-space: nowrap; }
+
+/* Phương pháp & bằng chứng: pipeline steps, definition rows. Status is always written, colour only repeats it. */
+:root body.route-admin .pipeline-flow { list-style: none; margin: 12px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); gap: 12px; }
+:root body.route-admin .pipeline-step { display: grid; gap: 6px; align-content: start; justify-items: start; padding: 14px 16px; border: 1px solid var(--nera-border); border-left-width: 3px; border-radius: var(--nera-radius); background: var(--nera-surface); }
+:root body.route-admin .pipeline-step.is-ok { border-left-color: var(--nera-success); }
+:root body.route-admin .pipeline-step.is-warn { border-left-color: var(--nera-champagne); }
+:root body.route-admin .pipeline-step.is-error { border-left-color: var(--nera-error); }
+:root body.route-admin .pipeline-step b { font-size: 15px; color: var(--nera-text); }
+:root body.route-admin .pipeline-step p { margin: 0; font-size: 13px; line-height: 1.5; color: var(--nera-muted); }
+:root body.route-admin .pipeline-step p.form-error { color: var(--nera-error); }
+:root body.route-admin .pipeline-index { font-size: 12px; font-weight: 600; letter-spacing: .02em; color: var(--nera-muted); }
+:root body.route-admin .method-rows { margin: 8px 0 0; display: grid; }
+:root body.route-admin .method-rows > div { display: grid; grid-template-columns: minmax(140px, 220px) 1fr; gap: 4px 20px; padding: 10px 0; border-top: 1px solid var(--nera-border); }
+:root body.route-admin .method-rows dt { font-weight: 600; color: var(--nera-text); }
+:root body.route-admin .method-rows dd { margin: 0; color: var(--nera-text); line-height: 1.55; overflow-wrap: anywhere; }
+:root body.route-admin .method-rows code { white-space: normal; font-size: 13px; }
+:root body.route-admin .method-subhead { margin: 20px 0 8px; font-size: 15px; font-weight: 600; color: var(--nera-text); }
+@media (max-width: 640px) { :root body.route-admin .method-rows > div { grid-template-columns: 1fr; } }
+
+/* Text-heavy tables (definitions, reason codes) wrap instead of scrolling sideways. */
+:root body.route-admin .method-text-table .admin-table td { white-space: normal; vertical-align: top; min-width: 150px; line-height: 1.5; }
+:root body.route-admin .method-text-table .admin-table td:first-child { min-width: 130px; }
+
+:root body.route-admin .method-text-table .status-pill { white-space: normal; line-height: 1.4; }
+
+/* Document §12: charts animate gently when the data changes; no WebGL anywhere in the admin. */
+:root body.route-admin .bar-value { transition: width .3s ease-out; }
+:root body.route-admin .column-chart-bar > span { transition: height .3s ease-out; }
+
+:root body.route-admin .admin-stamp { display: flex; align-items: center; gap: 6px; margin: 0 0 12px; font-size: 13px; color: var(--nera-muted); }
+:root body.route-admin .admin-stamp svg { width: 15px; height: 15px; }

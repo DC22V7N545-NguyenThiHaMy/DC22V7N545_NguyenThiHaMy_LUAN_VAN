@@ -9,13 +9,14 @@ import base64
 import json
 import os
 from pathlib import Path
+from xml.sax.saxutils import escape
 
 OUT = Path(__file__).with_name('NERA-UML.mdj')
 
 # Participants used across diagrams (short key -> lifeline name), so every diagram names things the same way.
 P = {
     'kh': 'Khách hàng', 'qt': 'Quản trị viên', 'ui': 'Giao diện React', 'api': 'FastAPI (routes)', 'auth': 'Dịch vụ xác thực',
-    'db': 'CSDL SQLite', 'mail': 'Mailer SMTP', 'gg': 'Google OAuth', 'rec': 'Bộ gợi ý Hybrid', 'cf': 'Mô hình hành vi (CF/ALS/EASE/RP3β)',
+    'db': 'CSDL PostgreSQL', 'mail': 'Mailer SMTP', 'gg': 'Google OAuth', 'rec': 'Bộ gợi ý Hybrid', 'cf': 'Mô hình hành vi (CF/ALS/EASE/RP3β)',
     'clip': 'CLIP encoder', 'npz': 'Kho embedding .npz', 'com': 'Dịch vụ thương mại', 'payos': 'payOS', 'bank': 'Ngân hàng (VietQR)',
     'job': 'Tác vụ nền', 'eval': 'Đánh giá mô hình', 'exp': 'Dịch vụ A/B', 'ana': 'Thống kê', 'xlsx': 'Bộ ghi Excel', 'br': 'Trình duyệt (localStorage)',
     'gl': 'WebGL (three.js)', 'mig': 'Alembic migrations', 'amz': 'Dữ liệu Amazon Fashion', 'scr': 'Script thí nghiệm',
@@ -67,6 +68,11 @@ DIAGRAMS = [
             ('api', 'mail', '~', 'gửi mã'), ('api', 'ui', '<', 'cùng một câu trả lời (không lộ email)'), ('kh', 'ui', '>', 'mã + mật khẩu mới'),
             ('ui', 'api', '>', 'POST /api/auth/reset-password'), ('api', 'db', '>', 'đổi mật khẩu, hủy mọi phiên cũ'), ('api', 'ui', '<', 'phiên mới'),
         ]),
+        ('14 Đổi mật khẩu khi đã đăng nhập', ['kh', 'ui', 'api', 'auth', 'db'], [
+            ('kh', 'ui', '>', 'mật khẩu hiện tại, mật khẩu mới, nhập lại'), ('ui', '@', '@', 'kiểm tra nhập lại khớp'), ('ui', 'api', '>', 'POST /api/auth/change-password'),
+            ('api', 'auth', '>', 'giới hạn số lần thử'), ('auth', '@', '@', 'xác minh Argon2 mật khẩu hiện tại'), ('auth', 'db', '>', 'băm mật khẩu mới, hủy mọi phiên cũ'),
+            ('auth', 'db', '>', 'tạo phiên mới'), ('api', 'ui', '<', 'cookie phiên mới'), ('ui', 'kh', '<', '"Đã đổi mật khẩu", thiết bị khác bị đăng xuất'),
+        ]),
     ]),
     ('02 Mua sắm', [
         ('20 Duyệt danh mục và lọc', ['kh', 'ui', 'api', 'db'], [
@@ -74,11 +80,13 @@ DIAGRAMS = [
             ('api', 'db', '>', 'truy vấn có điều kiện + đếm'), ('db', 'api', '<', 'sản phẩm'), ('api', 'ui', '<', 'trang kết quả'),
             ('ui', 'kh', '<', 'lưới thẻ nghiêng 3D, chip bộ lọc'),
         ]),
-        ('21 Xem chi tiết sản phẩm', ['kh', 'ui', 'api', 'rec', 'db', 'gl'], [
-            ('kh', 'ui', '>', 'mở /san-pham/{id}'), ('ui', 'api', '>', 'GET /api/products/{id}'), ('api', 'db', '>', 'ghi tương tác view (debounce 30 phút)'),
-            ('ui', 'api', '>', 'GET /recommendations/similar/{id}'), ('api', 'rec', '>', 'cosine CLIP'), ('ui', 'api', '>', 'GET /recommendations/outfit/{id}'),
-            ('ui', 'api', '>', 'GET /products/{id}/reviews'), ('api', 'ui', '<', 'sản phẩm, tương tự, set đồ, đánh giá'), ('ui', 'gl', '>', 'tấm vải 3D từ ảnh'),
-            ('ui', '@', '@', 'lưu id vào danh sách vừa xem'), ('ui', 'kh', '<', 'trang chi tiết'),
+        ('21 Xem chi tiết sản phẩm', ['kh', 'ui', 'api', 'rec', 'db'], [
+            ('kh', 'ui', '>', 'mở /san-pham/{id}'), ('ui', 'api', '>', 'GET /api/products/{id}'), ('api', 'db', '>', 'ghi view (debounce 30 phút; bỏ qua trình duyệt tự động)'),
+            ('ui', 'api', '>', 'GET /recommendations/similar/{id}'), ('api', 'rec', '>', 'cosine CLIP, chỉ món còn hàng (similar_style)'),
+            ('ui', 'api', '>', 'GET /recommendations/also/{id}'), ('api', 'rec', '>', 'CF item–item: cosine cột (also_interested)'),
+            ('ui', 'api', '>', 'GET /recommendations/outfit/{id}'), ('ui', 'api', '>', 'GET /products/{id}/reviews'),
+            ('api', 'ui', '<', 'sản phẩm, gợi ý kèm reason_code, set đồ, đánh giá'), ('ui', '@', '@', 'zoom ảnh theo con trỏ (chuột); chạm để xem ảnh lớn'),
+            ('ui', '@', '@', 'lưu id vào danh sách vừa xem'), ('ui', 'kh', '<', 'tab Phong cách tương tự / Người có sở thích tương tự / Có thể bạn sẽ thích'),
         ]),
         ('22 Yêu thích', ['kh', 'ui', 'api', 'db'], [
             ('kh', 'ui', '>', 'bấm trái tim'), ('ui', 'api', '>', 'POST /api/favorites/{id}'), ('api', 'db', '>', 'thêm/bỏ yêu thích + tương tác favorite (×3)'),
@@ -104,6 +112,11 @@ DIAGRAMS = [
             ('api', 'com', '>', 'notify_product_change(giá cũ, tồn cũ)'), ('com', 'db', '>', 'tìm người đã yêu thích'), ('com', 'db', '>', 'tạo thông báo price_drop / back_in_stock'),
             ('com', 'mail', '~', 'email tới khách thật'), ('kh', 'ui', '>', 'thấy chuông có số, mở /thong-bao'), ('ui', 'api', '>', 'GET /api/notifications'),
             ('api', 'ui', '<', 'danh sách + số chưa đọc'),
+        ]),
+        ('27 Gửi liên hệ tới cửa hàng', ['kh', 'ui', 'api', 'com', 'db', 'mail'], [
+            ('kh', 'ui', '>', 'họ tên, email, chủ đề, nội dung'), ('ui', 'api', '>', 'POST /api/contact'), ('api', '@', '@', 'giới hạn tần suất; ô bẫy bot'),
+            ('api', 'db', '>', 'tìm các quản trị viên'), ('api', 'com', '>', 'notify(quản trị viên, contact)'), ('com', 'db', '>', 'thông báo cho từng quản trị viên'),
+            ('com', 'mail', '~', 'email nếu đã cấu hình SMTP'), ('api', 'ui', '<', '202'), ('ui', 'kh', '<', '"Đã gửi tới quản trị viên"'),
         ]),
     ]),
     ('03 Thanh toán và đơn hàng', [
@@ -134,11 +147,12 @@ DIAGRAMS = [
     ]),
     ('04 AI gợi ý', [
         ('40 Gợi ý Dành riêng cho bạn (Hybrid, A/B)', ['kh', 'ui', 'api', 'exp', 'rec', 'cf', 'npz', 'db'], [
-            ('kh', 'ui', '>', 'mở Dành riêng cho bạn'), ('ui', 'api', '>', 'GET /recommendations/auto?visitor'), ('api', 'exp', '>', 'resolve: nhóm A/B (SHA-256)'),
-            ('exp', 'api', '<', 'phương pháp của nhóm'), ('api', 'rec', '>', 'recommend(user, method)'), ('rec', 'db', '>', 'sản phẩm + tương tác'),
-            ('rec', 'cf', '>', 'fit + điểm hành vi (γ độ mới)'), ('rec', 'npz', '>', 'hồ sơ CLIP có trọng số'), ('rec', '@', '@', 'Hybrid = α·CF + (1−α)·CLIP'),
-            ('rec', '@', '@', 'giải thích: món lịch sử đóng góp nhiều nhất'), ('rec', 'db', '>', 'RecommendationLog'), ('rec', 'api', '<', 'món + because + parts'),
-            ('api', 'ui', '<', 'danh sách + nhóm A/B'), ('ui', 'kh', '<', 'vòng xoay 3D + "Vì bạn đã …"'),
+            ('kh', 'ui', '>', 'mở Dành riêng cho bạn'), ('ui', 'api', '>', 'GET /recommendations/auto?visitor&bộ lọc'), ('api', 'exp', '>', 'resolve: nhóm A/B (SHA-256)'),
+            ('exp', 'api', '<', 'phương pháp của nhóm'), ('api', 'db', '>', 'món đang ẩn bằng "Không quan tâm"'), ('api', 'rec', '>', 'recommend(user, method, bộ lọc, món ẩn)'),
+            ('rec', 'db', '>', 'sản phẩm đang bán + tương tác'), ('rec', 'cf', '>', 'điểm hành vi (fit lại khi dữ liệu đổi, γ độ mới)'), ('rec', 'npz', '>', 'hồ sơ CLIP có trọng số'),
+            ('rec', '@', '@', 'α_eff·s(CF) + (1−α_eff)·s(CLIP); không đủ tín hiệu → sở thích / phổ biến'),
+            ('rec', '@', '@', 'loại đã mua, hết hàng; hòa điểm theo id; reason_code'), ('rec', 'db', '>', 'RecommendationLog (trừ trình duyệt tự động)'),
+            ('rec', 'api', '<', 'món + reason_code + because'), ('api', 'ui', '<', 'danh sách + trạng thái + nhóm A/B'), ('ui', 'kh', '<', 'nhãn nguồn, "Vì bạn đã …", nút Không quan tâm'),
         ]),
         ('41 Gợi ý theo phiên Vì bạn vừa xem', ['kh', 'ui', 'br', 'api', 'rec', 'npz'], [
             ('kh', 'ui', '>', 'về trang chủ'), ('ui', 'br', '>', 'đọc 10 món vừa xem'), ('ui', 'api', '>', 'GET /recommendations/session?ids'),
@@ -152,9 +166,10 @@ DIAGRAMS = [
             ('ui', 'kh', '<', '"NÉRA hiểu là …" + lưới kết quả'),
         ]),
         ('43 Tìm bằng ảnh', ['kh', 'ui', 'api', 'clip', 'npz'], [
-            ('kh', 'ui', '>', 'tải ảnh lên'), ('ui', 'api', '>', 'POST /recommendations/image-search'), ('api', '@', '@', 'kiểm tra định dạng, dung lượng, độ phân giải'),
-            ('api', 'clip', '>', 'encode ảnh (không lưu ảnh)'), ('clip', 'api', '<', 'vector ảnh'), ('api', 'npz', '>', 'cosine với vector ảnh catalog'),
-            ('api', 'ui', '<', 'sản phẩm + điểm tương đồng'), ('ui', 'kh', '<', 'kết quả tương tự'),
+            ('kh', 'ui', '>', 'chọn hoặc chụp ảnh'), ('ui', '@', '@', 'kiểm tra loại, dung lượng; xem trước (chưa gửi)'), ('kh', 'ui', '>', 'Tìm thiết kế tương tự'),
+            ('ui', 'api', '>', 'POST /recommendations/image-search'), ('api', '@', '@', 'kiểm tra định dạng, 5 MB, 25 MP; ảnh < 224 px → lời nhắc'),
+            ('api', 'clip', '>', 'encode ảnh (không lưu ảnh)'), ('clip', 'api', '<', 'vector ảnh'), ('api', 'npz', '>', 'cosine với vector ảnh, chỉ món còn hàng'),
+            ('api', 'ui', '<', 'sản phẩm + similar_style + lời nhắc'), ('ui', 'kh', '<', 'kết quả "CLIP · theo ảnh" (không phải Hybrid)'),
         ]),
         ('44 Phối đồ Hoàn thiện set đồ', ['kh', 'ui', 'api', 'rec', 'npz', 'db'], [
             ('ui', 'api', '>', 'GET /recommendations/outfit/{id}'), ('api', 'rec', '>', 'complete_look(sản phẩm)'), ('rec', 'db', '>', 'sản phẩm cùng đối tượng, còn hàng'),
@@ -163,9 +178,21 @@ DIAGRAMS = [
             ('kh', 'ui', '>', 'Đổi món'), ('ui', 'kh', '<', 'món thay thế, tổng giá cập nhật'),
         ]),
         ('45 Ghi lượt hiển thị và lượt nhấp', ['kh', 'ui', 'br', 'api', 'exp', 'db'], [
-            ('ui', 'br', '>', 'visitor id ngẫu nhiên'), ('kh', 'ui', '>', 'cuộn tới thẻ gợi ý (≥50% hiển thị)'), ('ui', '@', '@', 'xếp hàng impression'),
+            ('ui', 'br', '>', 'visitor id ngẫu nhiên'), ('kh', 'ui', '>', 'cuộn tới thẻ gợi ý (≥50% hiển thị)'), ('ui', '@', '@', 'xếp hàng impression (bỏ qua nếu navigator.webdriver)'),
             ('kh', 'ui', '>', 'bấm thẻ'), ('ui', 'api', '~', 'POST /api/rec-events (≤60 sự kiện, keepalive)'), ('api', 'exp', '>', 'tính nhóm A/B ở server'),
-            ('api', 'db', '>', 'lưu rec_events'), ('api', 'ui', '<', '202'),
+            ('api', '@', '@', 'bỏ impression/click có X-Automation'), ('api', 'db', '>', 'lưu rec_events'), ('api', 'ui', '<', '202'),
+        ]),
+        ('46 Không quan tâm và hoàn tác', ['kh', 'ui', 'api', 'rec', 'db'], [
+            ('kh', 'ui', '>', 'bấm Không quan tâm trên thẻ gợi ý'), ('ui', 'api', '>', 'POST /api/rec-events (dismiss)'), ('api', 'db', '>', 'lưu dismiss theo tài khoản hoặc mã trình duyệt'),
+            ('ui', 'kh', '<', 'thẻ thu lại + nút Hoàn tác'), ('kh', 'ui', '>', 'tải danh sách gợi ý lần sau'), ('ui', 'api', '>', 'GET /recommendations/...'),
+            ('api', 'db', '>', 'món đang ẩn (sự kiện mới nhất là dismiss)'), ('api', 'rec', '>', 'recommend(..., loại món ẩn)'), ('rec', 'api', '<', 'danh sách không có món đó'),
+            ('kh', 'ui', '>', 'Hoàn tác'), ('ui', 'api', '>', 'POST /api/rec-events (restore)'), ('api', 'db', '>', 'lưu restore (không dùng để huấn luyện)'),
+        ]),
+        ('47 Chọn sở thích khi chưa có lịch sử', ['kh', 'ui', 'br', 'api', 'rec', 'db'], [
+            ('kh', 'ui', '>', 'trả lời: dành cho ai, phong cách, gam màu, ngân sách'), ('ui', 'api', '>', 'PUT /api/profile (đã đăng nhập)'), ('api', 'db', '>', 'lưu preferences'),
+            ('ui', 'br', '>', 'lưu sở thích trên trình duyệt (khách)'), ('ui', 'api', '>', 'GET /recommendations/auto (khách kèm pref_*)'), ('api', 'rec', '>', 'recommend: chưa có lịch sử'),
+            ('rec', '@', '@', 'điểm phổ biến + cộng điểm sở thích (không dùng CLIP)'), ('rec', 'api', '<', 'status preferences, reason selected_preferences'),
+            ('api', 'ui', '<', 'danh sách'), ('ui', 'kh', '<', '"Dựa trên sở thích bạn chọn" + sở thích khớp'),
         ]),
     ]),
     ('05 Quản trị', [
@@ -187,9 +214,11 @@ DIAGRAMS = [
         ]),
         ('53 Đánh giá mô hình offline', ['qt', 'ui', 'api', 'job', 'eval', 'cf', 'npz', 'db'], [
             ('qt', 'ui', '>', 'chọn K, Chạy đánh giá'), ('ui', 'api', '>', 'POST /api/admin/ai/evaluate?k'), ('api', 'job', '~', 'luồng nền'),
-            ('job', 'eval', '>', 'evaluate(db, k)'), ('eval', 'db', '>', 'tương tác'), ('eval', '@', '@', 'temporal split, loại rò rỉ'), ('eval', 'cf', '>', 'fit CF, ALS, EASE, RP3β'),
-            ('eval', 'npz', '>', 'hồ sơ CLIP'), ('eval', '@', '@', 'Precision, Recall, NDCG, Hit Rate, Coverage, latency'), ('eval', 'db', '>', 'ModelEvaluation'),
-            ('ui', 'api', '>', 'GET /api/admin/evaluations'), ('api', 'ui', '<', 'biểu đồ 6 mô hình'),
+            ('job', 'eval', '>', 'evaluate(db, k)'), ('eval', 'db', '>', 'tương tác'), ('eval', '@', '@', 'leave-last-out theo thời gian; đếm rò rỉ'),
+            ('eval', 'cf', '>', 'fit CF, ALS, EASE, RP3β trên train'), ('eval', 'npz', '>', 'hồ sơ CLIP'),
+            ('eval', '@', '@', '6 phương pháp + baseline Phổ biến; K = 5/10/20; độ phủ, độ mới, đa dạng'), ('eval', '@', '@', 'chọn α trên validation tách từ train'),
+            ('eval', '@', '@', 'bootstrap 1.000 lần, so theo cặp'), ('eval', '@', '@', 'mô phỏng ít lịch sử; tách theo mốc thời gian chung'),
+            ('eval', 'db', '>', 'ModelRun (kết quả) + ModelEvaluation'), ('ui', 'api', '>', 'GET /api/admin/evaluations'), ('api', 'ui', '<', 'bảng, khoảng tin cậy, độ vững'),
         ]),
         ('54 Thí nghiệm A/B và chỉ số online', ['qt', 'ui', 'api', 'exp', 'db'], [
             ('qt', 'ui', '>', 'bật A/B, chọn phương pháp nhóm A và B'), ('ui', 'api', '>', 'PUT /api/admin/experiment'), ('api', 'exp', '>', 'lưu, đặt lại thời điểm bắt đầu'),
@@ -215,6 +244,23 @@ DIAGRAMS = [
             ('scr', 'amz', '>', 'tải ảnh (images)'), ('scr', 'clip', '>', 'embed ảnh + văn bản'), ('qt', 'scr', '>', 'real_data_tuning.py --extra-train --ensemble'),
             ('scr', '@', '@', 'tách test / validation theo thời gian'), ('scr', 'cf', '>', 'lưới siêu tham số 6 họ mô hình'), ('scr', 'eval', '>', 'chấm test đúng một lần'),
             ('eval', 'scr', '<', 'NDCG@10, KTC 95% bootstrap'), ('scr', 'qt', '<', 'artifacts/real-data-tuning-*.json'),
+        ]),
+        ('59 Nhập sản phẩm từ CSV', ['qt', 'ui', 'api', 'db'], [
+            ('qt', 'ui', '>', 'chọn tệp CSV'), ('ui', 'api', '>', 'POST /api/admin/import/preview'), ('api', '@', '@', 'UTF-8, ≤ 2 MB, ≤ 1.000 dòng, đủ cột bắt buộc'),
+            ('api', 'db', '>', 'tên đã có, danh mục, thương hiệu'), ('api', '@', '@', 'kiểm tra từng dòng (Pydantic, ảnh có thật), không ghi gì'),
+            ('api', 'ui', '<', 'từng dòng: mới / trùng / lỗi + lý do'), ('qt', 'ui', '>', 'Thêm N sản phẩm mới (xác nhận)'), ('ui', 'api', '>', 'POST /api/admin/import/commit'),
+            ('api', 'db', '>', 'tạo danh mục/thương hiệu thiếu; thêm từng dòng, không ghi đè'), ('api', 'db', '>', 'nhật ký thay đổi'), ('api', 'ui', '<', 'số sản phẩm đã thêm'),
+        ]),
+        ('60 Phương pháp và bằng chứng', ['qt', 'ui', 'api', 'rec', 'db', 'npz'], [
+            ('qt', 'ui', '>', 'mở Phương pháp & bằng chứng'), ('ui', 'api', '>', 'GET /api/admin/methodology'), ('api', 'db', '>', 'sản phẩm, tương tác, cấu hình, lần đánh giá gần nhất'),
+            ('api', 'npz', '>', 'sức khỏe embedding'), ('api', 'rec', '>', 'mô hình trong bộ nhớ có khớp dữ liệu'), ('api', '@', '@', 'trạng thái pipeline 8 bước; mã phiên bản đang phục vụ'),
+            ('api', '@', '@', 'so phiên bản với ảnh chụp dữ liệu của lần đánh giá'), ('api', 'ui', '<', 'định nghĩa, công thức, mã lý do, bằng chứng, hạn chế'),
+            ('qt', 'ui', '>', 'Tải Markdown / JSON'), ('ui', 'qt', '<', 'tệp cho phụ lục luận văn'),
+        ]),
+        ('61 Nhật ký và hoàn tác cấu hình', ['qt', 'ui', 'api', 'db', 'rec'], [
+            ('qt', 'ui', '>', 'đổi α hoặc mô hình hành vi'), ('ui', 'api', '>', 'PUT /api/admin/ai/settings | /ai/models'), ('api', 'db', '>', 'lưu cấu hình + mục nhật ký (trước/sau)'),
+            ('qt', 'ui', '>', 'mở Nhật ký'), ('ui', 'api', '>', 'GET /api/admin/audit?area'), ('api', 'ui', '<', 'ai, khi nào, trước/sau'), ('qt', 'ui', '>', 'Hoàn tác'),
+            ('ui', 'api', '>', 'POST /api/admin/audit/{id}/revert'), ('api', 'db', '>', 'khôi phục giá trị trước + ghi nhật ký'), ('rec', 'db', '>', 'lần gợi ý sau dùng cấu hình đã khôi phục'),
         ]),
     ]),
 ]
@@ -314,11 +360,14 @@ def build_interaction(collaboration, title, keys, messages):
 
 # --- SVG writer (same layout as the StarUML diagrams, for the thesis and for viewing without StarUML) --------------
 
-from xml.sax.saxutils import escape
 
 def svg_diagram(title, keys, messages):
     offset = 34  # room for the UML frame tab
     boxes, width = columns(keys)
+    # A self-call writes its label to the right of its lifeline; widen the picture when that label would cross the frame.
+    for n, (source, _, kind, text) in enumerate(messages, start=1):
+        if kind == '@':
+            width = max(width, boxes[source][2] + 46 + int(len(f'{n}: {text}') * 7.0) + 24)
     height = offset + FIRST_ROW + len(messages) * ROW + 50
     out = [f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" viewBox="0 0 {width} {height}" font-family="Arial, Helvetica, sans-serif" font-size="13">',
            # Black and white for print; a white halo keeps labels readable where they cross a lifeline.

@@ -1,7 +1,6 @@
 """Optional browser checks for admin and checkout, against running local instance."""
 from pathlib import Path
 from playwright.sync_api import sync_playwright
-import time
 
 ROOT=Path(__file__).resolve().parents[1]
 
