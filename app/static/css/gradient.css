@@ -1,0 +1,62 @@
+/* Gradient layer (09/11/2026): the main colours of the Espresso card (mocha, espresso, champagne, sand) become soft
+   tone-on-tone gradients. Loaded last; it changes surfaces only, never text colours or sizes. Kept within the card's
+   own hues (no neon, no extra glow) so contrast stays where it was: white text on mocha/espresso, espresso on sand. */
+:root body {
+  --g-primary: linear-gradient(135deg, #a8724f 0%, #8b5a3c 48%, #6c4128 100%);
+  --g-primary-hover: linear-gradient(135deg, #b98260 0%, #9a6545 50%, #7a4b30 100%);
+  --g-deep: linear-gradient(118deg, #24160e 0%, #332016 46%, #4b2f1f 100%);
+  --g-deep-glow: radial-gradient(70% 90% at 88% 8%, rgb(186 152 120 / .2), transparent 62%), linear-gradient(125deg, #22150d 0%, #332016 44%, #553623 100%);
+  --g-champagne: linear-gradient(135deg, #dcc3a5 0%, #ba9878 52%, #977353 100%);
+  --g-sand: linear-gradient(135deg, #f6ede3 0%, #ecdfd1 55%, #e2d0bd 100%);
+  --g-text-dark: linear-gradient(100deg, #8b5a3c 0%, #a9774f 50%, #ba9878 100%);
+  --g-text-light: linear-gradient(100deg, #f7ead9 0%, #e2c6a6 50%, #c9a582 100%);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) body {
+    --g-deep: linear-gradient(118deg, #0b0806 0%, #160f0a 50%, #2a1b12 100%);
+    --g-deep-glow: radial-gradient(70% 90% at 88% 8%, rgb(186 152 120 / .14), transparent 62%), linear-gradient(125deg, #0b0806 0%, #18100b 46%, #2e1d13 100%);
+    --g-sand: linear-gradient(135deg, #3d2c21 0%, #33251c 100%);
+    --g-text-dark: linear-gradient(100deg, #dcae88 0%, #e8c6a3 100%);
+  }
+}
+:root[data-theme="dark"] body {
+  --g-deep: linear-gradient(118deg, #0b0806 0%, #160f0a 50%, #2a1b12 100%);
+  --g-deep-glow: radial-gradient(70% 90% at 88% 8%, rgb(186 152 120 / .14), transparent 62%), linear-gradient(125deg, #0b0806 0%, #18100b 46%, #2e1d13 100%);
+  --g-sand: linear-gradient(135deg, #3d2c21 0%, #33251c 100%);
+  --g-text-dark: linear-gradient(100deg, #dcae88 0%, #e8c6a3 100%);
+}
+
+/* Mocha: actions and the current choice. The border goes transparent so the gradient runs to the edge. */
+:root:root body :is(.button.primary, .button.outline:hover, .wardrobe-cta:hover, .plus-cta, .plus-banner-solid:hover,
+  .tab-button.active, .pagination button.active, .size-button.active, .product-badge.sale, .product-cart:hover,
+  .rec-tablist button.active, .status-tabs > button[aria-pressed=true], .checkout-steps li.active > span, .checkout-steps li.done > span,
+  .account-side nav a[aria-current=page], .muse-mode.active .muse-mode-icon, .quiz-option.selected > i, .clip-steps li.active > span[aria-hidden],
+  .detail-saving, .category-card:hover .category-link, .rail-controls button:hover, .catalog-search .ai-search-toggle[aria-pressed="true"]) {
+  background: var(--g-primary); background-origin: border-box; border-color: transparent;
+}
+:root:root body :is(.button.primary:hover, .plus-cta:hover) { background: var(--g-primary-hover); background-origin: border-box; border-color: transparent; }
+:root:root body :is(.cart-count, .header .header-initial, .bar-value, .shipping-progress > span, .navigation-progress, .quiz-progress > .active) {
+  background: var(--g-primary);
+}
+/* Pseudo-elements cannot sit inside :is(), so they get their own rules. */
+:root:root body .clip-bar::after, :root:root body .foryou-page .muse-mode.active::before { background: var(--g-primary); }
+
+/* Espresso: the deep bands (announcement bar, footer, marquee, the for-you hero, admin sidebar, dark buttons). */
+:root:root body :is(.announcement.announcement-vertical, .footer, .brand-marquee, .toast, .skip-link) { background: var(--g-deep); }
+:root:root body .muse-hero, :root:root body .for-you-hero.muse-hero { background: var(--g-deep-glow); }
+:root:root body.route-admin .admin-sidebar { background: var(--g-deep); }
+:root:root body :is(.nera-hero-actions .button.primary, .plus-banner-solid, .plus-banner-outline:hover, .detail-3d-toggle[aria-pressed="true"], .rec-tablist .rec-method, .hc-arrow:hover) {
+  background: var(--g-deep); background-origin: border-box; border-color: transparent;
+}
+:root:root body :is(.nera-hero-actions .button.primary:hover) { background: var(--g-primary); }
+:root:root body .muse-personal-signature > span { background: var(--g-deep); }
+
+/* Champagne details and the sand/blush pills. */
+:root:root body :is(.rec-tablist button.active .rec-method, .muse-live-dot) { background: var(--g-champagne); }
+:root:root body .muse-curated-seal { background: var(--g-champagne); }
+:root:root body .desktop-nav a.active { background: var(--g-sand); }
+
+/* The italic word in the hero titles carries the gradient as ink (light on the dark for-you hero). */
+@supports (background-clip: text) or (-webkit-background-clip: text) {
+  :root:root body .muse-hero h1 em { background: var(--g-text-light); -webkit-background-clip: text; background-clip: text; color: transparent; padding-right: .08em; }
+}

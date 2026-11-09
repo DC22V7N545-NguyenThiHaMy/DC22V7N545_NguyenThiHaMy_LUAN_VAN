@@ -171,7 +171,7 @@ export function useTracking(tracking: Tracking | undefined, productId: number, p
 }
 
 export function Because({ p }: { p: Product }) {
-  if (!p.because) return p.reason ? <p className="product-reason">✧ {p.reason}</p> : null;
+  if (!p.because) return p.reason ? <p className="product-reason">{p.reason}</p> : null;
   const b = p.because;
   return (
     <div className="product-because">
@@ -224,7 +224,8 @@ export function ProductCard({ p, reason = false, score = false, index = 0, track
         <button className={`product-heart ${saved ? 'saved' : ''}`} data-favorite={p.id} aria-label={saved ? 'Bỏ yêu thích' : 'Yêu thích sản phẩm'} aria-pressed={saved} onClick={() => void toggleFavorite(p.id)}>
           <Icon name="heart" />
         </button>
-        <button className="quick-view" data-quick={p.id} onClick={() => onQuick(p.id)}><Icon name="eye" /> Xem nhanh thiết kế</button>
+        {/* Opens the quick view to pick a size: a design cannot go into the bag without one. */}
+        <button className="quick-view" data-quick={p.id} aria-label={`Chọn kích thước và thêm ${p.name} vào giỏ`} onClick={() => onQuick(p.id)}><Icon name="bag" /> Thêm vào giỏ</button>
         {score && p.score !== undefined && <span className="image-search-score">Độ tương đồng hình ảnh {p.score.toFixed(2).replace('.', ',')}</span>}
       </div>
       <div className="product-info">

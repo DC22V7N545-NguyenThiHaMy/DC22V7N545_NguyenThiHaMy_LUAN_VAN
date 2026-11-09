@@ -23,12 +23,15 @@
   <link rel="stylesheet" href="/static/css/modern.css?v={{ version }}">
   <link rel="stylesheet" href="/static/css/studio.css?v={{ version }}">
   <link rel="stylesheet" href="/static/css/brown.css?v={{ version }}">
+  <link rel="stylesheet" href="/static/css/plus.css?v={{ version }}">
   {#- Every admin.css rule is scoped to body.route-admin. Shop pages fetch it without waiting on it (it is there when the app moves to /quan-tri). #}
   {%- if studio %}
   <link rel="stylesheet" href="/static/css/admin.css?v={{ version }}" media="print" onload="this.media='all'">
   {%- else %}
   <link rel="stylesheet" href="/static/css/admin.css?v={{ version }}">
   {%- endif %}
+  {#- Last on purpose: turns the main colours (mocha, espresso, champagne, sand) into soft gradients, shop and admin. #}
+  <link rel="stylesheet" href="/static/css/gradient.css?v={{ version }}">
   {#- Lazy chunks import "./app.js" with no version. Without this map that is a second URL: a second copy of the app starts, and a stale cached one can draw over the current one. #}
   <script type="importmap">{"imports":{"/static/dist/app.js":"/static/dist/app.js?v={{ version }}"}}</script>
   <script type="module" src="/static/dist/app.js?v={{ version }}"></script>
@@ -38,10 +41,9 @@
   {%- endif %}
 </head>
 <body{% if studio %} class="studio"{% endif %}>
-  <!-- Loading curtain: drawn shut until the shop is ready, then pulled open (Curtain.tsx). Plain HTML/CSS so it shows on the first paint. -->
+  <!-- Loading veil: the page's own light background, which fades away once the first page is ready (Opening.tsx). Plain HTML/CSS so it shows on the first paint. -->
   <div id="preloader" aria-hidden="true">
-    <div class="preloader-velvet"></div>
-    <div class="preloader-mark"><span class="logo-thin">NÉ</span><span class="logo-bold">RA</span><span class="brand-star">✳</span></div>
+    <div class="preloader-mark"><span class="logo-thin">NÉ</span><span class="logo-bold">RA</span><span class="brand-star"><!-- The NÉRA flower, the same as components/BrandFlower.tsx. --><svg class="nera-flower" viewBox="-50 -50 100 100" aria-hidden="true" focusable="false"><defs><linearGradient id="nera-flower-pre-body" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--nera-flower-rim)"/><stop offset=".32" style="stop-color:var(--nera-flower-light)"/><stop offset=".6" style="stop-color:var(--nera-flower-body)"/><stop offset="1" style="stop-color:var(--nera-flower-edge)"/></linearGradient><linearGradient id="nera-flower-pre-shade" x1="0" y1="0" x2="1" y2="0"><stop offset="0" style="stop-color:var(--nera-flower-edge);stop-opacity:0.6"/><stop offset=".4" style="stop-color:var(--nera-flower-edge);stop-opacity:0"/><stop offset=".8" style="stop-color:var(--nera-flower-light);stop-opacity:0"/><stop offset="1" style="stop-color:var(--nera-flower-light);stop-opacity:0.45"/></linearGradient><linearGradient id="nera-flower-pre-sheen" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".45" stop-color="#fff" stop-opacity=".8"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient></defs><g transform="rotate(-95) translate(2.5 0) scale(45.5)"><path d="M0 0C.26-.25.68-.27 1 0C.68.27.26.25 0 0Z" fill="url(#nera-flower-pre-body)"/><path d="M0 0C.26-.25.68-.27 1 0C.68.27.26.25 0 0Z" fill="url(#nera-flower-pre-shade)"/><path d="M.3-.035C.42-.075.6-.075.72-.04C.6-.015.42-.01.3-.035Z" fill="url(#nera-flower-pre-sheen)"/></g><g transform="rotate(-29.5) translate(2.5 0) scale(44)"><path d="M0 0C.26-.25.68-.27 1 0C.68.27.26.25 0 0Z" fill="url(#nera-flower-pre-body)"/><path d="M0 0C.26-.25.68-.27 1 0C.68.27.26.25 0 0Z" fill="url(#nera-flower-pre-shade)"/><path d="M.3-.035C.42-.075.6-.075.72-.04C.6-.015.42-.01.3-.035Z" fill="url(#nera-flower-pre-sheen)"/></g><g transform="rotate(36) translate(2.5 0) scale(38.5)"><path d="M0 0C.26-.25.68-.27 1 0C.68.27.26.25 0 0Z" fill="url(#nera-flower-pre-body)"/><path d="M0 0C.26-.25.68-.27 1 0C.68.27.26.25 0 0Z" fill="url(#nera-flower-pre-shade)"/><path d="M0 0C.26-.25.68-.27 1 0C.68.27.26.25 0 0Z" fill="#fff" opacity=".14"/><path d="M.3-.035C.42-.075.6-.075.72-.04C.6-.015.42-.01.3-.035Z" fill="url(#nera-flower-pre-sheen)"/></g><g transform="rotate(95) translate(2.5 0) scale(44)"><path d="M0 0C.26-.25.68-.27 1 0C.68.27.26.25 0 0Z" fill="url(#nera-flower-pre-body)"/><path d="M0 0C.26-.25.68-.27 1 0C.68.27.26.25 0 0Z" fill="url(#nera-flower-pre-shade)"/><path d="M.3-.035C.42-.075.6-.075.72-.04C.6-.015.42-.01.3-.035Z" fill="url(#nera-flower-pre-sheen)"/></g><g transform="rotate(180) translate(2.5 0) scale(44.5)"><path d="M0 0C.26-.25.68-.27 1 0C.68.27.26.25 0 0Z" fill="url(#nera-flower-pre-body)"/><path d="M0 0C.26-.25.68-.27 1 0C.68.27.26.25 0 0Z" fill="url(#nera-flower-pre-shade)"/><path d="M.3-.035C.42-.075.6-.075.72-.04C.6-.015.42-.01.3-.035Z" fill="url(#nera-flower-pre-sheen)"/></g></svg></span></div>
     <div class="preloader-thread"></div>
   </div>
   <noscript><style>#preloader{display:none}</style></noscript>

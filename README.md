@@ -89,7 +89,7 @@ Banner trang chủ và trang **Dành riêng cho bạn** được thiết kế ri
 - **Tốc độ gợi ý**: mô hình đã fit (CF/ALS/EASE/RP3β, Markov) được giữ trong bộ nhớ và chỉ fit lại khi bảng tương tác hoặc danh mục thay đổi (nhận biết bằng một truy vấn đếm/tổng). Metadata embedding được đọc bằng một truy vấn thay vì một truy vấn cho mỗi sản phẩm. Hybrid qua HTTP giảm từ khoảng 400 ms xuống khoảng 100 ms trên dữ liệu demo.
 - **Giới hạn tần suất cho AI**: tìm bằng ảnh và tìm bằng câu mô tả tối đa `AI_RATE_LIMIT_PER_MINUTE` lần/phút mỗi IP (mặc định 30), vượt quá trả HTTP 429.
 - **Gợi ý theo phiên và độ mới**: món tương tác thứ n tính từ món gần nhất được nhân γⁿ (mặc định γ = 0,7, chọn trên dữ liệu Amazon thật) trong CF, EASE, RP3β và hồ sơ CLIP. Trang chủ có dải **Vì bạn vừa xem** (`/api/recommendations/session`), dựa trên tối đa 10 món vừa xem lưu trong trình duyệt, nên khách chưa đăng nhập cũng có gợi ý.
-- **Quản lý mô hình** (quản trị → Gợi ý & mô hình AI): chọn mô hình hành vi cho Hybrid (CF, ALS, EASE, RP3β), chỉnh siêu tham số và γ, cộng thêm hai thành phần vào Hybrid: chuỗi mua kế tiếp (Markov bậc 1, `ai/sequence.py`) và độ giống mô tả TF-IDF (`ai/text_similarity.py`). Có hai nút chọn sẵn: **Cấu hình gốc** (mặc định, CF + CLIP, tốt nhất trên dữ liệu mô phỏng của cửa hàng) và **Tối ưu cho dữ liệu thật (Amazon)** (RP3β + 0,2 Markov + 0,2 TF-IDF, NDCG@10 0,108 trên Amazon Fashion). Phần đánh giá so sánh đủ 6 mô hình theo cấu hình đang dùng.
+- **Quản lý mô hình** (quản trị → Gợi ý & mô hình AI): chọn mô hình hành vi cho Hybrid (CF, ALS, EASE, RP3β), chỉnh siêu tham số và γ, cộng thêm hai thành phần vào Hybrid: chuỗi mua kế tiếp (Markov bậc 1, `ai/sequence.py`) và độ giống mô tả TF-IDF (`ai/text_similarity.py`). Có hai nút chọn sẵn: **Cấu hình gốc** (mặc định của mã nguồn, CF + CLIP, đúng công thức trong luận văn) và **Tối ưu cho dữ liệu thật (Amazon)** (RP3β + 0,2 Markov + 0,2 TF-IDF, NDCG@10 0,108 trên Amazon Fashion). Nút thứ ba **Tối ưu cho cửa hàng (ALS + CLIP)** áp dụng preset `shop`, chọn trên tập kiểm định của dữ liệu cửa hàng; database `nera` dùng preset này từ 09/11/2026 (xem [Dữ liệu hành vi theo phiên](#dữ-liệu-hành-vi-theo-phiên-09112026)). Nhóm **Nhánh CLIP** của form chỉnh tỉ trọng ảnh (`image_weight`, mặc định 0,6, phần còn lại là văn bản) và quy tắc α hiệu dụng (`cold_ramp`, mặc định bật). Markov và TF-IDF nằm trong nhóm **Phần mở rộng (ngoài CF + CLIP)**. Phần đánh giá so sánh đủ 6 mô hình theo cấu hình đang dùng.
 
 ### Thương mại điện tử
 
@@ -162,9 +162,95 @@ Ba phương pháp dùng cùng tập ứng viên: toàn catalog đang hoạt đ�
 
 Cần tối thiểu 3 người đánh giá hợp lệ và embedding cho mọi sản phẩm để chạy so sánh. Với một target mỗi người, Recall bằng Hit Rate. Catalog nhỏ và K lớn có thể tạo Recall cao; không xem đó là bằng chứng chất lượng trên dữ liệu thương mại.
 
+### Dữ liệu hành vi theo phiên (09/11/2026)
+
+Dữ liệu seed cũ chỉ có 51 người dùng đánh giá được. Tương tác được bốc ngẫu nhiên, độc lập, theo một nhãn duy nhất là phong cách, mà nhãn này do biên tập gán chứ không suy ra từ ảnh. Vì vậy thứ tự tương tác và nội dung ảnh không mang tín hiệu: CLIP thấp hơn cả Popularity, và khoảng tin cậy rộng khoảng ±0,10 nên số liệu dao động mạnh giữa các lần chạy.
+
+`expand_behaviour()` (`app/services/demo_data.py`, chạy trong `seed_data.py` / `expand_demo.py`, một lần, cờ `expanded_behaviour_v3`) thêm **600 khách mô phỏng** với 17.207 tương tác trong 90 ngày, đều gắn `simulated`:
+
+- **Gu.** Mỗi khách có đối tượng (Nữ/Nam), 2 loại đồ, 2 màu, một mục đích dùng (Casual/Sports/Formal) và ngân sách. Đối tượng, màu gốc và mục đích lấy từ metadata Fashion Product Images; đây là thuộc tính thật, nhìn thấy được trên ảnh. Nhãn phong cách biên tập không được dùng.
+- **Phiên mua sắm.** Số phiên theo phân phối đuôi dài (Pareto), mỗi phiên trung bình khoảng 3 lượt xem. Lượt sau có 60% xem tiếp món cùng loại đồ, còn lại nhảy sang món khác. Mỗi lượt xem có thể dẫn đến yêu thích (10%), thêm giỏ (7%), và từ giỏ đến mua (40%). Độ phổ biến của từng sản phẩm theo phân phối log-normal.
+- **Tham số cố định trước.** Mọi tham số (`TASTE`, `SESSION`, seed `11092026`) được đặt trước khi chạy đánh giá và không chỉnh theo kết quả.
+- **Không tự tạo lợi thế.** Bộ sinh không đọc embedding CLIP, log tương tác hay mô hình đang so sánh.
+
+Đây vẫn là **dữ liệu mô phỏng**: chỉ chứng minh mô hình học được kiểu hành vi đã giả định, không thay cho dữ liệu thật (mục Amazon) hay A/B test. Sao lưu trước khi thêm dữ liệu: `data/nera-backup-truoc-du-lieu-hanh-vi-2026-11-09.dump` (`pg_restore`).
+
+**Bám đề tài: Hybrid = lọc cộng tác + CLIP.** Đề tài là *"Xây dựng hệ gợi ý lai ghép cho sản phẩm thời trang: Lọc cộng tác kết hợp đặc trưng đa phương thức CLIP"*. Vì vậy cấu hình chính chỉ gồm hai nhánh: hành vi (CF) và nội dung (CLIP ảnh + văn bản). Markov và TF-IDF là **phần mở rộng**, mặc định tắt (preset Amazon).
+
+**Chọn cấu hình trên tập kiểm định.** Tập kiểm định được tách từ train, gồm món áp chót của mỗi người. Tập test không dùng để chọn. Lưới thử:
+
+- nhánh hành vi: CF, RP3β, EASE (γ 0,7 và 1), 6 cấu hình ALS;
+- tỉ trọng ảnh của CLIP w: 0 / 0,3 / 0,6 / 0,8 / 1;
+- hai cách tính nhánh CLIP: hồ sơ trung bình hoặc CLIP-kNN;
+- α: 0–1;
+- quy tắc α hiệu dụng α · min(1, n/5) so với α cố định.
+
+| NDCG@10 trên tập kiểm định (α = 0,5) | Giá trị |
+| --- | --- |
+| CF cosine (γ = 1) đứng riêng | 0,083 |
+| CF cosine + CLIP (công thức luận văn) | 0,104 |
+| ALS đứng riêng | 0,140 |
+| **ALS + CLIP 0,6 / 0,4** | **0,152** |
+| ALS + CLIP 0,3 / 0,7 | 0,156 (không giữ: qua 5 seed bằng 0,6 / 0,4) |
+| RP3β + CLIP + 0,2 Markov + 0,2 TF-IDF (mở rộng) | 0,152 |
+
+- **Chọn:** preset `shop` = ALS (4 nhân tố, λ = 10) + CLIP 0,6 / 0,4, α = 0,5, γ = 0,7. Database `nera` dùng cấu hình này từ 09/11/2026; thay đổi có ghi nhật ký và hoàn tác được trong trang quản trị.
+- **Nhánh CLIP:** CLIP-kNN chỉ hơn hồ sơ trung bình 0,6%, nên giữ hồ sơ trung bình như luận văn.
+- **α:** α = 0,5, giá trị luận văn đặt trước, tốt nhất ở mọi nhánh hành vi.
+- **Quy tắc α hiệu dụng:** α cố định chỉ hơn 0,3%, nên giữ quy tắc của luận văn (`cold_ramp`).
+
+**Kết quả test** (`artifacts/evaluation-2026-11-09-de-tai.json`, tác vụ #17): 651 người dùng test, 22.286 tương tác train, K = 10, KTC 95% bootstrap.
+
+| Phương pháp | NDCG@10 [KTC 95%] | Hit Rate@10 | Coverage |
+| --- | --- | --- | --- |
+| **Hybrid (ALS + CLIP, α = 0,5)** | **0,163** [0,142; 0,188] | 0,296 | 64% |
+| ALS | 0,157 [0,137; 0,180] | 0,300 | 51% |
+| RP3β | 0,150 [0,129; 0,171] | 0,287 | 37% |
+| CF cosine | 0,101 [0,084; 0,121] | 0,189 | 93% |
+| EASE | 0,093 [0,077; 0,112] | 0,183 | 96% |
+| Popularity | 0,072 [0,058; 0,089] | 0,155 | 12% |
+| CLIP | 0,057 [0,044; 0,072] | 0,111 | 95% |
+
+- **Có ý nghĩa thống kê.** Hybrid − CF = +0,062 [+0,042; +0,083], Hybrid − CLIP = +0,105 [+0,082; +0,130], Hybrid − Popularity = +0,091 [+0,072; +0,112].
+- **So với nhánh hành vi đứng riêng.** Hybrid − ALS = +0,005 [−0,005; +0,016], chưa có ý nghĩa trên seed này.
+- **Đổi giao thức.** Khi tách theo một mốc thời gian chung (342 người): Hybrid 0,118, Popularity 0,069, CF 0,052. Hybrid hơn CF có ý nghĩa.
+- **Đa phương thức** (mục `modality` trong JSON, cùng tập test). Hybrid với CLIP kết hợp đạt 0,163; chỉ ảnh 0,162; chỉ văn bản 0,158; không có CLIP 0,157. Các chênh lệch đều nhỏ và chưa có ý nghĩa trên seed này.
+- **Ít lịch sử** (giữ n món gần nhất; ALS giải lại vector người dùng từ n món đó). Với n = 1 / 2 / 3, Hybrid theo quy tắc luận văn đạt 0,088 / 0,112 / 0,131. Bỏ quy tắc (α cố định) đạt 0,129 / 0,140 / 0,140. ALS riêng đạt 0,114 / 0,130 / 0,138.
+  - Dồn trọng số sang CLIP khi lịch sử ngắn **làm kém đi** trên dữ liệu này.
+  - Dữ liệu thật Amazon cũng chọn α cố định trên tập kiểm định.
+  - Đây là điểm nên nêu trong phần thảo luận. Cấu hình vẫn giữ quy tắc của luận văn, vì bảng này tính trên người dùng test, không dùng để chọn.
+
+**Độ vững theo seed và ablation** (`scripts/robustness_check.py`, chỉ đọc DB, khoảng 30 giây; `artifacts/robustness-2026-11-09.json`). Script sinh lại 600 khách hành vi **trong bộ nhớ** với 5 seed (seed của DB và 1–4), giữ nguyên tham số. Mỗi seed có 651 người dùng test. Seed của DB cho đúng số của tác vụ #17.
+
+| NDCG@10 (trung bình ± độ lệch chuẩn, 5 seed) | Giá trị | Hybrid hơn có ý nghĩa |
+| --- | --- | --- |
+| Mở rộng: RP3β + CLIP + Markov + TF-IDF | 0,162 ± 0,011 | 0/5 (kém ở 2/5) |
+| **Hybrid theo đề tài (ALS + CLIP 0,6 / 0,4)** | **0,148 ± 0,012** | — |
+| … với α cố định | 0,148 ± 0,012 | 0/5 |
+| … với CLIP 0,3 / 0,7 | 0,147 ± 0,009 | 1/5 |
+| … chỉ văn bản | 0,146 ± 0,011 | 1/5 |
+| … chỉ ảnh | 0,145 ± 0,014 | 2/5 |
+| … không CLIP (= ALS) | 0,139 ± 0,014 | 3/5 |
+| RP3β | 0,140 ± 0,011 | 0/5 |
+| Công thức luận văn (CF cosine, γ = 1, + CLIP) | 0,095 ± 0,016 | 5/5 |
+| Popularity | 0,080 ± 0,006 | 5/5 |
+| CF cosine γ = 0,7 | 0,079 ± 0,016 | 5/5 |
+| CF cosine γ = 1 (nhánh CF của luận văn đứng riêng) | 0,075 ± 0,016 | 5/5 |
+| CLIP | 0,066 ± 0,008 | 5/5 |
+
+Kết luận cho đề tài:
+
+1. **CLIP cải thiện lọc cộng tác.**
+   - Với CF cosine của luận văn, thêm CLIP tăng NDCG@10 từ 0,075 lên 0,095 (+27%), có ý nghĩa ở 5/5 seed.
+   - Với ALS, CLIP thêm +0,009 (0,139 → 0,148), có ý nghĩa ở 3/5 seed và không seed nào kém đi.
+   - Trên dữ liệu thật Amazon: Hybrid − CF = +0,013 [0,008; 0,018].
+2. **Đa phương thức.** Kết hợp ảnh + văn bản không kém chỉ ảnh hay chỉ văn bản ở seed nào, và hơn có ý nghĩa ở 1–2/5 seed. Lợi thế còn nhỏ vì tương tác mô phỏng dựa trên màu và loại đồ, hai thứ có sẵn trong cả ảnh lẫn `clip_text`.
+3. **Phần mở rộng.** Markov + TF-IDF tăng thêm khoảng +0,014. Đây là phần ngoài đề tài, nên chỉ được nêu như hướng mở rộng.
+4. **Không cần train thêm.** Khoảng tin cậy đã đủ hẹp. Dữ liệu thật đã chạm trần (`docs/guides/real-data-experiment.md`).
+
 ## Dữ liệu mẫu và phạm vi
 
-**Catalog hiện có 257 thiết kế đang bán: 17 thiết kế biên tập và 240 sản phẩm Fashion Product Images có ảnh gốc khác nhau, độ phân giải 960×1280.** Có 52 tài khoản, hơn 6.100 tương tác, 274 đánh giá mẫu và 84 đơn hàng lịch sử mô phỏng (ngoài các đơn phát sinh khi kiểm tra). Các bản ghi mẫu có nhãn rõ ràng. Script mở rộng idempotent, không ghi đè tồn kho hoặc dữ liệu người dùng đã có.
+**Catalog hiện có 257 thiết kế đang bán: 17 thiết kế biên tập và 240 sản phẩm Fashion Product Images có ảnh gốc khác nhau, độ phân giải 960×1280.** Có 52 tài khoản seed cùng 600 khách mô phỏng hành vi (không đăng nhập được), 23.351 tương tác (đếm ngày 09/11/2026), 274 đánh giá mẫu và 84 đơn hàng lịch sử mô phỏng (ngoài các đơn phát sinh khi kiểm tra). Các bản ghi mẫu có nhãn rõ ràng. Script mở rộng idempotent, không ghi đè tồn kho hoặc dữ liệu người dùng đã có.
 
 Tên thương hiệu, mô tả, giá, tồn kho, tài khoản và tương tác seed là dữ liệu minh họa, không phải dữ liệu kinh doanh. Đơn hàng không thu tiền và không vận chuyển thật. Kết quả đánh giá trên seed được ghi nhãn mô phỏng trong dashboard.
 

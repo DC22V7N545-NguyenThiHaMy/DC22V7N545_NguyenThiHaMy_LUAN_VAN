@@ -112,7 +112,7 @@ def test_session_recommendations_for_guests(client):
 
 def test_model_settings_switch_the_hybrid_engine(admin):
     default = admin.get('/api/admin/ai/models').json()
-    # Default = original Hybrid (best on the shop's simulated data); the Amazon-tuned configuration is offered as a preset.
+    # Default = the thesis formula (item CF + CLIP); the shop- and Amazon-tuned configurations are offered as presets.
     assert default['engine'] == 'collaborative' and default['gamma'] == 0.7 and default['markov_weight'] == 0
     amazon = default['presets']['amazon']
     assert amazon['engine'] == 'rp3beta' and amazon['markov_weight'] == 0.2 and amazon['text_weight'] == 0.2

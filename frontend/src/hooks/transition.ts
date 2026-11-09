@@ -1,23 +1,42 @@
 import { motionAllowed } from '../format';
 
 // A route change waits for the new page to report it is ready, so the visitor never sees an empty shell.
-// With WebGL the fitting-room curtain is drawn shut, the route changes behind it, and it opens on the finished page;
-// otherwise a View Transition cross-fades the old page into the new one.
+// With the page veil (Opening.tsx) the page fades into its own background colour, the route changes behind it, and the
+// finished page reveals itself; otherwise a View Transition cross-fades the old page into the new one.
 let armed: { from: string; done: () => void } | null = null;
 let running = false;
 
 export const transitionRunning = () => running;
 
-export interface CurtainControl { close: () => Promise<void>; open: () => Promise<void> }
-let curtain: CurtainControl | null = null;
+export interface VeilControl { close: () => Promise<void>; open: () => Promise<void> }
+let veil: VeilControl | null = null;
 
-/** The curtain registers itself once its WebGL scene is ready; until then (or without WebGL) View Transitions are used. */
-export function registerCurtain(control: CurtainControl | null) {
-  curtain = control;
+/** The page veil registers itself on mount; without it (or without motion) View Transitions or an instant move are used. */
+export function registerVeil(control: VeilControl | null) {
+  veil = control;
+}
+
+// The first page of a visit: the loading veil in react.html lifts once it has content (Layout.tsx).
+let firstPageReady = false;
+const readyListeners = new Set<() => void>();
+
+/** Calls `listener` once the first page has reported its content (at once if it already has). Returns an unsubscribe. */
+export function onFirstPageReady(listener: () => void) {
+  if (firstPageReady) {
+    listener();
+    return () => undefined;
+  }
+  readyListeners.add(listener);
+  return () => { readyListeners.delete(listener); };
 }
 
 /** Called by pages (usePageReady / error states) once their content is on screen. */
 export function notifyPageReady() {
+  if (!firstPageReady) {
+    firstPageReady = true;
+    readyListeners.forEach(listener => listener());
+    readyListeners.clear();
+  }
   if (armed && location.pathname !== armed.from) {
     armed.done();
     armed = null;
@@ -32,7 +51,7 @@ function waitForPage() {
   return ready.finally(() => clearTimeout(timeout));
 }
 
-async function throughCurtain(control: CurtainControl, navigate: () => void) {
+async function throughVeil(control: VeilControl, navigate: () => void) {
   running = true;
   try {
     await control.close();
@@ -46,15 +65,15 @@ async function throughCurtain(control: CurtainControl, navigate: () => void) {
   }
 }
 
-/** Runs `navigate` behind the curtain, inside a view transition, or immediately when motion is off. */
+/** Runs `navigate` behind the veil, inside a view transition, or immediately when motion is off. */
 export function navigateWithTransition(navigate: () => void) {
-  // Nothing to animate with (no curtain, no View Transitions), a move already in progress, or reduced motion: go straight there.
-  if (running || (!curtain && !('startViewTransition' in document)) || !motionAllowed()) {
+  // Nothing to animate with (no veil, no View Transitions), a move already in progress, or reduced motion: go straight there.
+  if (running || (!veil && !('startViewTransition' in document)) || !motionAllowed()) {
     navigate();
     return;
   }
-  if (curtain) {
-    void throughCurtain(curtain, navigate);
+  if (veil) {
+    void throughVeil(veil, navigate);
     return;
   }
   const ready = waitForPage();

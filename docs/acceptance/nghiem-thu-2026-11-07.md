@@ -175,7 +175,7 @@ Mỗi thay đổi đều có test và được ghi trong `docs/architecture/over
    - server chạy cùng máy nên độ trễ phía máy chủ thấp hơn thực tế;
    - LCP trang chủ điện thoại còn khoảng 4,2 s (> 2,5 s “tốt”). Ảnh lớn nhất chỉ được biết sau khi 141 KB JS (gzip) tải và chạy xong. Muốn nhanh hơn nữa phải render phía máy chủ hoặc nhúng sẵn ảnh hero vào HTML. Đó là đổi kiến trúc, nằm ngoài phạm vi.
 7. **So sánh hình ảnh:** ảnh trước/sau của đợt chỉnh sửa vẫn so bằng mắt. Riêng việc tách font đã so tự động từng điểm ảnh: 14 ảnh chụp giống hệt (mục 8).
-8. **Rèm tải trang:** trong khoảng 1–2 giây đầu khi rèm mở, axe có thể đo tương phản thấp. Đây là trạng thái thoáng qua; sau khi rèm mở xong thì sạch.
+8. **Rèm tải trang** (đã thay bằng lớp nền sáng ngày 08/11, mục 9; axe chạy lại vẫn sạch): trong khoảng 1–2 giây đầu khi rèm mở, axe có thể đo tương phản thấp. Đây là trạng thái thoáng qua; sau khi rèm mở xong thì sạch.
 9. **Server 8010 của người dùng** cần khởi động lại để có các thay đổi backend. Toàn bộ batch **chưa commit**.
 
 ## 8. Bổ sung: kiểm thử đầu-cuối và hiệu năng điện thoại
@@ -224,7 +224,7 @@ Lỗi tìm được và đã sửa: ô chọn nhánh A/B có “Phổ biến” 
      - so từng ký tự trong 7 font: 0 khác biệt về nét chữ, hinting, độ rộng, bảng OpenType;
      - so từng điểm ảnh 7 trang ở 1440 px và 390 px: 14/14 ảnh giống hệt.
    - Tệp gốc vẫn giữ để chạy lại script.
-3. **Rèm WebGL (three.js, 135 KB nén) tải giữa lúc trang đang tải ảnh.**
+3. **Rèm WebGL (three.js, 135 KB nén) tải giữa lúc trang đang tải ảnh.** (Ngày 08/11 rèm đã được thay hẳn, xem mục 9.)
    - Sửa: rèm tải 3 giây sau sự kiện `load` khi trình duyệt rảnh, hoặc ngay khi người dùng rê tới liên kết, chạm hay bấm phím.
    - Khi đo, three.js giờ tải sau LCP (giây 5,4–6,7 thay vì 2,4–4,5).
    - Rèm vẫn chạy khi về trang chủ. Kiểm tra 10/10: tải sau khi ổn định; rê liên kết thì tải sớm; về trang chủ thì đóng → mở; 5 trang “yên tĩnh” và chế độ giảm chuyển động không tạo WebGL.
@@ -281,3 +281,34 @@ Chỉ dùng luật bắt lỗi. Không thêm luật style và không chạy form
 | Đã sửa | 22 import không dùng (`--fix` chỉ cho luật `F401`); `from app.schemas import *` trong `api.py` đổi thành danh sách tường minh; 1 biến không dùng; 1 import đặt muộn | `use3D` → `allow3D` (hàm thường bị đặt tên như hook); rèm dùng state thay vì đọc ref trong lúc render; `useState(Date.now())` → lazy initializer; ref của thẻ sản phẩm truyền trực tiếp; `!!` thừa; ghi lý do cho chỗ cố ý đọc `token.current` trong cleanup |
 
 Đã thử oxlint với một tệp cố tình vi phạm `rules-of-hooks` và `jsx-key`: bắt được cả hai.
+
+## 9. Sau nghiệm thu: đổi hiệu ứng mở trang (08/11/2026)
+
+Theo yêu cầu, rèm phòng thử (nhung tối khi tải trang, rèm WebGL khi về trang chủ) được thay bằng **Soft Fade + Luxury Reveal**:
+1. nền sáng mờ dần;
+2. ảnh hero hiện lên trước;
+3. chữ trượt lên nhẹ;
+4. sản phẩm hiện dần theo từng khối.
+
+Chi tiết trình tự, thời lượng và cách làm: `docs/design/ui-guidelines.md`, mục “Mở trang”.
+
+**Thông số chuyển động áp dụng** (yêu cầu cùng ngày):
+- mỗi chuyển động 700–1200 ms: lớp nền 700 ms, ảnh 1000 ms, chữ 800 ms, khối sản phẩm 700 ms;
+- easing `cubic-bezier(0.22, 1, 0.36, 1)`;
+- các khối cách nhau 80–140 ms: ảnh 80 ms, chữ và sản phẩm 100 ms;
+- parallax trần 8 px;
+- điện thoại chỉ fade + trượt 8 px.
+
+| Hạng mục | Kết quả |
+|---|---|
+| Kiểm tra hiệu ứng (`scripts/browser_checks/opening_check.py`) | 22/22. Gồm: thời lượng (ảnh 1 s, chữ 0,8 s), easing `cubic-bezier(0.22, 1, 0.36, 1)`, chữ cách nhau 100 ms; ảnh hiện trước chữ; thẻ sản phẩm lần lượt; điện thoại chỉ fade + trượt 8 px; về trang chủ thì mờ vào rồi mở; 5 trang “yên tĩnh” và giảm chuyển động không có hiệu ứng; không có cảnh 3D nếu người dùng không mở |
+| Mục 12–13 và axe (sáng/tối) | 42/42 (độ lệch ảnh hero theo chuột giờ tối đa 3 / 5 / 8 px) |
+| Đầu-cuối | 28/28 |
+| Test | vitest 41 (thêm 4 test cho mở trang), backend 110; ruff và oxlint 0 lỗi |
+| Hiệu năng, Slow 4G, CPU không giới hạn, so với bản rèm | LCP trang chủ 3,02 → 2,82–2,86 s; danh mục 3,10 → 3,12–3,16 s; `h1` sớm hơn khoảng 0,1 s; tác vụ dài ít hơn |
+
+**Lỗi cũ tìm được và sửa nhân dịp này:** trên trang khách, thẻ sản phẩm chưa bao giờ “hiện dần” khi cuộn. Luật hover `.product-card { transition: transform }` đã ghi đè transition của `scroll-reveal`, nên thẻ bật ra ở độ mờ đầy đủ.
+
+**Lưu ý đo đạc:** số đo có giới hạn CPU 4× hôm nay dao động rất mạnh. Máy đang bận: cùng bản rèm cũ lúc 4,65 s, lúc 11,05 s. Vì vậy so sánh trên chỉ dùng giới hạn mạng. Bảng ở mục 8.2 được đo hôm trước, khi máy rảnh.
+
+**Nghiệm thu đầy đủ đợt 08/11** (mở trang và thiết kế lại theo bố cục Style+, áp lại mục 14–17): [nghiem-thu-2026-11-08.md](nghiem-thu-2026-11-08.md). Số đo ở bảng trên là trước đợt thiết kế lại; bản cuối 08/11 ở mục 6 của tài liệu đó.

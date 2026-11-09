@@ -18,8 +18,10 @@ export function usePageReady(ready: boolean, key: string, title?: string) {
     document.title = (title ?? (location.pathname === '/' ? 'Khác biệt từ chính bạn' : heading || 'Khám phá phong cách')) + ' — NÉRA';
     notifyPageReady();
     if (!motionAllowed() || !main) return;
-    // A running view transition already cross-fades the page; the manual fade-in covers browsers without it.
-    if (!transitionRunning()) main.animate([{ opacity: 0.3, transform: 'translateY(10px)' }, { opacity: 1, transform: 'translateY(0)' }], { duration: 400, easing: 'cubic-bezier(.16,1,.3,1)' });
+    // A running view transition already cross-fades the page, and the page opening (Opening.tsx) reveals it piece by
+    // piece; the manual fade-in covers other moves.
+    const opening = document.documentElement.classList.contains('nera-opening');
+    if (!transitionRunning() && !opening) main.animate([{ opacity: 0.3, transform: 'translateY(10px)' }, { opacity: 1, transform: 'translateY(0)' }], { duration: 400, easing: 'cubic-bezier(.16,1,.3,1)' });
     const observer = new IntersectionObserver(entries => entries.forEach(entry => {
       if (entry.isIntersecting) { entry.target.classList.add('is-revealed'); observer.unobserve(entry.target); }
     }), { threshold: 0.06, rootMargin: '0px 0px 35px 0px' });
@@ -29,6 +31,8 @@ export function usePageReady(ready: boolean, key: string, title?: string) {
       // Blocks side by side arrive one after another, left to right: the delay follows the place within the row.
       const place = el.parentElement ? Array.prototype.indexOf.call(el.parentElement.children, el) : 0;
       el.style.setProperty('--reveal-delay', `${(place % 4) * 80}ms`);
+      // Also kept apart from --reveal-delay (which phones zero out): the page opening fades products in one by one.
+      el.style.setProperty('--reveal-order', String(place % 4));
       observer.observe(el);
     });
     return () => observer.disconnect();

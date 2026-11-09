@@ -6,6 +6,7 @@ const paths: Record<string, string> = {
   cart: '<path d="M3 3h2l3 12h10l3-8H6M9 15l-1 3h11"/><circle cx="9" cy="21" r="1"/><circle cx="18" cy="21" r="1"/>',
   arrow: '<path d="M3 12h17m-6-6 6 6-6 6"/>',
   'arrow-up': '<path d="M12 20V4m-6 6 6-6 6 6"/>',
+  'chevron-down': '<path d="m6 9 6 6 6-6"/>',
   'arrow-diagonal': '<path d="M5 19 19 5M6 5h13v13"/>',
   close: '<path d="m6 6 12 12M18 6 6 18"/>',
   check: '<path d="m5 12 4 4L19 6"/>',
@@ -27,11 +28,19 @@ const paths: Record<string, string> = {
   database: '<ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14c0 4 18 4 18 0V5M3 12c0 4 18 4 18 0"/>',
   upload: '<path d="M12 16V3m-5 5 5-5 5 5M3 15v6h18v-6"/>',
   clock: '<circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/>',
+  hand: '<path d="M9 11.5V5.2a1.6 1.6 0 0 1 3.2 0V11m0-.6V3.9a1.6 1.6 0 0 1 3.2 0v6.6m0-.2V6.1a1.6 1.6 0 0 1 3.2 0v8.4a6.5 6.5 0 0 1-6.5 6.5h-.9a6 6 0 0 1-4.6-2.2l-3.1-3.9a1.6 1.6 0 0 1 2.4-2.1L9 15"/>',
+  pin: '<path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11Z"/><circle cx="12" cy="10" r="2.4"/>',
+  mail: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m4 7 8 6 8-6"/>',
   sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M2 12h2m16 0h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
   moon: '<path d="M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5Z"/>',
   bell: '<path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4l2-2Z"/><path d="M10 20a2 2 0 0 0 4 0"/>',
   compare: '<path d="M7 4 3 8l4 4M3 8h14M17 12l4 4-4 4M21 16H7"/>',
   ticket: '<path d="M3 8a2 2 0 0 0 0 4v0a2 2 0 0 1 0 4v2h18v-2a2 2 0 0 1 0-4 2 2 0 0 0 0-4V6H3v2Z"/><path d="M14 6v12" stroke-dasharray="2 2"/>',
+  // Style+ layout (08/11/2026): support, best-loved, 3D and parallax marks.
+  headset: '<path d="M4 14v-2a8 8 0 0 1 16 0v2"/><path d="M4 14h3v5H5a1 1 0 0 1-1-1v-4Z"/><path d="M20 14h-3v5h2a1 1 0 0 0 1-1v-4Z"/><path d="M17 19c0 1.1-1.8 2-4 2"/>',
+  flame: '<path d="M12 21c-3.9 0-7-2.7-7-6.4 0-2.6 1.6-4.4 3-5.8.3 1.6 1.2 2.6 2.3 3.1C9.8 8 11.6 5.1 14 3c.5 3 4.9 5.4 4.9 10.2 0 4.7-2.5 7.8-6.9 7.8Z"/>',
+  cube: '<path d="M12 2.8 20 7.3v9.4l-8 4.5-8-4.5V7.3l8-4.5Z"/><path d="M4 7.3l8 4.6 8-4.6M12 11.9v9.3"/>',
+  layers: '<path d="m12 3 9 5-9 5-9-5 9-5Z"/><path d="m3 13 9 5 9-5"/>',
 };
 
 export function Icon({ name, className = '' }: { name: string; className?: string }) {

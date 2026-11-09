@@ -329,7 +329,7 @@ def model_settings(db=Depends(get_db)):
 def save_model_settings(payload: ModelSettings, db=Depends(get_db), user=Depends(admin_user)):
     from app.ai.model_config import get_config, save_config
     before = get_config(db)
-    after = save_config(db, {'engine': payload.engine, 'gamma': payload.gamma, 'markov_weight': payload.markov_weight, 'text_weight': payload.text_weight,
+    after = save_config(db, {'image_weight': before['image_weight'] if payload.image_weight is None else payload.image_weight, 'cold_ramp': before['cold_ramp'] if payload.cold_ramp is None else payload.cold_ramp, 'engine': payload.engine, 'gamma': payload.gamma, 'markov_weight': payload.markov_weight, 'text_weight': payload.text_weight,
                             'als': {'factors': payload.als_factors, 'regularization': payload.als_regularization, 'confidence': payload.als_confidence},
                             'ease': {'regularization': payload.ease_regularization},
                             'rp3beta': {'alpha': payload.rp3_alpha, 'beta': payload.rp3_beta}})

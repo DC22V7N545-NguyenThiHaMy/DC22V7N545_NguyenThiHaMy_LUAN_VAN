@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { useLocation } from 'react-router';
 import { api } from '../api';
+import { BrandFlower } from '../components/BrandFlower';
 import { Breadcrumb, EmptyState, ErrorState, PageLoading, ProductGrid } from '../components/common';
 import { useQuickView } from '../components/ProductDetail';
 import { useApp } from '../context';
@@ -91,6 +92,7 @@ export default function Catalog() {
         <span className="small-label">BỘ SƯU TẬP NÉRA</span>
         <h1>{pageTitle(params)}</h1>
         <p>Những thiết kế được tuyển chọn để đồng hành cùng bạn, từ ngày thường đến những dịp đặc biệt.</p>
+        <div className="catalog-editorial"><div><span>CHỌN CÓ CHỦ ĐÍCH. MẶC CÓ PHONG CÁCH.</span><p>Một thiết kế đúng gu có thể làm đẹp cả một ngày.</p></div><span className="catalog-editorial-mark" aria-hidden="true"><BrandFlower tone="plain" /></span></div>
       </div>
       <div className="catalog-layout">
         <aside className={`filter-sidebar ${filtersOpen ? 'mobile-open' : ''}`.trim()} id="filter-sidebar">

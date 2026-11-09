@@ -1,0 +1,118 @@
+"""Robustness of the offline comparison on the shop's simulated behaviour data. Read-only: writes nothing to the database.
+
+For each generator seed, the 600 behaviour shoppers are re-simulated IN MEMORY (demo_data.simulate_shoppers, same fixed
+parameters) next to the seed accounts already in the database; the live behaviour shoppers (mophong*) are left out.
+Every method is scored with the same leave-last-item-out split as app/ai/evaluation.py:
+- 'hybrid': the configuration chosen on validation for the thesis topic, CF + CLIP only (PRESETS['shop']);
+- its ablations: no CLIP, image-only CLIP, text-only CLIP, a 0.3 / 0.7 fusion, a fixed alpha (no cold-start ramp);
+- 'hybrid_thesis': the thesis formula as written (item CF cosine, no recency, + CLIP 0.6 / 0.4, alpha 0.5);
+- 'hybrid_amazon': PRESETS['amazon'], CF + CLIP plus the Markov and TF-IDF extensions.
+
+    .venv\\Scripts\\python.exe scripts/robustness_check.py            # -> artifacts/robustness-<date>.json
+"""
+import json
+import random
+import sys
+import time
+from collections import defaultdict, namedtuple
+from datetime import datetime, timedelta
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+import numpy as np
+from sqlalchemy import select
+from app.config import ROOT
+from app.database import SessionLocal
+from app.models import Interaction, User, now
+from app.repositories.catalog import active_products
+from app.services.demo_data import BEHAVIOUR_SEED, catalog_attributes, simulate_shoppers
+from app.services.interactions import WEIGHTS
+from app.ai.content_recommender import content_scores, fused_embeddings
+from app.ai.evaluation import BOOT, BOOT_SEED, hybrid_scores, rank, ranking_metrics, temporal_split
+from app.ai.model_config import PRESETS, behaviour_model
+from app.ai.preprocessing import scale_scores
+from app.ai.sequence import TransitionModel
+from app.ai.text_similarity import similarity as text_similarity
+
+SEEDS = [BEHAVIOUR_SEED, 1, 2, 3, 4]
+K, ALPHA = 10, 0.5
+Row = namedtuple('Row', 'id user_id product_id interaction_type interaction_weight created_at simulated')
+
+def paired(a, b):
+    diff = np.asarray(a) - np.asarray(b)
+    picks = np.random.default_rng(BOOT_SEED).integers(0, len(diff), size=(BOOT, len(diff)))
+    samples = diff[picks].mean(axis=1)
+    low, high = float(np.percentile(samples, 2.5)), float(np.percentile(samples, 97.5))
+    return {'diff': float(diff.mean()), 'ci': [low, high], 'significant': low > 0 or high < 0}
+
+def run(seed, base_rows, products, ids, fusions, text_S):
+    items = catalog_attributes(products)
+    start = now() - timedelta(days=90)
+    rows, next_id = list(base_rows), max(r.id for r in base_rows) + 1
+    for n, (_, events) in enumerate(simulate_shoppers(items, 600, random.Random(seed))):
+        for minute, index, action in events:
+            rows.append(Row(next_id, -1 - n, items[index]['id'], action, WEIGHTS[action], start + timedelta(minutes=minute), True)); next_id += 1
+    train, tests = temporal_split(rows)
+    mine = defaultdict(list)
+    for r in train:
+        mine[r.user_id].append(r)
+    selected, thesis, amazon = PRESETS['shop'], {**PRESETS['original'], 'gamma': 1.0}, PRESETS['amazon']
+    vectors = fusions[selected['image_weight']]
+    variants = {'hybrid': (selected, vectors), 'hybrid_no_clip': (selected, {}), 'hybrid_image_only': (selected, fusions[1.0]),
+                'hybrid_text_only': (selected, fusions[0.0]), 'hybrid_fusion_0.3': (selected, fusions[0.3]),
+                'hybrid_fixed_alpha': ({**selected, 'cold_ramp': False}, vectors),
+                'hybrid_thesis': (thesis, fusions[0.6]), 'hybrid_amazon': (amazon, fusions[0.6])}
+    models = {name: behaviour_model(selected, name).fit(train, ids) for name in ('collaborative', 'als', 'rp3beta')}
+    thesis_cf = behaviour_model(thesis, 'collaborative').fit(train, ids)
+    sequence = TransitionModel().fit(train, ids)
+    fallback = scale_scores(models['collaborative'].popularity)
+    valid = set(ids)
+    ndcg, hits = defaultdict(list), defaultdict(list)
+    for uid, target, seen in tests:
+        if target not in valid:
+            continue
+        scored = {name: scale_scores(m.scores(uid)) for name, m in models.items()}
+        scored['clip'] = scale_scores(content_scores(ids, vectors, mine[uid], uid, selected['gamma']))
+        scored['popular'] = fallback
+        scored['cf_thesis'] = scale_scores(thesis_cf.scores(uid))   # the thesis CF branch alone: what CLIP adds to it
+        for name, (config, vecs) in variants.items():
+            engine = thesis_cf if name == 'hybrid_thesis' else models[config['engine']]
+            scored[name] = hybrid_scores(engine, vecs, ids, mine[uid], uid, seen, ALPHA, config, sequence, text_S)
+        for name, scores in scored.items():
+            m = ranking_metrics(rank(scores, ids, seen, K, fallback), {target}, K)
+            ndcg[name].append(m['ndcg_at_k']); hits[name].append(m['hit_rate_at_k'])
+    return {'seed': seed, 'users': len(ndcg['hybrid']), 'train_interactions': len(train),
+            'ndcg_at_10': {m: float(np.mean(v)) for m, v in ndcg.items()}, 'hit_rate_at_10': {m: float(np.mean(v)) for m, v in hits.items()},
+            'pairs': {**{f'hybrid-{b}': paired(ndcg['hybrid'], ndcg[b]) for b in ndcg if b != 'hybrid'},
+                      'hybrid_thesis-cf_thesis': paired(ndcg['hybrid_thesis'], ndcg['cf_thesis'])}}   # what CLIP adds to the thesis CF
+
+if __name__ == '__main__':
+    sys.stdout.reconfigure(encoding='utf-8')
+    with SessionLocal() as db:
+        products = active_products(db)
+        ids = [p.id for p in products]
+        fusions = {w: fused_embeddings(db, products, w) for w in {0.0, 0.3, 0.6, 1.0, PRESETS['shop']['image_weight']}}
+        if any(len(v) != len(products) for v in fusions.values()):
+            sys.exit('Cần tạo đầy đủ embedding CLIP trước.')
+        behaviour = set(db.scalars(select(User.id).where(User.email.like('mophong%'))))
+        base_rows = [Row(r.id, r.user_id, r.product_id, r.interaction_type, r.interaction_weight, r.created_at, r.simulated)
+                     for r in db.scalars(select(Interaction).order_by(Interaction.created_at, Interaction.id)) if r.user_id not in behaviour]
+        text_S = text_similarity(products)
+        results = []
+        for seed in SEEDS:
+            t = time.time()
+            results.append(run(seed, base_rows, products, ids, fusions, text_S))
+            r = results[-1]
+            print(f'seed {seed}: {r["users"]} users, {time.time() - t:.0f}s ·', ' · '.join(f'{m} {v:.3f}' for m, v in sorted(r['ndcg_at_10'].items(), key=lambda x: -x[1])), flush=True)
+    methods = results[0]['ndcg_at_10']
+    summary = {m: {'mean': float(np.mean([r['ndcg_at_10'][m] for r in results])), 'std': float(np.std([r['ndcg_at_10'][m] for r in results], ddof=1)),
+                   'min': float(min(r['ndcg_at_10'][m] for r in results)), 'max': float(max(r['ndcg_at_10'][m] for r in results))} for m in methods}
+    wins = {p: sum(r['pairs'][p]['significant'] and r['pairs'][p]['diff'] > 0 for r in results) for p in results[0]['pairs']}
+    losses = {p: sum(r['pairs'][p]['significant'] and r['pairs'][p]['diff'] < 0 for r in results) for p in results[0]['pairs']}
+    for m, s in sorted(summary.items(), key=lambda x: -x[1]['mean']):
+        print(f'{m:17s} NDCG@10 {s["mean"]:.3f} ± {s["std"]:.3f}  [{s["min"]:.3f}–{s["max"]:.3f}]')
+    for p in wins:
+        print(f'{p:24s} hybrid hơn có ý nghĩa: {wins[p]}/{len(SEEDS)} seed, kém có ý nghĩa: {losses[p]}/{len(SEEDS)}')
+    out = ROOT / f'artifacts/robustness-{datetime.now().date().isoformat()}.json'  # local date, like the other artifacts
+    out.write_text(json.dumps({'protocol': __doc__, 'k': K, 'alpha': ALPHA, 'seeds': SEEDS, 'summary': summary,
+                               'significant_wins': wins, 'significant_losses': losses, 'runs': results}, ensure_ascii=False, indent=1), encoding='utf-8')
+    print(out)

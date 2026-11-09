@@ -1,4 +1,5 @@
 import numpy as np
+from scipy.sparse import csr_matrix
 from .collaborative_filtering import CollaborativeFiltering
 
 class ALSRecommender(CollaborativeFiltering):
@@ -37,6 +38,14 @@ class ALSRecommender(CollaborativeFiltering):
             confidence = 1 + self.confidence * ratings.data[start:end]
             solved[row] = np.linalg.solve(gram + (observed.T * (confidence - 1)) @ observed, observed.T @ confidence)
         return solved
+
+    def fold_in(self, profile):
+        """Scores for an interaction row that was not fitted (e.g. a user cut to a few products): the user vector is solved
+        from the fitted item factors with the same least squares as one ALS half-step, item factors unchanged."""
+        row = csr_matrix(np.asarray(profile, dtype=np.float64)[None, :])
+        if not row.nnz:
+            return np.zeros(len(self.product_ids), dtype=np.float32)
+        return (self._solve(row, self.item_factors)[0] @ self.item_factors.T).astype(np.float32)
 
     def scores(self, user_id):
         if user_id not in self.user_index:

@@ -3,7 +3,7 @@ import { useLocation } from 'react-router';
 import { api, errorMessage } from '../api';
 import { AvatarDialog } from '../components/AvatarDialog';
 import { Img } from '../components/Img';
-import { A, Breadcrumb, EmptyState, ErrorState, PageLoading, ProductGrid } from '../components/common';
+import { A, Breadcrumb, EmptyState, ErrorState, LoadError, PageLoading, ProductGrid, SectionLoading } from '../components/common';
 import { useQuickView } from '../components/ProductDetail';
 import { useApp } from '../context';
 import { colorHex, formatDate, formatTime, GENDERS, money, orderCode, STYLES } from '../format';
@@ -20,6 +20,7 @@ const ACCOUNT_MENU = [
   { label: 'Tài khoản', items: [
     { href: '/tai-khoan', icon: 'user', text: 'Hồ sơ & sở thích' },
     { href: '/don-hang', icon: 'box', text: 'Đơn hàng của tôi' },
+    { href: '/tai-khoan#dia-chi', icon: 'truck', text: 'Địa chỉ nhận hàng' },
     { href: '/thong-bao', icon: 'bell', text: 'Thông báo' },
     { href: '/tai-khoan#mat-khau', icon: 'shield', text: 'Đổi mật khẩu' },
   ] },
@@ -170,10 +171,58 @@ function ProfileForm({ user, onSaved }: { user: User; onSaved: () => void }) {
   );
 }
 
+/**
+ * Delivery addresses (redesign 08/11/2026). NÉRA keeps no address book: these are the distinct addresses of the
+ * shopper's own orders, newest first, and the page says so.
+ */
+function AddressBook({ orders }: { orders: Order[] }) {
+  const ref = useRef<HTMLElement>(null);
+  const { hash } = useLocation();
+  useEffect(() => { if (hash === '#dia-chi') ref.current?.scrollIntoView({ block: 'start' }); }, [hash]);
+  const seen = new Set<string>();
+  const addresses = [...orders].sort((a, b) => b.created_at.localeCompare(a.created_at)).filter(o => {
+    const key = `${o.full_name}|${o.phone}|${o.address}`.toLowerCase();
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  }).slice(0, 4);
+  return (
+    <section id="dia-chi" ref={ref} className="account-card address-book" aria-labelledby="address-title">
+      <h2 id="address-title">Địa chỉ nhận hàng</h2>
+      <p className="form-hint">NÉRA chưa có sổ địa chỉ riêng. Đây là các địa chỉ trong đơn hàng trước của bạn; khi đặt hàng, bạn nhập địa chỉ ở bước thanh toán.</p>
+      {addresses.length ? (
+        <ul className="address-list">
+          {addresses.map(o => (
+            <li key={o.id}>
+              <b>{o.full_name}</b>
+              <span>{o.phone}</span>
+              <span>{o.address}</span>
+              <small>Dùng ở đơn #{orderCode(o.id)} · {formatDate(o.created_at)}</small>
+            </li>
+          ))}
+        </ul>
+      ) : <p className="address-empty">Chưa có địa chỉ nào. Địa chỉ bạn nhập khi đặt hàng sẽ hiện ở đây.</p>}
+    </section>
+  );
+}
+
+/** Account at a glance: orders, favourites and recently viewed, each a way into its page. */
+function AccountOverview({ orders, viewed }: { orders: number | null; viewed: number }) {
+  const { favorites } = useApp();
+  return (
+    <div className="account-overview">
+      <A href="/don-hang"><Icon name="box" /><b>{orders ?? '…'}</b><span>Đơn hàng</span></A>
+      <A href="/yeu-thich"><Icon name="heart" /><b>{favorites.size}</b><span>Thiết kế yêu thích</span></A>
+      <A href="/danh-rieng-cho-ban"><Icon name="eye" /><b>{viewed}</b><span>Đã xem gần đây</span></A>
+    </div>
+  );
+}
+
 export function AccountPage() {
   const { user } = useApp();
   const openQuick = useQuickView();
   const { data: history, error, reload } = useAsync(() => (user ? api<Product[]>('/history') : Promise.resolve([] as Product[])), [user?.id]);
+  const { data: orders, error: ordersError, reload: reloadOrders } = useAsync(() => (user ? api<Order[]>('/orders') : Promise.resolve([] as Order[])), [user?.id]);
   usePageReady(user ? !!history : true, '/tai-khoan', user ? 'Tài khoản của bạn' : undefined);
   if (!user) return <AuthPanel />;
   if (error) return <ErrorState error={error} onRetry={reload} />;
@@ -185,7 +234,9 @@ export function AccountPage() {
         <AccountSidebar />
         <div>
           <h1 className="visually-hidden">Tài khoản của bạn</h1>
+          <AccountOverview orders={orders ? orders.length : null} viewed={history.length} />
           <ProfileForm user={user} onSaved={reload} />
+          {ordersError ? <LoadError what="địa chỉ nhận hàng" error={ordersError} onRetry={reloadOrders} /> : orders ? <AddressBook orders={orders} /> : <SectionLoading label="Đang tải địa chỉ…" />}
           <PasswordForm />
           {history.length > 0 && (
             <>

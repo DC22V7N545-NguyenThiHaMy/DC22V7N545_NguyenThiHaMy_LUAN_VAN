@@ -151,9 +151,9 @@ export interface Dashboard {
 export interface AdminUser { id: number; name: string; email: string; username: string | null; phone: string | null; email_verified: boolean; google_linked: boolean; role: string; simulated: boolean; created_at: string }
 export interface AdminEvent { id: number; user: string; product: string; type: string; weight: number; simulated: boolean; created_at: string }
 export interface ModelConfig {
-  engine: string; gamma: number; markov_weight: number; text_weight: number;
+  engine: string; gamma: number; markov_weight: number; text_weight: number; image_weight: number; cold_ramp: boolean;
   als: { factors: number; regularization: number; confidence: number }; ease: { regularization: number }; rp3beta: { alpha: number; beta: number };
-  presets?: Record<'original' | 'amazon', Omit<ModelConfig, 'presets'>>;
+  presets?: Record<'original' | 'shop' | 'amazon', Omit<ModelConfig, 'presets'>>;
 }
 export interface OnlineSummary { impressions: number; clicks: number; ctr: number; conversions: number; conversion_rate: number; visitors: number; users?: number; purchases?: number; dismissals?: number }
 export interface OnlineMetrics {

@@ -75,6 +75,7 @@ Lint chỉ bắt lỗi, không đổi style. Không có formatter: **không ch�
 | `seed_data.py`, `expand_demo.py`, `import_dataset.py` | Ghi vào database đang dùng (`DATABASE_URL`) |
 | `migrate_sqlite_to_postgres.py` | Chép SQLite vào PostgreSQL trống; chỉ dùng một lần khi chuyển đổi |
 | `generate_embeddings.py`, `train_cf.py`, `evaluate_models.py` | Ghi `data/embeddings/`, bảng model_runs/evaluations; CLIP tốn CPU, lần đầu tải model |
+| `robustness_check.py` | Chỉ đọc DB; ghi (đè nếu cùng ngày) `artifacts/robustness-<ngày>.json` |
 | `prepare_fashion_dataset.py`, `download_images.py` | Tải từ Internet, ghi đè ảnh trong `app/static/images/` |
 | `*_qa.py`, `final_snapshots.py` | Cần server đang chạy + Chrome; ghi đè ảnh trong `artifacts/` (có commit) |
 | `init_db.py`, `export_catalog.py`, `preprocess.py` | Ít rủi ro (create_all / xuất CSV) |

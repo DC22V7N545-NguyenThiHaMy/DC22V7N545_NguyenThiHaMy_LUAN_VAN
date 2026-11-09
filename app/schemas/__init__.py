@@ -157,6 +157,9 @@ class ModelSettings(BaseModel):
     rp3_beta: float = Field(ge=0, le=1)
     markov_weight: float = Field(default=0.2, ge=0, le=1)
     text_weight: float = Field(default=0.2, ge=0, le=1)
+    # CLIP fusion weight of the image vector; omitted (as the admin form does) keeps the stored value.
+    image_weight: float | None = Field(default=None, ge=0, le=1)
+    cold_ramp: bool | None = None   # thesis rule alpha * min(1, n / 5); omitted keeps the stored value
 
 class RecEventIn(BaseModel):
     slot: Literal['for_you', 'pick', 'home', 'similar', 'also', 'detail', 'outfit', 'search', 'session']

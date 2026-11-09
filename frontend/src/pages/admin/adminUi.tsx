@@ -143,14 +143,16 @@ export function Table({ headers, rows, search, searchLabel = 'Tìm trong bảng'
  * Rows of label, bar and value; the best value carries the accent, the rest stay quiet. Best is the largest, or the
  * smallest for a measure where less is better (`lowerIsBetter`, e.g. response time).
  */
-export function BarChart({ items, percent = false, precision = 1, format, lowerIsBetter = false }: { items: { label: string; value: number }[]; percent?: boolean; precision?: number; format?: (value: number) => string; lowerIsBetter?: boolean }) {
+export function BarChart({ items, percent = false, precision = 1, format, lowerIsBetter = false }: { items: { label: string; value: number; note?: string; muted?: boolean }[]; percent?: boolean; precision?: number; format?: (value: number) => string; lowerIsBetter?: boolean }) {
   const max = Math.max(...items.map(i => i.value), 0.001);
-  const best = lowerIsBetter ? Math.min(...items.map(i => i.value)) : max;
+  // A muted row (for instance a sample still too small to read) can never be the highlighted best.
+  const counted = items.filter(i => !i.muted).map(i => i.value);
+  const best = counted.length ? (lowerIsBetter ? Math.min(...counted) : Math.max(...counted)) : null;
   return (
     <div className="bar-chart">
       {items.map(i => (
-        <div className={`bar-row${i.value === best ? ' is-top' : ''}`} key={i.label}>
-          <span>{i.label}</span>
+        <div className={`bar-row${!i.muted && i.value === best ? ' is-top' : ''}${i.muted ? ' is-muted' : ''}`} key={i.label}>
+          <span>{i.label}{i.note && <small className="bar-note">{i.note}</small>}</span>
           <div className="bar-track"><div className="bar-value" style={{ width: `${Math.max(0, i.value / max * 100)}%` }} /></div>
           <span>{format ? format(i.value) : percent ? (i.value * 100).toFixed(precision) + '%' : Number(i.value).toFixed(precision)}</span>
         </div>

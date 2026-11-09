@@ -54,20 +54,20 @@ function CheckoutSteps({ pathname }: { pathname: string }) {
   const atCheckout = pathname === '/thanh-toan';
   return (
     <ol className="checkout-steps" aria-label="Các bước đặt hàng">
-      <li className={atCheckout ? 'done' : 'active'} aria-current={atCheckout ? undefined : 'step'}><span>01</span> Giỏ đồ</li>
+      <li className={atCheckout ? 'done' : 'active'} aria-current={atCheckout ? undefined : 'step'}><span>01</span> Giỏ đồ của bạn</li>
       <li className={atCheckout ? 'active' : ''} aria-current={atCheckout ? 'step' : undefined}><span>02</span> Thông tin nhận hàng</li>
-      <li><span>03</span> Hoàn tất</li>
+      <li><span>03</span> Hoàn tất lựa chọn</li>
     </ol>
   );
 }
 
-/** Cart and checkout open with one short line: the title, what is in the bag, and where the shopper is in the steps. */
-function CheckoutHead({ title, note, pathname, steps = true }: { title: string; note: string; pathname: string; steps?: boolean }) {
+/** Cart and checkout open as on 06/11: an eyebrow, a large title and what is in the bag, then the steps. */
+function CheckoutHead({ label, title, note, pathname, steps = true }: { label: string; title: string; note: string; pathname: string; steps?: boolean }) {
   return (
-    <div className="checkout-head">
-      <div><h1>{title}</h1><p>{note}</p></div>
+    <>
+      <div className="page-intro"><span className="small-label">{label}</span><h1>{title}</h1><p>{note}</p></div>
       {steps && <CheckoutSteps pathname={pathname} />}
-    </div>
+    </>
   );
 }
 
@@ -117,8 +117,8 @@ export function CartPage() {
   return (
     <section className="container page-space">
       <Breadcrumb label="Giỏ hàng" />
-      <CheckoutHead title="Giỏ đồ của bạn" pathname={pathname} steps={c.items.length > 0}
-        note={c.count ? `${c.count} sản phẩm · tạm tính ${money(c.total)}` : 'Mỗi món đồ đẹp đều bắt đầu từ một lần khám phá.'} />
+      <CheckoutHead label="NIỀM VUI TRONG TỦ ĐỒ" title="Tủ đồ sắp có thêm niềm vui." pathname={pathname} steps={c.items.length > 0}
+        note={c.count ? `${c.count} thiết kế đã được bạn lựa chọn · tạm tính ${money(c.total)}.` : 'Mỗi món đồ đẹp đều bắt đầu từ một lần khám phá.'} />
       {c.items.length ? (
         <div className="cart-layout">
           <div>
@@ -231,7 +231,7 @@ export function CheckoutPage() {
     );
   }
   if (!cart.items.length) {
-    return <section className="container page-space"><EmptyState title="Giỏ hàng đang trống" description="Hãy chọn một thiết kế trước khi đặt hàng." /></section>;
+    return <section className="container page-space"><h1 className="visually-hidden">Thanh toán</h1><EmptyState title="Giỏ hàng đang trống" description="Hãy chọn một thiết kế trước khi đặt hàng." /></section>;
   }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -262,10 +262,11 @@ export function CheckoutPage() {
   return (
     <section className="container page-space">
       <Breadcrumb label="Hoàn tất lựa chọn" />
-      <CheckoutHead title="Một bước nữa thôi." pathname={pathname} note={`${cart.count} sản phẩm · ${money(grandTotal(cart, voucher, zone))}. Điền nơi nhận rồi đặt hàng.`} />
+      <CheckoutHead label="SẮP THÀNH CỦA BẠN" title="Một bước nữa thôi." pathname={pathname} note={`${cart.count} sản phẩm · ${money(grandTotal(cart, voucher, zone))}. Điền nơi nhận, chọn cách thanh toán rồi đặt hàng.`} />
       <div className="checkout-layout">
         <form id="checkout-form" onSubmit={submit}>
-          <h2 className="checkout-section-title">Nơi nhận hàng</h2>
+          <section className="checkout-card" aria-labelledby="checkout-address-title">
+          <h2 className="checkout-section-title" id="checkout-address-title">Nơi nhận hàng</h2>
           <div className="field-row">
             <div className="field"><label htmlFor="checkout-name">Họ và tên người nhận</label><input id="checkout-name" name="full_name" defaultValue={user.full_name} required minLength={2} maxLength={100} autoComplete="name" /></div>
             <div className="field"><label htmlFor="checkout-phone">Số điện thoại</label><input type="tel" id="checkout-phone" name="phone" pattern="0[0-9]{9,10}" placeholder="09xxxxxxxx" required maxLength={11} autoComplete="tel" /></div>
@@ -280,17 +281,9 @@ export function CheckoutPage() {
             {zone && <span className="form-hint">Giao trong {zone.days} · phí {cart.total >= (shipping?.free_from ?? 999000) ? 'miễn phí (đơn từ 999.000đ)' : money(zone.fee)}</span>}
           </div>
           <div className="field"><label htmlFor="checkout-address">Địa chỉ nhận hàng</label><textarea id="checkout-address" name="address" placeholder="Số nhà, đường, phường/xã" required minLength={10} maxLength={500} autoComplete="street-address" /></div>
-          <h2 className="checkout-section-title">Mã giảm giá</h2>
-          <div className="voucher-field">
-            <input aria-label="Mã giảm giá" placeholder="Nhập mã, ví dụ NERA10" value={code} maxLength={30} onChange={event => setCode(event.target.value.toUpperCase())}
-              onKeyDown={event => { if (event.key === 'Enter') { event.preventDefault(); void applyVoucher(); } }} />
-            <button type="button" className="button outline small" onClick={() => void applyVoucher()}>{voucher ? 'Đổi mã' : 'Áp dụng'}</button>
-            {voucher && <button type="button" className="underlined" onClick={() => { setVoucher(null); setCode(''); }}>Bỏ mã</button>}
-          </div>
-          {voucher && <p className="voucher-ok"><Icon name="check" /> {voucher.description}</p>}
-          {voucherError && <p className="form-error" role="alert">{voucherError}</p>}
-          <p className="form-hint">Mã minh họa: NERA10 · CHAOBAN · FREESHIP</p>
-          <h2 className="checkout-section-title">Phương thức thanh toán</h2>
+          </section>
+          <section className="checkout-card" aria-labelledby="checkout-payment-title">
+          <h2 className="checkout-section-title" id="checkout-payment-title">Phương thức thanh toán</h2>
           <div className="payment-options">
             <label className="payment-option"><input type="radio" name="payment_method" value="cod" defaultChecked /><PaymentLogo method="cod" /><span><b>Thanh toán khi nhận hàng (COD)</b><small>Trả tiền mặt khi nhận được đơn.</small></span></label>
             <label className={`payment-option ${providers.vietqr ? '' : 'disabled'}`.trim()}>
@@ -304,6 +297,19 @@ export function CheckoutPage() {
               <span><b>payOS (QR ngân hàng, tự xác nhận)</b><small>{providers.payos ? 'Chuyển sang trang payOS; đơn được xác nhận tự động khi thanh toán xong.' : 'Chưa cấu hình: thêm khóa PAYOS_* vào .env.'}</small></span>
             </label>
           </div>
+          </section>
+          <section className="checkout-card" aria-labelledby="checkout-voucher-title">
+          <h2 className="checkout-section-title" id="checkout-voucher-title">Mã giảm giá</h2>
+          <div className="voucher-field">
+            <input aria-label="Mã giảm giá" placeholder="Nhập mã, ví dụ NERA10" value={code} maxLength={30} onChange={event => setCode(event.target.value.toUpperCase())}
+              onKeyDown={event => { if (event.key === 'Enter') { event.preventDefault(); void applyVoucher(); } }} />
+            <button type="button" className="button outline small" onClick={() => void applyVoucher()}>{voucher ? 'Đổi mã' : 'Áp dụng'}</button>
+            {voucher && <button type="button" className="underlined" onClick={() => { setVoucher(null); setCode(''); }}>Bỏ mã</button>}
+          </div>
+          {voucher && <p className="voucher-ok"><Icon name="check" /> {voucher.description}</p>}
+          {voucherError && <p className="form-error" role="alert">{voucherError}</p>}
+          <p className="form-hint">Mã minh họa: NERA10 · CHAOBAN · FREESHIP</p>
+          </section>
           <div className="form-error">{formError}</div>
         </form>
         <Summary cart={cart} checkout busy={busy} voucher={voucher} zone={zone} />

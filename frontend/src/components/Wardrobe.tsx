@@ -1,109 +1,19 @@
-import { useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from 'react';
-import { api } from '../api';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useApp } from '../context';
-import { money, motionAllowed } from '../format';
-import { useAsync } from '../hooks/useAsync';
+import { money } from '../format';
 import { Icon } from '../icons';
 import type { Rack, RackItem } from '../three/rack';
-import { cssColor, allow3D } from '../three/support';
-import type { Product, ProductPage } from '../types';
-import { A, LoadError } from './common';
-import { Img, optimizedUrl } from './Img';
-import { StyleQuiz } from './modals';
+import { cssColor } from '../three/support';
+import type { Product } from '../types';
+import { A } from './common';
+import { optimizedUrl } from './Img';
 
-/** A clothes rail holds clothes: shoes and bags stay off it, which also keeps the photos in one register. */
-const RAIL_SIZE = 10;
-/** Largest drift of each photo layer, back to front, in px (document §12: home hero moves about 8–12 px, no rotation). */
-const DEPTH = [4, 8, 12];
-
-/**
- * Home-page opening. By default an editorial stack: three of the most-loved designs as layered photos that drift a few
- * pixels with a mouse pointer (CSS perspective; nothing moves on touch, with reduced motion or for keyboard users).
- * The 3D clothes rail is opt-in: three.js is downloaded only when the visitor asks for it, and only where WebGL and
- * motion are available. Both views reach the same designs through ordinary links.
- */
-export function Wardrobe() {
-  const { showModal } = useApp();
-  const { data, error, reload } = useAsync(() => api<ProductPage>('/products?sort=popular&limit=24'), []);
-  const [mode, setMode] = useState<'editorial' | '3d'>('editorial');
-  const [can3D] = useState(allow3D);
-  const products = useMemo(() => (data?.items || []).filter(p => p.gender !== 'Phụ kiện').slice(0, RAIL_SIZE), [data]);
-
-  return (
-    <section className={`wardrobe hero-${mode}`} aria-labelledby="wardrobe-title">
-      <div className="wardrobe-copy">
-        <span className="small-label">NÉRA · THIẾT KẾ ĐƯỢC YÊU THÍCH NHẤT</span>
-        <h1 id="wardrobe-title" className="wardrobe-title">Tủ đồ của bạn, mở ra.</h1>
-        <p>Những thiết kế được quan tâm nhiều nhất, tuyển chọn mỗi ngày. Kể NÉRA nghe gu của bạn để nhận gợi ý đúng ý hơn.</p>
-        <div className="wardrobe-actions">
-          <A className="button primary" href="/san-pham">Xem toàn bộ bộ sưu tập</A>
-          <button className="button outline" data-studio-action="quiz" onClick={() => showModal(<StyleQuiz />, true)}>Tìm gu của tôi</button>
-        </div>
-        {can3D && products.length >= 3 && (
-          <button type="button" className="hero-mode-toggle" aria-pressed={mode === '3d'} onClick={() => setMode(m => (m === '3d' ? 'editorial' : '3d'))}>
-            <Icon name={mode === '3d' ? 'grid' : 'sparkles'} /> {mode === '3d' ? 'Xem dạng ảnh' : 'Xem vòng treo 3D'}
-          </button>
-        )}
-      </div>
-      {error && !data ? (
-        <div className="hero-stack hero-stack-error"><LoadError what="thiết kế nổi bật" error={error} onRetry={reload} /></div>
-      ) : mode === '3d' ? (
-        <RackStage products={products} onFail={() => setMode('editorial')} />
-      ) : (
-        <EditorialStack products={data ? products.slice(0, 3) : null} />
-      )}
-    </section>
-  );
-}
-
-/** Three photos at three depths. The drift is a CSS translate driven by two custom properties, eased in 200 ms. */
-function EditorialStack({ products }: { products: Product[] | null }) {
-  const stack = useRef<HTMLDivElement>(null);
-  const move = (event: ReactPointerEvent<HTMLDivElement>) => {
-    // A real mouse only: touch and pen do not get a hover effect, and reduced motion keeps the photos still.
-    if (event.pointerType !== 'mouse' || !motionAllowed()) return;
-    const rect = event.currentTarget.getBoundingClientRect();
-    let x = (event.clientX - rect.left) / rect.width - 0.5;
-    let y = (event.clientY - rect.top) / rect.height - 0.5;
-    // Clamp to a circle so a corner is no further than an edge: the front photo never moves more than 12 px in total.
-    const reach = Math.hypot(x, y) * 2;
-    if (reach > 1) { x /= reach; y /= reach; }
-    event.currentTarget.style.setProperty('--hero-x', x.toFixed(3));
-    event.currentTarget.style.setProperty('--hero-y', y.toFixed(3));
-  };
-  const leave = () => {
-    stack.current?.style.removeProperty('--hero-x');
-    stack.current?.style.removeProperty('--hero-y');
-  };
-  if (!products) {
-    return (
-      <div className="hero-stack" aria-busy="true">
-        <p className="visually-hidden" role="status">Đang tải thiết kế nổi bật…</p>
-        {DEPTH.map((_, i) => <div key={i} className={`hero-layer hero-layer-${i} skeleton`} />)}
-      </div>
-    );
-  }
-  // Empty catalog: one editorial photo instead of three empty frames.
-  const layers = products.length
-    ? products.map(p => ({ key: p.id, href: `/san-pham/${p.id}`, src: p.thumbnail, label: `${p.name}, ${money(p.price)}`, name: p.name, price: money(p.price) }))
-    : [{ key: 0, href: '/san-pham', src: '/static/images/wardrobe.jpg', label: 'Khám phá bộ sưu tập', name: '', price: '' }];
-  return (
-    <div className="hero-stack" ref={stack} onPointerMove={move} onPointerLeave={leave}>
-      {layers.map((layer, i) => (
-        <A key={layer.key} href={layer.href} className={`hero-layer hero-layer-${i}`} style={{ '--depth': DEPTH[i] } as CSSProperties} aria-label={layer.label}>
-          <Img src={layer.src} alt="" width={480} height={600} loading={i ? 'lazy' : 'eager'} fetchPriority={i ? undefined : 'high'} sizes="(max-width: 900px) 60vw, 30vw" />
-          {i === layers.length - 1 && layer.name && <span className="hero-tag" aria-hidden="true"><b>{layer.name}</b>{layer.price}</span>}
-        </A>
-      ))}
-    </div>
-  );
-}
 
 /**
  * The oval 3D clothes rail (opt-in). Drag or flick to turn it; it coasts and stops on a garment. With a mouse, hovering
  * lifts a garment and offers "Khám phá thiết kế"; a click opens it. A finger opens the front garment.
  */
-function RackStage({ products, onFail }: { products: Product[]; onFail: () => void }) {
+export function RackStage({ products, onFail }: { products: Product[]; onFail: () => void }) {
   const { go } = useApp();
   const stage = useRef<HTMLDivElement>(null);
   const label = useRef<HTMLSpanElement>(null);

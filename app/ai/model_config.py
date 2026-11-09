@@ -1,11 +1,16 @@
-"""Which behaviour model powers Hybrid, its hyperparameters and the recency decay; stored as JSON in settings['model_config'].
+"""Which behaviour model powers Hybrid, its hyperparameters, the recency decay and the CLIP image/text fusion weight;
+stored as JSON in settings['model_config'].
 
-The right configuration depends on the data, so two presets are offered (admin, Quản lý mô hình):
-- 'original' (default): item-based CF + CLIP, recency gamma 0.7, no extra terms. Best on the shop's own (simulated) data.
+Hybrid is always collaborative filtering + CLIP (the thesis method); Markov and TF-IDF are optional extensions (weight 0).
+The right configuration depends on the data, so presets are offered:
+- 'original' (default): the thesis formula as written, item-based CF + CLIP with the image/text fusion 0.6/0.4.
+- 'shop': CF + CLIP only, chosen on the validation split of the shop's session-based behaviour data
+  (demo_data.expand_behaviour, 2026-11-09): ALS (4 factors, lambda 10) + CLIP with the thesis fusion 0.6 / 0.4, gamma 0.7.
+  The 0.3 image weight that won that one validation split was no better over 5 generator seeds
+  (scripts/robustness_check.py: 0.147 vs 0.148), so the thesis value is kept.
 - 'amazon': the best configuration on the real Amazon Fashion data, chosen on its validation split
   (docs/guides/real-data-experiment.md): RP3beta (alpha 0.5, beta 0), gamma 0.7, plus a next-product Markov term and a
-  TF-IDF text term, each weighted 0.2. On the simulated demo interactions it scores lower (offline NDCG@10 0.079 vs 0.126):
-  their order and the product descriptions carry no signal there, which is what those two terms exploit on real data.
+  TF-IDF text term, each weighted 0.2.
 """
 import json
 from app.models import Setting
@@ -13,11 +18,14 @@ from .als import ALSRecommender
 from .collaborative_filtering import CollaborativeFiltering, EASERecommender, RP3BetaRecommender
 
 ENGINES = ['collaborative', 'als', 'ease', 'rp3beta']
-DEFAULT = {'engine': 'collaborative', 'gamma': 0.7, 'markov_weight': 0.0, 'text_weight': 0.0,
+IMAGE_WEIGHT = 0.6     # the fusion stored as 'combined' in every embedding file (clip_encoder.generate_embeddings)
+# cold_ramp: effective alpha = alpha * min(1, n / 5) for a user with n distinct products (the thesis rule); False keeps alpha fixed.
+DEFAULT = {'engine': 'collaborative', 'gamma': 0.7, 'markov_weight': 0.0, 'text_weight': 0.0, 'image_weight': IMAGE_WEIGHT, 'cold_ramp': True,
            'als': {'factors': 4, 'regularization': 10.0, 'confidence': 1.0},
            'ease': {'regularization': 200.0},
            'rp3beta': {'alpha': 0.5, 'beta': 0.0}}
-PRESETS = {'original': DEFAULT, 'amazon': {**DEFAULT, 'engine': 'rp3beta', 'markov_weight': 0.2, 'text_weight': 0.2}}
+PRESETS = {'original': DEFAULT, 'shop': {**DEFAULT, 'engine': 'als'},
+           'amazon': {**DEFAULT, 'engine': 'rp3beta', 'markov_weight': 0.2, 'text_weight': 0.2}}
 
 def get_config(db):
     setting = db.get(Setting, 'model_config')

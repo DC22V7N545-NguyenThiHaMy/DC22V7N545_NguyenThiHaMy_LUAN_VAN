@@ -247,7 +247,7 @@ picture > source { display: none; }
 .outfit-price { font-size: 13px; font-weight: 600; }
 .outfit-notes { list-style: none; padding: 0; margin: 0; display: grid; gap: 3px; }
 .outfit-notes li { font-size: 11px; line-height: 1.35; color: var(--muted); }
-.outfit-notes li::before { content: '\2727\00a0'; }
+.outfit-notes li::before { content: '–\00a0'; }
 .outfit-actions { display: flex; align-items: center; gap: 8px; margin-top: auto; padding-top: 4px; }
 .outfit-swap { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 5px; border: 1px solid var(--line); background: transparent; color: var(--ink);
   border-radius: 999px; padding: 7px 10px; font: inherit; font-size: 12px; cursor: pointer; }
@@ -393,41 +393,82 @@ picture > source { display: none; }
 .analytics-head select { padding: 7px 10px; border: 1px solid var(--line); background: var(--white); color: var(--ink); border-radius: var(--r-sm); font: inherit; }
 
 /* =====================================================================================
-   3D layer: the fitting-room curtain (loading + page changes) and the wardrobe rail on the home page.
-   One motif, fabric on a rail; everything else on the site stays still.
+   Page opening: Soft Fade + Luxury Reveal (08/11/2026; replaces the fitting-room curtain, no WebGL).
+   A light veil in the page's own background colour fades away; underneath, the hero photo comes up first, the heading
+   block slides up line by line, then the products fade in block by block (.scroll-reveal). It plays on the first load
+   of a shopping page and on the way back home (Opening.tsx). Calm pages and reduced motion show the page at once.
+   The only 3D left is the opt-in wardrobe rail and the "Dành cho bạn" ring.
    ===================================================================================== */
 :root { --velvet: #2a2622; --velvet-light: #3b342d; --velvet-deep: #1b1916; }
+/* The opening's easing (motion spec 08/11/2026): a long, soft ease-out. */
+:root { --nera-ease-open: cubic-bezier(0.22, 1, 0.36, 1); }
 
-/* Loading curtain (static HTML in react.html). Velvet folds are a repeating gradient; opening gathers them to the left. */
-#preloader { position: fixed; inset: 0; z-index: 1001; display: grid; place-items: center; }
-.preloader-velvet { position: absolute; inset: 0; transform-origin: left center;
-  background:
-    linear-gradient(180deg, rgb(255 255 255 / 0.04), transparent 18%, transparent 80%, rgb(0 0 0 / 0.28)),
-    repeating-linear-gradient(90deg, var(--velvet-deep) 0, var(--velvet) 1.6%, var(--velvet-light) 2.6%, var(--velvet) 3.6%, var(--velvet-deep) 5.2%); }
-.preloader-mark, .curtain-mark { position: relative; display: flex; align-items: center; gap: 0.06em; color: #f5f0e8;
-  font-family: 'Be Vietnam Pro', sans-serif; font-size: clamp(34px, 6vw, 64px); letter-spacing: 0.32em; line-height: 1; }
-.preloader-mark .logo-thin, .curtain-mark .logo-thin { font-weight: 300; }
-.preloader-mark .logo-bold, .curtain-mark .logo-bold { font-weight: 700; }
-.preloader-mark .brand-star, .curtain-mark .brand-star { color: inherit; font-size: 1.05em; letter-spacing: 0; margin-left: 0.08em; transform: translateY(-0.04em); }
-.preloader-thread { position: absolute; top: calc(50% + clamp(34px, 5vw, 56px)); left: 50%; width: 140px; height: 1px; translate: -50% 0;
-  background: rgb(245 240 232 / 0.22); overflow: hidden; }
-.preloader-thread::after { content: ''; position: absolute; inset: 0; width: 40%; background: #f5f0e8; }
-@media (prefers-reduced-motion: no-preference) {
-  .preloader-mark .brand-star { animation: star-turn 2.4s linear infinite; }
-  .preloader-thread::after { animation: thread-run 1.3s ease-in-out infinite; }
-  #preloader.is-open .preloader-velvet { transform: scaleX(0); transition: transform 1s cubic-bezier(0.76, 0, 0.24, 1) 0.1s; }
-  #preloader.is-open .preloader-mark, #preloader.is-open .preloader-thread { opacity: 0; transition: opacity 0.3s ease; }
-}
+/* The veil: #preloader (static HTML in react.html, first load) and .page-veil (the way back home). */
+#preloader, .page-veil { position: fixed; inset: 0; display: grid; place-items: center; background: var(--nera-bg, #faf8f5); }
+#preloader { z-index: 1001; }
+.page-veil { z-index: 1000; opacity: 0; pointer-events: none; }
+.page-veil:is([data-state="closing"], [data-state="closed"]) { opacity: 1; pointer-events: auto; }
+.page-veil[data-state="opening"] { pointer-events: auto; }
+.preloader-mark, .veil-mark { position: relative; display: flex; align-items: center; gap: 0.06em; color: var(--nera-text, #292323);
+  font-family: 'Be Vietnam Pro', sans-serif; font-size: clamp(30px, 5vw, 52px); letter-spacing: 0.32em; line-height: 1; }
+:is(.preloader-mark, .veil-mark) .logo-thin { font-weight: 300; }
+:is(.preloader-mark, .veil-mark) .logo-bold { font-weight: 700; }
+:is(.preloader-mark, .veil-mark) .brand-star { color: var(--nera-primary, #8b5a3c); font-size: 1.05em; letter-spacing: 0; margin-left: 0.08em; transform: translateY(-0.04em); }
+.preloader-thread { position: absolute; top: calc(50% + clamp(30px, 4.5vw, 48px)); left: 50%; width: 120px; height: 1px; translate: -50% 0;
+  background: color-mix(in oklab, var(--nera-text, #292323) 12%, transparent); overflow: hidden; }
+.preloader-thread::after { content: ''; position: absolute; inset: 0; width: 40%; background: color-mix(in oklab, var(--nera-text, #292323) 55%, transparent); }
+.veil-mark { opacity: 0; }
 #preloader.is-open { pointer-events: none; }
-@keyframes thread-run { from { translate: -100% 0; } to { translate: 260% 0; } }
-@keyframes star-turn { to { rotate: 1turn; } }
+@media (prefers-reduced-motion: no-preference) {
+  .preloader-thread::after { animation: thread-run 1.4s ease-in-out infinite; }
+  /* Motion spec (08/11/2026): each opening movement 700–1200 ms on cubic-bezier(0.22, 1, 0.36, 1), 80–140 ms between
+     blocks; phones get fade + a light slide only (below). The light background fades away; the wordmark goes sooner. */
+  #preloader.is-open { opacity: 0; transition: opacity .7s var(--nera-ease-open); }
+  #preloader.is-open :is(.preloader-mark, .preloader-thread) { opacity: 0; transition: opacity .3s ease-out; }
+  #preloader.is-open .preloader-mark { translate: 0 -6px; transition: opacity .3s ease-out, translate .3s ease-out; }
+  .page-veil { transition: opacity .7s var(--nera-ease-open); }
+  .page-veil:is([data-state="closing"], [data-state="closed"]) { transition: opacity .3s ease-in; }
+  .page-veil[data-state="closed"] .veil-mark { opacity: 1; transition: opacity .2s ease-out; }
 
-/* Page-change curtain (WebGL canvas). Passive while open; blocks clicks while it is moving or shut. */
-.curtain-layer { position: fixed; inset: 0; z-index: 1000; pointer-events: none; display: grid; place-items: center; }
-.curtain-layer canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
-.curtain-layer[data-state="closing"], .curtain-layer[data-state="closed"], .curtain-layer[data-state="opening"] { pointer-events: auto; }
-.curtain-mark { opacity: 0; transition: opacity 0.22s ease; font-size: clamp(26px, 4vw, 44px); }
-.curtain-layer[data-state="closed"] .curtain-mark { opacity: 1; }
+  /* 1. The hero photo comes up first: 1 s fade with a slow settle from 104 % (photo only, never its frame), 80 ms apart. */
+  html.nera-opening body.studio #main :is(.hero-stack .hero-layer img, .hc-card img, img.detail-photo, .article-hero-frame img) {
+    animation: nera-photo-in 1s var(--nera-ease-open) .1s backwards; }
+  html.nera-opening body.studio #main .hero-stack .hero-layer-1 img { animation-delay: .18s; }
+  html.nera-opening body.studio #main .hero-stack .hero-layer-2 img { animation-delay: .26s; }
+  /* 2. The heading block (whatever holds the page's h1) slides up 16 px, one line every 100 ms, 800 ms each. */
+  html.nera-opening body.studio #main :where(div, header, section, article):has(> h1) > * {
+    animation: nera-rise .8s var(--nera-ease-open) .3s backwards; }
+  html.nera-opening body.studio #main :where(div, header, section, article):has(> h1) > :nth-child(2) { animation-delay: .4s; }
+  html.nera-opening body.studio #main :where(div, header, section, article):has(> h1) > :nth-child(3) { animation-delay: .5s; }
+  html.nera-opening body.studio #main :where(div, header, section, article):has(> h1) > :nth-child(4) { animation-delay: .6s; }
+  html.nera-opening body.studio #main :where(div, header, section, article):has(> h1) > :nth-child(n + 5) { animation-delay: .7s; }
+  /* 3. Then the products and other blocks fade in one by one, 100 ms apart, 700 ms each (.scroll-reveal, started later).
+     Product cards keep their springy hover lift (.product-card above), which used to override the reveal so cards
+     popped in at full opacity; their reveal is spelled out here, with the fade carrying the stagger. */
+  :root body.studio .product-card.scroll-reveal {
+    transition: opacity .35s var(--nera-ease-open) var(--reveal-delay, 0ms), transform .25s cubic-bezier(.34, 1.56, .64, 1); }
+  /* Blocks are hidden at once while the veil still covers them, and only the way in is delayed. */
+  html.nera-opening body.studio :is(.scroll-reveal, .product-card.scroll-reveal):not(.is-revealed) { transition: none; }
+  html.nera-opening body.studio :is(.scroll-reveal, .product-card.scroll-reveal).is-revealed {
+    transition-duration: .7s; transition-timing-function: var(--nera-ease-open); transition-delay: calc(.7s + var(--reveal-order, 0) * 100ms); }
+
+  /* Phones: fade and a light slide only. No zoom on photos, 8 px slides, no wipe on editorial photos, 80 ms apart. */
+  @media (max-width: 700px) {
+    html.nera-opening body.studio #main :is(.hero-stack .hero-layer img, .hc-card img, img.detail-photo, .article-hero-frame img) {
+      animation-name: nera-fade-in; animation-duration: .8s; }
+    html.nera-opening body.studio #main :where(div, header, section, article):has(> h1) > * { animation-name: nera-rise-soft; animation-duration: .7s; }
+    html.nera-opening body.studio :is(.scroll-reveal, .product-card.scroll-reveal).is-revealed { transition-delay: calc(.7s + var(--reveal-order, 0) * 80ms); }
+    body.studio .scroll-reveal:not(.is-revealed) { transform: translateY(8px); }
+    :root body.studio .image-reveal { clip-path: none; opacity: 0; translate: 0 8px;
+      transition: opacity .7s var(--nera-ease-open), translate .7s var(--nera-ease-open); }
+    :root body.studio .image-reveal.is-revealed { opacity: 1; translate: 0 0; }
+  }
+}
+@keyframes thread-run { from { translate: -100% 0; } to { translate: 260% 0; } }
+@keyframes nera-photo-in { from { opacity: 0; scale: 1.04; } }
+@keyframes nera-fade-in { from { opacity: 0; } }
+@keyframes nera-rise { from { opacity: 0; translate: 0 16px; } }
+@keyframes nera-rise-soft { from { opacity: 0; translate: 0 8px; } }
 
 /* Wardrobe: copy on the left, the rail bleeding off the right edge. */
 .wardrobe { position: relative; display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); align-items: center;

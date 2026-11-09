@@ -31,6 +31,14 @@ def test_als_ranks_cooccurring_item_and_handles_cold_start():
     assert np.all(model.scores(999)==0)
     np.testing.assert_allclose(scores,ALSRecommender().fit(rows,[1,2,3,4]).scores(5))
 
+def test_als_fold_in_scores_a_cut_profile_like_a_fitted_user():
+    rows=[row(1,1),row(1,2),row(2,1),row(2,2),row(3,3),row(3,4),row(4,3),row(4,4),row(5,1)]
+    model=ALSRecommender().fit(rows,[1,2,3,4])
+    folded=model.fold_in(model.profile(5))
+    assert folded[1]>folded[2] and folded[1]>folded[3]   # product 2 co-occurs with 1, the only thing user 5 touched
+    assert np.corrcoef(folded,model.scores(5))[0,1]>0.99  # one extra half-step on the same data barely moves the user
+    assert np.all(model.fold_in(np.zeros(4))==0)
+
 def test_als_without_interactions_is_all_zero():
     model=ALSRecommender().fit([],[1,2,3])
     assert np.all(model.scores(1)==0)

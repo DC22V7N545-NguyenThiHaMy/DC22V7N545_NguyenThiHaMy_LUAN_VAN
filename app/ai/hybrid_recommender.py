@@ -6,7 +6,7 @@ from app.models import Interaction, Product, Setting, RecommendationLog
 from app.config import settings
 from app.repositories.catalog import active_products, serialize_product
 from .als import ALSRecommender
-from .content_recommender import load_embeddings, content_scores
+from .content_recommender import fused_embeddings, content_scores
 from .model_config import ENGINES, behaviour_model, get_config
 from .preprocessing import normalize, scale_scores
 from .sequence import TransitionModel
@@ -60,6 +60,13 @@ def behaviour(db, config, method, ids):
 
 def transitions(db, ids):
     return fitted(db, ids, ('markov',), lambda rows: TransitionModel().fit(rows, ids))[1]
+
+COLD_START = 5   # distinct products a shopper needs before the thesis rule trusts behaviour fully
+
+def effective_alpha(alpha, products, config):
+    """The CF share for a user with `products` distinct products: α · min(1, n / 5) under the thesis rule (CLIP carries
+    short histories), or α itself when config['cold_ramp'] is off (chosen on validation, see model_config)."""
+    return alpha * min(1, products / COLD_START) if config.get('cold_ramp', True) else alpha
 
 def combine_scores(cf, clip, alpha):
     return alpha * scale_scores(cf) + (1 - alpha) * scale_scores(clip)
@@ -134,7 +141,7 @@ def session_recommend(db, recent_ids, k=8, exclude=frozenset()):
     item_behaviour = weights * np.maximum(cf.similarity[recent], 0)
     # What shoppers chose next after the products just viewed (newest weighs most).
     chain = weights * transitions(db, ids).transitions[recent]
-    embeddings = load_embeddings(db, products)
+    embeddings = fused_embeddings(db, products, config['image_weight'])
     cosine = np.zeros((len(recent), len(products)), dtype=np.float32)
     if embeddings:
         matrix = np.zeros((len(products), len(next(iter(embeddings.values())))), dtype=np.float32)
@@ -183,17 +190,17 @@ def recommend(db, user=None, method='hybrid', k=12, gender=None, max_price=None,
     config = get_config(db)
     # Every behaviour model fills the CF slot: same score scaling, fallback and wording. Hybrid uses the configured engine.
     interactions, cf = behaviour(db, config, method, ids)
-    embeddings = load_embeddings(db, products) if method not in CF_ONLY else {}
+    embeddings = fused_embeddings(db, products, config['image_weight']) if method not in CF_ONLY else {}
     user_id = user.id if user else None
     history = [r for r in interactions if r.user_id == user_id]
     cf_scores = cf.scores(user_id)
     clip_scores = content_scores(ids, embeddings, interactions, user_id, config['gamma'])
     alpha = get_alpha(db)
-    effective_alpha = alpha * min(1, len({r.product_id for r in history}) / 5)
+    effective = effective_alpha(alpha, len({r.product_id for r in history}), config)
     if not np.any(clip_scores):
-        effective_alpha = 1.0
+        effective = 1.0
     if not np.any(cf_scores):
-        effective_alpha = 0.0
+        effective = 0.0
     status = 'personalized'
     profile = cf.profile(user_id)
     # Hybrid adds what people chose next after the user's latest product (Markov) and how close the written
@@ -209,7 +216,7 @@ def recommend(db, user=None, method='hybrid', k=12, gender=None, max_price=None,
     elif method == 'clip':
         scores = scale_scores(clip_scores)
     else:
-        scores = combine_scores(cf_scores, clip_scores, effective_alpha) + sequence_part + text_part
+        scores = combine_scores(cf_scores, clip_scores, effective) + sequence_part + text_part
     if not np.any(scores):
         scores = scale_scores(cf.popularity)
         status = 'popular_fallback'
@@ -236,8 +243,8 @@ def recommend(db, user=None, method='hybrid', k=12, gender=None, max_price=None,
     for r in history:
         if ACTION_RANK.index(r.interaction_type) >= ACTION_RANK.index(strongest.get(r.product_id, 'view')):
             strongest[r.product_id] = r.interaction_type
-    explained = contributions(products, cf, method, embeddings, profile, effective_alpha) if status == 'personalized' else None
-    behaviour_part, visual_part = effective_alpha * scale_scores(cf_scores), (1 - effective_alpha) * scale_scores(clip_scores)
+    explained = contributions(products, cf, method, embeddings, profile, effective) if status == 'personalized' else None
+    behaviour_part, visual_part = effective * scale_scores(cf_scores), (1 - effective) * scale_scores(clip_scores)
     last_product = db.get(Product, sequence.last_product(user_id)) if sequence and sequence.last_product(user_id) else None
     ranked = sorted(range(len(products)), key=lambda i: (-float(scores[i]), products[i].id))
     results = []
@@ -294,5 +301,5 @@ def recommend(db, user=None, method='hybrid', k=12, gender=None, max_price=None,
         if len(results) >= k:
             break
     db.commit()
-    return {'items': results, 'method': method, 'status': status, 'clip_ready': bool(embeddings), 'alpha': alpha, 'effective_alpha': effective_alpha,
+    return {'items': results, 'method': method, 'status': status, 'clip_ready': bool(embeddings), 'alpha': alpha, 'effective_alpha': effective,
             'message': MESSAGES['guest_preferences' if status == 'preferences' and not user else status]}

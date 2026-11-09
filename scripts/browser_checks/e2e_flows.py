@@ -99,6 +99,10 @@ with sync_playwright() as p:
     status = pg.locator('.rec-status b').inner_text()
     card = pg.locator('#muse-selection .product-card').first
     name = card.locator('.product-name').inner_text()
+    # The list sits under the for-you hero: a card fades in (sliding up 22 px) once scrolled to, so click it after that.
+    card.scroll_into_view_if_needed()
+    wait_for(pg, lambda: 'is-revealed' in (card.get_attribute('class') or '') or 'scroll-reveal' not in (card.get_attribute('class') or ''))
+    pg.wait_for_timeout(900)
     card.locator('.rec-dismiss').click()
     check('“Không quan tâm” thu thẻ lại sau khi lưu', wait_for(pg, lambda: pg.locator('.rec-dismissed').count() == 1), f'trạng thái trang: {status}')
     pg.reload(); pg.wait_for_timeout(2500)

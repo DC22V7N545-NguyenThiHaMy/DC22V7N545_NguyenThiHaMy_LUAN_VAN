@@ -1,10 +1,10 @@
 """Build app/static/css/brown.css: the "NÉRA Modern Atelier" palette for the whole site, shop and admin.
 
-The palette (07/11/2026, given by the project owner): warm ivory page #FAF8F5, white surfaces, graphite text #292323, muted
-text #7B706E, border #E8DEDA, one wine accent #582638 (hover #78384B) for actions, the current choice, the favourite heart
-and emphasised links; dark plum #321D26 for the announcement bar, the footer, the special hero and the admin sidebar; soft
-blush #F0DEDA and champagne #B99D7D as rare details. Intended share: 70% ivory/white, 20% graphite text and photos,
-8% wine, 2% champagne or blush.
+The palette (the owner's colour card of 08/11/2026, evening): Ivory #FAF7F2 page, Sand #E9DCCF for borders, bands and
+secondary fills, Mocha #8B5A3C for buttons and the current choice, Espresso #332016 for text and deep bands, Champagne
+#BA9878 as the accent; "hạn chế gradient quá mạnh và hiệu ứng phát sáng kiểu gaming". Before that the same day: burgundy
+#7A0D2E on #F8F4F4 with #171717 (Style+); earlier still: burgundy #6B1A2C on ivory #FAF8F5; before 08/11: wine #582638 and
+plum #321D26 ("NÉRA Modern Atelier", 07/11/2026).
 
 theme.css holds the original neutrals (--c0 … --c143, light and dark). Every one moves to a warm graphite family with a
 breath of rose (the hue of the border colour) in OKLCH. Light panels are kept close to ivory, so muted text stays readable
@@ -60,7 +60,7 @@ def in_gamut(rgb):
 def to_hex(rgb, alpha=''):
     return '#' + ''.join(f'{round(min(max(_gam(c), 0), 1) * 255):02x}' for c in rgb) + alpha
 
-IVORY = '#faf8f5'
+IVORY = '#faf7f2'
 
 def remap(hex_, light_surface=False):
     """A neutral of theme.css → the warm graphite family. `light_surface`: the old page colour (and its see-through variants) becomes ivory."""
@@ -71,17 +71,17 @@ def remap(hex_, light_surface=False):
     if L > 0.985 and C < 0.005:
         return hex_  # white overlays stay white
     if C > 0.05 and 15 <= h <= 60:          # the few reds (sale, error) become wine
-        hue, chroma = 0, min(0.09, C * 1.1)
+        hue, chroma = 50, min(0.08, C * 1.0)
     elif L >= 0.85:                          # panels in light mode, text in dark mode: warm off-white, the ivory's hue
-        hue, chroma = 70, min(0.006, C * 0.3 + 0.002)
+        hue, chroma = 75, min(0.012, C * 0.3 + 0.006)
         if light_surface:                    # panels sit between ivory and white, never darker than the page
             L = 0.98 + (L - 0.85) * 0.1
     elif L >= 0.6:                           # borders, quiet details
-        hue, chroma = 40, min(0.016, C * 0.6 + 0.006)
+        hue, chroma = 65, min(0.026, C * 0.6 + 0.012)
     elif L >= 0.3:                           # muted text
-        hue, chroma = 30, min(0.016, C * 0.6 + 0.008)
+        hue, chroma = 55, min(0.03, C * 0.6 + 0.016)
     else:                                    # ink in light mode, surfaces in dark mode: graphite
-        hue, chroma = 18, min(0.012, C * 0.5 + 0.005)
+        hue, chroma = 55, min(0.03, C * 0.5 + 0.016)
     if light_surface and 0.3 <= L < 0.6:     # muted text keeps its contrast on the deepest panel
         L -= 0.05
     while chroma > 0 and not in_gamut(from_oklch(L, chroma, hue)):
@@ -112,17 +112,21 @@ dark = {k: remap(v) for k, v in block(':root[data-theme="dark"]').items()}  # da
 # The official palette: "NÉRA Modern Atelier", section 3 of the owner's design document (07/11/2026). These are the
 # --nera-* tokens; every older name (--bg, --brand, --plum …) now points at one of them.
 NERA = {
-    'light': {'bg': '#faf8f5', 'surface': '#ffffff', 'primary': '#582638', 'primary-hover': '#78384b', 'deep': '#321d26',
-              'text': '#292323', 'muted': '#7b706e', 'border': '#e8deda', 'blush': '#f0deda', 'champagne': '#b99d7d',
+    'light': {'bg': '#faf7f2', 'surface': '#ffffff', 'primary': '#8b5a3c', 'primary-hover': '#744a30', 'deep': '#332016',
+              'text': '#332016', 'muted': '#6b5546', 'border': '#e9dccf', 'blush': '#efe3d6', 'champagne': '#ba9878',
               # "theo design system hiện có": the error red of the original theme (theme.css --c25) and its success green (modern.css --mint-ink).
               'error': '#a0443e', 'success': '#0b4a3a',
               # Added for dark mode and text on fills (the document asks dark mode to define its own tokens):
-              'primary-text': '#582638', 'on-primary': '#ffffff', 'on-deep': '#faf8f5'},
-    'dark': {'bg': '#161214', 'surface': '#201a1d', 'primary': '#8f4259', 'primary-hover': '#a24d67', 'deep': '#2b1820',
-             'text': '#f3ecea', 'muted': '#b8aba8', 'border': '#33292d', 'blush': '#3a2630', 'champagne': '#b99d7d',
+              'primary-text': '#8b5a3c', 'on-primary': '#ffffff', 'on-deep': '#faf7f2',
+              # Redesign 08/11/2026: a warm secondary background for bands and tiles (category strip, benefits, filters).
+              # Small text on it uses --nera-text or --nera-primary: --nera-muted is under 4.5:1 there.
+              'bg-2': '#f3ebe1'},
+    'dark': {'bg': '#17120e', 'surface': '#211a15', 'primary': '#8b5a3c', 'primary-hover': '#9b6545', 'deep': '#0f0b08',
+             'text': '#f3ebe1', 'muted': '#c2b1a2', 'border': '#3a2e25', 'blush': '#3a2a1f', 'champagne': '#ba9878',
              'error': '#f0a39b', 'success': '#8fd8bd',
              # A wine fill is too dark to read as text on the dark page; links and wine text use a light rose instead.
-             'primary-text': '#e8aabb', 'on-primary': '#ffffff', 'on-deep': '#faf8f5'},
+             'primary-text': '#dcae88', 'on-primary': '#ffffff', 'on-deep': '#faf7f2',
+             'bg-2': '#1f1813'},
 }
 # Section 4 of the design document: one spacing scale (4/8/12/16/24/32/48/64 px) and light, consistent corners.
 SCALE = {**{f'--nera-space-{i}': f'{v}px' for i, v in enumerate([4, 8, 12, 16, 24, 32, 48, 64], 1)},
@@ -140,28 +144,28 @@ light.update({'--c0': IVORY, '--c1': INK, '--c2': MUTED, '--c3': BORDER, '--c5':
 DARK_BG, DARK_CARD, DARK_INK, DARK_MUTED = (NERA['dark'][k] for k in ['bg', 'surface', 'text', 'muted'])
 dark.update({'--c0': DARK_BG, '--c1': DARK_INK, '--c2': DARK_MUTED, '--c5': DARK_CARD, '--bg': DARK_BG, '--white': DARK_CARD, '--ink': DARK_INK, '--muted': DARK_MUTED})
 
-HERO_TEXT, HERO_SOFT_TEXT = '#faf8f5', '#e2d4d0'    # on dark plum (for-you hero, announcement bar, footer), in both modes
+HERO_TEXT, HERO_SOFT_TEXT = '#faf7f2', '#e4d6c8'    # on dark plum (for-you hero, announcement bar, footer), in both modes
 ACCENT = {
     'light': {'--brand': WINE, '--brand-deep': WINE_HOVER, '--on-brand': PAGE, '--caramel': CHAMPAGNE, '--accent-text': WINE, '--oxblood': WINE,
               '--error': N['error'], '--success': N['success'],
-              '--selection': BLUSH, '--mint': '#efe9e6', '--mint-ink': INK, '--amber': BLUSH, '--amber-ink': WINE,
+              '--selection': BLUSH, '--mint': '#f1e8de', '--mint-ink': INK, '--amber': BLUSH, '--amber-ink': WINE,
               '--blush': BLUSH, '--champagne': CHAMPAGNE, '--plum': PLUM, '--on-plum': HERO_TEXT, '--on-plum-soft': HERO_SOFT_TEXT, '--on-plum-accent': BLUSH,
-              '--velvet': PLUM, '--velvet-light': '#3e2530', '--velvet-deep': '#26151c', '--velvet-sheen': CHAMPAGNE, '--photo-ground': '#ffffff',
+              '--velvet': PLUM, '--velvet-light': '#4a3426', '--velvet-deep': '#1f130c', '--velvet-sheen': CHAMPAGNE, '--photo-ground': '#ffffff',
               '--stone': STONE,
               '--bar-gradient': PLUM,
               '--hero-gradient': STONE,
               '--foryou-gradient': PLUM},
-    'dark': {'--brand': '#8f4259', '--brand-deep': '#a24d67', '--on-brand': '#ffffff', '--caramel': CHAMPAGNE, '--accent-text': '#e8aabb', '--oxblood': '#eba4b6',
+    'dark': {'--brand': '#8b5a3c', '--brand-deep': '#9b6545', '--on-brand': '#ffffff', '--caramel': CHAMPAGNE, '--accent-text': '#dcae88', '--oxblood': '#dcae88',
              '--error': NERA['dark']['error'], '--success': NERA['dark']['success'],
-             '--selection': '#5a2a3a', '--mint': '#2a2427', '--mint-ink': DARK_INK, '--amber': '#4a2533', '--amber-ink': '#f6dfe4',
-             '--blush': '#3a2630', '--champagne': CHAMPAGNE, '--plum': '#2b1820', '--on-plum': HERO_TEXT, '--on-plum-soft': HERO_SOFT_TEXT, '--on-plum-accent': BLUSH,
-             '--velvet': '#2b1820', '--velvet-light': '#36202a', '--velvet-deep': '#1c1015', '--velvet-sheen': CHAMPAGNE, '--photo-ground': 'var(--beige)',
-             '--stone': '#1d181a',
-             '--bar-gradient': '#2b1820',
-             '--hero-gradient': '#201a1d',
-             '--foryou-gradient': '#2b1820'},
+             '--selection': '#4a3324', '--mint': '#2a221c', '--mint-ink': DARK_INK, '--amber': '#3d2a1d', '--amber-ink': '#f3e3d3',
+             '--blush': '#3a2a1f', '--champagne': CHAMPAGNE, '--plum': '#0f0b08', '--on-plum': HERO_TEXT, '--on-plum-soft': HERO_SOFT_TEXT, '--on-plum-accent': BLUSH,
+             '--velvet': '#0f0b08', '--velvet-light': '#1e1712', '--velvet-deep': '#080604', '--velvet-sheen': CHAMPAGNE, '--photo-ground': 'var(--beige)',
+             '--stone': '#1e1712',
+             '--bar-gradient': '#0f0b08',
+             '--hero-gradient': '#211a15',
+             '--foryou-gradient': '#0f0b08'},
 }
-SHADOW = '0 1px 2px rgb(41 35 35 / 0.05), 0 6px 16px -10px rgb(50 29 38 / 0.18)'
+SHADOW = '0 1px 2px rgb(51 32 22 / 0.05), 0 6px 16px -10px rgb(51 32 22 / 0.16)'
 
 def tokens(mode, resolved=False):
     """All custom properties of a mode. Official --nera-* first; with `resolved`, aliases keep their hex (for the contrast check)."""
@@ -183,11 +187,11 @@ def palette(mode):
     else:
         c = {k: v for k, v in dark.items() if re.fullmatch(r'--c\d+', k)}
         derived = {k: dark[k] for k in ['--bg', '--white', '--beige', '--paper', '--soft', '--sage', '--line', '--ink', '--muted', '--ink-bg']}
-        derived.update({'--bg-rgb': rgb_triplet(DARK_BG), '--shimmer-rgb': rgb_triplet(remap('#46423c')), '--ivory': DARK_BG, '--beige': '#1d181a', '--paper': '#1d181a', '--soft': '#1a1517', '--sage': '#241d20', '--line': '#33292d', '--ink-bg': '#33292d',
+        derived.update({'--bg-rgb': rgb_triplet(DARK_BG), '--shimmer-rgb': rgb_triplet(remap('#46423c')), '--ivory': DARK_BG, '--beige': '#1e1712', '--paper': '#1e1712', '--soft': '#1a1410', '--sage': '#251d17', '--line': '#3a2e25', '--ink-bg': '#3a2e25',
                         '--beige-deep': remap('#504a40'), '--num-soft': remap('#b8ad9f'), '--eyebrow-ink': remap('#c9bfb1')})
     # --accent fills carry white text in the base CSS (cart count, active size and tab), so it stays dark in dark mode too.
     accent = {'--accent': 'var(--brand)', '--accent-dark': 'var(--brand-deep)', '--charcoal': 'var(--brand)'} if mode == 'light' else \
-             {'--accent': '#8f4259', '--accent-dark': '#a24d67', '--charcoal': '#8f4259'}
+             {'--accent': '#8b5a3c', '--accent-dark': '#9b6545', '--charcoal': '#8b5a3c'}
     return {**c, **derived, **accent, **ACCENT[mode], '--studio-shadow': SHADOW}
 
 def declarations(values):
@@ -244,7 +248,7 @@ RULES = f"""
 {S} .muse-hero:before {{ background: none; }}
 {S} .muse-mode.active:before, {S} .muse-personal-signature > span {{ background: var(--velvet-deep); }}
 {S} .muse-mode.active .muse-mode-icon {{ background: var(--brand); border-color: var(--brand); color: var(--on-brand); }}
-{S} .muse-live-dot {{ background: var(--caramel); box-shadow: 0 0 0 3px rgb(176 125 79 / 0.3); }}
+{S} .muse-live-dot {{ background: var(--caramel); box-shadow: 0 0 0 3px rgb(186 152 120 / 0.3); }}
 {S} :is(.muse-personal-signature small, .muse-kicker i, .muse-hero .ring-footer p) {{ color: {HERO_SOFT_TEXT}; }}
 {S} .atelier-hero .eyebrow:before, {S} .atelier-hero .hero-dot.active:after {{ background: var(--brand); }}
 """
@@ -275,6 +279,9 @@ def check():
         ('dark accent fill', '#ffffff', D['--accent']), ('dark "new" badge', D['--mint-ink'], D['--mint']), ('dark sale badge', D['--amber-ink'], D['--amber']),
         ('dark hero small', HERO_SOFT_TEXT, D['--foryou-gradient']), ('dark muted / panel', DARK_MUTED, D['--stone']),
         ('dark accent / blush', D['--accent-text'], D['--blush']), ('dark button hover', D['--on-brand'], D['--brand-deep']),
+        ('light ink / bg-2', NERA['light']['text'], NERA['light']['bg-2']), ('light wine / bg-2', NERA['light']['primary'], NERA['light']['bg-2']),
+        ('dark ink / bg-2', NERA['dark']['text'], NERA['dark']['bg-2']), ('dark muted / bg-2', NERA['dark']['muted'], NERA['dark']['bg-2']),
+        ('dark rose / bg-2', NERA['dark']['primary-text'], NERA['dark']['bg-2']),
     ]
     failed = False
     for name, fg, bg in pairs:

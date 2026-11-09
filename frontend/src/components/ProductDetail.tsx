@@ -1,17 +1,19 @@
-import { useState, type PointerEvent as ReactPointerEvent } from 'react';
+import { useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent } from 'react';
 import { api, errorMessage } from '../api';
 import { COMPARE_LIMIT, toggleCompare, useCompare } from '../compare';
 import { useApp } from '../context';
-import { colorHex, money } from '../format';
+import { colorHex, money, motionAllowed } from '../format';
 import { Icon } from '../icons';
 import type { Cart, Product } from '../types';
+import { BrandFlower } from './BrandFlower';
 import { A } from './common';
+import { GlowRing } from './HomeHero';
 import { Img } from './Img';
 import { SizeGuide, ZoomPhoto } from './modals';
 
 /** Product detail shared by the full page and the quick-view dialog (`modal`). */
 export function ProductDetailView({ p, modal = false }: { p: Product; modal?: boolean }) {
-  const { favorites, toggleFavorite, requireLogin, setCart, toast, closeModal, showModal } = useApp();
+  const { favorites, toggleFavorite, requireLogin, setCart, toast, closeModal, showModal, go } = useApp();
   const comparing = useCompare();
   const available = p.variants.filter(v => v.stock > 0);
   const [variantId, setVariantId] = useState<number | null>(available[0]?.id ?? null);
@@ -24,14 +26,15 @@ export function ProductDetailView({ p, modal = false }: { p: Product; modal?: bo
   const stars = Math.round(p.rating || 0);
   const longDescription = !modal && p.description.length > 280;
 
-  async function addToCart() {
+  async function addToCart(buyNow = false) {
     if (!requireLogin()) return;
     if (!variantId) { toast('Chọn một kích thước vừa vặn với bạn nhé.', true); return; }
     setBusy(true);
     try {
       setCart(await api<Cart>('/cart', { method: 'POST', body: { variant_id: variantId, quantity } }));
       closeModal();
-      toast('Một lựa chọn thật đẹp. Đã thêm vào giỏ hàng.');
+      if (buyNow) go('/thanh-toan');
+      else toast('Một lựa chọn thật đẹp. Đã thêm vào giỏ hàng.');
     } catch (err) {
       toast(errorMessage(err), true);
     } finally {
@@ -51,21 +54,54 @@ export function ProductDetailView({ p, modal = false }: { p: Product; modal?: bo
     const rect = event.currentTarget.getBoundingClientRect();
     setLens(`${((event.clientX - rect.left) / rect.width * 100).toFixed(1)}% ${((event.clientY - rect.top) / rect.height * 100).toFixed(1)}%`);
   };
-  const imageProps = modal ? {} : {
+  // "Xem nổi 3D" (Style+ layout, 08/11/2026): the photo stands on a ring of light and turns in 3D, dragged by mouse or
+  // finger or with the arrow keys; it sways by itself until touched (not with reduced motion). It is the 2D photo on
+  // a turntable, said as such: no design has 360° photos yet.
+  const [view3d, setView3d] = useState(false);
+  const [angle, setAngle] = useState<number | null>(null);
+  const drag = useRef<{ x: number; start: number } | null>(null);
+  const turnBy = (degrees: number) => setAngle(a => Math.max(-45, Math.min(45, (a ?? 0) + degrees)));
+  const turnProps = {
+    onPointerDown: (event: ReactPointerEvent<HTMLDivElement>) => { event.currentTarget.setPointerCapture(event.pointerId); drag.current = { x: event.clientX, start: angle ?? 0 }; },
+    onPointerMove: (event: ReactPointerEvent<HTMLDivElement>) => {
+      if (!drag.current) return;
+      setAngle(Math.max(-45, Math.min(45, drag.current.start + (event.clientX - drag.current.x) * 0.35)));
+    },
+    onPointerUp: () => { drag.current = null; },
+    onPointerCancel: () => { drag.current = null; },
+    // The browser's own image drag would cancel the pointer after the first move.
+    onDragStart: (event: React.DragEvent) => event.preventDefault(),
+    onKeyDown: (event: ReactKeyboardEvent) => {
+      if (event.key === 'ArrowLeft') { event.preventDefault(); turnBy(-10); }
+      if (event.key === 'ArrowRight') { event.preventDefault(); turnBy(10); }
+    },
+  };
+  const imageProps = modal ? {} : view3d ? {
+    role: 'img', tabIndex: 0, 'aria-label': `${p.name}, xem nổi 3D. Kéo hoặc dùng phím mũi tên trái phải để xoay.`, ...turnProps,
+  } : {
     'data-studio-zoom': 'true', role: 'button', tabIndex: 0, 'aria-label': 'Phóng to ảnh thiết kế', onClick: zoom,
     onKeyDown: (event: React.KeyboardEvent) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); zoom(); } },
+    onPointerMove: magnify, onPointerLeave: () => setLens(null),
   };
 
   return (
     <>
       <div className="product-detail">
         <div className="detail-gallery">
-          <div className={`detail-image ${!modal && photo.includes('/catalog-') ? 'catalog-detail-photo' : ''}`.trim()} {...imageProps}
-            data-zoom={lens ? 'on' : undefined} style={lens ? { '--zoom-at': lens } as React.CSSProperties : undefined}
-            onPointerMove={magnify} onPointerLeave={() => setLens(null)}>
+          <div className="detail-stage">
+          <div className={['detail-image', !modal && photo.includes('/catalog-') ? 'catalog-detail-photo' : '', view3d ? 'is-3d' : '', view3d && angle === null && motionAllowed() ? 'is-swaying' : ''].filter(Boolean).join(' ')} {...imageProps}
+            data-zoom={lens && !view3d ? 'on' : undefined}
+            style={view3d ? { '--turn': `${angle ?? 0}deg` } as CSSProperties : lens ? { '--zoom-at': lens } as CSSProperties : undefined}>
+            {view3d && <GlowRing className="detail-pedestal" look="pedestal" />}
             <Img key={photo} className="detail-photo" src={photo} alt={p.name} width={700} height={900} fetchPriority="high" sizes="(max-width: 900px) 100vw, 50vw" />
-            {p.original_price ? <span className="product-badge sale">ƯU ĐÃI ĐẶC BIỆT</span> : null}
-            {!modal && <span className="image-zoom-hint"><Icon name="search" /> <span className="hint-fine">Rê chuột để xem cận, bấm để phóng to</span><span className="hint-touch">Chạm để phóng to</span></span>}
+            {p.original_price && !view3d ? <span className="product-badge sale">ƯU ĐÃI ĐẶC BIỆT</span> : null}
+            {!modal && !view3d && <span className="image-zoom-hint"><Icon name="search" /> <span className="hint-fine">Rê chuột để xem cận, bấm để phóng to</span><span className="hint-touch">Chạm để phóng to</span></span>}
+            {view3d && <span className="image-zoom-hint detail-3d-hint">Kéo để xoay · ảnh 2D trên bệ xoay, chưa có ảnh 360°</span>}
+          </div>
+            {!modal && (
+              <button type="button" className="detail-3d-toggle" aria-pressed={view3d} onPointerDown={event => event.stopPropagation()} aria-label={view3d ? 'Thoát chế độ xem nổi 3D' : 'Xem nổi 3D'} title={view3d ? 'Thoát xem 3D' : 'Xem nổi 3D'}
+                onClick={event => { event.stopPropagation(); setView3d(v => !v); setAngle(null); setLens(null); }}><Icon name={view3d ? 'close' : 'cube'} /></button>
+            )}
           </div>
           {!modal && photos.length > 1 && (
             <div className="detail-thumbs" role="group" aria-label="Ảnh của thiết kế">
@@ -88,7 +124,10 @@ export function ProductDetailView({ p, modal = false }: { p: Product; modal?: bo
               </>
             ) : 'Một thiết kế mới, chờ câu chuyện của bạn.'}
           </div>
-          <div className="detail-price">{money(p.price)}{p.original_price ? <span className="old-price">{money(p.original_price)}</span> : null}</div>
+          <div className="detail-price">
+            {money(p.price)}{p.original_price ? <span className="old-price">{money(p.original_price)}</span> : null}
+            {p.original_price ? <span className="detail-saving">−{Math.round((1 - p.price / p.original_price) * 100)}%</span> : null}
+          </div>
           <p className={`detail-description ${longDescription && collapsed ? 'description-collapsed' : ''}`.trim()}>{p.description}</p>
           {longDescription && (
             <button className="description-toggle" data-expand-description aria-expanded={!collapsed} onClick={() => setCollapsed(c => !c)}>
@@ -102,10 +141,16 @@ export function ProductDetailView({ p, modal = false }: { p: Product; modal?: bo
           </div>
           <div className="size-list">
             {p.variants.map(v => (
-              <button key={v.id} className={`size-button ${v.id === variantId ? 'active' : ''}`} data-variant={v.id} disabled={v.stock === 0} onClick={() => { setVariantId(v.id); setQuantity(1); }}>{v.size}</button>
+              <button key={v.id} className={`size-button ${v.id === variantId ? 'active' : ''}`} data-variant={v.id} disabled={v.stock === 0}
+                aria-label={v.stock ? `Size ${v.size}, còn ${v.stock}` : `Size ${v.size}, hết hàng`} onClick={() => { setVariantId(v.id); setQuantity(1); }}>{v.size}</button>
             ))}
           </div>
-          <p className="detail-stock">{available.length ? 'Sẵn sàng trong tủ đồ của bạn' : 'Tạm hết hàng'}</p>
+          {/* Stock as the shop really holds it, for the size picked. */}
+          <p className={`detail-stock ${variant && variant.stock <= 3 ? 'is-low' : ''}`.trim()} aria-live="polite">
+            {!available.length ? 'Tạm hết hàng ở mọi size'
+              : variant ? (variant.stock <= 3 ? `Size ${variant.size}: chỉ còn ${variant.stock} sản phẩm` : `Size ${variant.size}: còn hàng (${variant.stock})`)
+              : 'Chọn một size để xem tồn kho'}
+          </p>
           <div className="detail-purchase-row">
             <div className="quantity-control detail-quantity">
               <button data-detail-quantity="-1" aria-label="Giảm số lượng chọn mua" disabled={quantity <= 1} onClick={() => setQuantity(q => Math.max(1, q - 1))}>−</button>
@@ -125,12 +170,13 @@ export function ProductDetailView({ p, modal = false }: { p: Product; modal?: bo
                 else if (!wasIn) toast(`Đã thêm vào so sánh (${comparing.length + 1}/${COMPARE_LIMIT}).`);
               }}><Icon name="compare" /></button>
           </div>
+          {!modal && <button className="button outline detail-buy-now" disabled={!available.length || busy} onClick={() => void addToCart(true)}>Mua ngay</button>}
           {comparing.length > 0 && <A className="underlined compare-link" href="/so-sanh">So sánh {comparing.length} thiết kế →</A>}
           <div className="detail-perks">
             <div><Icon name="truck" /> Miễn phí vận chuyển cho đơn từ 999.000đ</div>
             <div><Icon name="return" /> An tâm đổi trả trong vòng 30 ngày</div>
           </div>
-          <div className="detail-editorial-note"><span>✧</span><p>Một thiết kế, nhiều cách là chính bạn.<br /><b>{p.style}</b> · {p.gender} · Mã {sku}</p></div>
+          <div className="detail-editorial-note"><span className="detail-note-mark" aria-hidden="true"><BrandFlower tone="plain" /></span><p>Một thiết kế, nhiều cách là chính bạn.<br /><b>{p.style}</b> · {p.gender} · Mã {sku}</p></div>
           <div className="detail-meta"><span>Chất liệu: {p.material}</span><span>Phong cách: {p.style}</span></div>
           {modal && <A className="underlined" href={`/san-pham/${p.id}`} style={{ marginTop: 22 }}>Xem đầy đủ thiết kế <Icon name="arrow" /></A>}
           {!modal && (

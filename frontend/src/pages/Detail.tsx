@@ -16,7 +16,7 @@ const SIMILAR_TRACKING: Tracking = { slot: 'similar', method: 'clip' };
 const ALSO_TRACKING: Tracking = { slot: 'also', method: 'collaborative' };
 const DETAIL_TRACKING: Tracking = { slot: 'detail', method: 'hybrid' };
 
-interface RecTab { key: string; label: string; note: string; items: Product[]; source: RecSource; tracking: Tracking; feedback?: boolean }
+interface RecTab { key: string; method: string; label: string; note: string; items: Product[]; source: RecSource; tracking: Tracking; feedback?: boolean }
 
 /**
  * Up to three blocks, each named after what it really is: A — close in look (CLIP on image + description), B — what
@@ -27,15 +27,15 @@ function RecommendationTabs({ product, similar }: { product: Product; similar: S
   const { user } = useApp();
   const openQuick = useQuickView();
   const { data: also, error: alsoError, reload: reloadAlso } = useAsync(() => api<Similar>(`/recommendations/also/${product.id}?k=8`), [product.id]);
-  const { data: mine, error: mineError, reload: reloadMine } = useAsync(() => (user ? api<Recommendations>(`/recommendations/hybrid?k=9&visitor=${visitorId()}`) : Promise.resolve(null)), [user?.id, product.id]);
+  const { data: mine, error: mineError, reload: reloadMine } = useAsync(() => (user ? api<Recommendations>(`/recommendations/hybrid?k=8&visitor=${visitorId()}`) : Promise.resolve(null)), [user?.id, product.id]);
   // A list that failed is named with a retry; it is never silently left out (it would look like "nothing to suggest").
   const failures = [alsoError && <LoadError key="also" what="“Người có sở thích tương tự cũng quan tâm”" error={alsoError} onRetry={reloadAlso} />,
     mineError && <LoadError key="mine" what="“Có thể bạn sẽ thích”" error={mineError} onRetry={reloadMine} />].filter(Boolean);
   const tabs: RecTab[] = [
-    { key: 'clip', label: similar.status === 'clip' ? 'Có phong cách tương tự' : 'Cùng danh mục', source: similar.status === 'clip' ? 'similar' : 'category', tracking: SIMILAR_TRACKING,
+    { key: 'clip', method: similar.status === 'clip' ? 'CLIP' : 'Danh mục', label: similar.status === 'clip' ? 'Tương tự về hình ảnh và mô tả' : 'Cùng danh mục', source: similar.status === 'clip' ? 'similar' : 'category', tracking: SIMILAR_TRACKING,
       note: `${similar.message} Danh sách này giống nhau với mọi người.`, items: similar.items },
-    { key: 'cf', label: 'Người có sở thích tương tự cũng quan tâm', source: 'also', tracking: ALSO_TRACKING, note: also?.message || '', items: also?.items ?? [] },
-    { key: 'hybrid', label: 'Có thể bạn sẽ thích', source: 'hybrid', tracking: DETAIL_TRACKING, feedback: true,
+    { key: 'cf', method: 'CF', label: 'Người có sở thích tương tự cũng quan tâm', source: 'also', tracking: ALSO_TRACKING, note: also?.message || '', items: also?.items ?? [] },
+    { key: 'hybrid', method: 'Hybrid', label: 'Có thể bạn sẽ thích', source: 'hybrid', tracking: DETAIL_TRACKING, feedback: true,
       note: 'Từ những món bạn đã xem, lưu và mua, kết hợp với hình ảnh sản phẩm. Chỉ hiện khi bạn có đủ lịch sử.',
       items: mine?.status === 'personalized' ? mine.items.filter(p => p.id !== product.id).slice(0, 8) : [] },
   ].filter(tab => tab.items.length) as RecTab[];
@@ -44,17 +44,17 @@ function RecommendationTabs({ product, similar }: { product: Product; similar: S
   if (!current) return failures.length ? <section className="section rec-tabs">{failures}</section> : null;
   return (
     <section className="section rec-tabs" style={{ paddingBottom: 0 }} aria-labelledby="rec-tabs-title">
-      <div className="section-heading"><div><span className="small-label">GỢI Ý THÊM</span><h2 id="rec-tabs-title">Có thể bạn <em>cũng yêu.</em></h2></div></div>
+      <div className="section-heading"><div><span className="small-label">GỢI Ý THÊM · NÉRA AI</span><h2 id="rec-tabs-title">Có thể bạn <em>cũng yêu.</em></h2></div></div>
       <div className="rec-tablist" role="tablist" aria-label="Cách gợi ý">
         {tabs.map(tab => (
           <button key={tab.key} type="button" role="tab" id={`rec-tab-${tab.key}`} aria-controls="rec-tab-panel" aria-selected={tab.key === current.key}
-            className={tab.key === current.key ? 'active' : undefined} onClick={() => setChosen(tab.key)}>{tab.label}<span>{tab.items.length}</span></button>
+            className={tab.key === current.key ? 'active' : undefined} onClick={() => setChosen(tab.key)}><b className="rec-method">{tab.method}</b>{tab.label}<span>{tab.items.length}</span></button>
         ))}
       </div>
       {failures}
       <div role="tabpanel" id="rec-tab-panel" aria-labelledby={`rec-tab-${current.key}`}>
         <p className="rec-tab-note">{current.note}</p>
-        <ProductGrid key={current.key} items={current.items} source={current.source} reason={current.key === 'hybrid'} feedback={current.feedback} tracking={current.tracking} onQuick={openQuick} />
+        <ProductGrid key={current.key} items={current.items} source={current.source} reason={current.key === 'hybrid'} feedback={current.feedback} tracking={current.tracking} className="four-column" onQuick={openQuick} />
       </div>
     </section>
   );
@@ -119,7 +119,7 @@ export default function Detail() {
   const openQuick = useQuickView();
   const { data, error, reload } = useAsync(async () => {
     const [p, similar, reviews, outfit] = await Promise.all([
-      api<Product>(`/products/${productId}`), api<Similar>(`/recommendations/similar/${productId}`), api<Review[]>(`/products/${productId}/reviews`),
+      api<Product>(`/products/${productId}`), api<Similar>(`/recommendations/similar/${productId}?k=8`), api<Review[]>(`/products/${productId}/reviews`),
       // The outfit is an extra; the page still opens if it fails.
       api<Outfit>(`/recommendations/outfit/${productId}`).catch(() => null),
     ]);

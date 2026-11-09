@@ -39,7 +39,7 @@ describe('usePending (document §13: no double submit)', () => {
   });
 });
 
-describe('calmRoute (document §12: no 3D, tilt or curtain where people pay or decide)', () => {
+describe('calmRoute (document §12: no 3D, tilt or page opening where people pay or decide)', () => {
   it('covers cart, checkout, account, orders, notifications and the admin, and nothing else', () => {
     for (const path of ['/gio-hang', '/thanh-toan', '/tai-khoan', '/don-hang', '/thong-bao', '/quan-tri', '/quan-tri/ai']) expect(calmRoute(path)).toBe(true);
     for (const path of ['/', '/san-pham', '/san-pham/1', '/danh-rieng-cho-ban', '/cam-hung', '/tai-khoan-moi']) expect(calmRoute(path)).toBe(false);

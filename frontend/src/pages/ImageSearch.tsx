@@ -28,6 +28,30 @@ function invalid(file: File) {
   return '';
 }
 
+/**
+ * Where the search is (redesign 08/11/2026): pick a photo, check it, CLIP encodes and matches it, similar designs. One
+ * request does the encoding and the matching, so those two are one step; nothing pretends to know a percentage.
+ */
+function ClipSteps({ picked, output }: { picked: boolean; output: Output | null }) {
+  const status = output?.status;
+  const steps: [string, 'done' | 'active' | 'todo' | 'error'][] = [
+    ['Chọn ảnh', picked || output ? 'done' : 'active'],
+    ['Xem trước', output ? 'done' : picked ? 'active' : 'todo'],
+    ['CLIP mã hóa & so khớp', status === 'loading' ? 'active' : status === 'done' ? 'done' : status === 'error' ? 'error' : 'todo'],
+    ['Kết quả tương đồng', status === 'done' ? 'done' : 'todo'],
+  ];
+  return (
+    <ol className="clip-steps" aria-label="Các bước tìm bằng hình ảnh">
+      {steps.map(([label, state], i) => (
+        <li key={label} className={state} aria-current={state === 'active' ? 'step' : undefined}>
+          <span aria-hidden="true">{state === 'done' ? '✓' : state === 'error' ? '!' : i + 1}</span>{label}
+          {state === 'error' && <span className="visually-hidden"> (chưa thành công)</span>}
+        </li>
+      ))}
+    </ol>
+  );
+}
+
 export default function ImageSearch() {
   const { requireLogin, toast } = useApp();
   const openQuick = useQuickView();
@@ -85,10 +109,12 @@ export default function ImageSearch() {
       <div className="page-intro">
         <span className="small-label">TÌM BẰNG HÌNH ẢNH</span>
         <h1>Cảm hứng đến từ một tấm ảnh.</h1>
-        <p>Thấy một bộ đồ bạn thích ngoài phố hay trên mạng? Tải ảnh lên, CLIP sẽ tìm những thiết kế có dáng, màu và chất liệu gần nhất.</p>
+        <p>Tải một ảnh bạn thích; CLIP so ảnh đó với hình ảnh từng thiết kế và trả về những món có dáng, màu, chất liệu gần nhất.</p>
       </div>
+      <ClipSteps picked={!!picked} output={output} />
       <div className="image-search-start">
-      {picked && !output ? (
+      {/* Once there is a search, its panel (with "Tìm bằng ảnh khác") replaces the large drop area. */}
+      {output ? null : picked ? (
         <div className="upload-area upload-confirm">
           <img src={picked.preview} alt="Ảnh bạn vừa chọn" className="image-preview" />
           <p>Ảnh <b>{picked.file.name}</b> vẫn ở trên máy bạn. Bấm tìm để gửi ảnh tới NÉRA; ảnh chỉ được xử lý trong bộ nhớ và không được lưu.</p>
@@ -138,7 +164,7 @@ export default function ImageSearch() {
               <div className="upload-actions"><button type="button" className="button outline small" onClick={() => fileInput.current?.click()}>Tìm bằng ảnh khác</button><button type="button" className="underlined" onClick={clear}>Xóa ảnh</button></div>
             </div>
             <div className="image-search-results">
-              {output.status === 'loading' && <><p className="recommendation-note">Đang tìm những thiết kế đồng điệu với ảnh của bạn…</p><Skeletons n={4} /></>}
+              {output.status === 'loading' && <><p className="recommendation-note clip-working" role="status"><span className="clip-bar" aria-hidden="true" /> CLIP đang mã hóa ảnh thành vector đặc trưng và so khớp (cosine) với vector của từng thiết kế…</p><Skeletons n={4} /></>}
               {output.status === 'done' && <><p className="recommendation-note">{output.result.items.length} thiết kế tương đồng hình ảnh · tìm theo nội dung bằng {modelLabel(output.result.model)}, không dùng lịch sử của bạn</p>{output.result.notes?.map(note => <p key={note} className="form-hint image-search-note" role="note"><Icon name="camera" /> {note}</p>)}<ProductGrid items={output.result.items} score source="clipImage" onQuick={openQuick} /></>}
               {output.status === 'error' && (
                 <div className="rec-error" role="alert"><p><b>Chưa tìm được.</b> {output.message}</p><button type="button" className="button primary small" onClick={() => void submit(picked?.file, output.preview)}>Thử lại</button></div>

@@ -109,9 +109,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const go = useCallback((url: string, { replace = false, scroll = true }: GoOptions = {}) => {
     setModal(null);
     const target = new URL(url, window.location.href);
-    // Only a move to the home page goes behind the curtain (or cross-fades); every other move, including query-only
+    // Only a move to the home page goes behind the page veil (or cross-fades); every other move, including query-only
     // changes (filters, sorting), stays instant so shopping and checkout are not slowed down by the effect.
-    // The scroll reset happens with the route change itself, so it is hidden by the curtain too.
+    // The scroll reset happens with the route change itself, so it is hidden by the veil too.
     const move = () => { navigate(url, { replace }); if (scroll) window.scrollTo(0, 0); };
     // Leaving checkout, the account or the admin is immediate too (no 3D on those pages, document §12).
     if (target.pathname === '/' && target.pathname !== window.location.pathname && !calmRoute()) navigateWithTransition(move);

@@ -19,7 +19,8 @@ Chạy từ thư mục gốc của repo, dùng hai cửa sổ terminal.
 # Cửa sổ 2
 .venv\Scripts\python.exe scripts\browser_checks\e2e_flows.py       # luồng thành công thật, mong đợi 28/28
 .venv\Scripts\python.exe scripts\browser_checks\phone_perf.py      # LCP/CLS/dung lượng, Slow 4G + CPU 4×
-.venv\Scripts\python.exe scripts\browser_checks\curtain_check.py   # rèm WebGL tải muộn nhưng vẫn chạy, 10/10
+.venv\Scripts\python.exe scripts\browser_checks\opening_check.py   # hiệu ứng mở trang Soft Fade + Luxury Reveal, 19/19
+.venv\Scripts\python.exe scripts\browser_checks\opening_frames.py "" 390   # chụp chuỗi khung hình mở trang (route, độ rộng)
 .venv\Scripts\python.exe scripts\browser_checks\layout_shifts.py danh-rieng-cho-ban
 ```
 

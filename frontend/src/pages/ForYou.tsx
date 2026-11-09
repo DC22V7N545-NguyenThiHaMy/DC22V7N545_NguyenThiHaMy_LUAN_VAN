@@ -1,3 +1,4 @@
+import { BrandFlower } from '../components/BrandFlower';
 import { useMemo, useState } from 'react';
 import { RingStage } from '../components/Stages';
 import { allow3D } from '../three/support';
@@ -8,7 +9,7 @@ import { Img } from '../components/Img';
 import { MuseExplainer, StyleQuiz } from '../components/modals';
 import { useQuickView } from '../components/ProductDetail';
 import { useApp } from '../context';
-import { colorHex, formatDate, money } from '../format';
+import { colorHex, formatDate, money, motionAllowed } from '../format';
 import { guestPreferences, preferenceQuery } from '../guestPrefs';
 import { useAsync } from '../hooks/useAsync';
 import { usePageReady } from '../hooks/usePageReady';
@@ -52,7 +53,32 @@ function RecommendationHistory() {
 }
 
 /**
- * "Dành riêng cho bạn". Products first: a short head, a plain status (personal or not, and why), the method tabs and
+ * The three editorial photos fanned out in the hero (owner's pictures, 09/11/2026; cropped to 4:5 in
+ * app/static/images/muse-edit-*.jpg). They set the mood only: not products, so no price, and they are labelled
+ * "CẢM HỨNG", not "TUYỂN CHỌN". Each one scrolls to the real list below.
+ */
+const MUSE_EDIT = [
+  { src: '/static/images/muse-edit-dress.jpg', name: 'Đầm voan lụa bay', note: 'Mềm, nhẹ, chuyển động' },
+  { src: '/static/images/muse-edit-coat.jpg', name: 'Áo khoác dạ thắt đai', note: 'Tối giản, vượt mùa' },
+  { src: '/static/images/muse-edit-bag.jpg', name: 'Túi da rút dây', note: 'Điểm nhấn nhỏ' },
+];
+
+function MusePortrait({ index, onOpen }: { index: number; onOpen: () => void }) {
+  const photo = MUSE_EDIT[index];
+  return (
+    <a className={`muse-portrait muse-portrait-${index} muse-edit-portrait`} href="#muse-selection" aria-label={`${photo.name}: xem tuyển chọn của bạn`}
+      onClick={event => { event.preventDefault(); onOpen(); }}>
+      <span className="muse-portrait-index">0{index + 1} / CẢM HỨNG</span>
+      <Img src={photo.src} alt={photo.name} width={480} height={600} loading="eager" sizes="(max-width: 900px) 40vw, 300px" />
+      <div className="muse-portrait-caption"><span>{photo.name}</span><b>{photo.note}</b></div>
+      <span className="muse-portrait-arrow"><Icon name="arrow-diagonal" /></span>
+    </a>
+  );
+}
+
+/**
+ * "Dành riêng cho bạn". The 06/11 look (dark hero with three picks, the style card), restored 08/11/2026; under it,
+ * products first: a short head, a plain status (personal or not, and why), the method tabs and
  * filters, then the grid with "Không quan tâm". A guest who has viewed something gets suggestions from this browsing
  * session; anyone else without history gets popular designs, labelled as such. The 3D ring shows the first picks below.
  */
@@ -100,6 +126,7 @@ export default function ForYou() {
   const prefSummary = [prefs.gender, prefs.style, prefs.color].filter(Boolean).join(' · ');
   const quiz = () => showModal(<StyleQuiz onDone={() => { setGuestAnswers(guestPreferences()); reload(); }} />, true);
   const filtered = !!(gender || max || color || size);
+  const toSelection = () => document.getElementById('muse-selection')?.scrollIntoView({ behavior: motionAllowed() ? 'smooth' : 'instant', block: 'start' });
   // The status box's buttons: the quiz unless the list is already personal, sign-in for guests.
   const statusActions = (personal: boolean, picked: boolean) => (
     <>
@@ -111,14 +138,45 @@ export default function ForYou() {
   return (
     <section className="container page-space muse-page foryou-page">
       <Breadcrumb label="Dành riêng cho bạn" />
-      <div className="page-intro foryou-head">
-        <span className="small-label">{personalized ? `DÀNH RIÊNG CHO ${firstName.toUpperCase()} · GỢI Ý TỪ NÉRA AI` : chosen ? 'GỢI Ý THEO SỞ THÍCH BẠN CHỌN' : 'GỢI Ý KHÁM PHÁ'}</span>
-        <h1>Một góc riêng, <em>đúng gu bạn.</em></h1>
-        <p>{personalized ? 'Những thiết kế được chọn từ các món bạn đã xem, lưu và mua. Không hợp gu? Bấm “Không quan tâm”, món đó sẽ không được gợi ý lại.'
-          : chosen ? 'Bạn chưa có lượt xem, lưu hoặc mua nào, nên NÉRA bắt đầu từ sở thích bạn đã chọn. Xem hoặc lưu vài món, gợi ý sẽ chuyển sang dựa trên lịch sử của bạn.'
-          : 'Xem ngay vài thiết kế để bắt đầu. NÉRA chỉ cá nhân hóa khi đã có lịch sử của bạn, và luôn ghi rõ khi chưa cá nhân hóa.'}</p>
+      <section className="for-you-hero muse-hero" aria-label="Tuyển chọn phong cách cá nhân">
+        <div className="muse-hero-copy">
+          <div className="muse-kicker"><span><Icon name="sparkles" /> {personalized ? `TUYỂN CHỌN RIÊNG CỦA ${firstName.toUpperCase()}` : session ? 'THEO NHỮNG MÓN BẠN VỪA XEM' : chosen ? 'THEO SỞ THÍCH BẠN CHỌN' : 'GỢI Ý CÁ NHÂN HÓA'}</span><i>NÉRA / {personalized ? 'PHIÊN BẢN CÁ NHÂN' : 'ĐANG CHỜ TÍN HIỆU CỦA BẠN'}</i></div>
+          <span className="muse-intro-line">Giữa hàng trăm lựa chọn, có những điều rất riêng.</span>
+          <h1>{user ? <><span className="muse-title-lead">Một chút cảm hứng</span><br />cho <em>{firstName}.</em></> : <>Gu của bạn.<br /><em>Một phiên bản riêng.</em></>}</h1>
+          <p>{personalized ? 'Những thiết kế được chọn từ các món bạn đã xem, lưu và mua. Không hợp gu? Bấm “Không quan tâm”, món đó sẽ không được gợi ý lại.'
+            : chosen ? 'Bạn chưa có lượt xem, lưu hoặc mua nào, nên NÉRA bắt đầu từ sở thích bạn đã chọn. Xem hoặc lưu vài món, gợi ý sẽ chuyển sang dựa trên lịch sử của bạn.'
+            : 'Không cần chạy theo một khuôn mẫu. Xem vài thiết kế để bắt đầu: NÉRA chỉ cá nhân hóa khi đã có lịch sử của bạn, và luôn ghi rõ khi chưa cá nhân hóa.'}</p>
+          <div className="muse-hero-actions">
+            <a href="#muse-selection" className="button muse-primary" data-muse-scroll onClick={event => {
+              event.preventDefault();
+              toSelection();
+            }}>Khám phá tuyển chọn <Icon name="arrow" /></a>
+            <button type="button" className="muse-preference-link" data-studio-action="quiz" onClick={quiz}><Icon name="settings" /> {prefs.style ? 'Làm mới gu của tôi' : 'Tìm gu của tôi'}</button>
+          </div>
+          <div className="muse-personal-signature">
+            <span>{user ? firstName[0] : <BrandFlower tone="plain" />}</span>
+            <p>{personalized ? 'Tuyển chọn từ lịch sử tương tác của bạn' : 'Mỗi lựa chọn là một chút hiểu bạn hơn'}<small>{user ? 'Bạn chọn gu. NÉRA tìm cảm hứng.' : 'Đăng nhập để lưu tủ đồ phong cách của bạn.'}</small></p>
+            <i aria-hidden="true"><BrandFlower tone="plain" /></i>
+          </div>
+        </div>
+        <div className="muse-gallery" aria-label="Một vài thiết kế từ tuyển chọn">
+          <div className="muse-orbit orbit-a" /><div className="muse-orbit orbit-b" />
+          <span className="muse-spark muse-spark-two" aria-hidden="true"><BrandFlower tone="plain" /></span>
+          <span className="muse-gallery-note">MỘT CHÚT CẢM HỨNG.<br />MỘT PHIÊN BẢN RẤT BẠN.</span>
+          {MUSE_EDIT.map((photo, i) => <MusePortrait key={photo.src} index={i} onOpen={toSelection} />)}
+          <div className="muse-curated-seal"><span>ĐƯỢC CHỌN</span><b>bằng gu.</b><span>NÉRA</span></div>
+        </div>
+      </section>
+      <div className="muse-style-pass">
+        <span className="style-pass-title"><Icon name="user" /> THẺ PHONG CÁCH <i>của {user ? firstName : 'bạn'}</i></span>
+        <div><small>GU BẠN ĐÃ CHỌN</small><b>{prefs.style || 'Đang khám phá'}</b></div>
+        <div><small>{max ? 'GIỚI HẠN ĐANG LỌC' : 'NGÂN SÁCH THAM KHẢO'}</small><b>{max ? money(+max) : prefs.budget ? money(prefs.budget) : 'Tự do lựa chọn'}</b></div>
+        <div><small>TRONG TUYỂN CHỌN NÀY</small><b>{data ? data.items.length : '…'} <span>thiết kế</span></b></div>
+        <button type="button" data-studio-action="quiz" aria-label="Chỉnh sửa sở thích phong cách" onClick={quiz}><Icon name="settings" /><span>Điều chỉnh</span></button>
+      </div>
+      <div className="muse-selection-heading">
+        <div><span className="small-label">BẠN CÓ THỂ SẼ YÊU NHỮNG ĐIỀU NÀY</span><h2>Một góc riêng, <em>đúng gu bạn.</em></h2></div>
         <div className="foryou-actions">
-          <button type="button" className="button outline small" data-studio-action="quiz" onClick={quiz}><Icon name="settings" /> {prefs.style ? `Gu: ${prefs.style} · Đổi sở thích` : 'Chọn sở thích'}</button>
           <button type="button" className="button outline small" onClick={reload} disabled={loading}><Icon name="return" /> Làm mới</button>
           <button type="button" className="muse-how-link" data-muse-about onClick={() => showModal(<MuseExplainer />, true, 'Cách NÉRA gợi ý phong cách')}><Icon name="sparkles" /> NÉRA chọn cho bạn thế nào?</button>
         </div>
@@ -197,7 +255,7 @@ export default function ForYou() {
 
       {user && <RecommendationHistory />}
       <div className="muse-closing">
-        <span>✧</span>
+        <span className="muse-closing-mark" aria-hidden="true"><BrandFlower tone="plain" /></span>
         <div><h3>Gu của bạn luôn có thể thay đổi.</h3><p>Thử một điều mới. Lưu một thiết kế bạn yêu. Chúng mình sẽ tiếp tục lắng nghe.</p></div>
         <button className="button outline round" data-studio-action="quiz" onClick={quiz}>Kể thêm về gu của tôi <Icon name="arrow" /></button>
       </div>

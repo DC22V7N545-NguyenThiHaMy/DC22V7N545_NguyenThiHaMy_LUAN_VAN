@@ -34,6 +34,16 @@ def load_embeddings(db, products, kind='combined'):
             vectors[p.id] = vector.copy()
     return vectors
 
+def fused_embeddings(db, products, image_weight=0.6):
+    """Multimodal product vectors normalize(w · image + (1 − w) · text), the text vector alone when there is no valid image.
+    w = 0.6 is the fusion already stored as 'combined'; any other w is recomputed from the stored image and text vectors."""
+    if abs(image_weight - 0.6) < 1e-9:
+        return load_embeddings(db, products)
+    texts = load_embeddings(db, products, 'text')
+    images = load_embeddings(db, products, 'image') if image_weight > 0 else {}
+    return {pid: normalize(image_weight * images[pid] + (1 - image_weight) * text) if pid in images else normalize(text)
+            for pid, text in texts.items()}
+
 def embedding_health(db, products):
     """Which products have a usable CLIP embedding, and why the others do not (for the admin AI page)."""
     from datetime import datetime

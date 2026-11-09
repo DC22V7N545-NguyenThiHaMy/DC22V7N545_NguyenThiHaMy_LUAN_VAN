@@ -778,7 +778,7 @@ function ModelPanel({ onSaved }: { onSaved?: () => void }) {
     setResult(null);
     try {
       await api('/admin/ai/models', { method: 'PUT', body: {
-        engine: c.engine, gamma: c.gamma, markov_weight: c.markov_weight, text_weight: c.text_weight, als_factors: c.als.factors,
+        engine: c.engine, gamma: c.gamma, markov_weight: c.markov_weight, text_weight: c.text_weight, image_weight: c.image_weight, cold_ramp: c.cold_ramp, als_factors: c.als.factors,
         als_regularization: c.als.regularization, als_confidence: c.als.confidence,
         ease_regularization: c.ease.regularization, rp3_alpha: c.rp3beta.alpha, rp3_beta: c.rp3beta.beta,
       } });
@@ -794,7 +794,7 @@ function ModelPanel({ onSaved }: { onSaved?: () => void }) {
     event.preventDefault();
     const v = Object.fromEntries(new FormData(event.currentTarget)) as Record<string, string>;
     void store({
-      engine: v.engine, gamma: +v.gamma, markov_weight: +v.markov_weight, text_weight: +v.text_weight,
+      engine: v.engine, gamma: +v.gamma, markov_weight: +v.markov_weight, text_weight: +v.text_weight, image_weight: +v.image_weight, cold_ramp: v.cold_ramp === 'on',
       als: { factors: +v.als_factors, regularization: +v.als_regularization, confidence: +v.als_confidence },
       ease: { regularization: +v.ease_regularization }, rp3beta: { alpha: +v.rp3_alpha, beta: +v.rp3_beta },
     }, 'Đã lưu cấu hình mô hình. Gợi ý mới dùng cấu hình này ngay; chạy lại Đánh giá mô hình để so sánh.');
@@ -805,10 +805,11 @@ function ModelPanel({ onSaved }: { onSaved?: () => void }) {
   return (
     <article className="admin-panel model-panel">
       <h2>Quản lý mô hình</h2>
-      <p>Chọn mô hình hành vi dùng trong Hybrid và trang chủ, tinh chỉnh siêu tham số và trọng số độ mới γ. Món tương tác thứ n tính từ món gần nhất được nhân γⁿ: γ = 1 coi mọi món như nhau, γ nhỏ ưu tiên phiên duyệt hiện tại. Cấu hình tốt nhất phụ thuộc dữ liệu. Trên dữ liệu Amazon Fashion thật, RP3β cộng chuỗi mua kế tiếp và độ giống mô tả thắng (NDCG@10 0,108). Trên tương tác mô phỏng của cửa hàng, cấu hình gốc tốt hơn, vì thứ tự mua và mô tả ở đó không mang tín hiệu.</p>
+      <p>Chọn mô hình hành vi dùng trong Hybrid và trang chủ, tinh chỉnh siêu tham số và trọng số độ mới γ. Món tương tác thứ n tính từ món gần nhất được nhân γⁿ: γ = 1 coi mọi món như nhau, γ nhỏ ưu tiên phiên duyệt hiện tại. Hybrid theo đề tài là lọc cộng tác + CLIP; chuỗi mua kế tiếp và độ giống mô tả là phần mở rộng. Cấu hình tốt nhất phụ thuộc dữ liệu: trên dữ liệu hành vi của cửa hàng, tập kiểm định chọn ALS + CLIP; trên dữ liệu Amazon Fashion thật, RP3β cộng hai phần mở rộng thắng (NDCG@10 0,108).</p>
       {config.presets && (
         <div className="ai-task-buttons model-presets">
           <button type="button" className="button outline small" disabled={saving} onClick={() => void store(config.presets!.original, 'Đã dùng cấu hình gốc (CF + CLIP).')}>Cấu hình gốc</button>
+          {config.presets.shop && <button type="button" className="button outline small" disabled={saving} onClick={() => void store(config.presets!.shop, 'Đã dùng cấu hình chọn trên dữ liệu cửa hàng (ALS + CLIP).')}>Tối ưu cho cửa hàng (ALS + CLIP)</button>}
           <button type="button" className="button outline small" disabled={saving} onClick={() => void store(config.presets!.amazon, 'Đã dùng cấu hình tối ưu trên dữ liệu thật Amazon.')}>Tối ưu cho dữ liệu thật (Amazon)</button>
         </div>
       )}
@@ -820,7 +821,11 @@ function ModelPanel({ onSaved }: { onSaved?: () => void }) {
           <small>{ENGINE_HELP[engine]}</small>
         </label>
         {field('gamma', 'Trọng số độ mới γ', config.gamma, '0.05', 0.05, 1)}
-        <fieldset><legend>Thêm vào Hybrid</legend>
+        <fieldset><legend>Nhánh CLIP</legend>
+          {field('image_weight', 'Tỉ trọng ảnh (phần còn lại là văn bản)', config.image_weight, '0.05', 0, 1)}
+          <label className="filter-option"><input type="checkbox" name="cold_ramp" defaultChecked={config.cold_ramp} /> Người ít lịch sử nghiêng về CLIP: α · min(1, n / 5)</label>
+        </fieldset>
+        <fieldset><legend>Phần mở rộng (ngoài CF + CLIP)</legend>
           {field('markov_weight', 'Chuỗi mua kế tiếp (Markov)', config.markov_weight, '0.05', 0, 1)}
           {field('text_weight', 'Độ giống mô tả (TF-IDF)', config.text_weight, '0.05', 0, 1)}
         </fieldset>
@@ -894,7 +899,8 @@ function EvaluationSection() {
           {live && <StaleRunWarning r={r} alpha={live[0].alpha} config={live[1]} missing={live[0].embedding_health.missing + live[0].embedding_health.stale} />}
           <EvaluationReading r={r} />
           <div className="evaluation-chart-grid">
-            {([['precision_at_k', 'Precision@K', false], ['recall_at_k', 'Recall@K', false], ['ndcg_at_k', 'NDCG@K', false], ['inference_time_ms', 'Thời gian suy luận (ms) · thấp hơn là tốt hơn', true]] as const).map(([key, label, lower]) => (
+            {([['precision_at_k', 'Precision@K', false], ['recall_at_k', 'Recall@K', false], ['ndcg_at_k', 'NDCG@K', false], ['hit_rate_at_k', 'Hit Rate@K', false],
+              ['coverage', 'Coverage · độ phủ catalog', false], ['inference_time_ms', 'Thời gian suy luận (ms) · thấp hơn là tốt hơn', true]] as const).map(([key, label, lower]) => (
               <article className="admin-panel" key={key}><h2>{label}</h2>
                 <BarChart lowerIsBetter={lower} items={r.results.map(v => ({ label: (methodLabels[v.model_name] || v.model_name).replace(/ \(.*\)$/, ''), value: v[key] }))} percent={key !== 'inference_time_ms'} precision={key === 'inference_time_ms' ? 3 : 1} />
               </article>
@@ -1198,14 +1204,27 @@ function OnlineSection() {
       <ExperimentHistory />
       <article className="admin-panel">
         <h2>Hiệu quả theo vị trí gợi ý</h2>
-        {m.slots.length ? (
-          <>
-            <BarChart items={m.slots.map(s => ({ label: `${SLOT_LABELS[s.slot] || s.slot} · ${ONLINE_METHODS[s.method] || s.method}`, value: s.ctr }))} percent precision={2} />
-            <Table headers={['Vị trí', 'Phương pháp', 'Người xem', 'Hiển thị', 'Nhấp', 'CTR', 'Chuyển đổi']} rows={m.slots.map(s => [
-              SLOT_LABELS[s.slot] || s.slot, ONLINE_METHODS[s.method] || s.method, num(s.visitors), num(s.impressions), num(s.clicks), pct(s.ctr), `${num(s.conversions)} (${pct(s.conversion_rate)})`,
-            ])} />
-          </>
-        ) : <EmptyState title="Chưa có lượt hiển thị nào" description="Dữ liệu xuất hiện khi người dùng duyệt các dải gợi ý, tìm kiếm hoặc xem phối đồ." button="" icon="eye" />}
+        {m.slots.length ? (() => {
+          // The same reading rule as the experiment ("Tiêu chí dừng"): a rate means little below these sample sizes.
+          const enough = (s: typeof m.slots[number]) => s.visitors >= MIN_VISITORS && s.impressions >= MIN_IMPRESSIONS;
+          const sample = (s: typeof m.slots[number]) => `${num(s.impressions)} lượt hiển thị · ${num(s.visitors)} người`;
+          const label = (s: typeof m.slots[number]) => `${SLOT_LABELS[s.slot] || s.slot} · ${ONLINE_METHODS[s.method] || s.method}`;
+          return (
+            <>
+              {!m.slots.some(enough) && (
+                <p className="ab-note" role="note"><b>Chưa đủ dữ liệu để so sánh.</b> Mỗi vị trí cần ít nhất {MIN_VISITORS} người xem và {MIN_IMPRESSIONS} lượt hiển thị trước khi đọc CTR hay chuyển đổi; các con số dưới đây chỉ để theo dõi.</p>
+              )}
+              <div className="ab-charts">
+                <div><h3>CTR · lượt nhấp / lượt hiển thị</h3><BarChart items={m.slots.map(s => ({ label: label(s), value: s.ctr, note: sample(s), muted: !enough(s) }))} percent precision={2} /></div>
+                <div><h3>Chuyển đổi sau nhấp (24 giờ)</h3><BarChart items={m.slots.map(s => ({ label: label(s), value: s.conversion_rate, note: `${num(s.conversions)} / ${num(s.clicks)} lượt nhấp`, muted: !enough(s) }))} percent precision={2} /></div>
+              </div>
+              <Table headers={['Vị trí', 'Phương pháp', 'Người xem', 'Hiển thị', 'Nhấp', 'CTR', 'Chuyển đổi', 'Đủ dữ liệu?']} rows={m.slots.map(s => [
+                SLOT_LABELS[s.slot] || s.slot, ONLINE_METHODS[s.method] || s.method, num(s.visitors), num(s.impressions), num(s.clicks), pct(s.ctr), `${num(s.conversions)} (${pct(s.conversion_rate)})`,
+                enough(s) ? <span className="status-pill completed">Đủ</span> : <span className="status-pill">Chưa đủ</span>,
+              ])} />
+            </>
+          );
+        })() : <EmptyState title="Chưa có lượt hiển thị nào" description="Dữ liệu xuất hiện khi người dùng duyệt các dải gợi ý, tìm kiếm hoặc xem phối đồ." button="" icon="eye" />}
       </article>
     </>
   );

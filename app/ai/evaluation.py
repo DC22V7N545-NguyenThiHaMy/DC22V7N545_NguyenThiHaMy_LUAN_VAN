@@ -6,8 +6,8 @@ from sqlalchemy import select
 from app.config import settings
 from app.models import Interaction
 from app.repositories.catalog import active_products
-from .content_recommender import load_embeddings, content_scores
-from .hybrid_recommender import combine_scores, get_alpha
+from .content_recommender import fused_embeddings, content_scores
+from .hybrid_recommender import COLD_START, combine_scores, effective_alpha, get_alpha
 from .model_config import ENGINES, behaviour_model, get_config
 from .sequence import TransitionModel
 from .text_similarity import similarity as text_similarity, text_scores
@@ -41,20 +41,28 @@ def temporal_split(rows):
         tests.append((uid, target.product_id, {r.product_id for r in before}))
     return train, tests
 
-COLD = 5               # fewer distinct products than this: a "cold" user, for whom Hybrid leans on CLIP (effective α)
+COLD = COLD_START      # fewer distinct products than this: a "cold" user, for whom the thesis rule leans on CLIP (effective α)
 KS = (5, 10, 20)       # every run also reports these cut-offs, from the same ranking, so K is compared under one split
 SHORT = (1, 2, 3)      # short-history simulation: keep only a user's n most recent train products
 BOOT, BOOT_SEED = 1000, 42   # bootstrap resamples of the test users, fixed seed so a run can be reproduced
 GLOBAL_CUT = 0.9       # robustness check: one global cut-off at this quantile of interaction time
-PAIRS = [('hybrid', 'collaborative'), ('hybrid', 'clip'), ('hybrid', 'popular'), ('collaborative', 'popular'), ('clip', 'popular')]
+PAIRS = [('hybrid', 'collaborative'), ('hybrid', 'clip'), ('hybrid', 'popular'), ('hybrid', 'als'), ('hybrid', 'rp3beta'),
+         ('collaborative', 'popular'), ('clip', 'popular')]
 ALPHAS = [0.0, 0.25, 0.5, 0.75, 1.0]
 ALS_SEED = 42          # app/ai/als.py: fixed seed, so ALS factors are the same for the same data
+
+def by_user(rows):
+    """Rows grouped per user. content_scores only reads the user's own rows, so passing just those gives the same profile."""
+    grouped = defaultdict(list)
+    for row in rows:
+        grouped[row.user_id].append(row)
+    return grouped
 
 def hybrid_scores(engine, vectors, ids, train, uid, seen, alpha, config, sequence, text_S):
     """The live Hybrid formula (hybrid_recommender.recommend), on a given split and α."""
     cfs = engine.scores(uid)
     clips = content_scores(ids, vectors, train, uid, config['gamma'])
-    effective = alpha * min(1, len(seen) / COLD)
+    effective = effective_alpha(alpha, len(seen), config)
     if not np.any(clips): effective = 1
     if not np.any(cfs): effective = 0
     return (combine_scores(cfs, clips, effective) + config['markov_weight'] * scale_scores(sequence.scores(uid))
@@ -76,9 +84,10 @@ def alpha_sweep(train, ids, vectors, config, k, products):
     sequence = TransitionModel().fit(inner, ids)
     text_S = text_similarity(products)
     valid = set(ids)
+    mine = by_user(inner)
     rows = []
     for alpha in ALPHAS:
-        values = [ranking_metrics(rank(hybrid_scores(engine, vectors, ids, inner, uid, seen, alpha, config, sequence, text_S), ids, seen, k, scale_scores(engine.popularity)), {target}, k)
+        values = [ranking_metrics(rank(hybrid_scores(engine, vectors, ids, mine[uid], uid, seen, alpha, config, sequence, text_S), ids, seen, k, scale_scores(engine.popularity)), {target}, k)
                   for uid, target, seen in validation if target in valid]
         rows.append({'alpha': alpha, 'ndcg_at_k': float(np.mean([v['ndcg_at_k'] for v in values])), 'hit_rate_at_k': float(np.mean([v['hit_rate_at_k'] for v in values]))})
     best = max(rows, key=lambda r: (r['ndcg_at_k'], -abs(r['alpha'] - 0.5)))
@@ -91,10 +100,11 @@ def evaluate(db, k=10):
     train, tests = temporal_split(rows)
     if len(tests) < 3:
         raise ValueError('Chưa đủ dữ liệu đánh giá: cần ít nhất 3 người dùng với 3 sản phẩm khác nhau.')
-    vectors = load_embeddings(db, products)
+    config = get_config(db)
+    # The CLIP branch uses the configured image/text fusion (0.6 / 0.4 unless chosen otherwise on validation).
+    vectors = fused_embeddings(db, products, config['image_weight'])
     if len(vectors) != len(products):
         raise ValueError('Cần tạo đầy đủ embedding CLIP trước khi so sánh công bằng cả ba phương pháp.')
-    config = get_config(db)
     # One fitted model per behaviour method, all on the same train split and with the configured hyperparameters and gamma.
     models = {name: behaviour_model(config, name).fit(train, ids) for name in ENGINES}
     model = models['collaborative']
@@ -116,6 +126,7 @@ def evaluate(db, k=10):
     reach = Counter()
     for user_id, product_id in {(r.user_id, r.product_id) for r in train}:
         reach[product_id] += 1
+    mine = by_user(train)
     for uid, target, seen in tests:
         if target not in valid:
             continue
@@ -125,11 +136,11 @@ def evaluate(db, k=10):
             if method in models:
                 scores = scale_scores(models[method].scores(uid))
             elif method == 'clip':
-                scores = scale_scores(content_scores(ids, vectors, train, uid, config['gamma']))
+                scores = scale_scores(content_scores(ids, vectors, mine[uid], uid, config['gamma']))
             elif method == 'popular':
                 scores = scale_scores(model.popularity)  # baseline: the same list for everyone, minus what they saw
             else:
-                scores = hybrid_scores(engine, vectors, ids, train, uid, seen, alpha, config, sequence, text_S)
+                scores = hybrid_scores(engine, vectors, ids, mine[uid], uid, seen, alpha, config, sequence, text_S)
             deep = rank(scores, ids, seen, depth, scale_scores(model.popularity))
             ranked = deep[:k]
             latency[method].append((time.perf_counter() - start) * 1000)
@@ -157,14 +168,15 @@ def evaluate(db, k=10):
             'simulated': any(r.simulated for r in rows), 'real_interactions': sum(not r.simulated for r in rows),
             'protocol': 'Leave-last-item-out theo thời gian; loại mọi tương tác của sản phẩm test khỏi train; cùng toàn bộ catalog chưa xem làm tập ứng viên; không negative sampling.',
             'latency_scope': 'Chấm điểm và xếp hạng trên CPU; không tính tải model, I/O và tạo embedding.', 'alpha': alpha,
-            'engine': config['engine'], 'gamma': config['gamma'],
+            'engine': config['engine'], 'gamma': config['gamma'], 'image_weight': config['image_weight'],
             'alpha_sweep': alpha_sweep(train, ids, vectors, config, k, products),
             'leakage': leakage_checks(rows, train, tests),
             'confidence': confidence(metrics, k),
             'global_split': global_split_check(rows, ids, products, vectors, config, alpha, k),
             'short_history': short_history(train, tests, ids, models, engine, vectors, config, alpha, sequence, text_S, k, valid),
+            'modality': modality_check(db, products, ids, mine, tests, engine, config, alpha, sequence, text_S, k, valid, scale_scores(model.popularity)),
             'run_info': {'clip_model': settings.clip_model, 'catalog': len(ids), 'seed': ALS_SEED, 'cold_threshold': COLD,
-                         'config': {key: config[key] for key in ['engine', 'gamma', 'markov_weight', 'text_weight']},
+                         'config': {key: config[key] for key in ['engine', 'gamma', 'markov_weight', 'text_weight', 'image_weight', 'cold_ramp']},
                          'relevance': 'Sản phẩm tương tác sau cùng (theo thời gian) của mỗi người dùng; một sản phẩm test mỗi người.',
                          'candidates': 'Mọi sản phẩm đang bán mà người dùng chưa tương tác trong train.',
                          'filters': 'Chỉ sản phẩm đang bán; người dùng cần ≥ 3 sản phẩm khác nhau, ≥ 2 trong train.',
@@ -193,6 +205,37 @@ def confidence(metrics, k):
             'per_method': {m: {key: interval(arr[picks].mean(axis=1)) for key, arr in v.items()} for m, v in values.items()},
             'pairs': pairs}
 
+def paired_difference(a, b, seed=BOOT_SEED):
+    """Paired percentile bootstrap of mean(a - b) over the same users (95%)."""
+    diff = np.asarray(a, dtype=np.float64) - np.asarray(b, dtype=np.float64)
+    samples = diff[np.random.default_rng(seed).integers(0, len(diff), size=(BOOT, len(diff)))].mean(axis=1)
+    low, high = float(np.percentile(samples, 2.5)), float(np.percentile(samples, 97.5))
+    return {'diff': float(diff.mean()), 'ci': [low, high], 'significant': low > 0 or high < 0,
+            'wins': int((diff > 0).sum()), 'losses': int((diff < 0).sum()), 'ties': int((diff == 0).sum())}
+
+def modality_check(db, products, ids, mine, tests, engine, config, alpha, sequence, text_S, k, valid, fallback):
+    """Is the multimodal CLIP branch worth it? Same split, candidates and Hybrid formula as the main run, with the CLIP
+    vectors swapped: the configured image/text fusion, image only, text only, and no CLIP at all (Hybrid = behaviour model
+    plus the configured extra terms). Paired bootstrap differences against the configured fusion."""
+    variants = {'fused': fused_embeddings(db, products, config['image_weight']), 'image': fused_embeddings(db, products, 1.0),
+                'text': fused_embeddings(db, products, 0.0), 'none': {}}
+    clip, hybrid = defaultdict(list), defaultdict(list)
+    for uid, target, seen in tests:
+        if target not in valid:
+            continue
+        for name, vectors in variants.items():
+            if vectors:
+                clip[name].append(ranking_metrics(rank(scale_scores(content_scores(ids, vectors, mine[uid], uid, config['gamma'])), ids, seen, k, fallback), {target}, k)['ndcg_at_k'])
+            scores = hybrid_scores(engine, vectors, ids, mine[uid], uid, seen, alpha, config, sequence, text_S)
+            hybrid[name].append(ranking_metrics(rank(scores, ids, seen, k, fallback), {target}, k)['ndcg_at_k'])
+    weight = config['image_weight']
+    return {'k': k, 'image_weight': weight, 'users': len(hybrid['fused']),
+            'clip_ndcg': {name: float(np.mean(v)) for name, v in clip.items()},
+            'hybrid_ndcg': {name: float(np.mean(v)) for name, v in hybrid.items()},
+            'pairs': {name: paired_difference(hybrid['fused'], hybrid[name]) for name in ('image', 'text', 'none')},
+            'note': f'Nhánh CLIP của Hybrid: kết hợp {weight:.1f} ảnh / {1 - weight:.1f} văn bản, so với chỉ ảnh, chỉ văn bản và '
+                    'không dùng CLIP (chỉ mô hình hành vi). Chênh lệch NDCG ghép cặp, bootstrap theo người dùng.'}
+
 def global_split_check(rows, ids, products, vectors, config, alpha, k):
     """Robustness: the same CF / CLIP / Hybrid / Popular comparison on a global time split, which has no "future" of other
     users in train (unlike leave-last-out). Train = every interaction before the GLOBAL_CUT quantile of time; each user's
@@ -220,9 +263,10 @@ def global_split_check(rows, ids, products, vectors, config, alpha, k):
     text_S = text_similarity(products)
     fallback = scale_scores(cf.popularity)
     metrics = {method: [] for method in ('collaborative', 'clip', 'hybrid', 'popular')}
+    mine = by_user(train)
     for uid, target, history in tests:
-        scored = {'collaborative': scale_scores(cf.scores(uid)), 'clip': scale_scores(content_scores(ids, vectors, train, uid, config['gamma'])),
-                  'hybrid': hybrid_scores(engine, vectors, ids, train, uid, history, alpha, config, sequence, text_S), 'popular': fallback}
+        scored = {'collaborative': scale_scores(cf.scores(uid)), 'clip': scale_scores(content_scores(ids, vectors, mine[uid], uid, config['gamma'])),
+                  'hybrid': hybrid_scores(engine, vectors, ids, mine[uid], uid, history, alpha, config, sequence, text_S), 'popular': fallback}
         for method, scores in scored.items():
             metrics[method].append(ranking_metrics(rank(scores, ids, history, k, fallback), {target}, k))
     return {'cutoff': cutoff.isoformat(), 'quantile': GLOBAL_CUT, 'users': len(tests), 'train_interactions': len(train), 'k': k,
@@ -262,16 +306,17 @@ def leakage_checks(rows, train, tests):
 def short_history(train, tests, ids, models, engine, vectors, config, alpha, sequence, text_S, k, valid):
     """Cold-start simulation: each test user is scored from only their n most recent train products (n in SHORT).
 
-    The item-item matrices stay fitted on the full train split (only the user's own profile is cut), the candidates are the
-    same as the main run, and ALS is left out because its user vector would have to be re-learned. Users whose train history
-    is already n products or fewer are skipped for that n, so every counted case really loses history.
+    The item-item matrices and the ALS item factors stay fitted on the full train split; only the user's own profile is cut
+    (ALS re-solves the user vector from the kept products, ALSRecommender.fold_in). The candidates are the same as the main
+    run. Users whose train history is already n products or fewer are skipped for that n, so every counted case really
+    loses history.
     """
     item_item = [name for name in ('collaborative', 'ease', 'rp3beta') if name in models]
     mine = defaultdict(list)
     for r in train:
         mine[r.user_id].append(r)
     fallback = scale_scores(models['collaborative'].popularity)
-    hybrid_ok = config['engine'] in item_item
+    hybrid_ok = config['engine'] in item_item or config['engine'] == 'als'
     rows = []
     for n in SHORT:
         values = defaultdict(list)
@@ -288,25 +333,31 @@ def short_history(train, tests, ids, models, engine, vectors, config, alpha, seq
                 profile = models[name].profile(uid) * mask
                 total = float(profile.sum())
                 behaviour[name] = (profile @ models[name].similarity) / total if total > 0 else np.zeros(len(ids), dtype=np.float32)
+            if 'als' in models:
+                behaviour['als'] = models['als'].fold_in(models['als'].profile(uid) * mask)
             clips = content_scores(ids, vectors, kept_rows, uid, config['gamma'])
             scored = {name: scale_scores(value) for name, value in behaviour.items()}
             scored['clip'] = scale_scores(clips)
             scored['popular'] = fallback
             if hybrid_ok:
                 cfs = behaviour[config['engine']]
-                effective = alpha * min(1, n / COLD)
+                effective = effective_alpha(alpha, n, config)
                 if not np.any(clips): effective = 1
                 if not np.any(cfs): effective = 0
                 profile = engine.profile(uid) * mask
-                scored['hybrid'] = (combine_scores(cfs, clips, effective) + config['markov_weight'] * scale_scores(sequence.scores(uid))
-                                    + config['text_weight'] * scale_scores(text_scores(text_S, profile)))
+                extras = config['markov_weight'] * scale_scores(sequence.scores(uid)) + config['text_weight'] * scale_scores(text_scores(text_S, profile))
+                scored['hybrid'] = combine_scores(cfs, clips, effective) + extras
+                if config['cold_ramp']:
+                    # The same Hybrid without the thesis cold-start rule: does leaning on CLIP for short histories pay off?
+                    fixed = alpha if np.any(clips) and np.any(cfs) else effective
+                    scored['hybrid_fixed_alpha'] = combine_scores(cfs, clips, fixed) + extras
             for name, scores in scored.items():
                 values[name].append(ranking_metrics(rank(scores, ids, seen, k, fallback), {target}, k))
         rows.append({'n': n, 'users': len(values.get('popular', [])),
                      'methods': {name: {'ndcg_at_k': float(np.mean([v['ndcg_at_k'] for v in part])), 'hit_rate_at_k': float(np.mean([v['hit_rate_at_k'] for v in part]))}
                                  for name, part in values.items()}})
     return {'rows': rows, 'k': k, 'hybrid_included': hybrid_ok,
-            'note': 'Mô phỏng ít lịch sử: chỉ giữ n sản phẩm gần nhất của người dùng trong train. Ma trận item–item vẫn học từ toàn bộ train; ALS không áp dụng.'}
+            'note': 'Mô phỏng ít lịch sử: chỉ giữ n sản phẩm gần nhất của người dùng trong train. Ma trận item–item và vector sản phẩm của ALS vẫn học từ toàn bộ train; ALS giải lại vector người dùng từ n sản phẩm còn giữ.'}
 
 def novelty(lists, reach, users):
     """Mean self-information −log2 p(i) of recommended items, p(i) = share of train users who touched i (smoothed). Higher = less obvious items."""

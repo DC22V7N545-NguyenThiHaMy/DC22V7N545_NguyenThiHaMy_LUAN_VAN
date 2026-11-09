@@ -4,6 +4,7 @@ __pycache__/
 .env
 data/*.db*
 data/*.sql
+data/*.dump
 data/.session-secret
 data/embeddings/*
 !data/embeddings/.gitkeep

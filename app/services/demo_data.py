@@ -1,11 +1,119 @@
 """Additive, repeatable demo expansion; never resets user records or stock."""
 import json
+import math
 import random
 from datetime import timedelta
-from sqlalchemy import select
+from sqlalchemy import insert, select
 from app.config import ROOT
 from app.models import (Product, ProductVariant, ProductImage, User, Category, Brand, Interaction,
                         Review, Order, OrderItem, Setting, now)
+
+BEHAVIOUR_KEY = 'expanded_behaviour_v3'
+BEHAVIOUR_SEED = 11092026
+# Fixed before any evaluation was run (not tuned on results): how strongly one matching attribute raises the odds that a
+# simulated shopper opens a design. Every attribute is real source metadata of the design, visible in its photo, except price.
+TASTE = {'audience_miss': 0.08, 'category': 3.0, 'color': 2.5, 'usage': 1.8, 'over_budget': 0.35}
+SESSION = {'similar_next': 0.6, 'favorite': 0.10, 'cart': 0.07, 'purchase_after_cart': 0.4}
+
+def catalog_attributes(products):
+    """Per design: audience (source gender), category, base colour, usage and price. The 240 catalog designs take audience
+    and usage from Fashion Product Images metadata (catalog-manifest.json); the 17 editorial designs use their own fields."""
+    manifest_path = ROOT / 'app/static/images/catalog-manifest.json'
+    manifest = json.loads(manifest_path.read_text(encoding='utf-8-sig')) if manifest_path.exists() else []
+    source = {'/static/images/' + e['thumbnail']: e for e in manifest}
+    items = []
+    for p in products:
+        entry = source.get(p.thumbnail)
+        audience = entry['gender'] if entry else (p.gender if p.gender in ('Nữ', 'Nam') else 'Unisex')
+        usage = entry['source_metadata'].get('usage', 'Casual') if entry else 'Casual'
+        items.append({'id': p.id, 'audience': audience, 'category': p.category_id, 'color': p.color, 'usage': usage, 'price': p.price})
+    return items
+
+def simulate_shoppers(items, users, rng, days=90):
+    """Session-based shopping behaviour for `users` simulated shoppers. Returns one (taste, events) pair per shopper, events
+    being (minutes after the start of the window, item index, action) in time order.
+
+    Each shopper has a taste (audience, 2 categories, 2 colours, a usage, a budget) and a heavy-tailed number of visits.
+    A visit opens a design drawn by affinity × trend popularity, then either browses to a similar design (same category and
+    audience) or jumps to a new one; each view may lead to a favourite or a cart, and a cart to a purchase. The generator
+    never reads CLIP embeddings, interaction logs or the models under test, so it does not favour any recommender by design.
+    """
+    trend = [rng.lognormvariate(0, 0.7) for _ in items]
+    categories = sorted({i['category'] for i in items})
+    category_share = [sum(i['category'] == c for i in items) for c in categories]
+    colors = sorted({i['color'] for i in items})
+    color_share = [math.sqrt(sum(i['color'] == c for i in items)) for c in colors]
+    by_category = {}
+    for n, item in enumerate(items):
+        by_category.setdefault(item['category'], []).append(n)
+    span = days * 24 * 60
+    shoppers = []
+    for _ in range(users):
+        taste = {'audience': rng.choices(['Nữ', 'Nam'], weights=[60, 40])[0],
+                 'categories': set(rng.choices(categories, weights=category_share, k=2)),
+                 'colors': set(rng.choices(colors, weights=color_share, k=2)),
+                 'usage': rng.choices(['Casual', 'Sports', 'Formal'], weights=[70, 15, 15])[0],
+                 'budget': int(rng.lognormvariate(math.log(900000), 0.5))}
+        affinity = []
+        for n, item in enumerate(items):
+            a = trend[n] * (1.0 if item['audience'] in (taste['audience'], 'Unisex') else TASTE['audience_miss'])
+            a *= TASTE['category'] if item['category'] in taste['categories'] else 1.0
+            a *= TASTE['color'] if item['color'] in taste['colors'] else 1.0
+            a *= TASTE['usage'] if item['usage'] == taste['usage'] else 1.0
+            a *= 1.0 if item['price'] <= taste['budget'] else TASTE['over_budget']
+            affinity.append(a)
+        visits = min(25, 1 + int(rng.paretovariate(1.6) * 3))
+        starts = sorted(rng.uniform(0, span - 120) for _ in range(visits))
+        events, bought = [], set()
+        for start in starts:
+            clock, current = start, None
+            for _ in range(min(10, 1 + int(math.log(1 - rng.random()) / math.log(0.7)))):
+                if current is not None and rng.random() < SESSION['similar_next']:
+                    pool = [n for n in by_category[items[current]['category']] if n != current]
+                    current = rng.choices(pool, weights=[affinity[n] for n in pool])[0] if pool else current
+                else:
+                    current = rng.choices(range(len(items)), weights=affinity)[0]
+                events.append((clock, current, 'view'))
+                if rng.random() < SESSION['favorite']:
+                    events.append((clock + 1, current, 'favorite'))
+                if rng.random() < SESSION['cart']:
+                    events.append((clock + 2, current, 'cart'))
+                    if current not in bought and rng.random() < SESSION['purchase_after_cart']:
+                        bought.add(current)
+                        events.append((clock + 4, current, 'purchase'))
+                clock += rng.uniform(2, 6)
+        shoppers.append((taste, sorted(events)))
+    return shoppers
+
+def expand_behaviour(db, users=600, days=90):
+    """Adds `users` simulated shoppers with session-based interactions (simulate_shoppers), once; labelled simulated.
+    The accounts have no password (they cannot sign in) and the earlier demo data is left untouched."""
+    if db.get(Setting, BEHAVIOUR_KEY):
+        return {'status': 'already_expanded'}
+    products = list(db.scalars(select(Product).where(Product.active.is_(True)).order_by(Product.id)))
+    if not products:
+        return {'status': 'no_products'}
+    from app.services.interactions import WEIGHTS
+    items = catalog_attributes(products)
+    shoppers = simulate_shoppers(items, users, random.Random(BEHAVIOUR_SEED), days)
+    start = now() - timedelta(days=days)
+    rows, count = [], 0
+    for n, (taste, events) in enumerate(shoppers, start=1):
+        user = User(full_name=f'Khách mô phỏng hành vi {n:03}', email=f'mophong{n:03}@velastyle.vn', password_hash='', simulated=True,
+                    preferences=json.dumps({'gender': taste['audience'], 'color': sorted(taste['colors'])[0], 'budget': taste['budget']}, ensure_ascii=False),
+                    created_at=start - timedelta(days=1))
+        db.add(user); db.flush()
+        for minute, index, action in events:
+            rows.append({'user_id': user.id, 'product_id': items[index]['id'], 'interaction_type': action, 'interaction_weight': WEIGHTS[action],
+                         'simulated': True, 'created_at': start + timedelta(minutes=minute)})
+        if len(rows) > 5000:
+            db.execute(insert(Interaction), rows); count += len(rows); rows = []
+    if rows:
+        db.execute(insert(Interaction), rows); count += len(rows)
+    summary = {'users': users, 'interactions': count, 'days': days, 'seed': BEHAVIOUR_SEED, 'taste': TASTE, 'session': SESSION, 'simulated': True}
+    db.add(Setting(key=BEHAVIOUR_KEY, value=json.dumps(summary)))
+    db.commit()
+    return summary
 
 def expand_demo(db):
     manifest_path = ROOT / 'app/static/images/catalog-manifest.json'

@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { api } from '../api';
 import { A, Breadcrumb, ErrorState, LoadError, PageLoading, SectionLoading } from '../components/common';
 import { Img } from '../components/Img';
@@ -44,8 +44,10 @@ export default function ComparePage() {
       <div className="page-intro">
         <span className="small-label">SO SÁNH THIẾT KẾ</span>
         <h1>Đặt cạnh nhau, chọn dễ hơn.</h1>
-        <p>Xem giá, chất liệu, kích thước còn hàng và đánh giá của tối đa {COMPARE_LIMIT} thiết kế trên cùng một bảng.</p>
+        <p>Chọn 2–{COMPARE_LIMIT} thiết kế để xem giá, chất liệu, size còn hàng, hình ảnh và đánh giá trên cùng một bảng.</p>
       </div>
+      {/* One place for the search, before and after the table exists, so adding a design never clears what was typed. */}
+      {products.length < COMPARE_LIMIT && <ComparePicker ids={ids} />}
       {products.length ? (
         <>
           <div className="compare-scroll">
@@ -76,48 +78,67 @@ export default function ComparePage() {
               </tbody>
             </table>
           </div>
+          {products.length === 1 && <p className="compare-need-more" role="status">Thêm ít nhất một thiết kế nữa để bảng có thể so sánh.</p>}
           <button className="underlined" style={{ marginTop: 18 }} onClick={clearCompare}>Xóa danh sách so sánh</button>
           {products.length < COMPARE_LIMIT && <StarterPicks ids={ids} near={products[0]} />}
         </>
       ) : (
-        <>
-          <CompareShowcase />
-          <StarterPicks ids={ids} />
-        </>
+        <StarterPicks ids={ids} />
       )}
     </section>
   );
 }
 
-/** The empty page explains itself: three steps, and a sketch of the table the shopper will get. */
-function CompareShowcase() {
-  const ghost = (best = false) => <span className={`ghost-line${best ? ' ghost-best' : ''}`} />;
+/** Find a particular design and put it in the table without leaving the page. */
+function ComparePicker({ ids }: { ids: number[] }) {
+  const { toast } = useApp();
+  const [query, setQuery] = useState('');
+  const [found, setFound] = useState<Product[] | null>(null);
+  const [failed, setFailed] = useState(false);
+  const version = useRef(0);
+  useEffect(() => {
+    const mine = ++version.current;
+    const text = query.trim();
+    if (text.length < 2) { setFound(null); setFailed(false); return; }
+    const timer = setTimeout(async () => {
+      try {
+        const page = await api<ProductPage>('/products?limit=6&q=' + encodeURIComponent(text));
+        if (mine === version.current) { setFound(page.items); setFailed(false); }
+      } catch {
+        if (mine === version.current) { setFound(null); setFailed(true); }
+      }
+    }, 250);
+    return () => clearTimeout(timer);
+  }, [query]);
+  const add = (p: Product) => {
+    if (!toggleCompare(p.id)) toast(`Chỉ so sánh tối đa ${COMPARE_LIMIT} thiết kế. Bỏ bớt một món trong bảng nhé.`, true);
+  };
   return (
-    <div className="showcase-empty">
-      <div>
-        <span className="small-label">CHƯA CÓ THIẾT KẾ NÀO</span>
-        <h2>Phân vân giữa vài món? Đặt chúng cạnh nhau.</h2>
-        <p>Bảng so sánh tô sẵn mức giá tốt nhất và món được đánh giá cao nhất, để bạn chọn nhanh mà không phải mở từng trang.</p>
-        <ol className="showcase-steps">
-          <li><span>Bấm <b>So sánh</b> trên một thiết kế bên dưới, hoặc nút <Icon name="compare" /> ở trang chi tiết.</span></li>
-          <li><span>Thêm tối đa {COMPARE_LIMIT} món. Danh sách được giữ lại trên trình duyệt này.</span></li>
-          <li><span>Quay lại đây để xem từng thuộc tính đặt cạnh nhau, rồi <b>Chọn mua</b> ngay trên bảng.</span></li>
-        </ol>
-        <A className="button outline" href="/san-pham">Duyệt bộ sưu tập <Icon name="arrow" /></A>
-      </div>
-      <figure className="showcase-preview" aria-label="Minh họa bảng so sánh">
-        <table aria-hidden="true">
-          <thead><tr><th /><td><span className="ghost-photo">01</span></td><td><span className="ghost-photo">02</span></td><td><span className="ghost-photo">03</span></td></tr></thead>
-          <tbody>
-            <tr><th>Giá</th><td>{ghost()}</td><td>{ghost(true)}</td><td>{ghost()}</td></tr>
-            <tr><th>Chất liệu</th><td>{ghost()}</td><td>{ghost()}</td><td>{ghost()}</td></tr>
-            <tr><th>Size còn hàng</th><td>{ghost()}</td><td>{ghost()}</td><td>{ghost()}</td></tr>
-            <tr><th>Đánh giá</th><td>{ghost(true)}</td><td>{ghost()}</td><td>{ghost()}</td></tr>
-          </tbody>
-        </table>
-        <figcaption>Ô tô màu là lựa chọn tốt nhất ở hàng đó.</figcaption>
-      </figure>
-    </div>
+    <section className="compare-picker" aria-labelledby="compare-picker-title">
+      <h2 id="compare-picker-title">Thêm thiết kế vào bảng ({ids.length}/{COMPARE_LIMIT})</h2>
+      <label className="compare-search">
+        <Icon name="search" />
+        <span className="visually-hidden">Tìm thiết kế để so sánh</span>
+        <input type="search" placeholder="Tìm theo tên: đầm, áo khoác, quần…" value={query} onChange={event => setQuery(event.target.value)} />
+      </label>
+      {failed && <p className="compare-picker-note" role="alert">Chưa tìm được lúc này. Thử lại sau giây lát.</p>}
+      {found && (found.length ? (
+        <ul className="compare-results">
+          {found.map(p => {
+            const inTable = ids.includes(p.id);
+            return (
+              <li key={p.id}>
+                <Img src={p.thumbnail} alt="" width={48} height={64} sizes="48px" />
+                <span><b>{p.name}</b><small>{p.category} · {money(p.price)}</small></span>
+                <button type="button" className={`button small ${inTable ? 'outline' : 'primary'}`} aria-pressed={inTable} onClick={() => (inTable ? toggleCompare(p.id) : add(p))}>
+                  {inTable ? 'Đã trong bảng' : 'Thêm'}
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      ) : <p className="compare-picker-note">Không có thiết kế nào khớp “{query.trim()}”.</p>)}
+    </section>
   );
 }
 
