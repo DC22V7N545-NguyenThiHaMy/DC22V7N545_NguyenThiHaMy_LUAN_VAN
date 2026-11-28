@@ -1,4 +1,4 @@
-# CLAUDE.md — NÉRA
+# CLAUDE.md — HỲ.MA
 
 Quy tắc dùng chung cho mọi agent nằm trong AGENTS.md và được import nguyên văn bên dưới.
 File này chỉ bổ sung phần riêng của Claude Code.
@@ -26,7 +26,7 @@ File này chỉ bổ sung phần riêng của Claude Code.
 | `feature-planning` | tự động / `/feature-planning` | Cần plan trước khi code (feature, refactor, đổi schema/API) |
 | `feature-implementation` | tự động / `/feature-implementation` | Triển khai theo plan đã duyệt hoặc sửa nhỏ rõ ràng |
 | `testing` | tự động / `/testing` | Viết/chạy test, xác minh thay đổi |
-| `change-review` | tự động / `/change-review` | Review diff theo chuẩn NÉRA (bảo mật, kiến trúc, trùng lặp) |
+| `change-review` | tự động / `/change-review` | Review diff theo chuẩn HỲ.MA (bảo mật, kiến trúc, trùng lặp) |
 | `documentation` | tự động / `/documentation` | Đồng bộ README/docs/reference với code |
 | `feature-workflow` | **chỉ gọi tay** `/feature-workflow <mô tả>` | Chạy trọn quy trình có cổng duyệt plan |
 
@@ -38,7 +38,7 @@ Tên skill được chọn để không trùng lệnh built-in (`/plan`, `/revie
 - **PostToolUse (Edit/Write)** → `.claude/hooks/check_syntax.py`: kiểm tra cú pháp file vừa sửa (`.py` compile, `.js` qua `node --check`, `.json` parse). Không format, không chạy test.
 - **permissions.deny**: không đọc/sửa `.env`, không sửa file DB.
 
-Tắt tạm hooks: đặt biến môi trường `VELA_HOOKS_OFF=1` trước khi mở Claude Code, hoặc `"disableAllHooks": true` trong `.claude/settings.local.json`. Chi tiết: [docs/guides/ai-workflow.md](docs/guides/ai-workflow.md).
+Tắt tạm hooks: đặt biến môi trường `HYMA_HOOKS_OFF=1` trước khi mở Claude Code, hoặc `"disableAllHooks": true` trong `.claude/settings.local.json`. Chi tiết: [docs/guides/ai-workflow.md](docs/guides/ai-workflow.md).
 
 ### Thói quen làm việc
 

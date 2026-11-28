@@ -63,12 +63,12 @@
 <line x1="888" y1="790" x2="1454" y2="790" stroke="#000000" marker-end="url(#solid)"/>
 <text x="1174.5" y="784" text-anchor="middle">14: ghi đơn, sự kiện, thông báo</text>
 <rect x="1842" y="836" width="14" height="26" fill="#ffffff" stroke="#000000"/>
-<line x1="888" y1="836" x2="1842" y2="836" stroke="#000000" marker-end="url(#open)"/>
+<line x1="888" y1="836" x2="1842" y2="836" stroke="#000000" marker-end="url(#solid)"/>
 <text x="1368.5" y="830" text-anchor="middle">15: email xác nhận / cập nhật</text>
 <line x1="505" y1="882" x2="321" y2="882" stroke="#000000" stroke-dasharray="6 4" marker-end="url(#open)"/>
 <text x="409.5" y="876" text-anchor="middle">16: JSON</text>
 <line x1="314" y1="928" x2="132" y2="928" stroke="#000000" stroke-dasharray="6 4" marker-end="url(#open)"/>
-<text x="219.5" y="922" text-anchor="middle">17: hiển thị (rèm 3D, tủ đồ 3D)</text>
+<text x="219.5" y="922" text-anchor="middle">17: hiển thị (màn che chuyển trang, vòng treo / tủ đồ 3D)</text>
 <rect x="16" y="140" width="2092" height="816" fill="none" stroke="#000000" stroke-width="1.2"/>
 <path d="M16,140 H254 V156 L244,164 H16 z" fill="#ffffff" stroke="#000000" stroke-width="1.2"/><text x="24" y="157" font-weight="bold">Tổng quan luồng toàn hệ thống</text>
 </svg>

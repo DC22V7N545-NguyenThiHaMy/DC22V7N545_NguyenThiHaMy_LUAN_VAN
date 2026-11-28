@@ -1,4 +1,4 @@
-"""Generate NERA-UseCase.mdj (StarUML 7): one overview use case diagram and one detail diagram per feature group.
+"""Generate HYMA-UseCase.mdj (StarUML 7): one overview use case diagram and one detail diagram per feature group.
 
 Run from the repository root:  .venv\\Scripts\\python.exe docs/uml/build_usecase.py
 The diagrams are defined below as plain data, checked against the routes and their permissions in app/routes: anything that
@@ -11,11 +11,11 @@ import math
 import os
 from pathlib import Path
 
-OUT = Path(__file__).with_name('NERA-UseCase.mdj')
+OUT = Path(__file__).with_name('HYMA-UseCase.mdj')
 
 ACTORS = {
     'guest': 'Khách vãng lai', 'customer': 'Khách hàng', 'admin': 'Quản trị viên',
-    'google': 'Google OAuth', 'smtp': 'Dịch vụ email', 'payos': 'payOS', 'bank': 'Ngân hàng (VietQR)',
+    'google': 'Google OAuth', 'facebook': 'Facebook OAuth', 'smtp': 'Dịch vụ email', 'payos': 'payOS', 'bank': 'Dịch vụ VietQR',
 }
 
 CASES = {
@@ -23,7 +23,7 @@ CASES = {
     'o_account': 'Quản lý tài khoản', 'o_shop': 'Xem và mua sắm sản phẩm', 'o_order': 'Đặt hàng và thanh toán', 'o_ai': 'Nhận gợi ý và tìm kiếm thông minh',
     'o_store': 'Quản trị cửa hàng', 'o_model': 'Quản trị mô hình gợi ý', 'o_report': 'Thống kê và báo cáo',
     # Account
-    'register': 'Đăng ký tài khoản', 'verify': 'Xác nhận email bằng mã', 'login': 'Đăng nhập', 'google': 'Đăng nhập bằng Google', 'reset': 'Đặt lại mật khẩu',
+    'register': 'Đăng ký tài khoản', 'verify': 'Xác nhận email bằng mã', 'login': 'Đăng nhập', 'google': 'Đăng nhập bằng Google', 'facebook': 'Đăng nhập bằng Facebook', 'reset': 'Đặt lại mật khẩu',
     'logout': 'Đăng xuất', 'profile': 'Cập nhật hồ sơ và sở thích', 'avatar': 'Đổi ảnh đại diện', 'history': 'Xem lịch sử đã xem', 'change_pw': 'Đổi mật khẩu',
     # Shopping
     'browse': 'Xem danh mục và lọc sản phẩm', 'keyword': 'Tìm theo từ khóa', 'detail': 'Xem chi tiết sản phẩm', 'compare': 'So sánh sản phẩm', 'journal': 'Đọc bài viết cảm hứng',
@@ -44,16 +44,16 @@ CASES = {
 
 # left/right: actors beside the system box. cases: (key, column, row). uses: (actor, case). include/extend: (from, to).
 DIAGRAMS = [
-    {'title': 'UC00 Tổng quát hệ thống NÉRA', 'left': ['guest', 'customer', 'admin'], 'right': ['google', 'smtp', 'payos', 'bank'],
+    {'title': 'UC00 Tổng quát hệ thống HỲ.MA', 'left': ['guest', 'customer', 'admin'], 'right': ['google', 'facebook', 'smtp', 'payos', 'bank'],
      'cases': [('o_shop', 0, 0), ('o_ai', 0, 1), ('o_account', 1, 2), ('o_order', 1, 3.5), ('o_store', 0, 4), ('o_model', 0, 5), ('o_report', 0, 6)],
      'uses': [('guest', 'o_shop'), ('guest', 'o_ai'), ('guest', 'o_account'), ('customer', 'o_order'), ('admin', 'o_store'), ('admin', 'o_model'), ('admin', 'o_report'),
-              ('google', 'o_account'), ('smtp', 'o_account'), ('smtp', 'o_order'), ('payos', 'o_order'), ('bank', 'o_order')],
+              ('google', 'o_account'), ('facebook', 'o_account'), ('smtp', 'o_account'), ('smtp', 'o_order'), ('payos', 'o_order'), ('bank', 'o_order')],
      'generalize': [('customer', 'guest'), ('admin', 'customer')]},
-    {'title': 'UC01 Quản lý tài khoản', 'left': ['guest', 'customer', 'admin'], 'right': ['smtp', 'google'],
-     'cases': [('register', 0, 0), ('verify', 1, 0), ('reset', 0, 1), ('login', 0, 2), ('google', 1, 2), ('logout', 0, 3), ('profile', 0, 4), ('avatar', 0, 5), ('history', 0, 6), ('change_pw', 0, 7)],
+    {'title': 'UC01 Quản lý tài khoản', 'left': ['guest', 'customer', 'admin'], 'right': ['smtp', 'google', 'facebook'],
+     'cases': [('register', 0, 0), ('verify', 1, 0), ('reset', 0, 1), ('login', 0, 2.5), ('google', 1, 2), ('facebook', 1, 3), ('logout', 0, 4), ('profile', 0, 5), ('avatar', 0, 6), ('history', 0, 7), ('change_pw', 0, 8)],
      'uses': [('guest', 'register'), ('guest', 'reset'), ('guest', 'login'), ('customer', 'logout'), ('customer', 'profile'), ('customer', 'avatar'), ('customer', 'history'), ('customer', 'change_pw'),
-              ('smtp', 'verify'), ('smtp', 'reset'), ('google', 'google')],
-     'include': [('register', 'verify')], 'extend': [('google', 'login')], 'generalize': [('customer', 'guest'), ('admin', 'customer')]},
+              ('smtp', 'verify'), ('smtp', 'reset'), ('google', 'google'), ('facebook', 'facebook')],
+     'include': [('register', 'verify')], 'extend': [('google', 'login'), ('facebook', 'login')], 'generalize': [('customer', 'guest'), ('admin', 'customer')]},
     {'title': 'UC02 Xem và mua sắm sản phẩm', 'left': ['guest', 'customer'], 'right': [],
      'cases': [('browse', 0, 0), ('keyword', 1, 0), ('detail', 0, 1), ('compare', 0, 2), ('journal', 0, 3), ('contact', 0, 4), ('favorite', 0, 5), ('cart', 0, 6), ('review', 0, 7), ('review_photo', 1, 7), ('notice', 0, 8)],
      'uses': [('guest', 'browse'), ('guest', 'detail'), ('guest', 'compare'), ('guest', 'journal'), ('guest', 'contact'), ('customer', 'favorite'), ('customer', 'cart'), ('customer', 'review'), ('customer', 'notice')],
@@ -141,10 +141,10 @@ def general_edge(kind, diagram, model, tail, head, name_shown=False, stereotype_
 
 class Builder:
     def __init__(self):
-        self.project = {'_type': 'Project', '_id': new_id(), 'name': 'NÉRA — Sơ đồ Use Case', 'ownedElements': []}
-        self.model = {'_type': 'UMLModel', '_id': new_id(), '_parent': ref(self.project), 'name': 'NÉRA', 'ownedElements': []}
+        self.project = {'_type': 'Project', '_id': new_id(), 'name': 'HỲ.MA — Sơ đồ Use Case', 'ownedElements': []}
+        self.model = {'_type': 'UMLModel', '_id': new_id(), '_parent': ref(self.project), 'name': 'HỲ.MA', 'ownedElements': []}
         self.project['ownedElements'].append(self.model)
-        self.subject = {'_type': 'UMLUseCaseSubject', '_id': new_id(), '_parent': ref(self.model), 'name': 'Hệ thống NÉRA'}
+        self.subject = {'_type': 'UMLUseCaseSubject', '_id': new_id(), '_parent': ref(self.model), 'name': 'Hệ thống HỲ.MA'}
         self.model['ownedElements'].append(self.subject)
         self.actors, self.cases, self.relations = {}, {}, {}
 
@@ -200,7 +200,7 @@ class Builder:
         box_height = BOX_PAD * 2 + rows * ROW_H - (ROW_H - CASE_H) + 16
         subject_view = {'_type': 'UMLUseCaseSubjectView', '_id': new_id(), '_parent': ref(diagram), 'model': ref(self.subject), 'subViews': [], **STYLE, 'left': box_left, 'top': box_top,
                         'width': box_width, 'height': box_height, 'autoResize': False, 'stereotypeDisplay': 'label', 'showVisibility': True, 'showNamespace': False, 'showProperty': True, 'showType': True, 'wordWrap': False}
-        compartment = name_compartment(subject_view, self.subject, 'Hệ thống NÉRA', box_left, box_top, box_width, 25)
+        compartment = name_compartment(subject_view, self.subject, 'Hệ thống HỲ.MA', box_left, box_top, box_width, 25)
         subject_view['subViews'].append(compartment)
         subject_view['nameCompartment'] = ref(compartment)
         diagram['ownedViews'].append(subject_view)

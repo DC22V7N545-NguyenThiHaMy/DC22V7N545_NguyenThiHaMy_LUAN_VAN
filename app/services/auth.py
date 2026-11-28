@@ -46,10 +46,10 @@ def start_session(db, user, response: Response):
     token = secrets.token_urlsafe(48)
     db.add(Session(token_hash=hashlib.sha256(token.encode()).hexdigest(), user_id=user.id, expires_at=now() + timedelta(days=settings.session_days)))
     db.commit()
-    response.set_cookie('vela_session', token, httponly=True, secure=settings.cookie_secure, samesite=settings.cookie_samesite, max_age=settings.session_days * 86400, path='/')
+    response.set_cookie('hyma_session', token, httponly=True, secure=settings.cookie_secure, samesite=settings.cookie_samesite, max_age=settings.session_days * 86400, path='/')
 
 def optional_user(request: Request, db: DBSession = Depends(get_db)):
-    token = request.cookies.get('vela_session')
+    token = request.cookies.get('hyma_session')
     if not token:
         return None
     session = db.get(Session, hashlib.sha256(token.encode()).hexdigest())
@@ -73,5 +73,6 @@ def revoke_sessions(db, user_id):
 def public_user(user):
     import json
     return {'id': user.id, 'full_name': user.full_name, 'email': user.email, 'username': user.username, 'phone': user.phone,
-            'avatar': user.avatar_path, 'role': user.role, 'google_linked': bool(user.google_sub), 'has_password': bool(user.password_hash),
+            'avatar': user.avatar_path, 'role': user.role, 'google_linked': bool(user.google_sub),
+            'facebook_linked': bool(user.facebook_id), 'has_password': bool(user.password_hash),
             'preferences': json.loads(user.preferences)}

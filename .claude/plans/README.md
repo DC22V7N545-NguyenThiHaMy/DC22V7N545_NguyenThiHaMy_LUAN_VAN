@@ -28,4 +28,11 @@ Kế hoạch triển khai trước khi code. Đây là **quy ước của dự �
 
 ## Plans hiện có
 
-_(Chưa có plan nào — 25/10/2026.)_
+| Plan | Status |
+| --- | --- |
+| [2026-10-25-auth-redesign.md](2026-10-25-auth-redesign.md) | done |
+| [2026-10-26-modernization.md](2026-10-26-modernization.md) | done |
+| [2026-11-02-postgresql-migration.md](2026-11-02-postgresql-migration.md) | in-progress |
+| [2026-11-02-user-avatar.md](2026-11-02-user-avatar.md) | done |
+| [2026-11-11-diversity-and-image-filters.md](2026-11-11-diversity-and-image-filters.md) | done |
+| [2026-11-20-product-season.md](2026-11-20-product-season.md) | done |

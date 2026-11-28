@@ -1,0 +1,260 @@
+﻿id,name,category,material,active,season_hien_tai,season_de_xuat,quy_tac
+1,Đầm midi sơ mi Élise,Đầm & váy,Cotton,có,Quanh năm,Xuân,tên có “đầm”
+2,Đầm trễ vai Belle,Đầm & váy,Cotton,có,Quanh năm,Hạ,tên có “trễ vai”
+3,Đầm maxi Azure,Đầm & váy,Chiffon,có,Quanh năm,Hạ,chất liệu Chiffon
+4,Đầm hoa Rosalie,Đầm & váy,Viscose,có,Quanh năm,Xuân,tên có “đầm”
+5,Đầm hoa Garden Muse,Đầm & váy,Viscose,có,Quanh năm,Xuân,tên có “đầm”
+6,Đầm dạ hội Ruby,Đầm & váy,Satin,có,Quanh năm,Quanh năm,tên có “dạ hội”
+7,Áo trench xanh Ciel,Áo khoác,Cotton,có,Quanh năm,Thu,tên có “trench”
+8,Bộ thể thao Soleil,Bộ trang phục,Cotton,có,Quanh năm,Hạ,tên có “bộ thể thao”
+9,Quần jogger Essential,Quần,Cotton,có,Quanh năm,Thu,tên có “jogger”
+10,Áo blazer kẻ Atelier,Áo khoác,Wool blend,có,Quanh năm,Thu,tên có “blazer”
+11,Áo khoác Bordeaux,Áo khoác,Wool blend,có,Quanh năm,Đông,tên có “áo khoác”
+12,Túi chần Classic Noir,Túi & phụ kiện,Da,có,Quanh năm,Quanh năm,không khớp quy tắc nào
+13,Giày cao gót Fleur,Giày,Vải dệt,có,Quanh năm,Quanh năm,không khớp quy tắc nào
+14,Bộ suit Gentleman,Bộ trang phục,Wool blend,có,Quanh năm,Thu,tên có “bộ suit”
+15,Áo denim Daily,Áo khoác,Denim,có,Quanh năm,Thu,tên có “áo denim”
+16,Quần jeans Urban,Quần,Denim,có,Quanh năm,Thu,tên có “jeans”
+17,Áo bomber Terra,Áo khoác,Cotton,có,Quanh năm,Thu,tên có “bomber”
+18,Áo dáng dài nữ vàng · 46282,Áo & sơ mi,Vải dệt,không,Quanh năm,Xuân,tên có “áo dáng dài”
+19,Quần jeans nam xanh dương · 16510,Quần,Denim,có,Quanh năm,Thu,tên có “jeans”
+20,Áo khoác nữ xanh dương · 10017,Áo khoác,Vải dệt,có,Quanh năm,Đông,tên có “áo khoác”
+21,Túi xách nữ vàng · 3399,Túi & phụ kiện,Chất liệu tổng hợp,có,Quanh năm,Quanh năm,không khớp quy tắc nào
+22,Giày bệt nữ đen · 17008,Giày,Chất liệu tổng hợp,có,Quanh năm,Quanh năm,không khớp quy tắc nào
+23,Đồng hồ nam đen · 46507,Túi & phụ kiện,Chất liệu tổng hợp,có,Quanh năm,Quanh năm,không khớp quy tắc nào
+24,Áo khoác lửng nữ trắng · 58507,Áo khoác,Vải dệt,có,Quanh năm,Đông,tên có “áo khoác”
+25,Giày bệt nữ bạc · 5341,Giày,Chất liệu tổng hợp,có,Quanh năm,Quanh năm,không khớp quy tắc nào
+26,Giày sandal nam nâu · 7378,Giày,Chất liệu tổng hợp,có,Quanh năm,Hạ,tên có “sandal”
+27,Kính mát unisex đen · 30565,Túi & phụ kiện,Chất liệu tổng hợp,có,Quanh năm,Hạ,tên có “kính mát”
+28,Quần lửng nữ xám than · 27407,Quần,Vải dệt,có,Quanh năm,Hạ,tên có “quần lửng”
+29,Ví gấp nam đen · 36090,Túi & phụ kiện,Chất liệu tổng hợp,có,Quanh năm,Quanh năm,không khớp quy tắc nào
+30,Thắt lưng nam đen · 26225,Túi & phụ kiện,Chất liệu tổng hợp,có,Quanh năm,Quanh năm,không khớp quy tắc nào
+31,Túi xách nữ be · 53059,Túi & phụ kiện,Chất liệu tổng hợp,có,Quanh năm,Quanh năm,không khớp quy tắc nào
+32,Quần dài nam đen · 13782,Quần,Vải dệt,có,Quanh năm,Thu,tên có “quần dài”
+33,Giày thường ngày nam trắng · 13066,Giày,Chất liệu tổng hợp,có,Quanh năm,Quanh năm,không khớp quy tắc nào
+34,Balo unisex đen · 25871,Túi & phụ kiện,Vải dệt,có,Quanh năm,Quanh năm,không khớp quy tắc nào
+35,Túi xách unisex xanh dương · 4614,Túi & phụ kiện,Chất liệu tổng hợp,có,Quanh năm,Quanh năm,không khớp quy tắc nào
+36,Đầm nữ xanh navy · 44944,Đầm & váy,Vải dệt,có,Quanh năm,Xuân,tên có “đầm”
+37,Đồng hồ nam trắng · 29451,Túi & phụ kiện,Chất liệu tổng hợp,có,Quanh năm,Quanh năm,không khớp quy tắc nào
+38,Mặt dây chuyền nữ bạc · 52225,Túi & phụ kiện,Chất liệu tổng hợp,có,Quanh năm,Quanh năm,không khớp quy tắc nào
+39,Giày thể thao nam trắng · 22541,Giày,Vải dệt,có,Quanh năm,Quanh năm,không khớp quy tắc nào
+40,Áo len nam xám · 11078,Áo khoác,Vải dệt,có,Quanh năm,Đông,tên có “áo len”
+41,Hoa tai nữ bạc · 31708,Túi & phụ kiện,Chất liệu tổng hợp,có,Quanh năm,Quanh năm,không khớp quy tắc nào
+42,Quần thể thao nam xám · 30605,Quần,Vải dệt,có,Quanh năm,Quanh năm,không khớp quy tắc nào
+43,Dép xỏ ngón unisex đỏ · 3626,Giày,Chất liệu tổng hợp,có,Quanh năm,Hạ,tên có “dép”
+44,Kính mát nam đen · 49663,Túi & phụ kiện,Chất liệu tổng hợp,có,Quanh năm,Hạ,tên có “kính mát”
+45,Giày cao gót nữ đồng · 59999,Giày,Chất liệu tổng hợp,có,Quanh năm,Quanh năm,không khớp quy tắc nào
+46,Đồng hồ nam đen · 29915,Túi & phụ kiện,Chất liệu tổng hợp,có,Quanh năm,Quanh năm,không khớp quy tắc nào
+47,Túi xách unisex đen · 9906,Túi & phụ kiện,Chất liệu tổng hợp,có,Quanh năm,Quanh năm,không khớp quy tắc nào
+48,Áo kiểu nữ nâu · 8433,Áo & sơ mi,Vải dệt,có,Quanh năm,Xuân,tên có “áo kiểu”
+49,Túi xách nữ vàng · 58182,Túi & phụ kiện,Chất liệu tổng hợp,có,Quanh năm,Quanh năm,không khớp quy tắc nào
+50,Quần jeans nam xanh dương · 16509,Quần,Denim,có,Quanh năm,Thu,tên có “jeans”
+51,Giày cao gót nữ đen · 56968,Giày,Chất liệu tổng hợp,có,Quanh năm,Quanh năm,không khớp quy tắc nào
+52,Túi xách nữ đỏ · 33453,Túi & phụ kiện,Chất liệu tổng hợp,có,Quanh năm,Quanh năm,không khớp quy tắc nào
+53,Quần legging nữ đỏ rượu · 30812,Quần,Vải dệt,có,Quanh năm,Thu,tên có “legging”
+54,Mũ lưỡi trai nam xanh dương · 41855,Túi & phụ kiện,Cotton,có,Quanh năm,Hạ,tên có “mũ lưỡi trai”
+55,Giày thể thao nữ xám · 39628,Giày,Vải dệt,có,Quanh năm,Quanh năm,không khớp quy tắc nào
+56,Ví gấp nam nâu · 36907,Túi & phụ kiện,Chất liệu tổng hợp,có,Quanh năm,Quanh năm,không khớp quy tắc nào
+57,Giày thường ngày nam đen · 13064,Giày,Chất liệu tổng hợp,có,Quanh năm,Quanh năm,không khớp quy tắc nào
+58,Giày thường ngày nữ đen · 8977,Giày,Chất liệu tổng hợp,có,Quanh năm,Quanh năm,không khớp quy tắc nào
+59,Ví gấp nữ be · 33449,Túi & phụ kiện,Chất liệu tổng hợp,có,Quanh năm,Quanh năm,không khớp quy tắc nào
+60,Áo dáng dài nữ trắng · 43615,Áo & sơ mi,Vải dệt,có,Quanh năm,Xuân,tên có “áo dáng dài”
+61,Áo kiểu nữ xám · 19602,Áo & sơ mi,Vải dệt,có,Quanh năm,Xuân,tên có “áo kiểu”
+62,Đồng hồ nam xanh dương · 37298,Túi & phụ kiện,Chất liệu tổng hợp,có,Quanh năm,Quanh năm,không khớp quy tắc nào
+63,Áo thun nữ xám · 5140,Áo & sơ mi,Cotton,có,Quanh năm,Hạ,tên có “áo thun”
+64,Ví gấp nữ hồng · 20559,Túi & phụ kiện,Chất liệu tổng hợp,có,Quanh năm,Quanh năm,không khớp quy tắc nào
+65,Đồng hồ nữ tím · 19289,Túi & phụ kiện,Chất liệu tổng hợp,có,Quanh năm,Quanh năm,không khớp quy tắc nào
+66,Tất nam đỏ · 17392,Túi & phụ kiện,Cotton,có,Quanh năm,Quanh năm,không khớp quy tắc nào
+67,Dép xỏ ngón unisex đen · 19116,Giày,Chất liệu tổng hợp,có,Quanh năm,Hạ,tên có “dép”
+68,Áo kiểu nữ đa sắc · 11012,Áo & sơ mi,Vải dệt,có,Quanh năm,Xuân,tên có “áo kiểu”
+69,Áo thun nam đen · 40272,Áo & sơ mi,Cotton,có,Quanh năm,Hạ,tên có “áo thun”
+70,Đồng hồ nam đen · 11639,Túi & phụ kiện,Chất liệu tổng hợp,có,Quanh năm,Quanh năm,không khớp quy tắc nào
+71,Giày thường ngày nam xanh navy · 18478,Giày,Chất liệu tổng hợp,có,Quanh năm,Quanh năm,không khớp quy tắc nào
+72,Áo sơ mi nam trắng · 14660,Áo & sơ mi,Cotton,có,Quanh năm,Xuân,tên có “áo sơ mi”
+73,Quần dài nam nâu · 8844,Quần,Vải dệt,có,Quanh năm,Thu,tên có “quần dài”
+74,Áo sơ mi nữ tím · 43226,Áo & sơ mi,Cotton,có,Quanh năm,Xuân,tên có “áo sơ mi”
+75,Túi xách nữ xanh lá · 21485,Túi & phụ kiện,Chất liệu tổng hợp,có,Quanh năm,Quanh năm,không khớp quy tắc nào
+76,Kính mát nam nâu · 28388,Túi & phụ kiện,Chất liệu tổng hợp,có,Quanh năm,Hạ,tên có “kính mát”
+77,Giày thường ngày nam đen · 14485,Giày,Chất liệu tổng hợp,có,Quanh năm,Quanh năm,không khớp quy tắc nào
+78,Quần dài nam khaki · 39808,Quần,Vải dệt,có,Quanh năm,Thu,tên có “quần dài”
+79,Ví gấp nam nâu · 38298,Túi & phụ kiện,Chất liệu tổng hợp,có,Quanh năm,Quanh năm,không khớp quy tắc nào
+80,Ví gấp nữ hồng · 58238,Túi & phụ kiện,Chất liệu tổng hợp,có,Quanh năm,Quanh năm,không khớp quy tắc nào
+81,Hoa tai nữ vàng ánh kim · 58032,Túi & phụ kiện,Chất liệu tổng hợp,có,Quanh năm,Quanh năm,không khớp quy tắc nào
+82,Túi xách nữ nâu · 43228,Túi & phụ kiện,Chất liệu tổng hợp,có,Quanh năm,Quanh năm,không khớp quy tắc nào
+83,Đầm nữ trắng · 33503,Đầm & váy,Vải dệt,có,Quanh năm,Xuân,tên có “đầm”
+84,Áo len nữ hồng tím · 20305,Áo khoác,Vải dệt,có,Quanh năm,Đông,tên có “áo len”
+85,Đồng hồ unisex xanh dương · 39710,Túi & phụ kiện,Chất liệu tổng hợp,có,Quanh năm,Quanh năm,không khớp quy tắc nào
+86,Kính mát nam đồng · 28368,Túi & phụ kiện,Chất liệu tổng hợp,có,Quanh năm,Hạ,tên có “kính mát”
+87,Giày thường ngày nam nâu · 37249,Giày,Chất liệu tổng hợp,có,Quanh năm,Quanh năm,không khớp quy tắc nào
+88,Áo nỉ nữ hồng · 15370,Áo khoác,Vải dệt,có,Quanh năm,Đông,tên có “áo nỉ”
+89,Giày thường ngày nam đen · 11960,Giày,Chất liệu tổng hợp,có,Quanh năm,Quanh năm,không khớp quy tắc nào
+90,Giày bệt nữ xanh dương · 39190,Giày,Chất liệu tổng hợp,có,Quanh năm,Quanh năm,không khớp quy tắc nào
+91,Thắt lưng nam nâu · 27807,Túi & phụ kiện,Chất liệu tổng hợp,có,Quanh năm,Quanh năm,không khớp quy tắc nào
+92,Đồng hồ nam đen · 45152,Túi & phụ kiện,Chất liệu tổng hợp,có,Quanh năm,Quanh năm,không khớp quy tắc nào
+93,Kính mát nữ tím · 38170,Túi & phụ kiện,Chất liệu tổng hợp,có,Quanh năm,Hạ,tên có “kính mát”
+94,Balo unisex xanh navy · 39877,Túi & phụ kiện,Vải dệt,có,Quanh năm,Quanh năm,không khớp quy tắc nào
+95,Balo unisex xám · 30188,Túi & phụ kiện,Vải dệt,có,Quanh năm,Quanh năm,không khớp quy tắc nào
+96,Dép xỏ ngón nam đỏ · 45049,Giày,Chất liệu tổng hợp,có,Quanh năm,Hạ,tên có “dép”
+97,Áo khoác nữ xám than · 57069,Áo khoác,Vải dệt,có,Quanh năm,Đông,tên có “áo khoác”
+98,Áo khoác nam đỏ · 22323,Áo khoác,Vải dệt,có,Quanh năm,Đông,tên có “áo khoác”
+99,Áo thun nam đen · 17936,Áo & sơ mi,Cotton,có,Quanh năm,Hạ,tên có “áo thun”
+100,Giày cao gót nữ nâu · 2910,Giày,Chất liệu tổng hợp,có,Quanh năm,Quanh năm,không khớp quy tắc nào
+101,Giày thường ngày nữ tím · 33764,Giày,Chất liệu tổng hợp,có,Quanh năm,Quanh năm,không khớp quy tắc nào
+102,Thắt lưng nam nâu · 17989,Túi & phụ kiện,Chất liệu tổng hợp,có,Quanh năm,Quanh năm,không khớp quy tắc nào
+103,Áo thun nam xanh navy · 11781,Áo & sơ mi,Cotton,có,Quanh năm,Hạ,tên có “áo thun”
+104,Đồng hồ nam đen · 46528,Túi & phụ kiện,Chất liệu tổng hợp,có,Quanh năm,Quanh năm,không khớp quy tắc nào
+105,Áo thun nam cam · 34424,Áo & sơ mi,Cotton,có,Quanh năm,Hạ,tên có “áo thun”
+106,Giày thể thao nam trắng · 39626,Giày,Vải dệt,có,Quanh năm,Quanh năm,không khớp quy tắc nào
+107,Hoa tai nữ tím · 35305,Túi & phụ kiện,Chất liệu tổng hợp,có,Quanh năm,Quanh năm,không khớp quy tắc nào
+108,Mũ lưỡi trai unisex đen · 39493,Túi & phụ kiện,Cotton,có,Quanh năm,Hạ,tên có “mũ lưỡi trai”
+109,Kính mát nữ nâu · 48231,Túi & phụ kiện,Chất liệu tổng hợp,có,Quanh năm,Hạ,tên có “kính mát”
+110,Giày thể thao nam đỏ · 4166,Giày,Vải dệt,có,Quanh năm,Quanh năm,không khớp quy tắc nào
+111,Quần jeans nam xanh dương · 9162,Quần,Denim,có,Quanh năm,Thu,tên có “jeans”
+112,Áo kiểu nữ đa sắc · 57198,Áo & sơ mi,Vải dệt,có,Quanh năm,Xuân,tên có “áo kiểu”
+113,Áo sơ mi nam xanh lá · 8812,Áo & sơ mi,Cotton,có,Quanh năm,Xuân,tên có “áo sơ mi”
+114,Kính mát nữ nâu · 16102,Túi & phụ kiện,Chất liệu tổng hợp,có,Quanh năm,Hạ,tên có “kính mát”
+115,Thắt lưng nam đen · 19509,Túi & phụ kiện,Chất liệu tổng hợp,có,Quanh năm,Quanh năm,không khớp quy tắc nào
+116,Dép xỏ ngón unisex xanh dương · 17651,Giày,Chất liệu tổng hợp,có,Quanh năm,Hạ,tên có “dép”
+117,Quần short nữ hồng · 26985,Quần,Vải dệt,có,Quanh năm,Hạ,tên có “short”
+118,Balo unisex đỏ · 25870,Túi & phụ kiện,Vải dệt,có,Quanh năm,Quanh năm,không khớp quy tắc nào
+119,Ví cầm tay nữ đen · 21979,Túi & phụ kiện,Chất liệu tổng hợp,có,Quanh năm,Quanh năm,không khớp quy tắc nào
+120,Áo thun nữ vàng · 3074,Áo & sơ mi,Cotton,có,Quanh năm,Hạ,tên có “áo thun”
+121,Áo thun nữ đen · 57420,Áo & sơ mi,Cotton,có,Quanh năm,Hạ,tên có “áo thun”
+122,Hoa tai nữ vàng ánh kim · 56213,Túi & phụ kiện,Chất liệu tổng hợp,có,Quanh năm,Quanh năm,không khớp quy tắc nào
+123,Đồng hồ nữ hồng · 52692,Túi & phụ kiện,Chất liệu tổng hợp,có,Quanh năm,Quanh năm,không khớp quy tắc nào
+124,Áo sơ mi nam hồng · 22379,Áo & sơ mi,Cotton,có,Quanh năm,Xuân,tên có “áo sơ mi”
+125,Cà vạt nam đen · 49753,Túi & phụ kiện,Vải dệt,có,Quanh năm,Quanh năm,không khớp quy tắc nào
+126,Áo khoác lửng nữ đỏ rượu · 58158,Áo khoác,Vải dệt,có,Quanh năm,Đông,tên có “áo khoác”
+127,Quần dài nam nâu · 14713,Quần,Vải dệt,có,Quanh năm,Thu,tên có “quần dài”
+128,Áo sơ mi nam tím · 16360,Áo & sơ mi,Cotton,có,Quanh năm,Xuân,tên có “áo sơ mi”
+129,Dép xỏ ngón nam đen · 30241,Giày,Chất liệu tổng hợp,có,Quanh năm,Hạ,tên có “dép”
+130,Quần short nam xanh navy · 15644,Quần,Vải dệt,có,Quanh năm,Hạ,tên có “short”
+131,Tất nam xám · 51170,Túi & phụ kiện,Cotton,có,Quanh năm,Quanh năm,không khớp quy tắc nào
+132,Áo thun nam xám · 4259,Áo & sơ mi,Cotton,có,Quanh năm,Hạ,tên có “áo thun”
+133,Túi xách nữ nâu · 27701,Túi & phụ kiện,Chất liệu tổng hợp,có,Quanh năm,Quanh năm,không khớp quy tắc nào
+134,Giày cao gót nữ trắng · 47551,Giày,Chất liệu tổng hợp,có,Quanh năm,Quanh năm,không khớp quy tắc nào
+135,Đồng hồ nữ trắng · 32377,Túi & phụ kiện,Chất liệu tổng hợp,có,Quanh năm,Quanh năm,không khớp quy tắc nào
+136,Ví gấp unisex đen · 23692,Túi & phụ kiện,Chất liệu tổng hợp,có,Quanh năm,Quanh năm,không khớp quy tắc nào
+137,Ví cầm tay nữ đen · 49534,Túi & phụ kiện,Chất liệu tổng hợp,có,Quanh năm,Quanh năm,không khớp quy tắc nào
+138,Kính mát nam đen · 28288,Túi & phụ kiện,Chất liệu tổng hợp,có,Quanh năm,Hạ,tên có “kính mát”
+139,Quần dài nam đen · 27186,Quần,Vải dệt,có,Quanh năm,Thu,tên có “quần dài”
+140,Áo kiểu nữ xanh lá · 12770,Áo & sơ mi,Vải dệt,có,Quanh năm,Xuân,tên có “áo kiểu”
+141,Giày thể thao nam đen · 15721,Giày,Vải dệt,có,Quanh năm,Quanh năm,không khớp quy tắc nào
+142,Áo sơ mi nữ tím · 26957,Áo & sơ mi,Cotton,có,Quanh năm,Xuân,tên có “áo sơ mi”
+143,Áo sơ mi nam đen · 9481,Áo & sơ mi,Cotton,có,Quanh năm,Xuân,tên có “áo sơ mi”
+144,Giày thường ngày nam xanh dương · 20695,Giày,Chất liệu tổng hợp,có,Quanh năm,Quanh năm,không khớp quy tắc nào
+145,Ví gấp nữ đen · 17095,Túi & phụ kiện,Chất liệu tổng hợp,có,Quanh năm,Quanh năm,không khớp quy tắc nào
+146,Túi xách nữ xanh lá · 29727,Túi & phụ kiện,Chất liệu tổng hợp,có,Quanh năm,Quanh năm,không khớp quy tắc nào
+147,Thắt lưng nữ tím · 33471,Túi & phụ kiện,Chất liệu tổng hợp,có,Quanh năm,Quanh năm,không khớp quy tắc nào
+148,Áo thun nam đỏ · 19745,Áo & sơ mi,Cotton,có,Quanh năm,Hạ,tên có “áo thun”
+149,Giày thể thao nam trắng · 26606,Giày,Vải dệt,có,Quanh năm,Quanh năm,không khớp quy tắc nào
+150,Dép xỏ ngón nam đỏ · 6184,Giày,Chất liệu tổng hợp,có,Quanh năm,Hạ,tên có “dép”
+151,Quần short nam xanh dương · 13237,Quần,Vải dệt,có,Quanh năm,Hạ,tên có “short”
+152,Jumpsuit nữ đen · 57078,Bộ trang phục,Vải dệt,có,Quanh năm,Xuân,tên có “jumpsuit”
+153,Giày bệt nữ trắng · 13479,Giày,Chất liệu tổng hợp,có,Quanh năm,Quanh năm,không khớp quy tắc nào
+154,Đồng hồ nam nâu · 46419,Túi & phụ kiện,Chất liệu tổng hợp,có,Quanh năm,Quanh năm,không khớp quy tắc nào
+155,Giày thể thao nam xám · 36945,Giày,Vải dệt,có,Quanh năm,Quanh năm,không khớp quy tắc nào
+156,Áo kiểu nữ trắng · 32399,Áo & sơ mi,Vải dệt,có,Quanh năm,Xuân,tên có “áo kiểu”
+157,Kính mát nam đen · 40169,Túi & phụ kiện,Chất liệu tổng hợp,có,Quanh năm,Hạ,tên có “kính mát”
+158,Giày công sở nam đen · 12478,Giày,Chất liệu tổng hợp,có,Quanh năm,Quanh năm,không khớp quy tắc nào
+159,Áo khoác nam đen · 59121,Áo khoác,Vải dệt,có,Quanh năm,Đông,tên có “áo khoác”
+160,Đồng hồ nữ trắng · 58941,Túi & phụ kiện,Chất liệu tổng hợp,có,Quanh năm,Quanh năm,không khớp quy tắc nào
+161,Áo sơ mi nam xanh navy · 13311,Áo & sơ mi,Cotton,có,Quanh năm,Xuân,tên có “áo sơ mi”
+162,Giày cao gót nữ bạc · 2897,Giày,Chất liệu tổng hợp,có,Quanh năm,Quanh năm,không khớp quy tắc nào
+163,Đồng hồ nữ đen · 56329,Túi & phụ kiện,Chất liệu tổng hợp,có,Quanh năm,Quanh năm,không khớp quy tắc nào
+164,Giày thường ngày nam đen · 35660,Giày,Chất liệu tổng hợp,có,Quanh năm,Quanh năm,không khớp quy tắc nào
+165,Balo nữ hồng · 38319,Túi & phụ kiện,Vải dệt,có,Quanh năm,Quanh năm,không khớp quy tắc nào
+166,Áo thun nữ trắng · 10027,Áo & sơ mi,Cotton,có,Quanh năm,Hạ,tên có “áo thun”
+167,Giày công sở nam đen · 7224,Giày,Chất liệu tổng hợp,có,Quanh năm,Quanh năm,không khớp quy tắc nào
+168,Thắt lưng nữ đỏ rượu · 48548,Túi & phụ kiện,Chất liệu tổng hợp,có,Quanh năm,Quanh năm,không khớp quy tắc nào
+169,Đồng hồ unisex xanh dương · 49859,Túi & phụ kiện,Chất liệu tổng hợp,có,Quanh năm,Quanh năm,không khớp quy tắc nào
+170,Kính mát nữ nâu · 21289,Túi & phụ kiện,Chất liệu tổng hợp,có,Quanh năm,Hạ,tên có “kính mát”
+171,Áo thun nam đen · 19628,Áo & sơ mi,Cotton,có,Quanh năm,Hạ,tên có “áo thun”
+172,Thắt lưng nam đen · 34808,Túi & phụ kiện,Chất liệu tổng hợp,có,Quanh năm,Quanh năm,không khớp quy tắc nào
+173,Giày bệt nữ vàng ánh kim · 11511,Giày,Chất liệu tổng hợp,có,Quanh năm,Quanh năm,không khớp quy tắc nào
+174,Áo sơ mi nam trắng · 14767,Áo & sơ mi,Cotton,có,Quanh năm,Xuân,tên có “áo sơ mi”
+175,Áo sơ mi nam xanh lá · 16616,Áo & sơ mi,Cotton,có,Quanh năm,Xuân,tên có “áo sơ mi”
+176,Jumpsuit nữ tím · 57811,Bộ trang phục,Vải dệt,có,Quanh năm,Xuân,tên có “jumpsuit”
+177,Đồng hồ nữ trắng · 48026,Túi & phụ kiện,Chất liệu tổng hợp,có,Quanh năm,Quanh năm,không khớp quy tắc nào
+178,Balo unisex đen · 15434,Túi & phụ kiện,Vải dệt,có,Quanh năm,Quanh năm,không khớp quy tắc nào
+179,Giày thể thao nam đen · 6746,Giày,Vải dệt,có,Quanh năm,Quanh năm,không khớp quy tắc nào
+180,Quần legging nữ đỏ · 39129,Quần,Vải dệt,có,Quanh năm,Thu,tên có “legging”
+181,Giày thường ngày nam nâu · 2800,Giày,Chất liệu tổng hợp,có,Quanh năm,Quanh năm,không khớp quy tắc nào
+182,Áo kiểu nữ đen · 37190,Áo & sơ mi,Vải dệt,có,Quanh năm,Xuân,tên có “áo kiểu”
+183,Thắt lưng nam đen · 38384,Túi & phụ kiện,Chất liệu tổng hợp,có,Quanh năm,Quanh năm,không khớp quy tắc nào
+184,Giày thường ngày nam đen · 13070,Giày,Chất liệu tổng hợp,có,Quanh năm,Quanh năm,không khớp quy tắc nào
+185,Cà vạt nam xanh navy · 19222,Túi & phụ kiện,Vải dệt,có,Quanh năm,Quanh năm,không khớp quy tắc nào
+186,Giày thường ngày nam xám · 22733,Giày,Chất liệu tổng hợp,có,Quanh năm,Quanh năm,không khớp quy tắc nào
+187,Kính mát nam đồng · 28174,Túi & phụ kiện,Chất liệu tổng hợp,có,Quanh năm,Hạ,tên có “kính mát”
+188,Vòng tay nữ bạc · 59553,Túi & phụ kiện,Chất liệu tổng hợp,có,Quanh năm,Quanh năm,không khớp quy tắc nào
+189,Túi xách nữ nâu · 36669,Túi & phụ kiện,Chất liệu tổng hợp,có,Quanh năm,Quanh năm,không khớp quy tắc nào
+190,Quần jegging nữ đen · 51582,Quần,Vải dệt,có,Quanh năm,Thu,tên có “jegging”
+191,Áo thun nam xanh dương · 3100,Áo & sơ mi,Cotton,có,Quanh năm,Hạ,tên có “áo thun”
+192,Tất nam xám than · 37653,Túi & phụ kiện,Cotton,có,Quanh năm,Quanh năm,không khớp quy tắc nào
+193,Giày cao gót nữ đen · 17676,Giày,Chất liệu tổng hợp,có,Quanh năm,Quanh năm,không khớp quy tắc nào
+194,Dép xỏ ngón nam xám · 19130,Giày,Chất liệu tổng hợp,có,Quanh năm,Hạ,tên có “dép”
+195,Nhẫn nữ bạc · 59467,Túi & phụ kiện,Chất liệu tổng hợp,có,Quanh năm,Quanh năm,không khớp quy tắc nào
+196,Quần dài nam đen · 14693,Quần,Vải dệt,có,Quanh năm,Thu,tên có “quần dài”
+197,Mũ lưỡi trai unisex xám · 28654,Túi & phụ kiện,Cotton,có,Quanh năm,Hạ,tên có “mũ lưỡi trai”
+198,Áo len nam xám · 22626,Áo khoác,Vải dệt,có,Quanh năm,Đông,tên có “áo len”
+199,Kính mát nam nâu · 17308,Túi & phụ kiện,Chất liệu tổng hợp,có,Quanh năm,Hạ,tên có “kính mát”
+200,Quần jegging nữ đỏ · 52525,Quần,Vải dệt,có,Quanh năm,Thu,tên có “jegging”
+201,Ví cầm tay nữ xanh lá · 52585,Túi & phụ kiện,Chất liệu tổng hợp,có,Quanh năm,Quanh năm,không khớp quy tắc nào
+202,Hoa tai nữ bạc · 59528,Túi & phụ kiện,Chất liệu tổng hợp,có,Quanh năm,Quanh năm,không khớp quy tắc nào
+203,Kính mát nữ đen · 29096,Túi & phụ kiện,Chất liệu tổng hợp,có,Quanh năm,Hạ,tên có “kính mát”
+204,Kính mát nam xám thép · 30564,Túi & phụ kiện,Chất liệu tổng hợp,có,Quanh năm,Hạ,tên có “kính mát”
+205,Giày bệt nữ xanh dương · 25018,Giày,Chất liệu tổng hợp,có,Quanh năm,Quanh năm,không khớp quy tắc nào
+206,Áo kiểu nữ xám · 13521,Áo & sơ mi,Vải dệt,có,Quanh năm,Xuân,tên có “áo kiểu”
+207,Balo unisex xanh dương · 22739,Túi & phụ kiện,Vải dệt,có,Quanh năm,Quanh năm,không khớp quy tắc nào
+208,Giày cao gót nữ đỏ · 46823,Giày,Chất liệu tổng hợp,có,Quanh năm,Quanh năm,không khớp quy tắc nào
+209,Dép xỏ ngón nam nâu · 5475,Giày,Chất liệu tổng hợp,có,Quanh năm,Hạ,tên có “dép”
+210,Mũ lưỡi trai nữ đen · 58150,Túi & phụ kiện,Cotton,có,Quanh năm,Hạ,tên có “mũ lưỡi trai”
+211,Tất nam xanh navy · 57910,Túi & phụ kiện,Cotton,có,Quanh năm,Quanh năm,không khớp quy tắc nào
+212,Giày thường ngày nữ đen · 51752,Giày,Chất liệu tổng hợp,có,Quanh năm,Quanh năm,không khớp quy tắc nào
+213,Quần jeans nữ xanh dương · 50963,Quần,Denim,có,Quanh năm,Thu,tên có “jeans”
+214,Balo du lịch unisex đỏ · 5256,Túi & phụ kiện,Vải dệt,có,Quanh năm,Quanh năm,không khớp quy tắc nào
+215,Áo thun nam xám · 3718,Áo & sơ mi,Cotton,có,Quanh năm,Hạ,tên có “áo thun”
+216,Quần dài nam đen · 26380,Quần,Vải dệt,có,Quanh năm,Thu,tên có “quần dài”
+217,Áo sơ mi nam tím · 9636,Áo & sơ mi,Cotton,có,Quanh năm,Xuân,tên có “áo sơ mi”
+218,Quần legging nữ đỏ · 22454,Quần,Vải dệt,có,Quanh năm,Thu,tên có “legging”
+219,Giày sandal nam trắng · 35661,Giày,Chất liệu tổng hợp,có,Quanh năm,Hạ,tên có “sandal”
+220,Áo sơ mi nam xanh dương · 51421,Áo & sơ mi,Cotton,có,Quanh năm,Xuân,tên có “áo sơ mi”
+221,Giày cao gót nữ đen · 32806,Giày,Chất liệu tổng hợp,có,Quanh năm,Quanh năm,không khớp quy tắc nào
+222,Áo thun nữ hồng · 10567,Áo & sơ mi,Cotton,có,Quanh năm,Hạ,tên có “áo thun”
+223,Túi laptop unisex đen · 25859,Túi & phụ kiện,Vải dệt,có,Quanh năm,Quanh năm,không khớp quy tắc nào
+224,Đồng hồ nam đen · 36766,Túi & phụ kiện,Chất liệu tổng hợp,có,Quanh năm,Quanh năm,không khớp quy tắc nào
+225,Áo kiểu nữ trắng · 26871,Áo & sơ mi,Vải dệt,có,Quanh năm,Xuân,tên có “áo kiểu”
+226,Ví cầm tay nữ đỏ · 42871,Túi & phụ kiện,Chất liệu tổng hợp,có,Quanh năm,Quanh năm,không khớp quy tắc nào
+227,Dây chuyền nữ bạc · 48333,Túi & phụ kiện,Chất liệu tổng hợp,có,Quanh năm,Quanh năm,không khớp quy tắc nào
+228,Giày thường ngày unisex đen · 17705,Giày,Chất liệu tổng hợp,có,Quanh năm,Quanh năm,không khớp quy tắc nào
+229,Giày bệt nữ đen · 3136,Giày,Chất liệu tổng hợp,có,Quanh năm,Quanh năm,không khớp quy tắc nào
+230,Dép xỏ ngón unisex đen · 3830,Giày,Chất liệu tổng hợp,có,Quanh năm,Hạ,tên có “dép”
+231,Túi xách nữ đỏ · 25276,Túi & phụ kiện,Chất liệu tổng hợp,có,Quanh năm,Quanh năm,không khớp quy tắc nào
+232,Ví gấp nữ hồng · 48128,Túi & phụ kiện,Chất liệu tổng hợp,có,Quanh năm,Quanh năm,không khớp quy tắc nào
+233,Hoa tai nữ vàng ánh kim · 43864,Túi & phụ kiện,Chất liệu tổng hợp,có,Quanh năm,Quanh năm,không khớp quy tắc nào
+234,Mũ lưỡi trai unisex trắng · 17949,Túi & phụ kiện,Cotton,có,Quanh năm,Hạ,tên có “mũ lưỡi trai”
+235,Áo len nam xám · 8395,Áo khoác,Vải dệt,có,Quanh năm,Đông,tên có “áo len”
+236,Áo kiểu nữ xanh dương · 7362,Áo & sơ mi,Vải dệt,có,Quanh năm,Xuân,tên có “áo kiểu”
+237,Giày sandal nam đen · 17050,Giày,Chất liệu tổng hợp,có,Quanh năm,Hạ,tên có “sandal”
+238,Giày công sở nam đen · 55621,Giày,Chất liệu tổng hợp,có,Quanh năm,Quanh năm,không khớp quy tắc nào
+239,Đầm nữ xanh lá · 18897,Đầm & váy,Vải dệt,có,Quanh năm,Xuân,tên có “đầm”
+240,Balo unisex xanh dương · 6557,Túi & phụ kiện,Vải dệt,có,Quanh năm,Quanh năm,không khớp quy tắc nào
+241,Áo thun nữ trắng · 15478,Áo & sơ mi,Cotton,có,Quanh năm,Hạ,tên có “áo thun”
+242,Giày cao gót nữ đen · 47598,Giày,Chất liệu tổng hợp,có,Quanh năm,Quanh năm,không khớp quy tắc nào
+243,Áo thun nữ xanh navy · 3699,Áo & sơ mi,Cotton,có,Quanh năm,Hạ,tên có “áo thun”
+244,Áo thun nam xanh navy · 52051,Áo & sơ mi,Cotton,có,Quanh năm,Hạ,tên có “áo thun”
+245,Tất nam xanh navy · 58296,Túi & phụ kiện,Cotton,có,Quanh năm,Quanh năm,không khớp quy tắc nào
+246,Tất nam trắng · 29223,Túi & phụ kiện,Cotton,có,Quanh năm,Quanh năm,không khớp quy tắc nào
+247,Giày công sở nam đen · 12855,Giày,Chất liệu tổng hợp,có,Quanh năm,Quanh năm,không khớp quy tắc nào
+248,Áo thun nữ hồng · 1763,Áo & sơ mi,Cotton,có,Quanh năm,Hạ,tên có “áo thun”
+249,Tất nữ trắng · 43557,Túi & phụ kiện,Cotton,có,Quanh năm,Quanh năm,không khớp quy tắc nào
+250,Mặt dây chuyền nữ bạc · 48815,Túi & phụ kiện,Chất liệu tổng hợp,có,Quanh năm,Quanh năm,không khớp quy tắc nào
+251,Dép xỏ ngón nam xanh dương · 25496,Giày,Chất liệu tổng hợp,có,Quanh năm,Hạ,tên có “dép”
+252,Áo thun nữ tím · 7495,Áo & sơ mi,Cotton,có,Quanh năm,Hạ,tên có “áo thun”
+253,Giày cao gót nữ xanh dương · 33526,Giày,Chất liệu tổng hợp,có,Quanh năm,Quanh năm,không khớp quy tắc nào
+254,Giày thể thao nam xám · 23843,Giày,Vải dệt,có,Quanh năm,Quanh năm,không khớp quy tắc nào
+255,Áo thun nữ đen · 31297,Áo & sơ mi,Cotton,có,Quanh năm,Hạ,tên có “áo thun”
+256,Đồng hồ nam trắng · 25311,Túi & phụ kiện,Chất liệu tổng hợp,có,Quanh năm,Quanh năm,không khớp quy tắc nào
+257,Sandal thể thao nữ đen · 8765,Giày,Chất liệu tổng hợp,có,Quanh năm,Hạ,tên có “sandal”
+258,abc,Đầm & váy,Cotton,không,Quanh năm,Quanh năm,không khớp quy tắc nào
+259,Áo blazer Linen,Áo khoác,Linen,có,Quanh năm,Hạ,chất liệu Linen

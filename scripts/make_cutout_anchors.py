@@ -1,0 +1,72 @@
+"""Where the numbered dots go on each line-up model of /phoi-do (owner's spec screenshot, 23/11/2026).
+
+The lookbook marks every piece of an open look with a numbered dot on the model: the main piece on the garment, a jacket
+on the chest, shoes at the feet, a bag or accessory at the hand. This script reads each cut-out in
+app/static/images/cutout/ with the same clothes segmentation model as make_cutouts.py and writes, in % of the cut-out
+picture, the centre of the head, the upper body, the lower garment, the feet and the lower hand, plus the picture's size:
+frontend/src/cutoutAnchors.json. Only that file is written. Run after make_cutouts.py.
+"""
+from __future__ import annotations
+
+import json
+import sys
+from pathlib import Path
+
+import numpy as np
+from PIL import Image
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from make_cutouts import MODEL, OUT  # noqa: E402
+
+ROOT = Path(__file__).resolve().parents[1]
+TARGET = ROOT / 'frontend' / 'src' / 'cutoutAnchors.json'
+
+
+def centre(mask: np.ndarray):
+    ys, xs = np.nonzero(mask)
+    return (float(xs.mean()), float(ys.mean())) if len(xs) > 30 else None
+
+
+def main() -> None:
+    import torch
+    from transformers import AutoModelForSemanticSegmentation, SegformerImageProcessor
+    processor = SegformerImageProcessor.from_pretrained(MODEL)
+    model = AutoModelForSemanticSegmentation.from_pretrained(MODEL).eval()
+    anchors = {}
+    for path in sorted(OUT.glob('*.webp')):
+        cut = Image.open(path).convert('RGBA')
+        flat = Image.new('RGB', cut.size, (255, 255, 255)); flat.paste(cut, mask=cut.split()[3])
+        with torch.no_grad():
+            logits = model(**processor(images=flat, return_tensors='pt')).logits
+        labels = torch.nn.functional.interpolate(logits, size=flat.size[::-1], mode='bilinear', align_corners=False).argmax(dim=1)[0].numpy()
+        labels[np.array(cut.split()[3]) < 128] = 0
+        w, h = cut.size
+        person = labels != 0
+        ys, xs = np.nonzero(person)
+        top, bottom = ys.min(), ys.max()
+        dress = labels == 7
+        upper = labels == 4
+        lower = np.isin(labels, [5, 6])
+        # Upper body: the top or shirt; a dress's top third otherwise.
+        up = centre(upper) or (centre(dress & (np.arange(h)[:, None] < top + (bottom - top) * 0.42)) if dress.any() else None)
+        # Lower garment: trousers or skirt; a dress's lower part otherwise.
+        low = centre(lower) or (centre(dress & (np.arange(h)[:, None] > top + (bottom - top) * 0.5)) if dress.any() else None)
+        feet = centre(np.isin(labels, [9, 10])) or (float(xs[ys > bottom - 0.04 * h].mean()), float(bottom - 0.02 * h))
+        head = centre(np.isin(labels, [1, 2, 11]))
+        # The hand that hangs lowest: the bottom tenth of the lower arm; a bag if the model holds one.
+        hand = centre(labels == 16)
+        if not hand:
+            arms = [np.nonzero(labels == k) for k in (14, 15)]
+            arms = [(a[0], a[1]) for a in arms if len(a[0]) > 30]
+            if arms:
+                ay, ax = max(arms, key=lambda a: a[0].max())
+                low_part = ay > ay.max() - (ay.max() - ay.min()) * 0.15
+                hand = (float(ax[low_part].mean()), float(ay[low_part].mean()))
+        pct = lambda p: None if p is None else [round(100 * p[0] / w, 1), round(100 * p[1] / h, 1)]
+        anchors[path.stem] = {'size': [w, h], 'head': pct(head), 'upper': pct(up), 'lower': pct(low), 'feet': pct(feet), 'hand': pct(hand)}
+        print(path.stem, anchors[path.stem])
+    TARGET.write_text(json.dumps(anchors, separators=(',', ':')), encoding='utf-8')
+
+
+if __name__ == '__main__':
+    main()

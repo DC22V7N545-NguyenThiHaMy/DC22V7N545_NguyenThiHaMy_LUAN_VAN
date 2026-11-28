@@ -14,7 +14,7 @@ function atelierHomeHero(summary) {
     <div class="hero-image atelier-cover-image">
       <img id="hero-photo" src="/static/images/${slide.image}" alt="Hai nàng thơ trong những thiết kế màu kem thanh lịch" fetchpriority="high" width="1800" height="1200">
       <div class="cover-image-topline"><span>MỘT MÙA CẢM HỨNG MỚI</span><span>NÉRA ®</span></div>
-      <div class="cover-roundel" aria-hidden="true"><svg viewBox="0 0 100 100"><defs><path id="vela-roundel-path" d="M50,50 m-36,0 a36,36 0 1,1 72,0 a36,36 0 1,1 -72,0"/></defs><text><textPath href="#vela-roundel-path" textLength="222">MỘT CHÚT TINH TẾ · MỘT PHIÊN BẢN RIÊNG · </textPath></text></svg><span>✳</span></div>
+      <div class="cover-roundel" aria-hidden="true"><svg viewBox="0 0 100 100"><defs><path id="hyma-roundel-path" d="M50,50 m-36,0 a36,36 0 1,1 72,0 a36,36 0 1,1 -72,0"/></defs><text><textPath href="#hyma-roundel-path" textLength="222">MỘT CHÚT TINH TẾ · MỘT PHIÊN BẢN RIÊNG · </textPath></text></svg><span>✳</span></div>
       <a class="cover-inset" href="/san-pham?style=Nữ tính" data-link aria-label="Khám phá cảm hứng nữ tính"><div class="inset-pin" aria-hidden="true"></div><img id="hero-inset-photo" src="/static/images/dress-garden.jpg" alt="Chi tiết đầm hoa trong ánh nắng" width="400" height="550"><span><i>Chút riêng của nàng.</i>${icon('arrow-diagonal')}</span></a>
       <div class="hero-image-label"><span>${slide.label}</span><p>${slide.caption}</p></div>
       <span class="cover-vertical-label">PHONG CÁCH KHÔNG CẦN MỘT KHUÔN MẪU.</span>

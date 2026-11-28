@@ -4,7 +4,7 @@ Các script Playwright dùng cho báo cáo nghiệm thu (`docs/acceptance/nghiem
 **server cô lập**:
 - database SQLite tạm trong thư mục temp của hệ thống, seed như bộ test;
 - e-mail, Google, VietQR, payOS để trống, nên không gửi gì ra ngoài;
-- **không mở database `nera`**.
+- **không mở database `hyma`**.
 
 Nếu server cô lập chưa chạy, script tự dừng, kể cả khi bạn trỏ nhầm sang cổng 8010/8011.
 
@@ -25,6 +25,22 @@ Chạy từ thư mục gốc của repo, dùng hai cửa sổ terminal.
 ```
 
 `e2e_flows.py` đổi mật khẩu của tài khoản demo linh và tạo đơn hàng. Vì vậy, trước mỗi lần chạy lại, hãy khởi động lại
-server cô lập. Ảnh chụp và tệp CSV tạm nằm trong `%TEMP%\nera-browser-checks\out`.
+server cô lập. Ảnh chụp và tệp CSV tạm nằm trong `%TEMP%\hyma-browser-checks\out`.
 
 Cần Chrome (`channel='chrome'`) và gói `playwright` trong `requirements-dev.txt`.
+
+## Chạy tự động trong pytest và CI (21/11/2026)
+
+`tests/test_browser_e2e.py` tự khởi động server cô lập trên một cổng trống, chạy `site_checks.py` rồi `e2e_flows.py`, và
+tắt server khi xong. Mặc định bị bỏ qua; bật bằng biến `RUN_E2E=1`:
+
+```powershell
+$env:RUN_E2E='1'; .venv\Scripts\python.exe -m pytest -q tests	est_browser_e2e.py; Remove-Item Env:RUN_E2E
+```
+
+CI (`.github/workflows/ci.yml`) chạy bước này sau khi build frontend. `E2E_BROWSER_CHANNEL=''` dùng Chromium của Playwright
+thay cho Chrome (khi đó cần `python -m playwright install chromium`).
+
+`site_checks.py` kiểm tra: thứ tự các khối trang chủ (21/11/2026), "Hàng mới về" không trùng hero, các trang tải theo nhu cầu
+và chuyển trang trong ứng dụng không lỗi, trang quản trị là mã riêng, 4 câu hỏi thường gặp ở trang Liên hệ, bố cục điện thoại
+(4 gợi ý + "Xem thêm", góc cảm hứng kéo ngang, không tràn ngang) và cả 15 mục quản trị.

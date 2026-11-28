@@ -1,7 +1,7 @@
 import json
 from sqlalchemy import select, func
 from app.database import SessionLocal
-from app.models import Interaction, ProductVariant
+from app.models import Interaction, Product, ProductVariant
 
 def test_register_login_session_and_logout(client):
     from tests.test_auth import register_verified
@@ -23,7 +23,7 @@ def test_invalid_registration(client):
 
 def test_authorization_and_csrf(client):
     assert client.get('/api/admin/dashboard').status_code == 401
-    assert client.post('/api/auth/login', json={'email':'linh@velastyle.vn','password':'Vela@12345'}).status_code == 200
+    assert client.post('/api/auth/login', json={'email':'myy@hyma.vn','password':'Hyma@12345'}).status_code == 200
     assert client.get('/api/admin/dashboard').status_code == 403
     assert client.post('/api/interactions', json={'product_id':1}, headers={'Origin':'https://evil.invalid'}).status_code == 403
     assert client.post('/api/interactions', json={'product_id':1,'interaction_type':'purchase'}).status_code == 422
@@ -36,6 +36,19 @@ def test_filters_and_sorting(client):
     assert [p['price'] for p in items] == sorted(p['price'] for p in items)
     assert client.get('/api/products?q=Élise').json()['total'] == 1
     assert client.get('/api/products?q=%25').json()['total'] == 0
+
+def test_products_group_filter(client):
+    from app.repositories.catalog import category_group
+    names = {c['id']: c['name'] for c in client.get('/api/categories').json()}
+    for group, kinds in (('top,outer', {'top', 'outer'}), ('bottom', {'bottom'}), ('dress,skirt,set', {'dress', 'skirt', 'set'})):
+        expected = {cid for cid, name in names.items() if category_group(name) in kinds}
+        body = client.get('/api/products', params={'group': group, 'limit': 60}).json()
+        with SessionLocal() as db:
+            total = db.scalar(select(func.count(Product.id)).where(Product.active.is_(True), Product.price >= 0, Product.category_id.in_(expected or [0])))
+        assert body['total'] == total
+        assert all(category_group(p['category']) in kinds for p in body['items'])
+    assert client.get('/api/products?group=nothing').json()['total'] == 0
+    assert client.get('/api/products?group=' + 'x' * 81).status_code == 422
 
 def test_view_debounce_and_favorites(user):
     with SessionLocal() as db:
@@ -99,6 +112,54 @@ def test_product_crud_and_admin_metrics(admin):
     assert admin.get(f'/api/products/{pid}').status_code==404
     payload['thumbnail']='/static/images/../../config.py'
     assert admin.post('/api/admin/products',json=payload).status_code==422
+
+def test_admin_product_extra_photos(admin):
+    """"Ảnh góc khác": the main photo first, then the extra ones in the admin's order; leaving them out keeps them."""
+    main, back, fabric = '/static/images/dress-linen.jpg', '/static/images/blazer-linen.jpg', '/static/images/blouse-cotton.jpg'
+    payload={'name':'Đầm kiểm thử nhiều ảnh','description':'Đầm linen dành cho kiểm thử ảnh góc khác.','price':450000,'category_id':1,'brand_id':1,
+             'thumbnail':main,'images':[back,fabric,back,main],'stock':3,'sizes':['S']}
+    created=admin.post('/api/admin/products',json=payload)
+    assert created.status_code==201, created.text
+    pid=created.json()['id']
+    # Duplicates and the main photo itself are dropped from the extras.
+    assert admin.get(f'/api/products/{pid}').json()['images']==[main,back,fabric]
+    # Reordered and one removed.
+    assert admin.put(f'/api/admin/products/{pid}',json={**payload,'images':[fabric]}).json()['images']==[main,fabric]
+    # An older client (no images key) changes the main photo only; the extras stay.
+    old={k:v for k,v in payload.items() if k!='images'}
+    assert admin.put(f'/api/admin/products/{pid}',json={**old,'thumbnail':back}).json()['images']==[back,fabric]
+    # An empty list clears them.
+    assert admin.put(f'/api/admin/products/{pid}',json={**old,'thumbnail':main,'images':[]}).json()['images']==[main]
+    # Missing file, path outside static, or more than 7: refused.
+    assert admin.put(f'/api/admin/products/{pid}',json={**payload,'images':['/static/uploads/khong-co-anh-nay.jpg']}).status_code==422
+    assert admin.put(f'/api/admin/products/{pid}',json={**payload,'images':['/static/images/../../config.py']}).status_code==422
+    assert admin.put(f'/api/admin/products/{pid}',json={**payload,'images':[back]*8}).status_code==422
+    assert admin.delete(f'/api/admin/products/{pid}').status_code==200
+
+def test_admin_product_season(admin):
+    payload={'name':'Áo thun kiểm thử mùa','description':'Áo thun cotton dành cho kiểm thử mùa.','price':350000,'category_id':1,'brand_id':1,'thumbnail':'/static/images/dress-linen.jpg','stock':3,'sizes':['S']}
+    # Left out on create: the name rule decides (áo thun -> Hạ).
+    guessed=admin.post('/api/admin/products',json=payload)
+    assert guessed.status_code==201 and guessed.json()['season']=='Hạ'
+    chosen=admin.post('/api/admin/products',json={**payload,'name':'Áo kiểm thử mùa đông','season':'Đông'}).json()
+    assert chosen['season']=='Đông'
+    # Left out on edit: the stored season stays; sent: it changes.
+    assert admin.put(f"/api/admin/products/{chosen['id']}",json={**payload,'name':'Áo kiểm thử mùa đông'}).json()['season']=='Đông'
+    assert admin.put(f"/api/admin/products/{chosen['id']}",json={**payload,'name':'Áo kiểm thử mùa đông','season':'Thu'}).json()['season']=='Thu'
+    assert admin.get(f"/api/products/{chosen['id']}").json()['season']=='Thu'
+    assert admin.post('/api/admin/products',json={**payload,'name':'Áo mùa lạ','season':'Mùa mưa'}).status_code==422
+    for pid in (guessed.json()['id'],chosen['id']):
+        assert admin.delete(f'/api/admin/products/{pid}').status_code==200
+    # CSV: a season column is read when filled, the rule fills a blank one, a wrong value is a row error naming the column.
+    csv=('name,description,price,thumbnail,category,brand,season\n'
+         'Áo CSV có mùa,Một mô tả đủ dài cho sản phẩm thử.,450000,/static/images/dress-linen.jpg,Đầm & váy,HỲ.MA Studio,Thu\n'
+         'Quần short CSV,Một mô tả đủ dài cho sản phẩm thử.,450000,/static/images/dress-linen.jpg,Đầm & váy,HỲ.MA Studio,\n'
+         'Áo CSV sai mùa,Một mô tả đủ dài cho sản phẩm thử.,450000,/static/images/dress-linen.jpg,Đầm & váy,HỲ.MA Studio,Mùa mưa\n')
+    result=admin.post('/api/admin/import/commit',files={'file':('products.csv',csv.encode('utf-8'),'text/csv')}).json()
+    assert result['added']==2
+    assert 'Mùa (season)' in result['rows'][2]['errors'][0]
+    seasons={p['name']:p['season'] for p in admin.get('/api/admin/products').json()}
+    assert seasons['Áo CSV có mùa']=='Thu' and seasons['Quần short CSV']=='Hạ'
 
 def test_taxonomy_in_use_and_settings(admin):
     assert admin.delete('/api/admin/taxonomy/categories/1').status_code==409
@@ -168,7 +229,7 @@ def test_admin_audit_undo_and_settings_overview(admin):
     overview=admin.get('/api/admin/settings/overview').json()
     assert isinstance(overview['operations']['payos'],bool) and isinstance(overview['operations']['email'],bool)
     from app.config import settings
-    for secret in [settings.payos_api_key,settings.payos_checksum_key,settings.smtp_password,settings.google_client_secret]:
+    for secret in [settings.payos_api_key,settings.payos_checksum_key,settings.smtp_password,settings.google_client_secret,settings.facebook_app_secret]:
         assert not secret or secret not in json.dumps(overview)
     cf=admin.get('/api/admin/ai/status').json()['cf']
     assert 0<=cf['sparsity']<=1 and cf['weights']['purchase']>cf['weights']['view']
@@ -200,9 +261,9 @@ def test_contact_reaches_admins_and_drops_bots(client, admin):
 def test_csv_import_previews_then_adds_only_new_rows(admin):
     name='Áo thử nhập CSV'
     csv=('name,description,price,thumbnail,category,brand,sizes\n'
-         f'{name},Một mô tả đủ dài cho sản phẩm thử.,450000,/static/images/dress-linen.jpg,Đầm & váy,NÉRA Studio,S|M\n'
-         f'{name},Trùng tên ở dòng trước nên bị bỏ qua.,450000,/static/images/dress-linen.jpg,Đầm & váy,NÉRA Studio,S\n'
-         'Ảnh không có,Một mô tả đủ dài cho sản phẩm thử.,450000,/static/images/khong-co.jpg,Đầm & váy,NÉRA Studio,S\n')
+         f'{name},Một mô tả đủ dài cho sản phẩm thử.,450000,/static/images/dress-linen.jpg,Đầm & váy,HỲ.MA Studio,S|M\n'
+         f'{name},Trùng tên ở dòng trước nên bị bỏ qua.,450000,/static/images/dress-linen.jpg,Đầm & váy,HỲ.MA Studio,S\n'
+         'Ảnh không có,Một mô tả đủ dài cho sản phẩm thử.,450000,/static/images/khong-co.jpg,Đầm & váy,HỲ.MA Studio,S\n')
     files=lambda:{'file':('products.csv',csv.encode('utf-8'),'text/csv')}
     preview=admin.post('/api/admin/import/preview',files=files()).json()
     assert (preview['new'],preview['duplicates'],preview['errors'])==(1,1,1)
@@ -214,8 +275,8 @@ def test_csv_import_previews_then_adds_only_new_rows(admin):
     assert admin.post('/api/admin/import/preview',files={'file':('x.csv','a,b\n1,2\n'.encode(),'text/csv')}).status_code==422
     # Row errors name the column in Vietnamese; two rows without a name are two errors, not a "duplicate".
     bad=('name,description,price,thumbnail,category,brand\n'
-         ',ngắn,abc,images/x.jpg,Đầm & váy,NÉRA Studio\n'
-         ',Một mô tả đủ dài cho sản phẩm thử.,450000,/static/images/dress-linen.jpg,Đầm & váy,NÉRA Studio\n')
+         ',ngắn,abc,images/x.jpg,Đầm & váy,HỲ.MA Studio\n'
+         ',Một mô tả đủ dài cho sản phẩm thử.,450000,/static/images/dress-linen.jpg,Đầm & váy,HỲ.MA Studio\n')
     rows=admin.post('/api/admin/import/preview',files={'file':('bad.csv',bad.encode('utf-8'),'text/csv')}).json()['rows']
     assert [r['status'] for r in rows]==['error','error']
     reasons=rows[0]['errors'][0]
@@ -275,7 +336,7 @@ def test_guest_quiz_answers_reorder_without_being_stored(client):
         assert data['items'][0]['reason_code']=='selected_preferences'
         assert guest.get('/api/recommendations/hybrid',params={'pref_budget':-1}).status_code==422
     # A signed-in shopper's own profile wins over anything sent in the query.
-    assert client.post('/api/auth/login',json={'email':'linh@velastyle.vn','password':'Vela@12345'}).status_code==200
+    assert client.post('/api/auth/login',json={'email':'myy@hyma.vn','password':'Hyma@12345'}).status_code==200
     assert client.get('/api/recommendations/hybrid',params={'k':6,'pref_style':'Năng động'}).json()['status']=='personalized'
 
 def test_image_search_keeps_buyable_designs_in_a_stable_order(monkeypatch):
@@ -299,11 +360,48 @@ def test_image_search_keeps_buyable_designs_in_a_stable_order(monkeypatch):
     assert len(ids)==5 and 1 not in ids and ids==sorted(ids)  # out of stock left out; equal scores fall back to the lower id
     assert {i['reason_code'] for i in items}=={'similar_style'}
 
+def test_image_search_filters_narrow_the_candidates(monkeypatch):
+    import numpy as np
+    from PIL import Image
+    import app.ai.image_search as search
+    vector=np.ones(4,dtype=np.float32)/2
+    monkeypatch.setattr(search,'load_embeddings',lambda db,products,kind='combined':{p.id:vector for p in products})
+    monkeypatch.setattr(search,'get_encoder',lambda:type('Stub',(),{'image':staticmethod(lambda image:vector)})())
+    with SessionLocal() as db:
+        products={p.id:p for p in db.scalars(select(Product))}
+        image=Image.new('RGB',(300,300))
+        men=search.image_search(db,image,k=20,filters={'gender':'Nam'})
+        assert men and {products[i['id']].gender for i in men}=={'Nam'}
+        cheap=search.image_search(db,image,k=20,filters={'max_price':800000,'color':'Xanh'})
+        assert cheap and all(products[i['id']].price<=800000 and products[i['id']].color=='Xanh' for i in cheap)
+        category=products[1].category_id
+        assert {products[i['id']].category_id for i in search.image_search(db,image,k=20,filters={'category':category})}=={category}
+        # Nothing matches: an empty list, not None (which the API reports as "no embeddings").
+        assert search.image_search(db,image,filters={'color':'Không có màu này'})==[]
+        assert len(search.image_search(db,image,k=5))==5   # no filter: the plain search
+
+def test_image_search_api_passes_filters(user, monkeypatch):
+    import io
+    from PIL import Image
+    import app.ai.image_search as search
+    seen={}
+    def fake(db,image,k=12,filters=None):
+        seen.update(filters or {})
+        return []
+    monkeypatch.setattr(search,'image_search',fake)
+    buffer=io.BytesIO(); Image.new('RGB',(400,400),'white').save(buffer,'PNG')
+    photo={'file':('a.png',buffer.getvalue(),'image/png')}
+    data=user.post('/api/recommendations/image-search',files=photo,data={'gender':'Nữ','category':'1','color':'Đỏ','style':'','max_price':'900000'}).json()
+    assert seen=={'gender':'Nữ','category':1,'color':'Đỏ','max_price':900000} and data['filters']==seen
+    assert any('bộ lọc' in note for note in data['notes'])   # an empty filtered result says why
+    assert user.post('/api/recommendations/image-search',files=photo,data={'max_price':'-5'}).status_code==422
+    assert user.post('/api/recommendations/image-search',files=photo,data={'category':'abc'}).status_code==422
+
 def test_image_search_warns_about_small_photos(user, monkeypatch):
     import io
     from PIL import Image
     import app.ai.image_search as search
-    monkeypatch.setattr(search,'image_search',lambda db,image,k=12:[])
+    monkeypatch.setattr(search,'image_search',lambda db,image,k=12,filters=None:[])
     def send(size):
         buffer=io.BytesIO(); Image.new('RGB',size,'white').save(buffer,'PNG')
         return user.post('/api/recommendations/image-search',files={'file':('a.png',buffer.getvalue(),'image/png')}).json()
@@ -364,3 +462,89 @@ def test_static_files_are_gzipped_but_api_answers_are_not(client):
     assert photo.headers['content-type'] == 'image/webp' and 'content-encoding' not in photo.headers
     answer = client.get('/api/products?limit=40', headers={'Accept-Encoding': 'gzip'})
     assert answer.status_code == 200 and len(answer.content) > 1024 and 'content-encoding' not in answer.headers
+
+def test_newsletter_stores_each_email_once_and_admin_can_remove_it(client, admin):
+    email='Ban.Tin@Example.com'
+    assert client.post('/api/newsletter',json={'email':'bot@example.com','website':'http://spam'}).status_code==201
+    first=client.post('/api/newsletter',json={'email':email})
+    assert first.status_code==201 and first.json()=={'ok':True,'already':False}
+    # The same address again, in another case, is accepted but not stored twice.
+    assert client.post('/api/newsletter',json={'email':'ban.tin@example.com'}).json()=={'ok':True,'already':True}
+    assert client.post('/api/newsletter',json={'email':'khong-phai-email'}).status_code==422
+    rows=[r for r in admin.get('/api/admin/newsletter').json() if r['email'] in ('ban.tin@example.com','bot@example.com')]
+    assert [r['email'] for r in rows]==['ban.tin@example.com']
+    assert admin.delete(f"/api/admin/newsletter/{rows[0]['id']}").status_code==200
+    assert all(r['email']!='ban.tin@example.com' for r in admin.get('/api/admin/newsletter').json())
+    assert admin.delete(f"/api/admin/newsletter/{rows[0]['id']}").status_code==404
+
+def test_newsletter_list_is_admin_only(user):
+    assert user.get('/api/admin/newsletter').status_code==403
+
+def test_admin_product_original_price_must_be_above_price(admin):
+    # 25/11/2026: swapped prices showed a "-111%" badge; the server now refuses them with a Vietnamese message.
+    payload={'name':'Áo kiểm thử giá gốc','description':'Mô tả đủ dài cho sản phẩm thử.','price':900000,'original_price':500000,
+             'category_id':1,'brand_id':1,'thumbnail':'/static/images/dress-linen.jpg','sizes':['S']}
+    refused=admin.post('/api/admin/products',json=payload)
+    assert refused.status_code==422 and 'Giá gốc phải lớn hơn giá bán' in json.dumps(refused.json(), ensure_ascii=False)
+    assert admin.post('/api/admin/products',json={**payload,'original_price':900000}).status_code==422
+    created=admin.post('/api/admin/products',json={**payload,'original_price':1200000})
+    assert created.status_code==201, created.text
+    assert admin.delete(f"/api/admin/products/{created.json()['id']}").status_code==200
+
+def test_admin_product_sizes_are_cleaned_and_removed_sizes_go(admin):
+    # 25/11/2026: a size taken off the list stayed (stock 0) and "FREE SIZE" / "Freesize" were two different sizes.
+    payload={'name':'Áo kiểm thử kích thước','description':'Mô tả đủ dài cho sản phẩm thử.','price':450000,'category_id':1,'brand_id':1,
+             'thumbnail':'/static/images/dress-linen.jpg','stock':5,'sizes':['s',' M ','free size','M','']}
+    created=admin.post('/api/admin/products',json=payload)
+    assert created.status_code==201, created.text
+    pid=created.json()['id']
+    assert [v['size'] for v in created.json()['variants']]==['S','M','Freesize']
+    edited=admin.put(f'/api/admin/products/{pid}',json={**payload,'sizes':['FREE']})
+    assert edited.status_code==200, edited.text
+    assert [(v['size'],v['stock']) for v in edited.json()['variants']]==[('Freesize',5)]
+    assert admin.put(f'/api/admin/products/{pid}',json={**payload,'sizes':[' ']}).status_code==422
+    assert admin.delete(f'/api/admin/products/{pid}').status_code==200
+
+def test_admin_removed_size_in_an_order_is_hidden_not_shown(client):
+    # 25/11/2026: a removed size that an order holds cannot be deleted; it is hidden (revision 0012) and can come back.
+    login=lambda email: client.post('/api/auth/login', json={'email':email,'password':'Hyma@12345'}).status_code==200
+    assert login('admin@hyma.vn')
+    payload={'name':'Áo kiểm thử size ẩn','description':'Mô tả đủ dài cho sản phẩm thử.','price':300000,'category_id':1,'brand_id':1,
+             'thumbnail':'/static/images/dress-linen.jpg','stock':5,'sizes':['S','M']}
+    pid=client.post('/api/admin/products',json=payload).json()['id']
+    small=next(v for v in client.get(f'/api/products/{pid}').json()['variants'] if v['size']=='S')
+    assert login('myy@hyma.vn')
+    for item in client.get('/api/cart').json()['items']: client.delete('/api/cart/'+str(item['id']))
+    assert client.post('/api/cart', json={'variant_id':small['id'],'quantity':1}).status_code==201
+    order=client.post('/api/orders', json={'full_name':'Người kiểm thử','phone':'0901234567','address':'Địa chỉ mô phỏng, Thành phố Hồ Chí Minh'})
+    assert order.status_code==201
+    assert client.post('/api/cart', json={'variant_id':small['id'],'quantity':1}).status_code==201   # S sits in the cart again
+    assert login('admin@hyma.vn')
+    edited=client.put(f'/api/admin/products/{pid}',json={**payload,'sizes':['M']}).json()
+    assert [v['size'] for v in edited['variants']]==['M'] and edited['stock']==5
+    assert [v['size'] for v in client.get(f'/api/products/{pid}').json()['variants']]==['M']
+    # The hidden size left the cart, and cancelling the order does not put its piece back on the hidden size.
+    assert login('myy@hyma.vn')
+    assert all(i['variant_id']!=small['id'] for i in client.get('/api/cart').json()['items'])
+    assert client.post(f"/api/orders/{order.json()['id']}/cancel").status_code==200
+    assert client.get(f'/api/products/{pid}').json()['stock']==5
+    assert login('admin@hyma.vn')
+    back=client.put(f'/api/admin/products/{pid}',json=payload).json()
+    assert sorted((v['size'],v['stock']) for v in back['variants'])==[('M',5),('S',5)]
+
+def test_design_code_links_the_colours_of_one_design(admin):
+    # 25/11/2026: each colour is its own product; a shared design code offers the others on the product page.
+    base={'description':'Mô tả đủ dài cho sản phẩm thử.','price':300000,'category_id':1,'brand_id':1,'thumbnail':'/static/images/dress-linen.jpg','sizes':['S']}
+    pink=admin.post('/api/admin/products',json={**base,'name':'Áo kiểm thử màu hồng','color':'Hồng','design_code':' test-ao  mau '}).json()
+    white=admin.post('/api/admin/products',json={**base,'name':'Áo kiểm thử màu trắng','color':'Trắng','design_code':'TEST-AO MAU'}).json()
+    alone=admin.post('/api/admin/products',json={**base,'name':'Áo kiểm thử một màu','color':'Đen'}).json()
+    assert pink['design_code']=='TEST-AO MAU' and white['design_code']=='TEST-AO MAU' and alone['design_code'] is None
+    colours=admin.get(f"/api/products/{pink['id']}").json()['colors']
+    assert [(c['id'],c['color']) for c in colours]==[(pink['id'],'Hồng'),(white['id'],'Trắng')]
+    assert admin.get(f"/api/products/{alone['id']}").json()['colors']==[]
+    # An edit that does not send the code keeps it; a product taken off sale leaves the list.
+    edited={k:v for k,v in {**base,'name':'Áo kiểm thử màu hồng','color':'Hồng'}.items()}
+    assert admin.put(f"/api/admin/products/{pink['id']}",json=edited).json()['design_code']=='TEST-AO MAU'
+    assert admin.delete(f"/api/admin/products/{white['id']}").status_code==200
+    assert [c['id'] for c in admin.get(f"/api/products/{pink['id']}").json()['colors']]==[pink['id']]
+    for p in (pink, alone): assert admin.delete(f"/api/admin/products/{p['id']}").status_code==200

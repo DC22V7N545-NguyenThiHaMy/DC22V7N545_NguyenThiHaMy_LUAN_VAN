@@ -8,6 +8,18 @@
 :root body.route-admin .header { position: sticky; top: 0; z-index: 40; background: var(--white); border-bottom: 1px solid var(--line); box-shadow: none; }
 :root body.route-admin .header-inner { height: 60px; padding-block: 0; justify-content: space-between; }
 :root body.route-admin .header .wordmark { font-size: 22px; letter-spacing: 0.2em; }
+/* Header on the same espresso as the sidebar (stays dark in both themes): ivory logo and icons, champagne accents.
+   :root:root beats gradient.css, which loads later and paints .cart-count / .header-initial mocha. */
+:root:root body.route-admin .header { background: var(--g-deep, var(--plum)); color: var(--on-plum); border-bottom: 1px solid color-mix(in oklab, var(--hyma-champagne) 22%, transparent); }
+:root:root body.route-admin .header :is(.wordmark, .icon-btn, .header-account) { color: var(--on-plum); }
+:root:root body.route-admin .header .wordmark .brand-star { color: var(--hyma-champagne); }
+:root:root body.route-admin .header .icon-btn:hover { background: color-mix(in oklab, var(--on-plum) 12%, transparent); color: var(--on-plum); }
+:root:root body.route-admin .header :is(.icon-btn, .header-account, .wordmark):focus-visible { outline: 2px solid var(--on-plum-accent); outline-offset: 2px; }
+:root:root body.route-admin .header .cart-count { background: var(--g-champagne, var(--hyma-champagne)); color: #332016; box-shadow: 0 0 0 2px #2a1a11; }
+/* The account initial: a round champagne token (body.studio's version in plus.css does not reach admin pages). */
+:root:root body.route-admin .header .header-account { display: grid; place-items: center; width: 34px; height: 34px; margin-left: 6px; border-radius: 50%; overflow: hidden; }
+:root:root body.route-admin .header .header-initial { width: 100%; height: 100%; display: grid; place-items: center; background: var(--g-champagne, var(--hyma-champagne)); color: #332016; font: 700 14px/1 var(--sans); }
+:root:root body.route-admin .header .header-avatar { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
 
 /* Page frame. */
 :root body.route-admin .admin-wrapper { grid-template-columns: 232px minmax(0, 1fr); min-height: calc(100vh - 61px); align-items: start; }
@@ -33,7 +45,7 @@
 /* Page heading. */
 :root body.route-admin .admin-head { align-items: flex-start; gap: 20px; margin-bottom: var(--admin-gap); }
 :root body.route-admin .admin-head h1 { font: 500 28px/1.25 var(--serif); margin: 0 0 4px; }
-:root body.route-admin .admin-head p { font-size: 14px; line-height: 1.5; color: var(--muted); max-width: 72ch; }
+:root body.route-admin .admin-head p { font-size: 15px; line-height: 1.55; color: color-mix(in oklab, var(--hyma-text) 80%, var(--hyma-muted)); font-weight: 500; max-width: 72ch; }
 :root body.route-admin .admin-head > .button, :root body.route-admin .admin-head-actions { flex: none; }
 :root body.route-admin .admin-head-actions { display: flex; gap: 8px; align-items: center; }
 :root body.route-admin .admin-note { padding: 12px 16px; margin-bottom: var(--admin-gap); font-size: 14px; line-height: 1.5; border-radius: var(--admin-radius); color: var(--ink); }
@@ -95,7 +107,7 @@
 :root body.route-admin .admin-table-wrap { border-radius: var(--admin-radius); margin-bottom: var(--admin-gap); box-shadow: none; }
 :root body.route-admin .admin-panel .admin-table-wrap:last-child { margin-bottom: 0; }
 :root body.route-admin .admin-table { font-size: 14px; line-height: 1.4; }
-:root body.route-admin .admin-table th { padding: 10px 16px; font-size: 13px; font-weight: 600; letter-spacing: 0; text-transform: none; text-align: left; vertical-align: middle; color: var(--ink); background: var(--beige); }
+:root body.route-admin .admin-table th { padding: 10px 16px; font-size: 13px; font-weight: 600; letter-spacing: 0; text-transform: none; text-align: left; vertical-align: middle; color: var(--hyma-text); background: color-mix(in oklab, var(--hyma-champagne) 32%, var(--hyma-surface)); border-bottom: 1px solid color-mix(in oklab, var(--hyma-champagne) 60%, transparent); }
 :root body.route-admin .admin-table td { padding: 10px 16px; vertical-align: middle; }
 :root body.route-admin .admin-table :is(th, td).num { text-align: right; font-variant-numeric: tabular-nums; }
 :root body.route-admin .admin-table tbody tr:hover { background: color-mix(in oklab, var(--beige) 45%, transparent); }
@@ -183,8 +195,8 @@
 :root body.route-admin .header { -webkit-backdrop-filter: none; backdrop-filter: none; }
 
 /* Modern Atelier (06/11/2026). The overview reads in order of urgency: what needs doing, then the numbers, then detail. */
-:root body.route-admin .admin-note-inline { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 0; background: none; border: 0; color: var(--muted); font-size: 13px; margin-top: calc(var(--admin-gap) * -0.4); }
-:root body.route-admin .admin-note-inline .status-pill { background: color-mix(in oklab, var(--ink) 7%, transparent); color: var(--ink); font-size: 12px; }
+:root body.route-admin .admin-note-inline { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 0; background: none; border: 0; color: color-mix(in oklab, var(--hyma-text) 80%, var(--hyma-muted)); font-size: 14px; font-weight: 500; margin-top: calc(var(--admin-gap) * -0.4); }
+:root body.route-admin .admin-note-inline .status-pill { padding: 3px 12px; background: var(--g-sand, var(--hyma-border)); border: 1px solid color-mix(in oklab, var(--hyma-champagne) 60%, transparent); color: var(--g-sand-ink, var(--hyma-primary-text)); font-size: 12px; font-weight: 600; }
 :root body.route-admin .admin-attention { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: var(--admin-gap); margin-bottom: var(--admin-gap); }
 :root body.route-admin .attention-card { display: flex; flex-direction: column; justify-content: space-between; align-items: flex-start; gap: 14px; padding: 16px 20px;
   border: 1px solid var(--line); border-radius: var(--admin-radius); background: var(--white); }
@@ -193,7 +205,7 @@
 :root body.route-admin .attention-card.is-due { border-color: color-mix(in oklab, var(--brand) 45%, var(--line)); box-shadow: inset 3px 0 0 var(--brand); }
 :root body.route-admin .attention-card:not(.is-due) strong { color: var(--muted); }
 :root body.route-admin .attention-calm { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); }
-:root body.route-admin .attention-calm svg { width: 15px; height: 15px; color: var(--nera-success); }
+:root body.route-admin .attention-calm svg { width: 15px; height: 15px; color: var(--hyma-success); }
 :root body.route-admin .admin-main .button.small { min-height: 34px; padding: 0 12px; font-size: 13px; }
 :root body.route-admin .admin-metrics .metric-card:first-child strong { color: var(--accent-text); }
 :root body.route-admin .admin-panels-wide { grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); }
@@ -255,7 +267,7 @@
 :root body.route-admin .order-status-cell::before { content: ''; flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
 :root body.route-admin .order-status-cell[data-tone=due]::before { background: var(--brand); box-shadow: 0 0 0 3px color-mix(in oklab, var(--brand) 22%, transparent); }
 :root body.route-admin .order-status-cell[data-tone=moving]::before { background: var(--ink); }
-:root body.route-admin .order-status-cell[data-tone=done]::before { background: var(--nera-success); }
+:root body.route-admin .order-status-cell[data-tone=done]::before { background: var(--hyma-success); }
 :root body.route-admin .order-status-cell[data-tone=off]::before { background: transparent; border: 1px solid var(--muted); }
 
 /* Bar rows: quiet bars, the largest in the accent. */
@@ -289,11 +301,11 @@
 :root body.route-admin :is(.reading-leaders, .reading-deltas) li { display: grid; gap: 2px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--white); }
 :root body.route-admin :is(.reading-leaders, .reading-deltas) span { font-size: 12px; color: var(--muted); }
 :root body.route-admin :is(.reading-leaders, .reading-deltas) b { font-size: 14px; font-variant-numeric: tabular-nums; }
-:root body.route-admin .reading-deltas b.is-up { color: var(--nera-success); }
+:root body.route-admin .reading-deltas b.is-up { color: var(--hyma-success); }
 :root body.route-admin .reading-deltas b.is-down { color: var(--accent-text); }
 :root body.route-admin .reading-verdict { margin: 4px 0 10px; font-size: 15px; color: var(--ink); font-weight: 600; }
 :root body.route-admin .eval-best { font-weight: 700; color: var(--ink); }
-:root body.route-admin code { font-size: 12.5px; padding: 1px 6px; border-radius: 6px; color: var(--nera-text); background: color-mix(in oklab, var(--nera-text) 6%, transparent); }
+:root body.route-admin code { font-size: 12.5px; padding: 1px 6px; border-radius: 6px; color: var(--hyma-text); background: color-mix(in oklab, var(--hyma-text) 6%, transparent); }
 
 /* A/B verdict: what can be said, before the tables. Waiting and "no difference" stay neutral; a found difference gets the accent edge. */
 :root body.route-admin .experiment-verdict { display: grid; gap: 4px; justify-items: start; margin-bottom: var(--admin-gap); padding: 16px 20px; border: 1px solid var(--line); border-radius: var(--admin-radius); background: var(--white); }
@@ -302,53 +314,53 @@
 :root body.route-admin .experiment-verdict .status-pill { background: color-mix(in oklab, var(--ink) 7%, transparent); color: var(--ink); font-size: 12px; }
 :root body.route-admin .experiment-verdict.is-wait { border-style: dashed; }
 :root body.route-admin .experiment-verdict.is-found { box-shadow: inset 3px 0 0 var(--brand); }
-:root body.route-admin .reading-hint { margin: 0 0 10px; padding: 10px 12px; border-radius: 10px; background: var(--nera-bg); border: 1px dashed var(--nera-border); font-size: 14px; color: var(--nera-text); }
-:root body.route-admin .reading-hint a { color: var(--nera-primary-text); text-decoration: underline; text-underline-offset: 3px; }
+:root body.route-admin .reading-hint { margin: 0 0 10px; padding: 10px 12px; border-radius: 10px; background: var(--hyma-bg); border: 1px dashed var(--hyma-border); font-size: 14px; color: var(--hyma-text); }
+:root body.route-admin .reading-hint a { color: var(--hyma-primary-text); text-decoration: underline; text-underline-offset: 3px; }
 
 /* ==== Section 8 of the design document (07/11/2026) ==================================================================== */
 /* AI page: four zones of the core recommender, two by two; extensions folded below. */
 :root body.route-admin .ai-zones { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--admin-gap); margin-bottom: var(--admin-gap); align-items: start; }
 :root body.route-admin .ai-zones > .admin-panel { margin-bottom: 0; }
 :root body.route-admin .ai-zone h2 { display: flex; align-items: center; gap: 10px; }
-:root body.route-admin .zone-index { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--nera-primary); color: var(--nera-on-primary); font: 600 13px/1 var(--sans); }
-:root body.route-admin .hybrid-formula { margin: 0 0 12px; padding: 12px 14px; border-radius: var(--nera-radius); background: var(--nera-bg); border: 1px solid var(--nera-border); font: 500 16px/1.4 var(--sans); color: var(--nera-text); }
+:root body.route-admin .zone-index { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--hyma-primary); color: var(--hyma-on-primary); font: 600 13px/1 var(--sans); }
+:root body.route-admin .hybrid-formula { margin: 0 0 12px; padding: 12px 14px; border-radius: var(--hyma-radius); background: var(--hyma-bg); border: 1px solid var(--hyma-border); font: 500 16px/1.4 var(--sans); color: var(--hyma-text); }
 :root body.route-admin .hybrid-formula i { font-style: normal; font-weight: 700; }
-:root body.route-admin .hybrid-rules { margin: 0 0 14px; padding-left: 18px; display: grid; gap: 6px; font-size: 14px; line-height: 1.5; color: var(--nera-text); }
+:root body.route-admin .hybrid-rules { margin: 0 0 14px; padding-left: 18px; display: grid; gap: 6px; font-size: 14px; line-height: 1.5; color: var(--hyma-text); }
 :root body.route-admin .audit-title { font: 600 14px/1.4 var(--sans); margin: 18px 0 8px; }
 :root body.route-admin .audit-list { list-style: none; margin: 0; padding: 0; display: grid; }
-:root body.route-admin .audit-list li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 0; border-top: 1px solid var(--nera-border); font-size: 14px; }
+:root body.route-admin .audit-list li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 0; border-top: 1px solid var(--hyma-border); font-size: 14px; }
 :root body.route-admin .audit-list li:first-child { border-top: 0; }
 :root body.route-admin .audit-list b { display: block; font-weight: 600; overflow-wrap: anywhere; }
-:root body.route-admin .audit-list small { color: var(--nera-muted); font-size: 12.5px; }
-:root body.route-admin .run-error { color: var(--nera-error); white-space: normal; }
+:root body.route-admin .audit-list small { color: var(--hyma-muted); font-size: 12.5px; }
+:root body.route-admin .run-error { color: var(--hyma-error); white-space: normal; }
 :root body.route-admin .ai-advanced summary { cursor: pointer; font: 600 16px/1.4 var(--sans); }
 :root body.route-admin .ai-advanced[open] summary { margin-bottom: 12px; }
 @media (max-width: 1100px) { :root body.route-admin .ai-zones { grid-template-columns: minmax(0, 1fr); } }
 
 /* Evaluation: caveats right under the table; "not enough evidence" stated in words. */
-:root body.route-admin .eval-caveats { margin: -6px 0 var(--admin-gap); padding: 12px 16px 12px 32px; border: 1px solid var(--nera-border); border-radius: var(--admin-radius);
-  background: var(--nera-surface); display: grid; gap: 4px; font-size: 13.5px; line-height: 1.55; color: var(--nera-text); }
-:root body.route-admin .reading-evidence { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 10px; font-size: 14px; color: var(--nera-text); }
-:root body.route-admin .reading-evidence .status-pill { background: var(--nera-blush); color: var(--nera-primary-text); font-weight: 600; }
+:root body.route-admin .eval-caveats { margin: -6px 0 var(--admin-gap); padding: 12px 16px 12px 32px; border: 1px solid var(--hyma-border); border-radius: var(--admin-radius);
+  background: var(--hyma-surface); display: grid; gap: 4px; font-size: 13.5px; line-height: 1.55; color: var(--hyma-text); }
+:root body.route-admin .reading-evidence { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 10px; font-size: 14px; color: var(--hyma-text); }
+:root body.route-admin .reading-evidence .status-pill { background: var(--hyma-blush); color: var(--hyma-primary-text); font-weight: 600; }
 
 /* Overview: recent orders as short rows. */
 :root body.route-admin .recent-orders { list-style: none; margin: 0 0 12px; padding: 0; display: grid; }
-:root body.route-admin .recent-orders li { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 12px; align-items: center; padding: 9px 0; border-top: 1px solid var(--nera-border); font-size: 14px; }
+:root body.route-admin .recent-orders li { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 12px; align-items: center; padding: 9px 0; border-top: 1px solid var(--hyma-border); font-size: 14px; }
 :root body.route-admin .recent-orders li:first-child { border-top: 0; }
-:root body.route-admin .recent-orders small { display: block; font-size: 12.5px; color: var(--nera-muted); }
+:root body.route-admin .recent-orders small { display: block; font-size: 12.5px; color: var(--hyma-muted); }
 :root body.route-admin .recent-orders b { font-variant-numeric: tabular-nums; }
 
 /* Orders: date range next to the status tabs. */
 :root body.route-admin .date-range { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; margin: 0 0 14px; }
-:root body.route-admin .date-range label { display: grid; gap: 4px; font-size: 13px; color: var(--nera-muted); }
+:root body.route-admin .date-range label { display: grid; gap: 4px; font-size: 13px; color: var(--hyma-muted); }
 
 /* A/B: the design of the test as a definition list; name and hypothesis span the form. */
 :root body.route-admin .experiment-wide { grid-column: 1 / -1; display: grid; gap: 4px; }
-:root body.route-admin .experiment-wide textarea { width: 100%; box-sizing: border-box; padding: 10px 12px; font: 400 14px/1.5 var(--sans); border: 1px solid color-mix(in oklab, var(--nera-text) 28%, transparent); border-radius: 8px; background: var(--nera-surface); color: var(--nera-text); }
+:root body.route-admin .experiment-wide textarea { width: 100%; box-sizing: border-box; padding: 10px 12px; font: 400 14px/1.5 var(--sans); border: 1px solid color-mix(in oklab, var(--hyma-text) 28%, transparent); border-radius: 8px; background: var(--hyma-surface); color: var(--hyma-text); }
 :root body.route-admin .experiment-design { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 8px; margin: 14px 0 0; }
-:root body.route-admin .experiment-design div { padding: 10px 12px; border: 1px solid var(--nera-border); border-radius: 10px; background: var(--nera-bg); }
-:root body.route-admin .experiment-design dt { font-size: 12px; color: var(--nera-muted); }
-:root body.route-admin .experiment-design dd { margin: 2px 0 0; font-size: 13.5px; color: var(--nera-text); }
+:root body.route-admin .experiment-design div { padding: 10px 12px; border: 1px solid var(--hyma-border); border-radius: 10px; background: var(--hyma-bg); }
+:root body.route-admin .experiment-design dt { font-size: 12px; color: var(--hyma-muted); }
+:root body.route-admin .experiment-design dd { margin: 2px 0 0; font-size: 13.5px; color: var(--hyma-text); }
 
 /* Admin tables: no tiny text. */
 :root body.route-admin .admin-table { font-size: 14px; }
@@ -360,31 +372,31 @@
 @media (max-width: 700px) { :root body.route-admin .admin-head > div:first-child { min-width: 0; } :root body.route-admin .admin-head-actions { max-width: 100%; } }
 /* Five KPI cards share one row on a desktop instead of leaving the fifth alone. */
 :root body.route-admin .admin-metrics { grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); }
-:root body.route-admin .admin-table-wrap:focus-visible { outline: 2px solid var(--nera-primary-text); outline-offset: 2px; }
+:root body.route-admin .admin-table-wrap:focus-visible { outline: 2px solid var(--hyma-primary-text); outline-offset: 2px; }
 
 /* CSV import: file, check, add; the report below. */
 :root body.route-admin .csv-import-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 12px 0; }
 :root body.route-admin .csv-import-row input[type=file] { font-size: 14px; max-width: 100%; }
-:root body.route-admin .csv-summary { font-weight: 600; color: var(--nera-text); }
+:root body.route-admin .csv-summary { font-weight: 600; color: var(--hyma-text); }
 :root body.route-admin .csv-import .admin-table td:last-child { white-space: normal; min-width: 280px; }
 :root body.route-admin .csv-import .admin-table td:nth-child(3) { white-space: nowrap; }
 
 /* Phương pháp & bằng chứng: pipeline steps, definition rows. Status is always written, colour only repeats it. */
 :root body.route-admin .pipeline-flow { list-style: none; margin: 12px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); gap: 12px; }
-:root body.route-admin .pipeline-step { display: grid; gap: 6px; align-content: start; justify-items: start; padding: 14px 16px; border: 1px solid var(--nera-border); border-left-width: 3px; border-radius: var(--nera-radius); background: var(--nera-surface); }
-:root body.route-admin .pipeline-step.is-ok { border-left-color: var(--nera-success); }
-:root body.route-admin .pipeline-step.is-warn { border-left-color: var(--nera-champagne); }
-:root body.route-admin .pipeline-step.is-error { border-left-color: var(--nera-error); }
-:root body.route-admin .pipeline-step b { font-size: 15px; color: var(--nera-text); }
-:root body.route-admin .pipeline-step p { margin: 0; font-size: 13px; line-height: 1.5; color: var(--nera-muted); }
-:root body.route-admin .pipeline-step p.form-error { color: var(--nera-error); }
-:root body.route-admin .pipeline-index { font-size: 12px; font-weight: 600; letter-spacing: .02em; color: var(--nera-muted); }
+:root body.route-admin .pipeline-step { display: grid; gap: 6px; align-content: start; justify-items: start; padding: 14px 16px; border: 1px solid var(--hyma-border); border-left-width: 3px; border-radius: var(--hyma-radius); background: var(--hyma-surface); }
+:root body.route-admin .pipeline-step.is-ok { border-left-color: var(--hyma-success); }
+:root body.route-admin .pipeline-step.is-warn { border-left-color: var(--hyma-champagne); }
+:root body.route-admin .pipeline-step.is-error { border-left-color: var(--hyma-error); }
+:root body.route-admin .pipeline-step b { font-size: 15px; color: var(--hyma-text); }
+:root body.route-admin .pipeline-step p { margin: 0; font-size: 13px; line-height: 1.5; color: var(--hyma-muted); }
+:root body.route-admin .pipeline-step p.form-error { color: var(--hyma-error); }
+:root body.route-admin .pipeline-index { font-size: 12px; font-weight: 600; letter-spacing: .02em; color: var(--hyma-muted); }
 :root body.route-admin .method-rows { margin: 8px 0 0; display: grid; }
-:root body.route-admin .method-rows > div { display: grid; grid-template-columns: minmax(140px, 220px) 1fr; gap: 4px 20px; padding: 10px 0; border-top: 1px solid var(--nera-border); }
-:root body.route-admin .method-rows dt { font-weight: 600; color: var(--nera-text); }
-:root body.route-admin .method-rows dd { margin: 0; color: var(--nera-text); line-height: 1.55; overflow-wrap: anywhere; }
+:root body.route-admin .method-rows > div { display: grid; grid-template-columns: minmax(140px, 220px) 1fr; gap: 4px 20px; padding: 10px 0; border-top: 1px solid var(--hyma-border); }
+:root body.route-admin .method-rows dt { font-weight: 600; color: var(--hyma-text); }
+:root body.route-admin .method-rows dd { margin: 0; color: var(--hyma-text); line-height: 1.55; overflow-wrap: anywhere; }
 :root body.route-admin .method-rows code { white-space: normal; font-size: 13px; }
-:root body.route-admin .method-subhead { margin: 20px 0 8px; font-size: 15px; font-weight: 600; color: var(--nera-text); }
+:root body.route-admin .method-subhead { margin: 20px 0 8px; font-size: 15px; font-weight: 600; color: var(--hyma-text); }
 @media (max-width: 640px) { :root body.route-admin .method-rows > div { grid-template-columns: 1fr; } }
 
 /* Text-heavy tables (definitions, reason codes) wrap instead of scrolling sideways. */
@@ -397,8 +409,8 @@
 :root body.route-admin .bar-value { transition: width .3s ease-out; }
 :root body.route-admin .column-chart-bar > span { transition: height .3s ease-out; }
 
-:root body.route-admin .admin-stamp { display: flex; align-items: center; gap: 6px; margin: 0 0 12px; font-size: 13px; color: var(--nera-muted); }
-:root body.route-admin .admin-stamp svg { width: 15px; height: 15px; }
+:root body.route-admin .admin-stamp { display: flex; align-items: center; gap: 7px; margin: 0 0 12px; font-size: 13.5px; font-weight: 500; color: color-mix(in oklab, var(--hyma-text) 78%, var(--hyma-muted)); }
+:root body.route-admin .admin-stamp svg { width: 15px; height: 15px; color: var(--hyma-primary-text); }
 
 /* Redesign round 4 (08/11/2026): a narrower sidebar, charts that show their sample sizes, and a clear "not enough data". */
 @media (min-width: 1001px) {
@@ -409,8 +421,59 @@
 }
 :root body.route-admin .bar-note { display: block; margin-top: 1px; font-size: 12px; font-weight: 400; color: var(--muted); }
 :root body.route-admin .bar-row.is-muted .bar-value { background: color-mix(in oklab, var(--ink) 22%, transparent); }
-:root body.route-admin .ab-note { margin: 0 0 16px; padding: 10px 14px; border-left: 3px solid var(--nera-champagne, #b99d7d); border-radius: 0 8px 8px 0;
-  background: color-mix(in oklab, var(--nera-champagne, #b99d7d) 14%, var(--white)); font-size: 14px; line-height: 1.55; color: var(--ink); }
+:root body.route-admin .ab-note { margin: 0 0 16px; padding: 10px 14px; border-left: 3px solid var(--hyma-champagne, #b99d7d); border-radius: 0 8px 8px 0;
+  background: color-mix(in oklab, var(--hyma-champagne, #b99d7d) 14%, var(--white)); font-size: 14px; line-height: 1.55; color: var(--ink); }
 :root body.route-admin .ab-charts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; margin-bottom: 18px; }
 :root body.route-admin .ab-charts h3 { margin: 0 0 10px; font-size: 14px; font-weight: 600; color: var(--ink); }
 @media (max-width: 900px) { :root body.route-admin .ab-charts { grid-template-columns: 1fr; } }
+
+/* Phones: lists of records (products, orders, users, vouchers, interactions, AI jobs) become one card per row. The first
+   cell is the card's title; every other cell is a "label · value" line, so the actions no longer hide off to the side.
+   The header row stays for screen readers only. Figure tables (evaluation, A/B) keep scrolling sideways. */
+@media (max-width: 700px) {
+  :root body.route-admin .admin-table.is-cards { display: block; min-width: 0; }
+  :root body.route-admin .admin-table.is-cards thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  :root body.route-admin .admin-table.is-cards tbody { display: block; }
+  :root body.route-admin .admin-table.is-cards tr { display: grid; gap: 6px; padding: 14px 16px; border-bottom: 1px solid var(--hyma-border); }
+  :root body.route-admin .admin-table.is-cards tbody tr:last-child { border-bottom: 0; }
+  :root body.route-admin .admin-table.is-cards td { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-width: 0; padding: 0;
+    border: 0; white-space: normal; text-align: right; overflow-wrap: anywhere; }
+  :root body.route-admin .admin-table.is-cards td::before { content: attr(data-label); flex: 0 0 auto; max-width: 45%; text-align: left;
+    font-size: 13px; color: var(--hyma-muted); }
+  :root body.route-admin .admin-table.is-cards td:first-child { justify-content: flex-start; text-align: left; font-weight: 600; padding-bottom: 4px; }
+  :root body.route-admin .admin-table.is-cards td:first-child::before,
+  :root body.route-admin .admin-table.is-cards td[data-label=""]::before,
+  :root body.route-admin .admin-table.is-cards td.table-empty::before { content: none; }
+  :root body.route-admin .admin-table.is-cards td.table-empty { justify-content: center; text-align: center; font-weight: 400; }
+  :root body.route-admin .admin-table.is-cards :is(td.wrap, .admin-product-cell) { min-width: 0; }
+  /* Several buttons in one cell (Chỉnh sửa · Ngừng bán) wrap on the right instead of widening the card. */
+  :root body.route-admin .admin-table.is-cards td:has(> .table-action) { flex-wrap: wrap; justify-content: flex-end; }
+  :root body.route-admin .admin-table.is-cards td:has(> .table-action)::before { margin-right: auto; }
+  :root body.route-admin .admin-table.is-cards td:has(> select) select { max-width: 60%; }
+}
+
+/* Model page, "Tác vụ & lịch sử": four columns in a half-width panel; cells wrap, the runner and the duration sit as a
+   small second line under the task and the start. */
+:root body.route-admin .ai-runs .admin-table td { white-space: normal; }
+:root body.route-admin .ai-runs .admin-table :is(th, td) { padding-inline: 10px; }
+:root body.route-admin .ai-runs .admin-table :is(th, td):first-child { padding-left: 14px; }
+:root body.route-admin .run-cell { display: grid; gap: 2px; }
+:root body.route-admin .run-cell small { font-size: 12.5px; color: var(--hyma-muted); }
+@media (max-width: 700px) {
+  :root body.route-admin .ai-runs .run-cell { justify-items: end; } :root body.route-admin .ai-runs td:first-child .run-cell { justify-items: start; } }
+
+/* Người dùng → newsletter sign-ups (21/11/2026). */
+:root body.route-admin .admin-newsletter { margin-top: 40px; }
+:root body.route-admin .admin-newsletter h2 { font: 26px/1.4 var(--serif); margin: 0 0 6px; }
+
+/* Product form: the main photo and "Ảnh góc khác" (extra photos, up to 7) as small portrait tiles with tools under them. */
+:root body.route-admin .main-photo-preview { width: 70px; height: 90px; margin-top: 8px; border-radius: 4px; object-fit: cover; }
+:root body.route-admin .extra-photos { list-style: none; margin: 4px 0 10px; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(78px, 1fr)); gap: 10px; }
+:root body.route-admin .extra-photo { position: relative; display: grid; gap: 4px; }
+:root body.route-admin .extra-photo img { width: 100%; aspect-ratio: 7 / 9; height: auto; border-radius: 4px; object-fit: cover; background: var(--line); }
+:root body.route-admin .extra-photo-new { position: absolute; top: 4px; left: 4px; padding: 1px 6px; border-radius: 999px; font-size: 11px; font-weight: 600; background: var(--ink); color: var(--white); }
+:root body.route-admin .extra-photo-tools { display: flex; justify-content: space-between; gap: 2px; }
+:root body.route-admin .extra-photo-tools button { flex: 1; height: 26px; display: grid; place-items: center; border: 1px solid color-mix(in oklab, var(--ink) 22%, transparent); border-radius: 4px; font-size: 16px; line-height: 1; color: var(--ink); background: var(--white); }
+:root body.route-admin .extra-photo-tools button svg { width: 13px; height: 13px; }
+:root body.route-admin .extra-photo-tools button:not(:disabled):hover { border-color: var(--ink); }
+:root body.route-admin .extra-photos-note { color: var(--ink); font-weight: 500; }

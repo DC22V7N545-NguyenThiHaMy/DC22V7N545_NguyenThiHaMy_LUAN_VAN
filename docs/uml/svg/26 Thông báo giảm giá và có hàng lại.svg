@@ -37,7 +37,7 @@
 <line x1="698" y1="394" x2="884" y2="394" stroke="#000000" marker-end="url(#solid)"/>
 <text x="794.5" y="388" text-anchor="middle">6: tạo thông báo price_drop / back_in_stock</text>
 <rect x="1075" y="440" width="14" height="26" fill="#ffffff" stroke="#000000"/>
-<line x1="698" y1="440" x2="1075" y2="440" stroke="#000000" marker-end="url(#open)"/>
+<line x1="698" y1="440" x2="1075" y2="440" stroke="#000000" marker-end="url(#solid)"/>
 <text x="890.0" y="434" text-anchor="middle">7: email tới khách thật</text>
 <rect x="307" y="486" width="14" height="26" fill="#ffffff" stroke="#000000"/>
 <line x1="1272" y1="486" x2="321" y2="486" stroke="#000000" marker-end="url(#solid)"/>

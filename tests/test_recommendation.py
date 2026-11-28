@@ -144,6 +144,18 @@ def test_novelty_and_diversity_measure_what_they_say():
     reach=Counter({1:10})
     assert novelty([[1]],reach,10)<novelty([[2]],reach,10)
 
+def test_mmr_keeps_the_ranking_at_lambda_one_and_spreads_looks_below():
+    from app.ai.diversity import mmr
+    # 1 and 2 are the same look with the two best scores; 3 is a different look, slightly less relevant.
+    vectors={1:np.array([1,0],dtype=np.float32),2:np.array([1,0],dtype=np.float32),3:np.array([0,1],dtype=np.float32)}
+    relevance={1:1.0,2:0.95,3:0.9}
+    assert mmr([1,2,3],relevance,vectors,3,1.0)==[1,2,3]          # λ = 1: the plain ranking
+    assert mmr([1,2,3],relevance,vectors,2,0.5)==[1,3]            # the near-duplicate gives way to another look
+    assert mmr([1,2,3],relevance,vectors,3,0.5)==[1,3,2]          # nothing is dropped, only re-ordered
+    # No vectors (CLIP not ready): falls back to relevance order, still k distinct items.
+    assert mmr([1,2,3,3],relevance,{},2,0.5)==[1,2]
+    assert mmr([4],{4:0.1},vectors,5,0.5)==[4]
+
 def test_leakage_checks_count_what_the_split_should_prevent():
     from app.ai.evaluation import leakage_checks
     # User 1 ends on product 3; user 2 keeps interacting later, which leave-last-out keeps in train.
@@ -184,3 +196,30 @@ def test_global_split_check_holds_out_only_new_products_after_the_cutoff():
     assert result is not None and result['users']>=3
     # Train holds exactly the interactions before the cut-off (user 1 re-touching product 2 afterwards is not a test item).
     assert result['train_interactions']==sum(r.created_at<__import__('datetime').datetime.fromisoformat(result['cutoff']) for r in rows)
+
+def test_category_group_reads_old_and_new_category_names():
+    from app.repositories.catalog import category_group
+    cases={'Áo & sơ mi':'top','Áo thun':'top','Áo sơ mi':'top','Áo sweater':'top','Sơ mi & Blouse':'top','Áo sơ mi & Blouse':'top','Đầm dạo phố':'dress','Chân váy':'skirt','Set đồ & Áo dài':'set','Áo len & Cardigan':'top','Quần tây & ống rộng':'bottom','Áo khoác':'outer','Quần':'bottom','Quần jeans ':'bottom',
+           'Quần short':'bottom','Chân váy  ngắn':'skirt','Chân váy dài':'skirt','Đầm & váy':'dress','Váy ngắn':'dress','Bộ trang phục':'set','Áo kiểu':'top','Đầm công sở':'dress','Đầm dự tiệc':'dress','Áo dài':'dress',
+           'Giày':'shoes','Giày boots':'shoes','Túi & phụ kiện':'accessory','Balo':'accessory','Túi đeo chéo':'accessory','Không rõ':None}
+    assert {name:category_group(name) for name in cases}==cases
+
+def test_outfit_slots_use_the_owners_categories():
+    # 25/11/2026: the owner's own categories must fill the outfit slots (they used to match the original names only).
+    from types import SimpleNamespace as NS
+    from app.ai.outfit import _slots_for
+    variant=[NS(id=1,size='M',color='Đen',stock=5,hidden=False)]
+    make=lambda i,cat,color='Đen': NS(id=i,name=f'p{i}',description='',price=100,original_price=None,gender='Nữ',color=color,material='Cotton',
+        style='Tối giản',season='Quanh năm',thumbnail=f'/static/images/p{i}.jpg',category_id=i,brand_id=1,category=NS(name=cat),brand=NS(name='HỲ.MA'),
+        created_at=datetime(2026,1,1),clip_text='',variants=variant,images=[],design_code=None)
+    tee=make(1,'Áo thun','Trắng')
+    catalog=[tee,make(2,'Quần jeans','Xanh dương'),make(3,'Chân váy ngắn'),make(4,'Áo khoác'),make(5,'Giày boots'),make(6,'Túi đeo chéo'),make(7,'Áo sơ mi')]
+    look,_=_slots_for(tee,catalog,{},alternatives=1)
+    slots={s['slot']:{o['id'] for o in s['options']} for s in look}
+    assert slots=={'Quần / chân váy':{2,3},'Áo khoác':{4},'Giày':{5},'Phụ kiện':{6}}
+
+def test_sizes_are_listed_in_wearing_order():
+    from types import SimpleNamespace as NS
+    from app.repositories.catalog import size_order
+    sizes=['39','35','XL','Freesize','S','37','M']
+    assert [s for s in sorted(sizes, key=lambda s: size_order(NS(size=s)))]==['S','M','XL','35','37','39','Freesize']

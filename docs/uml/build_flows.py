@@ -13,8 +13,8 @@ OUT = Path(__file__).with_name('svg1')
 
 # Facts that changed since the per-feature pictures were drawn.
 P['db'] = 'CSDL PostgreSQL'  # before any layout, because a lifeline box is sized from its name
-TITLES = {'02': 'Về trang chủ và màn hình loading 3D'}
-TEXTS = {'bấm link sang trang khác': 'bấm logo về trang chủ'}
+TITLES = {}
+TEXTS = {}
 
 FLOWS = [
     ('Luồng 1 Tổng quan toàn hệ thống', ['00']),

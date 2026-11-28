@@ -1,4 +1,4 @@
-# Kiến trúc NÉRA
+# Kiến trúc HỲ.MA
 
 Rút từ mã nguồn ngày 25/10/2026. Thuật toán và cách chạy chi tiết xem `README.md`; thuật ngữ xem `.claude/reference/glossary.md`.
 
@@ -22,7 +22,7 @@ Trình duyệt ──► FastAPI (app/main.py)
            repositories/catalog.py (serialize_product, active_products)
            ai/ (CF, CLIP, content, hybrid, evaluation, image_search)
                              │
-           models/ (SQLAlchemy) ── database.py ── PostgreSQL (database nera, qua psycopg)
+           models/ (SQLAlchemy) ── database.py ── PostgreSQL (database hyma, qua psycopg)
                                                   data/embeddings/*.npz
 ```
 
@@ -43,6 +43,8 @@ Trình duyệt ──► FastAPI (app/main.py)
 | `services/interactions.py` | `record()` ghi tương tác có trọng số + debounce |
 | `services/seed.py`, `demo_data.py` | Dữ liệu mẫu idempotent, gắn cờ `simulated` |
 | `services/migrations.py` | `upgrade_database()`: create_all + `migrate()` (ALTER cũ) + Alembic; revision mới nằm ở `db_migrations/versions/` |
+| `services/product_checks.py` | `validate_product` / `check_assets`: danh mục, thương hiệu, ảnh có thật trong `app/static`, size hợp lệ; dùng chung cho form sản phẩm của admin và nhập CSV (`services/catalog_import.py`) |
+| `services/methodology.py` | Trang “Phương pháp & bằng chứng” (`describe`), kèm `cf_stats`, `catalog_quality`, `DATASET_SOURCE` mà `/api/admin/ai/status` và `/api/admin/dataset` cũng dùng |
 | `repositories/catalog.py` | Serialize sản phẩm (kèm rating nếu truyền `db`), danh sách đang bán |
 | `ai/collaborative_filtering.py` | Item-item CF (CSR + cosine), popularity |
 | `ai/clip_encoder.py` | Nạp CLIP lười một lần, encode ảnh/văn bản, `generate_embeddings`, fingerprint |
@@ -51,9 +53,9 @@ Trình duyệt ──► FastAPI (app/main.py)
 | `ai/evaluation.py` | Temporal split chống leakage, metrics xếp hạng, latency |
 | `ai/image_search.py` | Tìm theo ảnh tải lên bằng vector ảnh CLIP |
 | `ai/semantic_search.py` | Tìm bằng câu mô tả: bảng thuật ngữ Việt → Anh, CLIP văn bản–ảnh, cộng điểm thuộc tính, fallback lọc thuộc tính |
-| `ai/outfit.py` | Hoàn thiện set đồ: ô bổ trợ theo danh mục, CLIP + hài hòa màu + phong cách |
+| `ai/outfit.py` | Hoàn thiện set đồ: ô bổ trợ theo nhóm danh mục (`category_group`), CLIP + hài hòa màu + phong cách |
 | `services/experiments.py` | A/B test (gán nhóm SHA-256, phương pháp theo nhóm), CTR, chuyển đổi 24 giờ, kiểm định z |
-| `ai/model_config.py` | Cấu hình mô hình hành vi (CF / ALS / EASE / RP3β), siêu tham số, γ, trọng số Markov / TF-IDF, lưu trong `settings['model_config']`; hai cấu hình chọn sẵn `original` và `amazon` |
+| `ai/model_config.py` | Cấu hình mô hình hành vi (CF / ALS / EASE / RP3β), siêu tham số, γ, trọng số Markov / TF-IDF, lưu trong `settings['model_config']`; ba cấu hình chọn sẵn `original`, `shop` (RP3β + CLIP, γ = 0,3, chọn lại trên tập kiểm định ngày 28/11/2026) và `amazon` |
 | `ai/sequence.py` | Markov bậc 1: xác suất món kế tiếp sau món gần nhất của người dùng |
 | `ai/text_similarity.py` | Độ giống TF-IDF giữa mô tả sản phẩm (tên, mô tả, thuộc tính), có cache |
 | `services/commerce.py` | Voucher (tính giảm, đếm lượt nguyên tử), dòng thời gian đơn, ghi nhận thanh toán, tự hủy đơn quá hạn thanh toán (`expire_unpaid_orders`, chạy mỗi phút ở luồng nền trong `main.py`), thông báo và email, báo giảm giá / có hàng lại |
@@ -74,7 +76,7 @@ Trình duyệt ──► FastAPI (app/main.py)
 | Nhóm | Bảng |
 | --- | --- |
 | Người dùng | `users` (username, phone, avatar_path, email_verified, google_sub, role, preferences JSON, simulated), `sessions`, `email_codes` |
-| Catalog | `categories`, `brands`, `products` (active, price > 0), `product_images`, `product_variants` (unique product+size+color, stock ≥ 0) |
+| Catalog | `categories`, `brands`, `products` (active, price > 0, `design_code`: các màu của cùng một kiểu dáng là các sản phẩm riêng dùng chung mã — revision 0013; `/api/products/{id}` trả thêm `colors`), `product_images`, `product_variants` (unique product+size+color, stock ≥ 0, `hidden`: size đã bỏ nhưng còn trong đơn hàng, chỉ giữ cho đơn — revision 0012) |
 | Mua sắm | `carts` (1/user), `cart_items` (quantity > 0), `orders`, `order_items` (unit_price chụp lúc mua) |
 | Tín hiệu | `interactions`, `favorites` (unique user+product), `reviews` (unique user+product, rating 1–5, simulated) |
 | AI | `product_embeddings` (fingerprint, path .npz, model_version), `recommendation_logs`, `model_runs`, `model_evaluations`, `settings` (key/value, vd `alpha`, `ab_test`) |
@@ -91,19 +93,20 @@ Quyền: **P** = công khai, **O** = tùy chọn đăng nhập, **U** = cần đ
 | --- | --- | --- | --- |
 | GET | `/api/health` | P | |
 | POST | `/api/auth/register` | P | 202, gửi mã 6 số qua email, **không** tạo phiên; 409 nếu email/tên đăng nhập đã dùng |
-| POST | `/api/auth/verify-email` | P | mã đúng → xác nhận email + set cookie `vela_session` |
+| POST | `/api/auth/verify-email` | P | mã đúng → xác nhận email + set cookie `hyma_session` |
 | POST | `/api/auth/login` | P | `identifier` = email hoặc tên đăng nhập (vẫn nhận `email`); 403 `email_unverified` |
 | POST | `/api/auth/resend-code` · `/forgot-password` | P | 429 nếu gửi lại trong 120 s; trả cùng một câu trả lời dù email có tồn tại hay không |
 | POST | `/api/auth/reset-password` | P | mã đúng → đổi mật khẩu, hủy mọi phiên cũ, tạo phiên mới |
-| GET | `/api/auth/providers` | P | `google`, `email_delivery` đã cấu hình chưa |
-| GET | `/api/auth/google/start` · `/google/callback` | P | OAuth 2.0 authorization code, cookie `vela_oauth_state`; 503 nếu chưa cấu hình |
+| GET | `/api/auth/providers` | P | `google`, `facebook`, `email_delivery` đã cấu hình chưa |
+| GET | `/api/auth/google/start` · `/google/callback` | P | OAuth 2.0 authorization code, cookie `hyma_oauth_state`; 503 nếu chưa cấu hình |
+| GET | `/api/auth/facebook/start` · `/facebook/callback` | P | Facebook Login, cùng cookie `hyma_oauth_state` nhưng path `/api/auth/facebook`; 503 nếu chưa cấu hình. Thiếu email thì chuyển về `?facebook=noemail` |
 | POST | `/api/auth/change-password` | U | cần mật khẩu hiện tại; mật khẩu mới ≥ 8 ký tự và khác mật khẩu cũ; hủy mọi phiên cũ, tạo phiên mới; có giới hạn tần suất |
 | POST | `/api/auth/logout` | P | |
 | GET | `/api/auth/me` | O | `null` nếu chưa đăng nhập |
 | PUT | `/api/profile` | U | lưu preferences |
 | POST · DELETE | `/api/profile/avatar` | U | đặt/đổi ảnh đại diện (multipart `file`; lưu vuông 512×512 JPEG, tên ngẫu nhiên, trong `uploads/avatars/`) · xóa ảnh; cả hai trả user, file cũ bị xóa |
 | GET | `/api/categories` · `/api/brands` | P | |
-| GET | `/api/products` | P | q, gender, category, brand, color, size, style, sale, min/max_price, sort, page, limit |
+| GET | `/api/products` | P | q, gender, category, brand, color, size, style, season, sale, min/max_price, sort, page, limit; `group` (tùy chọn, 25/11/2026): loại danh mục theo tên `category_group`, phân cách dấu phẩy, ví dụ `top,outer` = Tất cả áo |
 | GET | `/api/products/{id}` | O | ghi `view` nếu đăng nhập |
 | GET/POST | `/api/products/{id}/reviews` | P / U | |
 | POST | `/api/interactions` | U | chỉ `view` |
@@ -139,7 +142,7 @@ Quyền: **P** = công khai, **O** = tùy chọn đăng nhập, **U** = cần đ
 | POST | `/api/products/{id}/reviews/photo` | U | ảnh cho đánh giá của chính mình |
 | GET/POST/PUT | `/api/admin/vouchers[/{id}]` | A | quản lý mã giảm giá |
 | GET | `/api/admin/analytics` · `/api/admin/export/{orders,products,interactions,evaluations,rec_events}` | A | thống kê; CSV cho Excel |
-| POST | `/api/recommendations/image-search` | U | 503 nếu CLIP/embedding chưa sẵn; chỉ món còn hàng; `notes` báo khi ảnh nhỏ hơn 224 px (CLIP sẽ phóng to) |
+| POST | `/api/recommendations/image-search` | U | 503 nếu CLIP/embedding chưa sẵn; chỉ món còn hàng; `notes` báo khi ảnh nhỏ hơn 224 px (CLIP sẽ phóng to); trường form tùy chọn `gender`, `category`, `color`, `style`, `max_price` lọc ứng viên, phản hồi có `filters` |
 | POST | `/api/admin/uploads` | A | re-encode JPEG, tên ngẫu nhiên |
 | GET | `/api/info/{slug}` | P | trang thông tin tĩnh |
 | POST | `/api/contact` | P | 202; form liên hệ gửi thành thông báo `contact` tới mọi quản trị viên; giới hạn tần suất; ô ẩn `website` chặn bot (bot nhận 202 nhưng không có gì được lưu); 503 nếu chưa có quản trị viên |

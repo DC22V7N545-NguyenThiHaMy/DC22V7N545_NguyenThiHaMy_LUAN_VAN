@@ -3,7 +3,7 @@ moment the loading veil starts to lift, with the time of each, put side by side 
 
     .venv\\Scripts\\python.exe scripts/browser_checks/opening_frames.py [route] [width]
 
-Writes %TEMP%\\nera-browser-checks\\out\\opening-<route>-<width>.png. Guest, writes blocked; runs against isolated_server.py."""
+Writes %TEMP%\\hyma-browser-checks\\out\\opening-<route>-<width>.png. Guest, writes blocked; runs against isolated_server.py."""
 import io
 import sys
 from pathlib import Path

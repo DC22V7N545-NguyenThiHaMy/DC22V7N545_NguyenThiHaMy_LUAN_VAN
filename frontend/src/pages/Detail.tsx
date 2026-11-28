@@ -44,7 +44,7 @@ function RecommendationTabs({ product, similar }: { product: Product; similar: S
   if (!current) return failures.length ? <section className="section rec-tabs">{failures}</section> : null;
   return (
     <section className="section rec-tabs" style={{ paddingBottom: 0 }} aria-labelledby="rec-tabs-title">
-      <div className="section-heading"><div><span className="small-label">GỢI Ý THÊM · NÉRA AI</span><h2 id="rec-tabs-title">Có thể bạn <em>cũng yêu.</em></h2></div></div>
+      <div className="section-heading"><div><span className="small-label">GỢI Ý THÊM · HỲ.MA AI</span><h2 id="rec-tabs-title">Có thể bạn <em>cũng yêu.</em></h2></div></div>
       <div className="rec-tablist" role="tablist" aria-label="Cách gợi ý">
         {tabs.map(tab => (
           <button key={tab.key} type="button" role="tab" id={`rec-tab-${tab.key}`} aria-controls="rec-tab-panel" aria-selected={tab.key === current.key}
@@ -141,8 +141,10 @@ export default function Detail() {
   return (
     <section className="container page-space">
       <Breadcrumb label={p.name} previous />
-      <ProductDetailView key={p.id} p={p} />
-      {outfit && <OutfitBuilder key={p.id} outfit={outfit} onQuick={openQuick} />}
+      {/* Siblings need different keys (25/11/2026: all three used p.id, so going from one product to another left the
+          previous product's blocks on the page). Each key still changes with the product, so each block starts fresh. */}
+      <ProductDetailView key={`detail-${p.id}`} p={p} />
+      {outfit && <OutfitBuilder key={`outfit-${p.id}`} outfit={outfit} onQuick={openQuick} />}
       <div className="review-section">
         <h2>Những cảm nhận chân thành</h2>
         {reviews.length ? reviews.map((r, i) => (
@@ -156,7 +158,7 @@ export default function Detail() {
         )) : <p className="form-hint">Chưa có đánh giá. Hãy là người đầu tiên kể câu chuyện của bạn với thiết kế này.</p>}
         {user ? <ReviewForm productId={productId} onSaved={reload} /> : <A href="/tai-khoan" className="underlined" style={{ marginTop: 16 }}>Đăng nhập để chia sẻ cảm nhận →</A>}
       </div>
-      <RecommendationTabs key={p.id} product={p} similar={similar} />
+      <RecommendationTabs key={`recs-${p.id}`} product={p} similar={similar} />
     </section>
   );
 }

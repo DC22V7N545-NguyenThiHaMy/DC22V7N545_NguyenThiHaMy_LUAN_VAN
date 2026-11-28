@@ -3,13 +3,13 @@ services:
   db:
     image: postgres:17
     environment:
-      POSTGRES_USER: nera
-      POSTGRES_DB: nera
+      POSTGRES_USER: hyma
+      POSTGRES_DB: hyma
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Đặt POSTGRES_PASSWORD trước khi chạy}
     volumes:
-      - nera-postgres:/var/lib/postgresql/data
+      - hyma-postgres:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U nera -d nera"]
+      test: ["CMD-SHELL", "pg_isready -U hyma -d hyma"]
       interval: 5s
       timeout: 5s
       retries: 20
@@ -26,13 +26,13 @@ services:
       - path: .env
         required: false
     environment:
-      DATABASE_URL: postgresql+psycopg://nera:${POSTGRES_PASSWORD}@db:5432/nera
+      DATABASE_URL: postgresql+psycopg://hyma:${POSTGRES_PASSWORD}@db:5432/hyma
     volumes:
-      - velastyle-data:/app/data
-      - velastyle-uploads:/app/app/static/uploads
+      - hyma-data:/app/data
+      - hyma-uploads:/app/app/static/uploads
     restart: unless-stopped
 
 volumes:
-  nera-postgres:
-  velastyle-data:
-  velastyle-uploads:
+  hyma-postgres:
+  hyma-data:
+  hyma-uploads:

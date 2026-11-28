@@ -9,9 +9,10 @@ from pydantic import ValidationError
 from sqlalchemy import select
 from app.models import Brand, Category, Product, ProductImage, ProductVariant
 from app.schemas import ProductIn
+from app.services.seasons import guess_season
 
 MAX_ROWS = 1000
-COLUMNS = ['name', 'description', 'price', 'gender', 'color', 'material', 'style', 'thumbnail', 'category', 'brand', 'clip_text', 'stock', 'sizes', 'original_price']
+COLUMNS = ['name', 'description', 'price', 'gender', 'color', 'material', 'style', 'season', 'thumbnail', 'category', 'brand', 'clip_text', 'stock', 'sizes', 'original_price', 'design_code']
 REQUIRED = ['name', 'description', 'price', 'thumbnail', 'category', 'brand']
 
 def read_rows(text):
@@ -31,7 +32,7 @@ def _payload(row, refs):
     return ProductIn(**values, **refs)
 
 LABELS = {'name': 'Tên (name)', 'description': 'Mô tả (description)', 'price': 'Giá (price)', 'original_price': 'Giá gốc (original_price)',
-          'gender': 'Dành cho (gender)', 'color': 'Màu (color)', 'material': 'Chất liệu (material)', 'style': 'Phong cách (style)',
+          'gender': 'Dành cho (gender)', 'color': 'Màu (color)', 'material': 'Chất liệu (material)', 'style': 'Phong cách (style)', 'season': 'Mùa (season)',
           'thumbnail': 'Ảnh (thumbnail)', 'stock': 'Tồn kho (stock)', 'sizes': 'Size (sizes)', 'clip_text': 'Mô tả cho CLIP (clip_text)'}
 
 def _reason(error):
@@ -62,7 +63,7 @@ def _message(exc):
 
 def check(db, rows):
     """One verdict per row: new (will be added), duplicate (skipped) or error (with the reasons). Writes nothing."""
-    from app.routes.admin import check_assets
+    from app.services.product_checks import check_assets
     existing = set(db.scalars(select(Product.name)))
     categories = {c.name: c.id for c in db.scalars(select(Category))}
     brands = {b.name: b.id for b in db.scalars(select(Brand))}
@@ -92,7 +93,7 @@ def check(db, rows):
 
 def import_rows(db, rows):
     """Add the rows that check() calls new, each in its own transaction; returns the same report plus what was added."""
-    from app.routes.admin import validate_product
+    from app.services.product_checks import validate_product
     report = check(db, rows)
     added = 0
     for row, verdict in zip(rows, report['rows']):
@@ -107,7 +108,7 @@ def import_rows(db, rows):
                 refs[key + '_id'] = item.id
             payload = _payload(row, refs)
             validate_product(payload, db)
-            product = Product(**payload.model_dump(exclude={'stock', 'sizes'}))
+            product = Product(**payload.model_dump(exclude={'stock', 'sizes', 'season', 'images'}), season=payload.season or guess_season(payload.name, payload.material))
             product.variants = [ProductVariant(size=s, color=payload.color, stock=payload.stock) for s in payload.sizes]
             product.images = [ProductImage(image_path=payload.thumbnail, is_primary=True)]
             db.add(product); db.commit(); added += 1

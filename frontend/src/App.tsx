@@ -1,29 +1,54 @@
 import { lazy, Suspense, useEffect } from 'react';
+import type React from 'react';
 import { Route, Routes, useLocation } from 'react-router';
 import { resetImpressions } from './track';
 import { Layout } from './components/Layout';
-import { AccountPage, FavoritesPage, NotificationsPage, OrdersPage } from './pages/Account';
-import ComparePage from './pages/Compare';
-import { CartPage, CheckoutPage } from './pages/Cart';
-import Catalog from './pages/Catalog';
-import Detail from './pages/Detail';
-import ForYou from './pages/ForYou';
 import Home from './pages/Home';
-import ImageSearch from './pages/ImageSearch';
-import { InfoPageView, JournalPage } from './pages/Journal';
 import NotFound from './pages/NotFound';
 import { PageLoading } from './components/common';
 
-// The admin is about a third of the code and only staff open it: it is a separate chunk, fetched on /quan-tri.
+// Only the home page is in the first bundle; every other page is its own chunk, fetched when it is opened (and the
+// likely next ones are fetched in the background once the first page is idle, see warmPages). The admin is a third of
+// the code and only staff open it.
+const named = <K extends string>(load: () => Promise<Record<K, React.ComponentType>>, name: K) => lazy(() => load().then(m => ({ default: m[name] })));
+const loadAccount = () => import('./pages/Account');
+const loadCart = () => import('./pages/Cart');
+const loadJournal = () => import('./pages/Journal');
+const loadCatalog = () => import('./pages/Catalog');
+const loadDetail = () => import('./pages/Detail');
+const Catalog = lazy(loadCatalog);
+const Detail = lazy(loadDetail);
+const ForYou = lazy(() => import('./pages/ForYou'));
+const ImageSearch = lazy(() => import('./pages/ImageSearch'));
+const ComparePage = lazy(() => import('./pages/Compare'));
+const LooksPage = lazy(() => import('./pages/Looks'));
+const AccountPage = named(loadAccount, 'AccountPage');
+const FavoritesPage = named(loadAccount, 'FavoritesPage');
+const OrdersPage = named(loadAccount, 'OrdersPage');
+const NotificationsPage = named(loadAccount, 'NotificationsPage');
+const CartPage = named(loadCart, 'CartPage');
+const CheckoutPage = named(loadCart, 'CheckoutPage');
+const JournalPage = named(loadJournal, 'JournalPage');
+const InfoPageView = named(loadJournal, 'InfoPageView');
+const AboutPage = named(() => import('./pages/About'), 'AboutPage');
+const ContactPage = named(() => import('./pages/Contact'), 'ContactPage');
 const AdminPage = lazy(() => import('./pages/admin/Admin'));
 const admin = <Suspense fallback={<PageLoading label="Đang mở trang quản trị…" />}><AdminPage /></Suspense>;
+
+/** The catalogue, a product page and the bag are where most visits go next: fetch them when the browser is idle. */
+function warmPages() {
+  const run = () => { loadCatalog(); loadDetail(); loadCart(); };
+  if ('requestIdleCallback' in window) window.requestIdleCallback(run, { timeout: 4000 }); else setTimeout(run, 2500);
+}
 
 export default function App() {
   const { pathname, search } = useLocation();
   // A new page view counts its recommendation impressions afresh.
   useEffect(() => resetImpressions(), [pathname, search]);
+  useEffect(() => { warmPages(); }, []);
   return (
     <Layout>
+      <Suspense fallback={<PageLoading label="Đang mở trang…" />}>
       <Routes>
         <Route path="/" element={<Home />} />
         <Route path="/san-pham" element={<Catalog />} />
@@ -36,14 +61,18 @@ export default function App() {
         <Route path="/don-hang" element={<OrdersPage />} />
         <Route path="/thong-bao" element={<NotificationsPage />} />
         <Route path="/so-sanh" element={<ComparePage />} />
+        <Route path="/phoi-do" element={<LooksPage />} />
         <Route path="/tim-bang-anh" element={<ImageSearch />} />
         <Route path="/cam-hung" element={<JournalPage />} />
         <Route path="/cam-hung/:slug" element={<JournalPage />} />
         <Route path="/thong-tin/:slug" element={<InfoPageView />} />
+        <Route path="/gioi-thieu" element={<AboutPage />} />
+        <Route path="/lien-he" element={<ContactPage />} />
         <Route path="/quan-tri" element={admin} />
         <Route path="/quan-tri/:section" element={admin} />
         <Route path="*" element={<NotFound />} />
       </Routes>
+      </Suspense>
     </Layout>
   );
 }

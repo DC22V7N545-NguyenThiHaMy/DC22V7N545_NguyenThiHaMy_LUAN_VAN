@@ -35,8 +35,9 @@ export function SizeGuide() {
 type QuizKey = 'gender' | 'style' | 'color' | 'budget';
 // [value, title, hint]. Colours are the four most common in the catalog, plus "any colour" (no colour preference).
 const QUIZ_STEPS: { label: string; title: string; key: QuizKey; options: [string | number, string, string][] }[] = [
-  { label: 'MỞ ĐẦU TỪ BẠN', title: 'Tủ đồ này dành cho ai?', key: 'gender', options: [['Nữ', 'Nữ', 'Nét riêng của nàng'], ['Nam', 'Nam', 'Phong thái của chàng'], ['Unisex', 'Unisex', 'Tự do là chính mình'], ['Phụ kiện', 'Phụ kiện', 'Một chi tiết. Rất riêng.']] },
-  { label: 'MỘT CHÚT VỀ GU', title: 'Điều gì khiến bạn rung động?', key: 'style', options: [['Tối giản', 'Tối giản', 'Ít hơn, nhưng có chủ đích'], ['Thanh lịch', 'Thanh lịch', 'Chỉn chu, không gắng gượng'], ['Nữ tính', 'Nữ tính', 'Nhẹ nhàng và đầy cảm hứng'], ['Năng động', 'Năng động', 'Thoải mái theo từng nhịp sống']] },
+  // Women's fashion only (owner, 25/11/2026): the first step asks what kind of piece, not who it is for.
+  { label: 'MỞ ĐẦU TỪ BẠN', title: 'Hôm nay bạn tìm gì?', key: 'gender', options: [['Nữ', 'Quần áo', 'Nét riêng của nàng'], ['Phụ kiện', 'Giày, túi & phụ kiện', 'Một chi tiết. Rất riêng.'], ['', 'Cả hai', 'Trọn bộ từ đầu đến chân']] },
+  { label: 'MỘT CHÚT VỀ GU', title: 'Điều gì khiến bạn rung động?', key: 'style', options: [['Tối giản', 'Tối giản', 'Ít hơn, nhưng có chủ đích'], ['Thanh lịch', 'Thanh lịch', 'Chỉn chu, không gắng gượng'], ['Nữ tính', 'Nữ tính', 'Nhẹ nhàng và đầy cảm hứng'], ['Năng động', 'Năng động', 'Thoải mái theo từng nhịp sống'], ['Đường phố', 'Đường phố', 'Phóng khoáng, đậm cá tính'], ['Cổ điển', 'Cổ điển', 'Hoài niệm, có câu chuyện riêng']] },
   { label: 'GAM MÀU', title: 'Gam màu bạn hay chọn?', key: 'color', options: [['', 'Màu nào cũng được', 'Không ưu tiên màu'], ['Đen', 'Đen', 'Dễ phối, luôn đúng'], ['Trắng', 'Trắng', 'Sáng và nhẹ'], ['Nâu', 'Nâu', 'Ấm và trầm'], ['Xanh dương', 'Xanh dương', 'Tươi và thoáng']] },
   { label: 'VỪA GU, VỪA TÚI TIỀN', title: 'Một khoảng giá thoải mái?', key: 'budget', options: [[700000, 'Dưới 700.000đ', 'Mỗi thiết kế'], [1000000, 'Dưới 1.000.000đ', 'Mỗi thiết kế'], [1500000, 'Dưới 1.500.000đ', 'Mỗi thiết kế'], [3000000, 'Dưới 3.000.000đ', 'Mỗi thiết kế']] },
 ];
@@ -104,11 +105,11 @@ export function StyleQuiz({ onDone }: { onDone?: () => void } = {}) {
   );
 }
 
-/** The four ways NÉRA picks designs, in the same words as every label in the shop and the admin pages (recGlossary.ts). */
+/** The four ways HỲ.MA picks designs, in the same words as every label in the shop and the admin pages (recGlossary.ts). */
 export function MuseExplainer() {
   return (
     <div className="muse-explainer">
-      <span className="small-label">CÁCH NÉRA GỢI Ý</span>
+      <span className="small-label">CÁCH HỲ.MA GỢI Ý</span>
       <h2>Bốn cách chọn,<br />luôn ghi rõ cách nào.</h2>
       <p>Mỗi danh sách gợi ý ghi nó đến từ đâu, và mỗi thẻ ghi vì sao món đó xuất hiện.</p>
       {REC_GLOSSARY.map(g => <div key={g.key}><Icon name={g.icon} /><section><h3>{g.name}</h3><p>{g.customer}</p></section></div>)}

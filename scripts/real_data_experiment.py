@@ -1,6 +1,6 @@
 """Offline experiment on real interactions: Amazon Reviews 2023, category Amazon_Fashion.
 
-Reuses the app's CF, CLIP profile, hybrid formula and temporal split. Never touches data/velastyle.db.
+Reuses the app's CF, CLIP profile, hybrid formula and temporal split. Never touches data/hyma.db.
 Stages (run in order, each resumable): prepare -> images -> embed -> evaluate.
 See docs/guides/real-data-experiment.md.
 """

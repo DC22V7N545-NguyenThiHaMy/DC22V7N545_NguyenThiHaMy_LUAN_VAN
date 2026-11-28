@@ -32,19 +32,19 @@ interface Slide {
 const SLIDES: Slide[] = [
   {
     key: 'new', eyebrow: 'BỘ SƯU TẬP MỚI', title: ['Thanh lịch', 'mỗi ngày.'],
-    text: 'Những bộ phối được chọn lọc cho nhịp sống hiện đại. Khám phá các thiết kế vừa về tại NÉRA.',
+    text: 'Những bộ phối được chọn lọc cho nhịp sống hiện đại. Khám phá các thiết kế vừa về tại HỲ.MA.',
     primary: ['Khám phá ngay', '/san-pham?sort=newest'], secondary: ['Bộ sưu tập', '/san-pham'],
     image: '/static/images/banner-blazer-kem.jpg', alt: 'Người mẫu mặc blazer lửng và quần ống rộng màu kem', focus: '50% 22%', card: '50% 18%', ratio: 16 / 9, ground: '#deccbf',
   },
   {
-    key: 'ai', eyebrow: 'NÉRA AI · GỢI Ý HYBRID', title: ['Gợi ý', 'hiểu gu bạn.'],
-    text: 'Lọc cộng tác (CF) học từ lượt xem, lưu và mua; CLIP hiểu hình ảnh và mô tả sản phẩm. NÉRA kết hợp cả hai và ghi rõ vì sao mỗi món xuất hiện.',
+    key: 'ai', eyebrow: 'HỲ.MA AI · GỢI Ý HYBRID', title: ['Gợi ý', 'hiểu gu bạn.'],
+    text: 'Lọc cộng tác (CF) học từ lượt xem, lưu và mua; CLIP hiểu hình ảnh và mô tả sản phẩm. HỲ.MA kết hợp cả hai và ghi rõ vì sao mỗi món xuất hiện.',
     primary: ['Xem gợi ý cho bạn', '/danh-rieng-cho-ban'], secondary: 'quiz',
     image: '/static/images/banner-so-mi-trang.jpg', alt: 'Người mẫu nam mặc sơ mi trắng và quần âu xám', focus: '50% 16%', card: '64% 18%', ratio: 2 / 3, ground: '#252628', dark: true,
   },
   {
     key: 'clip', eyebrow: 'TÌM BẰNG HÌNH ẢNH · CLIP', title: ['Thấy là thích,', 'tìm là thấy.'],
-    text: 'Tải lên một tấm ảnh: CLIP so khớp dáng, màu và chất liệu với từng thiết kế của NÉRA. Ảnh tìm kiếm không được lưu lại.',
+    text: 'Tải lên một tấm ảnh: CLIP so khớp dáng, màu và chất liệu với từng thiết kế của HỲ.MA. Ảnh tìm kiếm không được lưu lại.',
     primary: ['Tìm bằng ảnh', '/tim-bang-anh'], secondary: ['So sánh thiết kế', '/so-sanh'],
     image: '/static/images/banner-vay-dam-be.jpg', alt: 'Người mẫu mặc đầm dài dệt kim màu be', focus: '50% 24%', card: '45% 30%', ratio: 4 / 5, ground: '#d0ba96',
   },
@@ -144,7 +144,7 @@ export function GlowRing({ className = '', look = 'hero' }: { className?: string
 /** `onSettled`: the first photo has loaded (or failed), so the page opening can show the photo first. */
 /**
  * The four campaign photos (owner's, 08/11/2026) as one row of entry cards right under the hero: the new collection,
- * NÉRA AI (Hybrid = collaborative filtering + CLIP), the CLIP image search and accessories. Each card is one link with
+ * HỲ.MA AI (Hybrid = collaborative filtering + CLIP), the CLIP image search and accessories. Each card is one link with
  * its label on the photo; the photo zooms a little under a mouse. (Until 08/11 night they were a full-bleed banner.)
  */
 export function CampaignCards({ onSettled }: { onSettled?: () => void } = {}) {
@@ -157,7 +157,7 @@ export function CampaignCards({ onSettled }: { onSettled?: () => void } = {}) {
     return `(max-width: 900px) ${Math.round(46 * f)}vw, min(${Math.round(23 * f)}vw, ${Math.round(320 * f)}px)`;
   };
   return (
-    <section className="container campaign-cards" aria-label="Khám phá nhanh tại NÉRA">
+    <section className="container campaign-cards" aria-label="Khám phá nhanh tại HỲ.MA">
       {SLIDES.map((s, i) => (
         <A key={s.key} className="campaign-card" href={s.primary[1]} style={{ '--ground': s.ground } as CSSProperties}>
           <Img src={s.image} alt={s.alt} width={640} height={800} sizes={sizes(s.ratio)} loading={i < 2 ? 'eager' : 'lazy'}

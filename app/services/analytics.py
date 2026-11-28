@@ -55,11 +55,11 @@ def shop_analytics(db, days=30):
 
 EXPORTS = {
     'orders': (['Mã đơn', 'Ngày', 'Khách hàng', 'Địa chỉ', 'Trạng thái', 'Thanh toán', 'Trạng thái thanh toán', 'Mã giảm giá', 'Giảm giá', 'Phí vận chuyển', 'Tổng tiền'],
-               lambda db: ([f'NERA{o.id:05d}', o.created_at.strftime('%Y-%m-%d %H:%M'), o.full_name, o.address, o.status, PAYMENT_LABELS.get(o.payment_method or 'cod'),
+               lambda db: ([f'HYMA{o.id:05d}', o.created_at.strftime('%Y-%m-%d %H:%M'), o.full_name, o.address, o.status, PAYMENT_LABELS.get(o.payment_method or 'cod'),
                             o.payment_status or '', o.voucher_code or '', o.discount_amount or 0, o.shipping_fee or 0, o.total_amount]
                            for o in db.scalars(select(Order).order_by(Order.id)))),
-    'products': (['ID', 'Tên', 'Danh mục', 'Thương hiệu', 'Giá', 'Giá gốc', 'Màu', 'Phong cách', 'Tồn kho', 'Đang bán'],
-                 lambda db: ([p.id, p.name, p.category.name, p.brand.name, p.price, p.original_price or '', p.color, p.style,
+    'products': (['ID', 'Tên', 'Danh mục', 'Thương hiệu', 'Giá', 'Giá gốc', 'Màu', 'Phong cách', 'Mùa', 'Tồn kho', 'Đang bán'],
+                 lambda db: ([p.id, p.name, p.category.name, p.brand.name, p.price, p.original_price or '', p.color, p.style, p.season,
                               sum(v.stock for v in p.variants), 'có' if p.active else 'không'] for p in db.scalars(select(Product).order_by(Product.id)))),
     'interactions': (['ID', 'Người dùng', 'Sản phẩm', 'Loại', 'Trọng số', 'Mô phỏng', 'Thời điểm'],
                      lambda db: ([i.id, i.user_id, i.product_id, i.interaction_type, i.interaction_weight, 'có' if i.simulated else 'không',

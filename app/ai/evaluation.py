@@ -127,6 +127,7 @@ def evaluate(db, k=10):
     for user_id, product_id in {(r.user_id, r.product_id) for r in train}:
         reach[product_id] += 1
     mine = by_user(train)
+    hybrid_cases = []   # (target, seen, Hybrid scores) per test user, re-used by the MMR trade-off below
     for uid, target, seen in tests:
         if target not in valid:
             continue
@@ -148,6 +149,8 @@ def evaluate(db, k=10):
             for cut in KS:
                 by_k[method][cut].append(ranking_metrics(deep, {target}, cut))
             metrics[method].append(measured)
+            if method == 'hybrid':
+                hybrid_cases.append((target, seen, scores))
             segments[method]['cold' if len(seen) < COLD else 'warm'].append(measured)
             coverage[method].update(ranked)
             lists[method].append(ranked)
@@ -170,6 +173,7 @@ def evaluate(db, k=10):
             'latency_scope': 'Chấm điểm và xếp hạng trên CPU; không tính tải model, I/O và tạo embedding.', 'alpha': alpha,
             'engine': config['engine'], 'gamma': config['gamma'], 'image_weight': config['image_weight'],
             'alpha_sweep': alpha_sweep(train, ids, vectors, config, k, products),
+            'diversity_tradeoff': diversity_tradeoff(hybrid_cases, ids, vectors, k, scale_scores(model.popularity), config['mmr_lambda']),
             'leakage': leakage_checks(rows, train, tests),
             'confidence': confidence(metrics, k),
             'global_split': global_split_check(rows, ids, products, vectors, config, alpha, k),
@@ -363,6 +367,31 @@ def novelty(lists, reach, users):
     """Mean self-information −log2 p(i) of recommended items, p(i) = share of train users who touched i (smoothed). Higher = less obvious items."""
     values = [-np.log2((reach[item] + 1) / (users + 1)) for ranked in lists for item in ranked]
     return float(np.mean(values)) if values else 0.0
+
+MMR_LAMBDAS = (1.0, 0.9, 0.8, 0.7, 0.5)
+
+def diversity_tradeoff(cases, ids, vectors, k, fallback, configured=1.0):
+    """Hybrid's top-K re-ranked by MMR (app/ai/diversity.py) for several λ, on the same test users and the same scores:
+    how much NDCG / Hit Rate each step of intra-list diversity costs. λ = 1 is the main table's Hybrid row."""
+    from .diversity import POOL, mmr
+    index = {pid: i for i, pid in enumerate(ids)}
+    rows = []
+    for lam in sorted({*MMR_LAMBDAS, float(configured)}, reverse=True):
+        measured, lists, covered = [], [], set()
+        for target, seen, scores in cases:
+            base = scores if np.any(scores) else fallback
+            pool = rank(base, ids, seen, max(POOL, 4 * k), fallback)
+            ranked = mmr(pool, {pid: float(base[index[pid]]) for pid in pool}, vectors, k, lam)
+            measured.append(ranking_metrics(ranked, {target}, k))
+            lists.append(ranked)
+            covered.update(ranked)
+        if not measured:
+            return []
+        rows.append({'mmr_lambda': lam, 'configured': abs(lam - configured) < 1e-9,
+                     'ndcg_at_k': float(np.mean([m['ndcg_at_k'] for m in measured])),
+                     'hit_rate_at_k': float(np.mean([m['hit_rate_at_k'] for m in measured])),
+                     'diversity': diversity(lists, vectors), 'coverage': len(covered) / max(1, len(ids))})
+    return rows
 
 def diversity(lists, vectors):
     """Intra-list diversity: 1 − mean pairwise CLIP cosine within each list, averaged over users. Higher = more varied looks."""

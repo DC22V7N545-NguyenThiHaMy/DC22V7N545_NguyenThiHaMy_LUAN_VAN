@@ -1,28 +1,17 @@
-import { useState, type FormEvent, type ReactNode } from 'react';
-import { useParams } from 'react-router';
-import { api, errorMessage } from '../api';
-import { A, Breadcrumb, ErrorState, LoadError, PageLoading, ProductGrid, SectionHeading, Skeletons } from '../components/common';
+import { useEffect, useState, type ReactNode } from 'react';
+import { Navigate, useParams } from 'react-router';
+import { api } from '../api';
+import { A, Breadcrumb, ErrorState, MonoTitle, LoadError, PageLoading, ProductGrid, SectionHeading, Skeletons } from '../components/common';
 import { SizeGuide } from '../components/modals';
 import { useQuickView } from '../components/ProductDetail';
-import { useApp } from '../context';
 import { money } from '../format';
 import { Img } from '../components/Img';
 import { useAsync } from '../hooks/useAsync';
 import { usePageReady } from '../hooks/usePageReady';
 import { Icon } from '../icons';
 import type { InfoPage, JournalArticle, JournalItem, ProductPage, ShippingZone } from '../types';
+import { JournalCard } from '../components/JournalCard';
 
-export function JournalCard({ j }: { j: JournalItem }) {
-  return (
-    <article className="journal-card">
-      <A href={`/cam-hung/${j.slug}`} className="journal-photo"><Img src={'/static/images/' + j.image} alt={j.title} loading="lazy" sizes="(max-width: 700px) 100vw, 33vw" /><span>{j.minutes} PHÚT ĐỌC</span></A>
-      <span className="small-label">{j.category}</span>
-      <h3><A href={`/cam-hung/${j.slug}`}>{j.title}</A></h3>
-      <p>{j.intro}</p>
-      <A className="underlined" href={`/cam-hung/${j.slug}`}>Đọc câu chuyện <Icon name="arrow-diagonal" /></A>
-    </article>
-  );
-}
 
 function JournalList() {
   const { data, error, reload } = useAsync(() => api<JournalItem[]>('/journal'), []);
@@ -38,8 +27,8 @@ function JournalList() {
       <Breadcrumb label="Cảm hứng" />
       <div className="page-intro">
         <span className="small-label">NHỮNG CÂU CHUYỆN VỀ PHONG CÁCH · NỘI DUNG BIÊN TẬP</span>
-        <h1>Chuyện mặc. <em>Chuyện mình.</em></h1>
-        <p>Bài viết do ban biên tập NÉRA chọn, giống nhau với mọi người và không phải kết quả gợi ý AI.</p>
+        <h1 className="page-mono-title"><MonoTitle title="Chuyện mặc. Chuyện mình." /></h1>
+        <p>Bài viết do ban biên tập HỲ.MA chọn, giống nhau với mọi người và không phải kết quả gợi ý AI.</p>
       </div>
       {topics.length > 1 && (
         <nav className="status-tabs journal-topics" aria-label="Chủ đề">
@@ -57,9 +46,32 @@ function JournalList() {
           {rest.length > 0 && <div className="journal-side">{rest.map(j => <JournalCard key={j.slug} j={j} />)}</div>}
         </div>
       )}
+      <section className="journal-moodboard" aria-labelledby="journal-mood-title">
+        <div className="journal-mood-head">
+          <span className="small-label">SỔ TAY HÌNH ẢNH</span>
+          <h2 id="journal-mood-title">Khoảnh khắc <em>mùa này.</em></h2>
+          <p>Ảnh minh họa phong cách do HỲ.MA chọn, không phải sản phẩm đang bán. Bấm vào một khoảnh khắc để xem các thiết kế cùng tinh thần.</p>
+        </div>
+        <div className="journal-mood-grid">
+          {JOURNAL_MOOD.map(([src, alt, kicker, title, href]) => (
+            <A key={src} href={href} className="journal-mood-item">
+              <Img src={src} alt={alt} sizes="(max-width: 600px) 50vw, 25vw" />
+              <span><small>{kicker}</small><b>{title}</b></span>
+            </A>
+          ))}
+        </div>
+      </section>
     </section>
   );
 }
+
+/** The journal's photo notebook (owner's photos, 26/11/2026): four moods, each opening the matching part of the shop. */
+const JOURNAL_MOOD: [src: string, alt: string, kicker: string, title: string, href: string][] = [
+  ['/static/images/journal-mood-evening.jpg', 'Ba người mẫu trong phòng cổ điển: nhung đen, lụa kem và ren đính kết', 'Đêm tiệc', 'Nhung, lụa và ren', `/san-pham?style=${encodeURIComponent('Thanh lịch')}`],
+  ['/static/images/journal-mood-feminine.jpg', 'Váy xòe hồng phấn, găng ren và túi ngọc trai', 'Nữ tính', 'Phom xòe, ren trắng', `/san-pham?style=${encodeURIComponent('Nữ tính')}`],
+  ['/static/images/journal-mood-linen.jpg', 'Áo cộc tay và quần ống rộng màu đen trước bức tường cong', 'Tối giản', 'Đen trơn, phom rộng', `/san-pham?style=${encodeURIComponent('Tối giản')}`],
+  ['/static/images/journal-mood-backstage.jpg', 'Nhóm người mẫu hậu trường trong các lớp áo xám bạc', 'Hậu trường', 'Xám bạc, nhiều lớp', '/phoi-do'],
+];
 
 /** Designs from the collection the article itself links to (its call-to-action), so the pairing is the editor's, not invented. */
 function ArticleProducts({ href }: { href: string }) {
@@ -102,7 +114,7 @@ function Article({ slug }: { slug: string }) {
         <span className="small-label">{j.category} · {j.minutes} PHÚT ĐỌC</span>
         <h1>{j.title}</h1>
         <p>{j.intro}</p>
-        <span className="article-byline">Ban biên tập NÉRA · Cẩm nang tham khảo</span>
+        <span className="article-byline">Ban biên tập HỲ.MA · Cẩm nang tham khảo</span>
       </header>
       <div className="article-hero-frame" data-parallax="8"><Img className="article-hero" src={'/static/images/' + j.image} alt={j.title} sizes="(max-width: 1100px) 100vw, 1100px" /></div>
       <div className="article-body">
@@ -140,12 +152,12 @@ function ShippingPolicy() {
         <div><b>30 ngày</b><span>Đổi trả khi còn nguyên tem, chưa sử dụng</span></div>
         <div><b>{data ? `${money(Math.min(...data.zones.map(z => z.fee)))}–${money(Math.max(...data.zones.map(z => z.fee)))}` : '…'}</b><span>Phí giao theo khu vực, đơn dưới mức miễn phí</span></div>
       </div>
-      <h2>Phí và thời gian giao theo khu vực</h2>
+      <h2 id="giao-nhan">Phí và thời gian giao theo khu vực</h2>
       <div className="policy-table"><table>
         <thead><tr><th>Khu vực</th><th>Phí</th><th>Thời gian dự kiến</th></tr></thead>
         <tbody>{data?.zones.map(z => <tr key={z.key}><th scope="row">{z.label}<small>{z.provinces.slice(0, 4).join(', ')}{z.provinces.length > 4 ? '…' : ''}</small></th><td>{money(z.fee)}</td><td>{z.days}</td></tr>)}</tbody>
       </table></div>
-      <h2>Đổi trả</h2>
+      <h2 id="doi-tra">Đổi trả</h2>
       <ol className="policy-steps"><li>Giữ nguyên tem, nhãn và tình trạng chưa sử dụng trong 30 ngày kể từ khi nhận hàng.</li><li>Mở <A href="/don-hang" className="underlined">Đơn hàng của tôi</A> để xem mã đơn và trạng thái.</li><li>Liên hệ người quản trị bản cài đặt để được hướng dẫn.</li></ol>
       <div className="faq-list">
         <details className="faq-item"><summary>Phí giao hàng được tính lúc nào?<span>+</span></summary><div className="accordion-content"><p>Ở bước đặt hàng, sau khi bạn chọn tỉnh/thành phố. Giỏ hàng chỉ hiện mức ước tính.</p></div></details>
@@ -175,7 +187,7 @@ function SizePolicy() {
 }
 
 const PRIVACY: [string, string, string[]][] = [
-  ['du-lieu', 'Dữ liệu NÉRA lưu', ['Thông tin tài khoản: họ tên, email, tên đăng nhập, số điện thoại nếu bạn nhập, sở thích phong cách.', 'Đơn hàng, giỏ hàng, thiết kế yêu thích, đánh giá và ảnh đánh giá bạn gửi.', 'Lịch sử tương tác: xem, yêu thích, thêm giỏ, mua.']],
+  ['du-lieu', 'Dữ liệu HỲ.MA lưu', ['Thông tin tài khoản: họ tên, email, tên đăng nhập, số điện thoại nếu bạn nhập, sở thích phong cách.', 'Đơn hàng, giỏ hàng, thiết kế yêu thích, đánh giá và ảnh đánh giá bạn gửi.', 'Lịch sử tương tác: xem, yêu thích, thêm giỏ, mua.']],
   ['goi-y', 'Dữ liệu được dùng cho gợi ý thế nào', ['Lịch sử tương tác được dùng để tính gợi ý theo hành vi (lọc cộng tác) và gợi ý kết hợp (Hybrid).', 'Lượt hiển thị, lượt nhấp thẻ gợi ý và lựa chọn “Không quan tâm” chỉ dùng để đo hiệu quả và ẩn món bạn không muốn; chúng không dùng để huấn luyện mô hình.', 'Khách chưa đăng nhập được gợi ý theo các món vừa xem lưu trên chính trình duyệt (localStorage), kèm một mã trình duyệt ngẫu nhiên không chứa thông tin cá nhân.', 'Sở thích khách chọn trong bảng hỏi (giới tính, phong cách, màu, ngân sách) cũng chỉ lưu trên trình duyệt; chúng được gửi kèm mỗi yêu cầu gợi ý để xếp lại danh sách và không được lưu trên máy chủ.']],
   ['anh', 'Ảnh bạn tải lên', ['Ảnh dùng để tìm bằng hình ảnh chỉ được xử lý trong bộ nhớ và không lưu lại; ảnh chỉ được gửi đi khi bạn bấm tìm.', 'Ảnh đại diện được lưu trên máy chủ cho đến khi bạn đổi hoặc xóa.']],
   ['bao-ve', 'Bảo vệ', ['Mật khẩu được băm bằng Argon2; phiên đăng nhập dùng cookie HttpOnly.', 'Yêu cầu thay đổi dữ liệu phải đến từ chính website.']],
@@ -193,81 +205,31 @@ function PrivacyPolicy() {
   );
 }
 
-const TOPICS = ['Đơn hàng', 'Sản phẩm', 'Tài khoản', 'Gợi ý', 'Khác'];
+const MOVED: Partial<Record<string, string>> = { 've-chung-toi': '/gioi-thieu', 'lien-he': '/lien-he' };
 
-/**
- * A real message to the shop (POST /api/contact): it reaches every admin as a notification, and by e-mail when SMTP is
- * set up. Success is shown only after the server accepts it. A hidden field catches bots; the server also rate-limits.
- */
-function ContactForm() {
-  const { user } = useApp();
-  const [state, setState] = useState<'idle' | 'sending' | 'sent'>('idle');
-  const [error, setError] = useState('');
-  async function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const form = event.currentTarget;
-    setError(''); setState('sending');
-    try {
-      await api('/contact', { method: 'POST', body: Object.fromEntries(new FormData(form)) });
-      form.reset(); setState('sent');
-    } catch (err) {
-      setError(errorMessage(err)); setState('idle');
-    }
-  }
-  if (state === 'sent') {
-    return (
-      <div className="contact-sent" role="status">
-        <p className="voucher-ok"><Icon name="check" /> Đã gửi tới quản trị viên của NÉRA.</p>
-        <p>Tin nhắn nằm trong mục Thông báo của quản trị viên. Đây là website đồ án nên chưa có cam kết thời gian phản hồi.</p>
-        <button type="button" className="button outline small" onClick={() => setState('idle')}>Gửi tin nhắn khác</button>
-      </div>
-    );
-  }
-  return (
-    <form className="contact-form" onSubmit={submit} noValidate={false}>
-      <div className="field-row">
-        <div className="field"><label htmlFor="contact-name">Họ tên</label><input id="contact-name" name="name" required minLength={2} maxLength={100} defaultValue={user?.full_name || ''} autoComplete="name" /></div>
-        <div className="field"><label htmlFor="contact-email">Email để nhận phản hồi</label><input id="contact-email" name="email" type="email" required maxLength={200} defaultValue={user?.email || ''} autoComplete="email" /></div>
-      </div>
-      <div className="field"><label htmlFor="contact-topic">Chủ đề</label><select id="contact-topic" name="topic" defaultValue="Khác">{TOPICS.map(t => <option key={t}>{t}</option>)}</select></div>
-      <div className="field"><label htmlFor="contact-message">Nội dung</label><textarea id="contact-message" name="message" required minLength={10} maxLength={2000} rows={5} placeholder="Ít nhất 10 ký tự. Nếu hỏi về đơn hàng, ghi kèm mã đơn." /></div>
-      <div className="contact-trap" aria-hidden="true"><label htmlFor="contact-website">Website</label><input id="contact-website" name="website" tabIndex={-1} autoComplete="off" /></div>
-      {error && <p className="form-error" role="alert">{error}</p>}
-      <button type="submit" className="button primary" disabled={state === 'sending'} aria-busy={state === 'sending' || undefined}>{state === 'sending' ? 'Đang gửi…' : 'Gửi tin nhắn'}</button>
-      <p className="form-hint">Thông tin chỉ dùng để trả lời bạn. Xem <A href="/thong-tin/bao-mat" className="underlined">Quyền riêng tư</A>.</p>
-    </form>
-  );
-}
-
-function ContactPage() {
-  return (
-    <>
-      <p>Đây là website đồ án, chưa có bộ phận chăm sóc khách hàng thương mại. Tin nhắn bên dưới được gửi tới quản trị viên của bản cài đặt này.</p>
-      <div className="policy-facts">
-        <div><b>Đơn hàng</b><span>Xem trạng thái và hủy đơn ở <A href="/don-hang" className="underlined">Đơn hàng của tôi</A>.</span></div>
-        <div><b>Đổi trả</b><span>Điều kiện ở <A href="/thong-tin/giao-hang" className="underlined">Giao hàng & đổi trả</A>.</span></div>
-        <div><b>Tài khoản</b><span>Quên mật khẩu? Dùng “Quên mật khẩu” ở <A href="/tai-khoan" className="underlined">trang đăng nhập</A>.</span></div>
-      </div>
-      <h2>Gửi tin nhắn</h2>
-      <ContactForm />
-    </>
-  );
-}
-
-const STRUCTURED: Partial<Record<string, () => ReactNode>> = { 'giao-hang': ShippingPolicy, 'kich-thuoc': SizePolicy, 'bao-mat': PrivacyPolicy, 'lien-he': ContactPage };
+const STRUCTURED: Partial<Record<string, () => ReactNode>> = { 'giao-hang': ShippingPolicy, 'kich-thuoc': SizePolicy, 'bao-mat': PrivacyPolicy };
 
 export function InfoPageView() {
   const { slug = '' } = useParams();
+  // The shop's own pages since 25/11/2026: the old addresses still work and land there (with any #part).
+  const moved = MOVED[slug];
   const { data: p, error, reload } = useAsync(() => api<InfoPage>('/info/' + encodeURIComponent(slug)), [slug]);
   usePageReady(!!p, '/thong-tin/' + slug);
+  // A link to a part of the page (/thong-tin/giao-hang#doi-tra, from the product page) lands on that part once it is drawn.
+  useEffect(() => {
+    if (!p || !window.location.hash) return;
+    const timer = window.setTimeout(() => document.getElementById(decodeURIComponent(window.location.hash.slice(1)))?.scrollIntoView({ block: 'start' }), 60);
+    return () => window.clearTimeout(timer);
+  }, [p]);
+  if (moved) return <Navigate to={moved + window.location.hash} replace />;
   if (error) return <ErrorState error={error} onRetry={reload} />;
   if (!p) return <PageLoading label="Đang tải trang…" />;
   const Body = STRUCTURED[slug];
   return (
     <section className={`info-page${Body ? ' info-structured' : ''}`}>
       <Breadcrumb label={p.title} />
-      <span className="small-label">NÉRA, VỚI TẤT CẢ QUAN TÂM</span>
-      <h1>{p.title}</h1>
+      <span className="small-label">HỲ.MA, VỚI TẤT CẢ QUAN TÂM</span>
+      <h1 className="page-mono-title"><MonoTitle title={p.title} /></h1>
       {Body ? <Body /> : <p>{p.content}</p>}
       <A className="underlined" href="/san-pham" style={{ marginTop: 35 }}>Trở lại với cảm hứng <Icon name="arrow" /></A>
     </section>

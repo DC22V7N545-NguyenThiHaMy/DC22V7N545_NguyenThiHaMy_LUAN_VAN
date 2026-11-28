@@ -138,7 +138,7 @@ const mdTable = (headers: string[], rows: unknown[][]) =>
 
 /** Everything on the page as Markdown, for the thesis appendix. */
 function methodologyMarkdown(d: Methodology) {
-  const lines = [`# NÉRA — Hệ gợi ý: phương pháp và bằng chứng`, '', `Phiên bản đang phục vụ ${d.serving.version} · xuất ngày ${new Date().toLocaleDateString('vi-VN')}. Mọi giá trị đọc từ dữ liệu, cấu hình và code đang chạy.`, ''];
+  const lines = [`# HỲ.MA — Hệ gợi ý: phương pháp và bằng chứng`, '', `Phiên bản đang phục vụ ${d.serving.version} · xuất ngày ${new Date().toLocaleDateString('vi-VN')}. Mọi giá trị đọc từ dữ liệu, cấu hình và code đang chạy.`, ''];
   lines.push('## Định nghĩa thống nhất', '', ...mdTable(['Khái niệm', 'Đầu vào', 'Đầu ra / ý nghĩa', 'Hiển thị ở'], REC_GLOSSARY.map(g => [g.name, g.input, g.output, g.where])), '');
   lines.push('## Pipeline offline', '', ...d.stages.map((s, i) => `${i + 1}. **${s.title}** (${STATUS[s.status][0]}): ${s.detail}`), '');
   lines.push('## Đường đi online của một request', '', ...d.online.map(([title, text], i) => `${i + 1}. **${title}**: ${text}`), '');
@@ -185,8 +185,8 @@ export function MethodologySection() {
     <>
       <AdminHead title="Phương pháp & bằng chứng" description="Hệ gợi ý đúng như đang chạy: mọi giá trị đọc từ dữ liệu, cấu hình và code hiện tại, không nhập tay. Dùng để trích dẫn trong luận văn."
         action={<div className="admin-head-actions">
-          <button className="button outline small" onClick={() => downloadFile(`nera-phuong-phap-${s.version}.md`, methodologyMarkdown(data), 'text/markdown')}>Tải Markdown</button>
-          <button className="button outline small" onClick={() => downloadFile(`nera-phuong-phap-${s.version}.json`, JSON.stringify({ glossary: REC_GLOSSARY, ...data }, null, 2), 'application/json')}>Tải JSON</button>
+          <button className="button outline small" onClick={() => downloadFile(`hyma-phuong-phap-${s.version}.md`, methodologyMarkdown(data), 'text/markdown')}>Tải Markdown</button>
+          <button className="button outline small" onClick={() => downloadFile(`hyma-phuong-phap-${s.version}.json`, JSON.stringify({ glossary: REC_GLOSSARY, ...data }, null, 2), 'application/json')}>Tải JSON</button>
         </div>} />
       <div className="admin-note admin-note-inline">
         <span className="status-pill">Phiên bản {s.version}</span>

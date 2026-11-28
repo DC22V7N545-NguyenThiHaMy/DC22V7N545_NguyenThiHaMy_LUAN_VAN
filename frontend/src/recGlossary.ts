@@ -1,5 +1,5 @@
 /**
- * One set of definitions for the four ways NÉRA picks designs (document §9). The shop's explainer shows `customer`;
+ * One set of definitions for the four ways HỲ.MA picks designs (document §9). The shop's explainer shows `customer`;
  * the admin page "Phương pháp & bằng chứng" and its export show input / output / where. Change wording here only.
  */
 export interface GlossaryEntry { key: 'cf' | 'clip' | 'hybrid' | 'fallback'; icon: string; name: string; customer: string; input: string; output: string; where: string }
@@ -7,7 +7,7 @@ export interface GlossaryEntry { key: 'cf' | 'clip' | 'hybrid' | 'fallback'; ico
 export const REC_GLOSSARY: GlossaryEntry[] = [
   {
     key: 'cf', icon: 'heart', name: 'CF · lọc cộng tác',
-    customer: 'Những món thường được quan tâm cùng các món bạn đã chọn, học từ lượt xem, lưu, thêm giỏ và mua của mọi người. NÉRA không cho biết ai đã xem hay mua gì.',
+    customer: 'Những món thường được quan tâm cùng các món bạn đã chọn, học từ lượt xem, lưu, thêm giỏ và mua của mọi người. HỲ.MA không cho biết ai đã xem hay mua gì.',
     input: 'Tương tác hợp lệ người dùng × sản phẩm: xem, yêu thích, thêm giỏ, mua (trọng số 1/3/4/5, gộp trùng theo ngày).',
     output: 'Điểm quan tâm theo hành vi: món hay được quan tâm cùng những món người dùng đã tương tác.',
     where: '“Người có sở thích tương tự cũng quan tâm” ở trang chi tiết; nhánh hành vi của Hybrid.',

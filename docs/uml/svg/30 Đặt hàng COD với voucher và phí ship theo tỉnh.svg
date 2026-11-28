@@ -1,20 +1,20 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1207" height="812" viewBox="0 0 1207 812" font-family="Arial, Helvetica, sans-serif" font-size="13">
+<svg xmlns="http://www.w3.org/2000/svg" width="1207" height="996" viewBox="0 0 1207 996" font-family="Arial, Helvetica, sans-serif" font-size="13">
 <style>text{paint-order:stroke;stroke:#ffffff;stroke-width:4px;stroke-linejoin:round;fill:#000000}</style>
 <defs><marker id="solid" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#000000"/></marker><marker id="open" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M0,0 L10,5 L0,10" fill="none" stroke="#000000" stroke-width="1.4"/></marker></defs>
-<rect width="1207" height="812" fill="#ffffff"/>
-<rect x="6" y="6" width="1195" height="800" fill="none" stroke="#000000" stroke-width="1"/>
+<rect width="1207" height="996" fill="#ffffff"/>
+<rect x="6" y="6" width="1195" height="984" fill="none" stroke="#000000" stroke-width="1"/>
 <path d="M6,6 H406 V20 L394,30 H6 z" fill="#ffffff" stroke="#000000"/><text x="14" y="23" font-weight="bold">sd 30 Đặt hàng COD với voucher và phí ship theo tỉnh</text>
-<line x1="125" y1="114" x2="125" y2="772" stroke="#000000" stroke-dasharray="6 5"/>
+<line x1="125" y1="114" x2="125" y2="956" stroke="#000000" stroke-dasharray="6 5"/>
 <rect x="70" y="74" width="110" height="40" rx="4" fill="#ffffff" stroke="#000000"/><text x="125" y="99" text-anchor="middle" font-weight="bold">Khách hàng</text>
-<line x1="314" y1="114" x2="314" y2="772" stroke="#000000" stroke-dasharray="6 5"/>
+<line x1="314" y1="114" x2="314" y2="956" stroke="#000000" stroke-dasharray="6 5"/>
 <rect x="247" y="74" width="135" height="40" rx="4" fill="#ffffff" stroke="#000000"/><text x="314" y="99" text-anchor="middle" font-weight="bold">Giao diện React</text>
-<line x1="505" y1="114" x2="505" y2="772" stroke="#000000" stroke-dasharray="6 5"/>
+<line x1="505" y1="114" x2="505" y2="956" stroke="#000000" stroke-dasharray="6 5"/>
 <rect x="434" y="74" width="142" height="40" rx="4" fill="#ffffff" stroke="#000000"/><text x="505" y="99" text-anchor="middle" font-weight="bold">FastAPI (routes)</text>
-<line x1="698" y1="114" x2="698" y2="772" stroke="#000000" stroke-dasharray="6 5"/>
+<line x1="698" y1="114" x2="698" y2="956" stroke="#000000" stroke-dasharray="6 5"/>
 <rect x="620" y="74" width="157" height="40" rx="4" fill="#ffffff" stroke="#000000"/><text x="698" y="99" text-anchor="middle" font-weight="bold">Dịch vụ thương mại</text>
-<line x1="891" y1="114" x2="891" y2="772" stroke="#000000" stroke-dasharray="6 5"/>
+<line x1="891" y1="114" x2="891" y2="956" stroke="#000000" stroke-dasharray="6 5"/>
 <rect x="824" y="74" width="135" height="40" rx="4" fill="#ffffff" stroke="#000000"/><text x="891" y="99" text-anchor="middle" font-weight="bold">CSDL PostgreSQL</text>
-<line x1="1082" y1="114" x2="1082" y2="772" stroke="#000000" stroke-dasharray="6 5"/>
+<line x1="1082" y1="114" x2="1082" y2="956" stroke="#000000" stroke-dasharray="6 5"/>
 <rect x="1027" y="74" width="110" height="40" rx="4" fill="#ffffff" stroke="#000000"/><text x="1082" y="99" text-anchor="middle" font-weight="bold">Mailer SMTP</text>
 <rect x="307" y="164" width="14" height="26" fill="#ffffff" stroke="#000000"/>
 <line x1="125" y1="164" x2="307" y2="164" stroke="#000000" marker-end="url(#solid)"/>
@@ -24,32 +24,43 @@
 <text x="409.5" y="204" text-anchor="middle">2: GET /api/cart/voucher?code&amp;province</text>
 <rect x="691" y="256" width="14" height="26" fill="#ffffff" stroke="#000000"/>
 <line x1="505" y1="256" x2="691" y2="256" stroke="#000000" marker-end="url(#solid)"/>
-<text x="601.5" y="250" text-anchor="middle">3: price_with_voucher + shipping_quote</text>
-<line x1="698" y1="302" x2="321" y2="302" stroke="#000000" stroke-dasharray="6 4" marker-end="url(#open)"/>
-<text x="506.0" y="296" text-anchor="middle">4: mức giảm, phí ship, tổng</text>
-<rect x="307" y="348" width="14" height="26" fill="#ffffff" stroke="#000000"/>
-<line x1="125" y1="348" x2="307" y2="348" stroke="#000000" marker-end="url(#solid)"/>
-<text x="219.5" y="342" text-anchor="middle">5: Xác nhận đặt hàng (COD)</text>
-<rect x="498" y="394" width="14" height="26" fill="#ffffff" stroke="#000000"/>
-<line x1="314" y1="394" x2="498" y2="394" stroke="#000000" marker-end="url(#solid)"/>
-<text x="409.5" y="388" text-anchor="middle">6: POST /api/orders</text>
-<rect x="691" y="440" width="14" height="26" fill="#ffffff" stroke="#000000"/>
-<line x1="505" y1="440" x2="691" y2="440" stroke="#000000" marker-end="url(#solid)"/>
-<text x="601.5" y="434" text-anchor="middle">7: claim_voucher (UPDATE có điều kiện)</text>
+<text x="601.5" y="250" text-anchor="middle">3: price_with_voucher + shipping_fee</text>
+<line x1="698" y1="302" x2="512" y2="302" stroke="#000000" stroke-dasharray="6 4" marker-end="url(#open)"/>
+<text x="601.5" y="296" text-anchor="middle">4: mức giảm, phí ship</text>
+<line x1="505" y1="348" x2="321" y2="348" stroke="#000000" stroke-dasharray="6 4" marker-end="url(#open)"/>
+<text x="409.5" y="342" text-anchor="middle">5: mức giảm, phí ship, tổng</text>
+<rect x="307" y="394" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<line x1="125" y1="394" x2="307" y2="394" stroke="#000000" marker-end="url(#solid)"/>
+<text x="219.5" y="388" text-anchor="middle">6: Xác nhận đặt hàng (COD)</text>
+<rect x="498" y="440" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<line x1="314" y1="440" x2="498" y2="440" stroke="#000000" marker-end="url(#solid)"/>
+<text x="409.5" y="434" text-anchor="middle">7: POST /api/orders</text>
 <rect x="884" y="486" width="14" height="26" fill="#ffffff" stroke="#000000"/>
 <line x1="505" y1="486" x2="884" y2="486" stroke="#000000" marker-end="url(#solid)"/>
-<text x="698.0" y="480" text-anchor="middle">8: trừ kho có điều kiện cho từng món</text>
-<rect x="884" y="532" width="14" height="26" fill="#ffffff" stroke="#000000"/>
-<line x1="505" y1="532" x2="884" y2="532" stroke="#000000" marker-end="url(#solid)"/>
-<text x="698.0" y="526" text-anchor="middle">9: tạo đơn, OrderItem, OrderEvent</text>
-<rect x="691" y="578" width="14" height="26" fill="#ffffff" stroke="#000000"/>
-<line x1="505" y1="578" x2="691" y2="578" stroke="#000000" marker-end="url(#solid)"/>
-<text x="601.5" y="572" text-anchor="middle">10: confirm_order</text>
-<rect x="1075" y="624" width="14" height="26" fill="#ffffff" stroke="#000000"/>
-<line x1="698" y1="624" x2="1075" y2="624" stroke="#000000" marker-end="url(#open)"/>
-<text x="890.0" y="618" text-anchor="middle">11: email xác nhận đơn</text>
-<line x1="505" y1="670" x2="321" y2="670" stroke="#000000" stroke-dasharray="6 4" marker-end="url(#open)"/>
-<text x="409.5" y="664" text-anchor="middle">12: mã đơn, tổng tiền</text>
-<line x1="314" y1="716" x2="132" y2="716" stroke="#000000" stroke-dasharray="6 4" marker-end="url(#open)"/>
-<text x="219.5" y="710" text-anchor="middle">13: trang đặt hàng thành công</text>
+<text x="698.0" y="480" text-anchor="middle">8: khóa giỏ hàng (chống đặt trùng), tạo đơn</text>
+<rect x="691" y="532" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<line x1="505" y1="532" x2="691" y2="532" stroke="#000000" marker-end="url(#solid)"/>
+<text x="601.5" y="526" text-anchor="middle">9: claim_voucher (UPDATE có điều kiện)</text>
+<rect x="884" y="578" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<line x1="505" y1="578" x2="884" y2="578" stroke="#000000" marker-end="url(#solid)"/>
+<text x="698.0" y="572" text-anchor="middle">10: trừ kho có điều kiện cho từng món</text>
+<rect x="884" y="624" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<line x1="505" y1="624" x2="884" y2="624" stroke="#000000" marker-end="url(#solid)"/>
+<text x="698.0" y="618" text-anchor="middle">11: OrderItem, tương tác purchase, xóa giỏ, OrderEvent</text>
+<rect x="691" y="670" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<line x1="505" y1="670" x2="691" y2="670" stroke="#000000" marker-end="url(#solid)"/>
+<text x="601.5" y="664" text-anchor="middle">12: confirm_order</text>
+<rect x="884" y="716" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<line x1="698" y1="716" x2="884" y2="716" stroke="#000000" marker-end="url(#solid)"/>
+<text x="794.5" y="710" text-anchor="middle">13: thông báo trong ứng dụng</text>
+<rect x="1075" y="762" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<line x1="698" y1="762" x2="1075" y2="762" stroke="#000000" marker-end="url(#solid)"/>
+<text x="890.0" y="756" text-anchor="middle">14: email xác nhận đơn</text>
+<rect x="884" y="808" width="14" height="26" fill="#ffffff" stroke="#000000"/>
+<line x1="505" y1="808" x2="884" y2="808" stroke="#000000" marker-end="url(#solid)"/>
+<text x="698.0" y="802" text-anchor="middle">15: commit (một transaction)</text>
+<line x1="505" y1="854" x2="321" y2="854" stroke="#000000" stroke-dasharray="6 4" marker-end="url(#open)"/>
+<text x="409.5" y="848" text-anchor="middle">16: mã đơn, tổng tiền</text>
+<line x1="314" y1="900" x2="132" y2="900" stroke="#000000" stroke-dasharray="6 4" marker-end="url(#open)"/>
+<text x="219.5" y="894" text-anchor="middle">17: trang đặt hàng thành công</text>
 </svg>

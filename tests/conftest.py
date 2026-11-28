@@ -4,7 +4,7 @@ from pathlib import Path
 import tempfile
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-_test_dir = tempfile.TemporaryDirectory(prefix='velastyle-tests-')
+_test_dir = tempfile.TemporaryDirectory(prefix='hyma-tests-')
 # A throwaway SQLite file by default. TEST_DATABASE_URL runs the suite on a server instead; that database is wiped, so its
 # name must end in _test and the real one can never be hit by mistake.
 TEST_DATABASE_URL = os.environ.get('TEST_DATABASE_URL', '')
@@ -49,12 +49,12 @@ def client():
 
 @pytest.fixture
 def user(client):
-    result = client.post('/api/auth/login', json={'email':'linh@velastyle.vn', 'password':'Vela@12345'})
+    result = client.post('/api/auth/login', json={'email':'myy@hyma.vn', 'password':'Hyma@12345'})
     assert result.status_code == 200
     return client
 
 @pytest.fixture
 def admin(client):
-    result = client.post('/api/auth/login', json={'email':'admin@velastyle.vn', 'password':'Vela@12345'})
+    result = client.post('/api/auth/login', json={'email':'admin@hyma.vn', 'password':'Hyma@12345'})
     assert result.status_code == 200
     return client

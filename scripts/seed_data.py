@@ -9,6 +9,12 @@ from app.services.migrations import upgrade_database
 if __name__ == '__main__':
     upgrade_database(engine)
     with SessionLocal() as db:
-        print(seed(db))
-        print(expand_demo(db))
+        seeded = seed(db)
+        print(seeded)
+        # The 240-item catalog expansion is part of the first setup only. start.ps1 runs this script on every start, and
+        # expand_demo re-adds any catalog photo missing from the database, so it would bring back products the shop deleted.
+        if seeded.get('status') == 'already_seeded':
+            print({'status': 'catalog_expansion_skipped', 'reason': 'database đã có dữ liệu'})
+        else:
+            print(expand_demo(db))
         print(expand_behaviour(db))

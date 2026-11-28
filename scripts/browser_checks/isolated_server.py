@@ -12,7 +12,7 @@ import tempfile
 from pathlib import Path
 
 PORT = int(os.environ.get('E2E_PORT', '8012'))
-HOME = Path(tempfile.gettempdir()) / 'nera-browser-checks'
+HOME = Path(tempfile.gettempdir()) / 'hyma-browser-checks'
 HOME.mkdir(exist_ok=True)
 DB = HOME / 'e2e.db'
 MARKER = HOME / 'server.json'

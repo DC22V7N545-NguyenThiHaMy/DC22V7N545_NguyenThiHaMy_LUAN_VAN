@@ -36,6 +36,27 @@ def test_existing_database_without_alembic_is_adopted(tmp_path):
     with engine.connect() as connection:
         assert connection.execute(text("SELECT COUNT(*) FROM categories WHERE name = 'Legacy'")).scalar() == 1
 
+def test_product_season_column_is_added_to_an_existing_database(tmp_path):
+    # A database from before revision 0009: products has no season column and already holds a product.
+    engine = create_engine('sqlite:///' + (tmp_path / 'season.db').as_posix())
+    Base.metadata.create_all(engine)
+    with engine.begin() as connection:
+        connection.execute(text('DROP INDEX ix_products_season'))
+        connection.execute(text('ALTER TABLE products DROP COLUMN season'))
+        connection.execute(text("INSERT INTO categories (id, name, description) VALUES (1, 'Áo khoác', '')"))
+        connection.execute(text("INSERT INTO brands (id, name, description) VALUES (1, 'HỲ.MA Studio', '')"))
+        connection.execute(text("INSERT INTO products (category_id, brand_id, name, description, clip_text, price, gender, color, material, style, thumbnail, active, created_at) "
+                                "VALUES (1, 1, 'Áo len cũ', 'Mô tả', '', 500000, 'Nữ', 'Be', 'Cotton', 'Tối giản', '/static/images/x.jpg', 1, '2026-11-01 00:00:00')"))
+    assert 'season' not in {c['name'] for c in inspect(engine).get_columns('products')}
+    upgrade_database(engine)
+    upgrade_database(engine)  # idempotent
+    assert 'season' in {c['name'] for c in inspect(engine).get_columns('products')}
+    assert 'ix_products_season' in {i['name'] for i in inspect(engine).get_indexes('products')}
+    with engine.connect() as connection:
+        # The migration only adds the column; the real season is written later by scripts/assign_seasons.py.
+        assert connection.execute(text('SELECT season FROM products')).scalar() == 'Quanh năm'
+    assert version(engine) == head()
+
 def test_brand_rename_updates_stored_demo_data(tmp_path):
     engine = create_engine('sqlite:///' + (tmp_path / 'brand.db').as_posix())
     Base.metadata.create_all(engine)
@@ -44,4 +65,22 @@ def test_brand_rename_updates_stored_demo_data(tmp_path):
     upgrade_database(engine)
     with engine.connect() as connection:
         row = connection.execute(text('SELECT name, description FROM brands')).one()
-    assert row == ('NÉRA Studio', 'Nhãn hàng phục vụ đồ án NÉRA.')
+    assert row == ('HỲ.MA Studio', 'Nhãn hàng phục vụ đồ án HỲ.MA.')
+
+def test_rename_to_hyma_updates_stored_data(tmp_path):
+    # Revision 0011: a database that still holds the previous shop name (spelled in parts, as in the migration).
+    old, old_mixed, code = 'N' + 'ÉRA', 'N' + 'éra', 'N' + 'ERA'
+    engine = create_engine('sqlite:///' + (tmp_path / 'hyma.db').as_posix())
+    Base.metadata.create_all(engine)
+    with engine.begin() as connection:
+        connection.execute(text("INSERT INTO brands (name, description) VALUES (:a, :d), (:b, :d)"),
+                           {'a': f'{old} Studio', 'b': f'Maison {old_mixed}', 'd': f'Nhãn hàng mô phỏng phục vụ đồ án {old}.'})
+        connection.execute(text("INSERT INTO vouchers (code, description, kind, value, min_order, used_count, active, created_at) "
+                                "VALUES (:c, 'Giảm 10%', 'percent', 10, 0, 0, 1, '2026-11-01 00:00:00')"), {'c': f'{code}10'})
+    upgrade_database(engine)
+    upgrade_database(engine)  # idempotent
+    with engine.connect() as connection:
+        assert connection.execute(text('SELECT name, description FROM brands ORDER BY id')).all() == [
+            ('HỲ.MA Studio', 'Nhãn hàng mô phỏng phục vụ đồ án HỲ.MA.'), ('Maison HỲ.MA', 'Nhãn hàng mô phỏng phục vụ đồ án HỲ.MA.')]
+        assert connection.execute(text('SELECT code FROM vouchers')).scalar() == 'HYMA10'
+    assert version(engine) == head()

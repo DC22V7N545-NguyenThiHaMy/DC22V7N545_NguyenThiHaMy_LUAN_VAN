@@ -30,7 +30,9 @@ def test_fused_embeddings_mix_image_and_text_by_weight(monkeypatch):
 def test_shop_preset_is_collaborative_filtering_plus_clip_only():
     for name in ('original', 'shop'):
         assert PRESETS[name]['markov_weight'] == 0 and PRESETS[name]['text_weight'] == 0
-    assert PRESETS['original']['image_weight'] == PRESETS['shop']['image_weight'] == 0.6 and PRESETS['shop']['engine'] == 'als'
+    # Re-chosen on validation 2026-11-28 (1,500 simulated shoppers): RP3beta (0.8, 0.2) + CLIP 0.6 / 0.4, gamma 0.3.
+    assert PRESETS['original']['image_weight'] == PRESETS['shop']['image_weight'] == 0.6 and PRESETS['shop']['engine'] == 'rp3beta'
+    assert PRESETS['shop']['gamma'] == 0.3 and PRESETS['shop']['rp3beta'] == {'alpha': 0.8, 'beta': 0.2}
 
 def test_model_settings_keep_image_weight_when_the_form_omits_it(admin):
     body = {'engine': 'collaborative', 'gamma': 0.7, 'markov_weight': 0, 'text_weight': 0, 'als_factors': 4, 'als_regularization': 10,

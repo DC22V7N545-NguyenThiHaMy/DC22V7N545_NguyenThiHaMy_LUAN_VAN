@@ -3,10 +3,14 @@ export interface Variant { id: number; size: string; color: string; stock: numbe
 export interface Product {
   id: number; name: string; description: string; price: number; original_price: number | null;
   gender: string; color: string; material: string; style: string; thumbnail: string;
+  /** Xuân, Hạ, Thu, Đông or Quanh năm (format.ts SEASONS). */
+  season: string;
   category_id: number; brand_id: number; category: string; brand: string; stock: number;
   created_at: string; is_new: boolean; variants: Variant[]; images: string[];
-  rating?: number | null; review_count?: number; simulated_review_count?: number;
+  rating?: number | null; review_count?: number; simulated_review_count?: number; sold?: number;
   score?: number; reason?: string; clip_text?: string;
+  /** Products sharing a design code are the colours of one design; `colors` lists them (product page only). */
+  design_code?: string | null; colors?: { id: number; color: string; name: string; thumbnail: string }[];
   /** Why the design is on a recommendation list; see app/ai/reasons.py. */
   reason_code?: string;
   /** The history item that contributed most to this recommendation. */
@@ -20,15 +24,15 @@ export interface Preferences { gender?: string; style?: string; color?: string; 
 
 export interface User {
   id: number; full_name: string; email: string; username: string | null; phone: string | null; avatar: string | null;
-  role: 'admin' | 'customer'; google_linked: boolean; has_password: boolean; preferences: Preferences;
+  role: 'admin' | 'customer'; google_linked: boolean; facebook_linked: boolean; has_password: boolean; preferences: Preferences;
 }
 
 export interface CartItem { id: number; quantity: number; size: string; stock: number; variant_id: number; product: Product }
 export interface Cart { items: CartItem[]; total: number; shipping: number; count: number }
 export const EMPTY_CART: Cart = { items: [], total: 0, shipping: 0, count: 0 };
 
-export interface Named { id: number; name: string; description: string }
-export interface Providers { google: boolean; email_delivery: boolean; vietqr?: boolean; payos?: boolean }
+export interface Named { id: number; name: string; description: string; count?: number }
+export interface Providers { google: boolean; facebook: boolean; email_delivery: boolean; vietqr?: boolean; payos?: boolean }
 
 export interface ProductPage { items: Product[]; total: number; page: number; pages: number }
 export interface Review { name: string; rating: number; comment: string; created_at: string; simulated?: boolean; image?: string | null }
@@ -41,6 +45,10 @@ export interface SemanticResult {
 }
 export interface OutfitSlot { slot: string; options: (Product & { notes: string[]; parts: { visual: number; color: number; style: number } })[] }
 export interface Outfit { anchor: Product; slots: OutfitSlot[]; total: number; status: 'clip' | 'rules'; message: string }
+/** Shop the Look (/api/looks): a main piece and the best piece per slot, scored like the outfit above. */
+export interface LookItem extends Product { slot: string }
+export interface Look { id: number; number: number; title: string; audience: string | null; style: string; season: string; items: LookItem[]; total: number; status: 'clip' | 'rules'; cutout?: string | null }
+export interface LookPage { looks: Look[]; message: string }
 
 export interface OrderItem { name: string; thumbnail: string; size: string; quantity: number; unit_price: number }
 export interface OrderEvent { status: string; note: string; created_at: string }
@@ -68,6 +76,8 @@ export interface Analytics {
 export interface Storefront {
   total: number; genders: Record<string, number>; categories: { id: number; name: string; count: number }[];
   styles: Record<string, number>; colors: string[]; brands: number; price_range: { min: number; max: number };
+  /** Designs on sale per season, every season listed (0 when empty). */
+  seasons: Record<string, number>;
 }
 export interface JournalItem { slug: string; title: string; category: string; image: string; minutes: number; intro: string }
 export interface JournalArticle extends JournalItem { sections: [string, string][]; cta: string; href: string }
@@ -86,7 +96,7 @@ export interface AIStatus { model: string; device: string; products: number; emb
 export interface AuditEntry { id: number; at: string; by: string; area: 'hybrid' | 'model' | 'experiment' | 'job'; summary: string; before: Record<string, unknown> | null; after: Record<string, unknown> | null; run_id?: number; reverts?: number }
 export interface SettingsOverview {
   appearance: { frontend: string; theme: string };
-  operations: { free_shipping_from: number; zones: number; payment_timeout_minutes: number; vietqr: boolean; payos: boolean; email: boolean; google_login: boolean };
+  operations: { free_shipping_from: number; zones: number; payment_timeout_minutes: number; vietqr: boolean; payos: boolean; email: boolean; google_login: boolean; facebook_login: boolean };
   security: { cookie_secure: boolean; cookie_samesite: string; session_days: number; rate_limit_per_minute: number; ai_rate_limit_per_minute: number; max_upload_mb: number; cors_origins: number };
   ai: { clip_model: string; clip_device: string; alpha: number };
 }
@@ -124,6 +134,7 @@ export interface EvalResult {
   real_interactions?: number;
   leakage?: Leakage; short_history?: ShortHistory; confidence?: Confidence; global_split?: GlobalSplit | null;
   alpha_sweep?: { rows: { alpha: number; ndcg_at_k: number; hit_rate_at_k: number }[]; best_alpha: number; users: number; train_interactions: number } | null;
+  diversity_tradeoff?: { mmr_lambda: number; configured: boolean; ndcg_at_k: number; hit_rate_at_k: number; diversity: number; coverage: number }[];
   run_info?: { clip_model: string; catalog: number; seed: number; cold_threshold: number; config: Record<string, unknown>; relevance: string; candidates: string; filters: string;
     snapshot: { interactions: number; last_id: number; from: string | null; to: string | null } };
 }
@@ -148,10 +159,11 @@ export interface Dashboard {
   recent_orders: { id: number; full_name: string; total: number; status: string; created_at: string }[];
   conversion_30d: { viewers: number; buyers: number; rate: number | null; days: number };
 }
-export interface AdminUser { id: number; name: string; email: string; username: string | null; phone: string | null; email_verified: boolean; google_linked: boolean; role: string; simulated: boolean; created_at: string }
+export interface NewsletterSubscriber { id: number; email: string; user_id: number | null; created_at: string }
+export interface AdminUser { id: number; name: string; email: string; username: string | null; phone: string | null; email_verified: boolean; google_linked: boolean; facebook_linked: boolean; role: string; simulated: boolean; created_at: string }
 export interface AdminEvent { id: number; user: string; product: string; type: string; weight: number; simulated: boolean; created_at: string }
 export interface ModelConfig {
-  engine: string; gamma: number; markov_weight: number; text_weight: number; image_weight: number; cold_ramp: boolean;
+  engine: string; gamma: number; markov_weight: number; text_weight: number; image_weight: number; cold_ramp: boolean; mmr_lambda: number;
   als: { factors: number; regularization: number; confidence: number }; ease: { regularization: number }; rp3beta: { alpha: number; beta: number };
   presets?: Record<'original' | 'shop' | 'amazon', Omit<ModelConfig, 'presets'>>;
 }

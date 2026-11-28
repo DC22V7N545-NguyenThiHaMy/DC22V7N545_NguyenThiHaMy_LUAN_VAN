@@ -1,6 +1,11 @@
 import re
-from typing import Literal
+from typing import Annotated, Literal
 from pydantic import BaseModel, Field, field_validator, model_validator
+
+# A picture already on the server: shipped with the shop (/static/images) or uploaded by the admin (/static/uploads).
+ImagePath = Annotated[str, Field(pattern=r'^/static/(images|uploads)/[a-zA-Z0-9_-]+\.(jpg|jpeg|png|webp)$')]
+# The product page shows 8 pictures; the main photo takes one, so up to 7 more.
+MAX_EXTRA_IMAGES = 7
 
 def clean_email(value):
     value = value.strip().lower()
@@ -121,9 +126,45 @@ class ProductIn(BaseModel):
     color: str = Field(default='Be', max_length=50)
     material: str = Field(default='Cotton', max_length=100)
     style: str = Field(default='Tối giản', max_length=100)
-    thumbnail: str = Field(pattern=r'^/static/(images|uploads)/[a-zA-Z0-9_-]+\.(jpg|jpeg|png|webp)$')
+    # Left out: a new product gets the rule in app/services/seasons.py, an edited one keeps its season.
+    season: Literal['Xuân', 'Hạ', 'Thu', 'Đông', 'Quanh năm'] | None = None
+    thumbnail: ImagePath
+    # Extra photos of the design (other angles, close-ups), shown after the main photo on the product page.
+    # Left out (older form, CSV import, scripts): a new product has none, an edited one keeps the ones it had.
+    images: list[ImagePath] | None = Field(default=None, max_length=MAX_EXTRA_IMAGES)
     stock: int = Field(default=20, ge=0, le=10000)
+    # Products sharing a design code are the colours of one design (revision 0013). Left out or blank: none.
+    design_code: str | None = Field(default=None, max_length=40)
     sizes: list[str] = Field(default=['S', 'M', 'L'], min_length=1, max_length=10)
+
+    @field_validator('design_code')
+    @classmethod
+    def clean_design_code(cls, code):
+        # One spelling per code: "hades ete-club " and "HADES ETE-CLUB" are the same design.
+        code = ' '.join((code or '').split()).upper()
+        return code or None
+
+    @field_validator('sizes')
+    @classmethod
+    def clean_sizes(cls, sizes):
+        # One spelling per size (25/11/2026: "Freesize", "FREE SIZE" and "FREE" existed side by side, and the size filter
+        # only knows "Freesize"); letter sizes in capitals; no blanks, no repeats.
+        free = {'free', 'freesize', 'free size', 'free-size', 'one size', 'onesize'}
+        out = []
+        for size in sizes:
+            size = ' '.join(str(size).split())
+            if not size: continue
+            size = 'Freesize' if size.lower() in free else size.upper() if size.lower() in {'xs', 's', 'm', 'l', 'xl', 'xxl', '2xl', '3xl'} else size
+            if size not in out: out.append(size)
+        if not out: raise ValueError('Cần ít nhất một kích thước')
+        return out
+
+    @model_validator(mode='after')
+    def sale_price_below_original(self):
+        # 25/11/2026: three products had the two prices swapped and showed a "-111%" sale badge.
+        if self.original_price is not None and self.original_price <= self.price:
+            raise ValueError('Giá gốc phải lớn hơn giá bán (để trống nếu sản phẩm không giảm giá)')
+        return self
 
 class ChangePassword(BaseModel):
     current_password: str = Field(min_length=1, max_length=128)
@@ -134,6 +175,11 @@ class ContactIn(BaseModel):
     email: str = Field(pattern=r'^[^@\s]+@[^@\s]+\.[^@\s]+$', max_length=200)
     topic: Literal['Đơn hàng', 'Sản phẩm', 'Tài khoản', 'Gợi ý', 'Khác'] = 'Khác'
     message: str = Field(min_length=10, max_length=2000)
+    # Hidden from people; bots that fill every field put something here.
+    website: str = Field(default='', max_length=200)
+
+class NewsletterIn(BaseModel):
+    email: str = Field(pattern=r'^[^@\s]+@[^@\s]+\.[^@\s]+$', max_length=200)
     # Hidden from people; bots that fill every field put something here.
     website: str = Field(default='', max_length=200)
 
@@ -160,6 +206,7 @@ class ModelSettings(BaseModel):
     # CLIP fusion weight of the image vector; omitted (as the admin form does) keeps the stored value.
     image_weight: float | None = Field(default=None, ge=0, le=1)
     cold_ramp: bool | None = None   # thesis rule alpha * min(1, n / 5); omitted keeps the stored value
+    mmr_lambda: float | None = Field(default=None, ge=0, le=1)   # MMR diversification, 1 = off; omitted keeps the stored value
 
 class RecEventIn(BaseModel):
     slot: Literal['for_you', 'pick', 'home', 'similar', 'also', 'detail', 'outfit', 'search', 'session']

@@ -12,13 +12,13 @@ from app.config import settings
 from app.database import get_db
 from app.models import User, Session as AuthSession
 from app.schemas import Register, Login, VerifyEmail, ResendCode, EmailIn, ResetPassword, ChangePassword
-from app.services import google_oauth, mailer
+from app.services import facebook_oauth, google_oauth, mailer
 from app.services.auth import current_user, optional_user, start_session, hasher, verify_password, public_user, throttle, revoke_sessions
 from app.services.verification import issue_code, check_code
 
 log = logging.getLogger(__name__)
 router = APIRouter(prefix='/api/auth')
-STATE_COOKIE = 'vela_oauth_state'
+STATE_COOKIE = 'hyma_oauth_state'
 
 def unverified_error(email):
     return HTTPException(403, {'code': 'email_unverified', 'email': email,
@@ -27,7 +27,8 @@ def unverified_error(email):
 @router.get('/providers')
 def providers():
     from app.services import payos, vietqr
-    return {'google': google_oauth.configured(), 'email_delivery': mailer.configured(), 'vietqr': vietqr.configured(), 'payos': payos.configured()}
+    return {'google': google_oauth.configured(), 'facebook': facebook_oauth.configured(), 'email_delivery': mailer.configured(),
+            'vietqr': vietqr.configured(), 'payos': payos.configured()}
 
 @router.post('/register', status_code=202)
 def register(payload: Register, request: Request, db: Session = Depends(get_db)):
@@ -112,7 +113,7 @@ def change_password(payload: ChangePassword, response: Response, request: Reques
     """Signed-in change: the current password proves it is the owner; every other session is signed out."""
     throttle(request)
     if not verify_password(payload.current_password, user.password_hash):
-        raise HTTPException(400, 'Mật khẩu hiện tại chưa đúng. Tài khoản đăng nhập bằng Google có thể đặt mật khẩu qua “Quên mật khẩu”.')
+        raise HTTPException(400, 'Mật khẩu hiện tại chưa đúng. Tài khoản đăng nhập bằng Google hoặc Facebook có thể đặt mật khẩu qua “Quên mật khẩu”.')
     if payload.new_password == payload.current_password:
         raise HTTPException(422, 'Mật khẩu mới cần khác mật khẩu hiện tại.')
     account = db.get(User, user.id)
@@ -124,11 +125,11 @@ def change_password(payload: ChangePassword, response: Response, request: Reques
 
 @router.post('/logout')
 def logout(request: Request, response: Response, db: Session = Depends(get_db)):
-    token = request.cookies.get('vela_session')
+    token = request.cookies.get('hyma_session')
     if token:
         db.execute(delete(AuthSession).where(AuthSession.token_hash == hashlib.sha256(token.encode()).hexdigest()))
         db.commit()
-    response.delete_cookie('vela_session', path='/')
+    response.delete_cookie('hyma_session', path='/')
     return {'ok': True}
 
 @router.get('/me')
@@ -146,7 +147,7 @@ def google_start():
 
 def unique_username(db, email):
     base = re.sub(r'[^a-z0-9_.]', '', email.split('@')[0].lower())[:24] or 'user'
-    base = base if len(base) >= 3 else base + 'vela'
+    base = base if len(base) >= 3 else base + 'hyma'
     candidate = base
     while db.scalar(select(User.id).where(User.username == candidate)):
         candidate = f'{base}{secrets.randbelow(10000):04d}'
@@ -182,6 +183,49 @@ def google_callback(request: Request, code: str = '', state: str = '', error: st
     else:
         user = User(full_name=(info.get('name') or email.split('@')[0])[:100], email=email, username=unique_username(db, email),
                     password_hash='', google_sub=info['sub'], email_verified=True)
+        db.add(user)
+    db.commit()
+    return finish('ok', user)
+
+@router.get('/facebook/start')
+def facebook_start():
+    if not facebook_oauth.configured():
+        raise HTTPException(503, 'Đăng nhập bằng Facebook chưa được cấu hình.')
+    state = secrets.token_urlsafe(24)
+    response = RedirectResponse(facebook_oauth.authorization_url(state), 302)
+    response.set_cookie(STATE_COOKIE, state, httponly=True, secure=settings.cookie_secure, samesite='lax', max_age=600, path='/api/auth/facebook')
+    return response
+
+@router.get('/facebook/callback')
+def facebook_callback(request: Request, code: str = '', state: str = '', error: str = '', db: Session = Depends(get_db)):
+    def finish(result, user=None):
+        response = RedirectResponse(f'/tai-khoan?facebook={result}', 302)
+        response.delete_cookie(STATE_COOKIE, path='/api/auth/facebook')
+        if user:
+            start_session(db, user, response)
+        return response
+    expected = request.cookies.get(STATE_COOKIE, '')
+    if error:
+        return finish('cancelled')
+    if not code or not expected or not hmac.compare_digest(expected, state):
+        return finish('state')
+    try:
+        info = facebook_oauth.fetch_userinfo(code)
+    except Exception:
+        log.exception('Facebook OAuth exchange failed')
+        return finish('error')
+    email = (info.get('email') or '').strip().lower()
+    if not info.get('id') or not email:
+        return finish('noemail')
+    user = db.scalar(select(User).where(User.facebook_id == info['id'])) or db.scalar(select(User).where(User.email == email))
+    if user:
+        if not user.email_verified:
+            # A pending sign-up may have been created by someone else; drop its password before trusting Facebook.
+            user.password_hash = ''
+        user.facebook_id, user.email_verified = info['id'], True
+    else:
+        user = User(full_name=(info.get('name') or email.split('@')[0])[:100], email=email, username=unique_username(db, email),
+                    password_hash='', facebook_id=info['id'], email_verified=True)
         db.add(user)
     db.commit()
     return finish('ok', user)

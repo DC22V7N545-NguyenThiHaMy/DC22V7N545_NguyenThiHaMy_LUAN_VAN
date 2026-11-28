@@ -63,10 +63,10 @@
 <line x1="1268" y1="762" x2="1454" y2="762" stroke="#000000" marker-end="url(#solid)"/>
 <text x="1364.5" y="756" text-anchor="middle">14: ghi đơn, sự kiện, thông báo</text>
 <rect x="1842" y="808" width="14" height="26" fill="#ffffff" stroke="#000000"/>
-<line x1="1268" y1="808" x2="1842" y2="808" stroke="#000000" marker-end="url(#open)"/>
+<line x1="1268" y1="808" x2="1842" y2="808" stroke="#000000" marker-end="url(#solid)"/>
 <text x="1558.5" y="802" text-anchor="middle">15: email xác nhận / cập nhật</text>
 <line x1="505" y1="854" x2="321" y2="854" stroke="#000000" stroke-dasharray="6 4" marker-end="url(#open)"/>
 <text x="409.5" y="848" text-anchor="middle">16: JSON</text>
 <line x1="314" y1="900" x2="132" y2="900" stroke="#000000" stroke-dasharray="6 4" marker-end="url(#open)"/>
-<text x="219.5" y="894" text-anchor="middle">17: hiển thị (rèm 3D, tủ đồ 3D)</text>
+<text x="219.5" y="894" text-anchor="middle">17: hiển thị (màn che chuyển trang, vòng treo / tủ đồ 3D)</text>
 </svg>

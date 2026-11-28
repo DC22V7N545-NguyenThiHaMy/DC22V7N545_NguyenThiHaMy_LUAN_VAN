@@ -16,6 +16,10 @@ interface AppValue {
   favoritesVersion: number;
   cart: Cart;
   setCart: (cart: Cart) => void;
+  /** The cart drawer (CartDrawer.tsx): slides in from the right so the shopper never leaves the page. */
+  cartOpen: boolean;
+  openCart: () => void;
+  closeCart: () => void;
   categories: Named[];
   brands: Named[];
   providers: Providers;
@@ -42,13 +46,17 @@ export function useApp() {
   return value;
 }
 
-const OAUTH_MESSAGES: Record<string, string> = {
-  ok: 'Đã đăng nhập bằng Google.',
-  cancelled: 'Bạn đã hủy đăng nhập bằng Google.',
-  state: 'Phiên đăng nhập Google đã hết hạn hoặc không hợp lệ. Vui lòng thử lại.',
-  unverified: 'Tài khoản Google này chưa xác minh email.',
-  error: 'Chưa kết nối được Google. Vui lòng thử lại sau.',
-};
+function oauthMessage(provider: 'Google' | 'Facebook', result: string) {
+  const messages: Record<string, string> = {
+    ok: `Đã đăng nhập bằng ${provider}.`,
+    cancelled: `Bạn đã hủy đăng nhập bằng ${provider}.`,
+    state: `Phiên đăng nhập ${provider} đã hết hạn hoặc không hợp lệ. Vui lòng thử lại.`,
+    unverified: `Tài khoản ${provider} này chưa xác minh email.`,
+    noemail: `Tài khoản ${provider} chưa chia sẻ email. Hãy cho phép quyền email rồi thử lại.`,
+    error: `Chưa kết nối được ${provider}. Vui lòng thử lại sau.`,
+  };
+  return messages[result] || messages.error;
+}
 
 export function AppProvider({ children }: { children: ReactNode }) {
   const navigate = useNavigate();
@@ -57,9 +65,12 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [favorites, setFavorites] = useState<Set<number>>(new Set());
   const [favoritesVersion, setFavoritesVersion] = useState(0);
   const [cart, setCart] = useState<Cart>(EMPTY_CART);
+  const [cartOpen, setCartOpen] = useState(false);
+  const openCart = useCallback(() => setCartOpen(true), []);
+  const closeCart = useCallback(() => setCartOpen(false), []);
   const [categories, setCategories] = useState<Named[]>([]);
   const [brands, setBrands] = useState<Named[]>([]);
-  const [providers, setProviders] = useState<Providers>({ google: false, email_delivery: true });
+  const [providers, setProviders] = useState<Providers>({ google: false, facebook: false, email_delivery: true });
   const [homeTab, setHomeTab] = useState('Tất cả');
   const [modal, setModal] = useState<ModalState | null>(null);
   const [toasts, setToasts] = useState<ToastItem[]>([]);
@@ -121,7 +132,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const requireLogin = useCallback(() => {
     if (userRef.current) return true;
     toast('Đăng nhập để lưu phong cách và tiếp tục mua sắm.');
-    sessionStorage.setItem('vela_return', location.pathname + location.search);
+    sessionStorage.setItem('hyma_return', location.pathname + location.search);
     go('/tai-khoan');
     return false;
   }, [go, location.pathname, location.search, toast]);
@@ -147,7 +158,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, [requireLogin, toast]);
 
   // Browser back/forward and any navigation dismiss an open dialog.
-  useEffect(() => { setModal(null); }, [location.pathname, location.search]);
+  useEffect(() => { setModal(null); setCartOpen(false); }, [location.pathname, location.search]);
 
   // Modal behaviour shared by every dialog: body lock, Escape, focus trap.
   useEffect(() => {
@@ -177,11 +188,12 @@ export function AppProvider({ children }: { children: ReactNode }) {
       try {
         await Promise.all([syncUser(), refreshTaxonomy(), api<Providers>('/auth/providers').then(setProviders).catch(() => undefined)]);
         const params = new URLSearchParams(window.location.search);
-        const result = params.get('google');
-        if (result) {
-          params.delete('google');
+        const arrived = (['google', 'facebook'] as const).find(name => params.has(name));
+        if (arrived) {
+          const result = params.get(arrived) || 'error';
+          params.delete(arrived);
           navigate(window.location.pathname + (params.size ? '?' + params : ''), { replace: true });
-          toast(OAUTH_MESSAGES[result] || OAUTH_MESSAGES.error, result !== 'ok');
+          toast(oauthMessage(arrived === 'google' ? 'Google' : 'Facebook', result), result !== 'ok');
         }
         setReady(true);
       } catch (err) {
@@ -192,9 +204,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const value = useMemo<AppValue>(() => ({
-    user, setUser, favorites, favoritesVersion, cart, setCart, categories, brands, providers, homeTab, setHomeTab,
+    user, setUser, favorites, favoritesVersion, cart, setCart, cartOpen, openCart, closeCart, categories, brands, providers, homeTab, setHomeTab,
     syncUser, refreshTaxonomy, requireLogin, toggleFavorite, go, toast, modal, showModal, closeModal, ready, bootError,
-  }), [user, favorites, favoritesVersion, cart, categories, brands, providers, homeTab, syncUser, refreshTaxonomy, requireLogin, toggleFavorite, go, toast, modal, showModal, closeModal, ready, bootError]);
+  }), [user, favorites, favoritesVersion, cart, cartOpen, openCart, closeCart, categories, brands, providers, homeTab, syncUser, refreshTaxonomy, requireLogin, toggleFavorite, go, toast, modal, showModal, closeModal, ready, bootError]);
 
   return (
     <AppContext.Provider value={value}>

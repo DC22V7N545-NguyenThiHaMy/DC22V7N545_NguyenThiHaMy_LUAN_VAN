@@ -1,15 +1,14 @@
-import { BrandFlower } from '../components/BrandFlower';
 import { useMemo, useState } from 'react';
 import { RingStage } from '../components/Stages';
 import { allow3D } from '../three/support';
 import { useLocation } from 'react-router';
 import { api } from '../api';
-import { A, Breadcrumb, EmptyState, LoadError, ProductGrid, REC_SOURCES, type RecSource, RecSourceTag, Skeletons } from '../components/common';
+import { A, Breadcrumb, EmptyState, LoadError, MonoTitle, ProductGrid, REC_SOURCES, type RecSource, RecSourceTag, Skeletons } from '../components/common';
 import { Img } from '../components/Img';
 import { MuseExplainer, StyleQuiz } from '../components/modals';
 import { useQuickView } from '../components/ProductDetail';
 import { useApp } from '../context';
-import { colorHex, formatDate, money, motionAllowed } from '../format';
+import { callName, COLOR_CHOICES, formatDate, GENDERS, genderLabel, money, motionAllowed } from '../format';
 import { guestPreferences, preferenceQuery } from '../guestPrefs';
 import { useAsync } from '../hooks/useAsync';
 import { usePageReady } from '../hooks/usePageReady';
@@ -35,7 +34,7 @@ function RecommendationHistory() {
   if (!data?.items.length) return null;
   return (
     <details className="rec-history">
-      <summary><span><b>Lịch sử gợi ý của bạn</b><small>{data.items.length} thiết kế gần nhất NÉRA đã gợi ý, kèm cách gợi ý</small></span><Icon name="arrow" /></summary>
+      <summary><span><b>Lịch sử gợi ý của bạn</b><small>{data.items.length} thiết kế gần nhất HỲ.MA đã gợi ý, kèm cách gợi ý</small></span><Icon name="arrow" /></summary>
       <ul>
         {data.items.map(p => (
           <li key={p.id}>
@@ -117,7 +116,7 @@ export default function ForYou() {
   // A guest's quiz answers live in this browser; re-read after the quiz so the summary and the list agree.
   const [guestAnswers, setGuestAnswers] = useState(guestPreferences);
   const prefs = user?.preferences || guestAnswers;
-  const firstName = user?.full_name.split(' ')[0] || '';
+  const name = callName(user);   // '' for admin or generated accounts: greet as "bạn"
   const personalized = !!user && data?.status === 'personalized';
   const session = sessionMode && data?.status === 'session';
   // No history yet, but quiz answers: the popularity list re-ordered by them, never called "from your history".
@@ -130,7 +129,7 @@ export default function ForYou() {
   // The status box's buttons: the quiz unless the list is already personal, sign-in for guests.
   const statusActions = (personal: boolean, picked: boolean) => (
     <>
-      {!personal && <button type="button" className="button outline small" onClick={quiz}>{picked ? 'Đổi sở thích' : 'Kể NÉRA nghe gu của bạn'}</button>}
+      {!personal && <button type="button" className="button outline small" onClick={quiz}>{picked ? 'Đổi sở thích' : 'Kể HỲ.MA nghe gu của bạn'}</button>}
       {!user && <A className="button outline small" href="/tai-khoan">Đăng nhập để cá nhân hóa</A>}
     </>
   );
@@ -140,12 +139,12 @@ export default function ForYou() {
       <Breadcrumb label="Dành riêng cho bạn" />
       <section className="for-you-hero muse-hero" aria-label="Tuyển chọn phong cách cá nhân">
         <div className="muse-hero-copy">
-          <div className="muse-kicker"><span><Icon name="sparkles" /> {personalized ? `TUYỂN CHỌN RIÊNG CỦA ${firstName.toUpperCase()}` : session ? 'THEO NHỮNG MÓN BẠN VỪA XEM' : chosen ? 'THEO SỞ THÍCH BẠN CHỌN' : 'GỢI Ý CÁ NHÂN HÓA'}</span><i>NÉRA / {personalized ? 'PHIÊN BẢN CÁ NHÂN' : 'ĐANG CHỜ TÍN HIỆU CỦA BẠN'}</i></div>
+          <div className="muse-kicker"><span><Icon name="sparkles" /> {personalized ? `TUYỂN CHỌN RIÊNG CỦA ${(name || 'bạn').toUpperCase()}` : session ? 'THEO NHỮNG MÓN BẠN VỪA XEM' : chosen ? 'THEO SỞ THÍCH BẠN CHỌN' : 'GỢI Ý CÁ NHÂN HÓA'}</span><i>HỲ.MA / {personalized ? 'PHIÊN BẢN CÁ NHÂN' : 'ĐANG CHỜ TÍN HIỆU CỦA BẠN'}</i></div>
           <span className="muse-intro-line">Giữa hàng trăm lựa chọn, có những điều rất riêng.</span>
-          <h1>{user ? <><span className="muse-title-lead">Một chút cảm hứng</span><br />cho <em>{firstName}.</em></> : <>Gu của bạn.<br /><em>Một phiên bản riêng.</em></>}</h1>
+          <h1 className="page-mono-title"><MonoTitle title={user ? `Một chút cảm hứng cho ${name || 'bạn'}.` : 'Gu của bạn. Một phiên bản riêng.'} /></h1>
           <p>{personalized ? 'Những thiết kế được chọn từ các món bạn đã xem, lưu và mua. Không hợp gu? Bấm “Không quan tâm”, món đó sẽ không được gợi ý lại.'
-            : chosen ? 'Bạn chưa có lượt xem, lưu hoặc mua nào, nên NÉRA bắt đầu từ sở thích bạn đã chọn. Xem hoặc lưu vài món, gợi ý sẽ chuyển sang dựa trên lịch sử của bạn.'
-            : 'Không cần chạy theo một khuôn mẫu. Xem vài thiết kế để bắt đầu: NÉRA chỉ cá nhân hóa khi đã có lịch sử của bạn, và luôn ghi rõ khi chưa cá nhân hóa.'}</p>
+            : chosen ? 'Bạn chưa có lượt xem, lưu hoặc mua nào, nên HỲ.MA bắt đầu từ sở thích bạn đã chọn. Xem hoặc lưu vài món, gợi ý sẽ chuyển sang dựa trên lịch sử của bạn.'
+            : 'Không cần chạy theo một khuôn mẫu. Xem vài thiết kế để bắt đầu: HỲ.MA chỉ cá nhân hóa khi đã có lịch sử của bạn, và luôn ghi rõ khi chưa cá nhân hóa.'}</p>
           <div className="muse-hero-actions">
             <a href="#muse-selection" className="button muse-primary" data-muse-scroll onClick={event => {
               event.preventDefault();
@@ -154,21 +153,19 @@ export default function ForYou() {
             <button type="button" className="muse-preference-link" data-studio-action="quiz" onClick={quiz}><Icon name="settings" /> {prefs.style ? 'Làm mới gu của tôi' : 'Tìm gu của tôi'}</button>
           </div>
           <div className="muse-personal-signature">
-            <span>{user ? firstName[0] : <BrandFlower tone="plain" />}</span>
-            <p>{personalized ? 'Tuyển chọn từ lịch sử tương tác của bạn' : 'Mỗi lựa chọn là một chút hiểu bạn hơn'}<small>{user ? 'Bạn chọn gu. NÉRA tìm cảm hứng.' : 'Đăng nhập để lưu tủ đồ phong cách của bạn.'}</small></p>
-            <i aria-hidden="true"><BrandFlower tone="plain" /></i>
+            <span>{name ? name[0] : 'H'}</span>
+            <p>{personalized ? 'Tuyển chọn từ lịch sử tương tác của bạn' : 'Mỗi lựa chọn là một chút hiểu bạn hơn'}<small>{user ? 'Bạn chọn gu. HỲ.MA tìm cảm hứng.' : 'Đăng nhập để lưu tủ đồ phong cách của bạn.'}</small></p>
           </div>
         </div>
         <div className="muse-gallery" aria-label="Một vài thiết kế từ tuyển chọn">
           <div className="muse-orbit orbit-a" /><div className="muse-orbit orbit-b" />
-          <span className="muse-spark muse-spark-two" aria-hidden="true"><BrandFlower tone="plain" /></span>
           <span className="muse-gallery-note">MỘT CHÚT CẢM HỨNG.<br />MỘT PHIÊN BẢN RẤT BẠN.</span>
           {MUSE_EDIT.map((photo, i) => <MusePortrait key={photo.src} index={i} onOpen={toSelection} />)}
-          <div className="muse-curated-seal"><span>ĐƯỢC CHỌN</span><b>bằng gu.</b><span>NÉRA</span></div>
+          <div className="muse-curated-seal"><span>ĐƯỢC CHỌN</span><b>bằng gu.</b><span>HỲ.MA</span></div>
         </div>
       </section>
       <div className="muse-style-pass">
-        <span className="style-pass-title"><Icon name="user" /> THẺ PHONG CÁCH <i>của {user ? firstName : 'bạn'}</i></span>
+        <span className="style-pass-title"><Icon name="user" /> THẺ PHONG CÁCH <i>của {name || 'bạn'}</i></span>
         <div><small>GU BẠN ĐÃ CHỌN</small><b>{prefs.style || 'Đang khám phá'}</b></div>
         <div><small>{max ? 'GIỚI HẠN ĐANG LỌC' : 'NGÂN SÁCH THAM KHẢO'}</small><b>{max ? money(+max) : prefs.budget ? money(prefs.budget) : 'Tự do lựa chọn'}</b></div>
         <div><small>TRONG TUYỂN CHỌN NÀY</small><b>{data ? data.items.length : '…'} <span>thiết kế</span></b></div>
@@ -178,7 +175,7 @@ export default function ForYou() {
         <div><span className="small-label">BẠN CÓ THỂ SẼ YÊU NHỮNG ĐIỀU NÀY</span><h2>Một góc riêng, <em>đúng gu bạn.</em></h2></div>
         <div className="foryou-actions">
           <button type="button" className="button outline small" onClick={reload} disabled={loading}><Icon name="return" /> Làm mới</button>
-          <button type="button" className="muse-how-link" data-muse-about onClick={() => showModal(<MuseExplainer />, true, 'Cách NÉRA gợi ý phong cách')}><Icon name="sparkles" /> NÉRA chọn cho bạn thế nào?</button>
+          <button type="button" className="muse-how-link" data-muse-about onClick={() => showModal(<MuseExplainer />, true, 'Cách HỲ.MA gợi ý phong cách')}><Icon name="sparkles" /> HỲ.MA chọn cho bạn thế nào?</button>
         </div>
       </div>
 
@@ -188,10 +185,10 @@ export default function ForYou() {
           <div>
             <b>{personalized ? 'Đã cá nhân hóa từ lịch sử của bạn' : session ? 'Theo những món bạn vừa xem' : chosen ? 'Dựa trên sở thích bạn chọn' : 'Chưa cá nhân hóa'}</b>
             <p>{personalized ? REC_SOURCES[source].hint
-              : session ? `${REC_SOURCES.session.hint} Bạn chưa đăng nhập nên NÉRA không dùng lịch sử tài khoản.`
+              : session ? `${REC_SOURCES.session.hint} Bạn chưa đăng nhập nên HỲ.MA không dùng lịch sử tài khoản.`
               : chosen ? `${REC_SOURCES.preferences.hint}${prefSummary ? ` Sở thích hiện tại: ${prefSummary}.` : ''}`
               : !user ? 'Bạn chưa đăng nhập, nên đây là những thiết kế được quan tâm nhiều, giống nhau với mọi người. Chọn sở thích để xếp lại danh sách, hoặc xem vài món để nhận gợi ý theo phiên.'
-              : `Bạn chưa có đủ lượt xem, lưu hoặc mua để NÉRA hiểu gu. Đây là những thiết kế được quan tâm nhiều${prefs.style ? `, ưu tiên phong cách “${prefs.style}” bạn đã chọn` : ''}.`}
+              : `Bạn chưa có đủ lượt xem, lưu hoặc mua để HỲ.MA hiểu gu. Đây là những thiết kế được quan tâm nhiều${prefs.style ? `, ưu tiên phong cách “${prefs.style}” bạn đã chọn` : ''}.`}
               {!sessionMode && method !== 'collaborative' && !data.clip_ready ? ' Phần hình ảnh (CLIP) đang chờ được chuẩn bị.' : ''}
             </p>
           </div>
@@ -204,7 +201,7 @@ export default function ForYou() {
           <span className="rec-status-mark" aria-hidden="true"><Icon name="sparkles" /></span>
           <div>
             <b>Đang chuẩn bị gợi ý</b>
-            <p>NÉRA đang chọn thiết kế cho bạn và sẽ ghi rõ danh sách này dựa trên gì: lịch sử của bạn, những món bạn vừa xem, sở thích bạn chọn hay mức độ được quan tâm.</p>
+            <p>HỲ.MA đang chọn thiết kế cho bạn và sẽ ghi rõ danh sách này dựa trên gì: lịch sử của bạn, những món bạn vừa xem, sở thích bạn chọn hay mức độ được quan tâm.</p>
           </div>
           {statusActions(!!user || sessionMode, !!prefSummary)}
         </div>
@@ -220,8 +217,8 @@ export default function ForYou() {
             ))}
           </div>
           <div className="foryou-filters" aria-label="Lọc gợi ý">
-            <label><span>Dành cho</span><select value={gender} onChange={event => updateQuery({ gender: event.target.value })}><option value="">Tất cả</option>{['Nữ', 'Nam', 'Unisex', 'Phụ kiện'].map(v => <option key={v}>{v}</option>)}</select></label>
-            <label><span>Màu</span><select value={color} onChange={event => updateQuery({ color: event.target.value })}><option value="">Mọi màu</option>{Object.keys(colorHex).map(v => <option key={v}>{v}</option>)}</select></label>
+            <label><span>Loại</span><select value={gender} onChange={event => updateQuery({ gender: event.target.value })}><option value="">Tất cả</option>{GENDERS.map(v => <option key={v} value={v}>{genderLabel(v)}</option>)}</select></label>
+            <label><span>Màu</span><select value={color} onChange={event => updateQuery({ color: event.target.value })}><option value="">Mọi màu</option>{COLOR_CHOICES.map(v => <option key={v}>{v}</option>)}</select></label>
             <label><span>Size còn hàng</span><select value={size} onChange={event => updateQuery({ size: event.target.value })}><option value="">Mọi size</option>{SIZES.map(v => <option key={v}>{v}</option>)}</select></label>
             <label><span>Giá</span><select value={max} onChange={event => updateQuery({ max_price: event.target.value })}><option value="">Mọi mức giá</option>{BUDGETS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></label>
             {filtered && <button type="button" className="filter-clear" onClick={() => updateQuery({ gender: '', color: '', size: '', max_price: '' })}>Xóa bộ lọc</button>}
@@ -255,7 +252,6 @@ export default function ForYou() {
 
       {user && <RecommendationHistory />}
       <div className="muse-closing">
-        <span className="muse-closing-mark" aria-hidden="true"><BrandFlower tone="plain" /></span>
         <div><h3>Gu của bạn luôn có thể thay đổi.</h3><p>Thử một điều mới. Lưu một thiết kế bạn yêu. Chúng mình sẽ tiếp tục lắng nghe.</p></div>
         <button className="button outline round" data-studio-action="quiz" onClick={quiz}>Kể thêm về gu của tôi <Icon name="arrow" /></button>
       </div>

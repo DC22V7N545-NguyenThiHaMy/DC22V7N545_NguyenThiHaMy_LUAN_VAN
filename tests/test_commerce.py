@@ -7,7 +7,7 @@ from sqlalchemy import select
 from app.config import ROOT, settings
 from app.services import mailer, payos
 
-ADDRESS = {'full_name': 'Linh Nguyễn', 'phone': '0901234567', 'address': '12 Nguyễn Huệ, Phường Sài Gòn', 'province': 'TP. Hồ Chí Minh'}
+ADDRESS = {'full_name': 'Myy Nguyễn', 'phone': '0901234567', 'address': '12 Nguyễn Huệ, Phường Sài Gòn', 'province': 'TP. Hồ Chí Minh'}
 
 def fill_cart(client, minimum):
     for item in client.get('/api/cart').json()['items']:
@@ -23,14 +23,14 @@ def fill_cart(client, minimum):
 
 def test_voucher_preview_and_checkout(user):
     subtotal = fill_cart(user, 600000)
-    preview = user.get('/api/cart/voucher', params={'code': 'nera10'}).json()
-    assert preview['code'] == 'NERA10' and preview['discount'] == min(subtotal // 10, 100000)
+    preview = user.get('/api/cart/voucher', params={'code': 'hyma10'}).json()
+    assert preview['code'] == 'HYMA10' and preview['discount'] == min(subtotal // 10, 100000)
     assert preview['total'] == subtotal - preview['discount'] + preview['shipping']
     assert user.get('/api/cart/voucher', params={'code': 'KHONGCO'}).status_code == 422
-    order = user.post('/api/orders', json={**ADDRESS, 'voucher_code': 'NERA10'}).json()
+    order = user.post('/api/orders', json={**ADDRESS, 'voucher_code': 'HYMA10'}).json()
     assert order['total'] == preview['total'] and order['discount'] == preview['discount']
     placed = user.get('/api/orders').json()[0]
-    assert placed['voucher_code'] == 'NERA10' and placed['payment_method'] == 'cod'
+    assert placed['voucher_code'] == 'HYMA10' and placed['payment_method'] == 'cod'
     assert [e['status'] for e in placed['events']] == ['Đã xác nhận']
 
 def test_voucher_rules_and_usage_limit(admin):
@@ -72,14 +72,14 @@ def test_vietqr_transfer_flow(client, monkeypatch):
     monkeypatch.setattr(settings, 'vietqr_bank', 'MB')
     monkeypatch.setattr(settings, 'vietqr_account_no', '0123456789')
     monkeypatch.setattr(settings, 'vietqr_account_name', 'NGUYEN THI HA MY')
-    client.post('/api/auth/login', json={'email': 'linh@velastyle.vn', 'password': 'Vela@12345'})
+    client.post('/api/auth/login', json={'email': 'myy@hyma.vn', 'password': 'Hyma@12345'})
     fill_cart(client, 1)
     order = client.post('/api/orders', json={**ADDRESS, 'payment_method': 'vietqr'}).json()
     qr = order['vietqr']
     url = urlsplit(qr['image_url'])
     assert url.netloc == 'img.vietqr.io' and url.path == '/image/MB-0123456789-compact2.png'
     query = parse_qs(url.query)
-    assert query['amount'] == [str(order['total'])] and query['addInfo'] == [f'NERA{order["id"]:05d}'] == [qr['content']]
+    assert query['amount'] == [str(order['total'])] and query['addInfo'] == [f'HYMA{order["id"]:05d}'] == [qr['content']]
     assert client.post(f'/api/orders/{order["id"]}/pay').json()['vietqr']['content'] == qr['content']
     reported = client.post(f'/api/orders/{order["id"]}/transferred').json()
     assert reported['payment_status'] == 'Chờ xác nhận chuyển khoản'
@@ -88,7 +88,7 @@ def test_vietqr_transfer_flow(client, monkeypatch):
     assert again.status_code == 200 and again.json()['payment_status'] == 'Chờ xác nhận chuyển khoản'
     assert [e['status'] for e in again.json()['events']].count('Đã báo chuyển khoản') == 1
     assert client.patch(f'/api/admin/orders/{order["id"]}/payment', json={'paid': True}).status_code == 403
-    client.post('/api/auth/login', json={'email': 'admin@velastyle.vn', 'password': 'Vela@12345'})
+    client.post('/api/auth/login', json={'email': 'admin@hyma.vn', 'password': 'Hyma@12345'})
     confirmed = client.patch(f'/api/admin/orders/{order["id"]}/payment', json={'paid': True}).json()
     assert confirmed['payment_status'] == 'Đã thanh toán' and confirmed['events'][-1]['status'] == 'Đã thanh toán'
     twice = client.patch(f'/api/admin/orders/{order["id"]}/payment', json={'paid': True}).json()
@@ -148,7 +148,7 @@ def test_unpaid_transfer_expires_and_returns_stock(client, monkeypatch):
     monkeypatch.setattr(settings, 'vietqr_bank', 'MB')
     monkeypatch.setattr(settings, 'vietqr_account_no', '0123456789')
     monkeypatch.setattr(settings, 'vietqr_account_name', 'NGUYEN THI HA MY')
-    client.post('/api/auth/login', json={'email': 'linh@velastyle.vn', 'password': 'Vela@12345'})
+    client.post('/api/auth/login', json={'email': 'myy@hyma.vn', 'password': 'Hyma@12345'})
     fill_cart(client, 1)
     reported = client.post('/api/orders', json={**ADDRESS, 'payment_method': 'vietqr'}).json()
     client.post(f'/api/orders/{reported["id"]}/transferred')
@@ -242,23 +242,23 @@ def test_customer_cancels_and_gets_confirmation_email(client):
     from sqlalchemy import select
     from app.database import SessionLocal
     from app.models import User, Voucher
-    client.post('/api/auth/login', json={'email': 'linh@velastyle.vn', 'password': 'Vela@12345'})
+    client.post('/api/auth/login', json={'email': 'myy@hyma.vn', 'password': 'Hyma@12345'})
     with SessionLocal() as db:
-        linh = db.scalar(select(User).where(User.email == 'linh@velastyle.vn'))
+        linh = db.scalar(select(User).where(User.email == 'myy@hyma.vn'))
         was_simulated, linh.simulated = linh.simulated, False
         db.commit()
     try:
         fill_cart(client, 600000)
         mailer.outbox.clear()
-        order = client.post('/api/orders', json={**ADDRESS, 'voucher_code': 'NERA10'}).json()
+        order = client.post('/api/orders', json={**ADDRESS, 'voucher_code': 'HYMA10'}).json()
         mail = next(m for m in mailer.outbox if 'Đặt hàng thành công' in m['subject'])
-        assert f'NERA{order["id"]:05d}' in mail['body'] and 'NERA10' in mail['body']
+        assert f'HYMA{order["id"]:05d}' in mail['body'] and 'HYMA10' in mail['body']
     finally:
         with SessionLocal() as db:
-            db.scalar(select(User).where(User.email == 'linh@velastyle.vn')).simulated = was_simulated
+            db.scalar(select(User).where(User.email == 'myy@hyma.vn')).simulated = was_simulated
             db.commit()
     with SessionLocal() as db:
-        used = db.scalar(select(Voucher.used_count).where(Voucher.code == 'NERA10'))
+        used = db.scalar(select(Voucher.used_count).where(Voucher.code == 'HYMA10'))
     product = client.get('/api/orders').json()[0]
     cancelled = client.post(f'/api/orders/{order["id"]}/cancel').json()
     assert cancelled['status'] == 'Đã hủy' and cancelled['events'][-1]['status'] == 'Đã hủy' and not cancelled['cancellable']
@@ -266,19 +266,19 @@ def test_customer_cancels_and_gets_confirmation_email(client):
     again = client.post(f'/api/orders/{order["id"]}/cancel')
     assert again.status_code == 200 and [e['status'] for e in again.json()['events']].count('Đã hủy') == 1
     with SessionLocal() as db:
-        assert db.scalar(select(Voucher.used_count).where(Voucher.code == 'NERA10')) == used - 1
+        assert db.scalar(select(Voucher.used_count).where(Voucher.code == 'HYMA10')) == used - 1
     assert product['id'] == order['id']
 
 def test_status_change_adds_timeline_notification_and_email(client):
-    client.post('/api/auth/login', json={'email': 'linh@velastyle.vn', 'password': 'Vela@12345'})
+    client.post('/api/auth/login', json={'email': 'myy@hyma.vn', 'password': 'Hyma@12345'})
     fill_cart(client, 1)
     order_id = client.post('/api/orders', json=ADDRESS).json()['id']
-    client.post('/api/auth/login', json={'email': 'admin@velastyle.vn', 'password': 'Vela@12345'})
+    client.post('/api/auth/login', json={'email': 'admin@hyma.vn', 'password': 'Hyma@12345'})
     from sqlalchemy import select
     from app.database import SessionLocal
     from app.models import User
     with SessionLocal() as db:
-        linh = db.scalar(select(User).where(User.email == 'linh@velastyle.vn'))
+        linh = db.scalar(select(User).where(User.email == 'myy@hyma.vn'))
         was_simulated, linh.simulated = linh.simulated, True
         db.commit()
     try:
@@ -287,33 +287,33 @@ def test_status_change_adds_timeline_notification_and_email(client):
         client.patch(f'/api/admin/orders/{order_id}', json={'status': 'Đang giao'})
         assert not mailer.outbox
         with SessionLocal() as db:
-            db.scalar(select(User).where(User.email == 'linh@velastyle.vn')).simulated = False
+            db.scalar(select(User).where(User.email == 'myy@hyma.vn')).simulated = False
             db.commit()
         updated = client.patch(f'/api/admin/orders/{order_id}', json={'status': 'Đã giao'}).json()
     finally:
         with SessionLocal() as db:
-            db.scalar(select(User).where(User.email == 'linh@velastyle.vn')).simulated = was_simulated
+            db.scalar(select(User).where(User.email == 'myy@hyma.vn')).simulated = was_simulated
             db.commit()
     assert [e['status'] for e in updated['events']] == ['Đã xác nhận', 'Đang giao', 'Đã giao']
-    assert any('Đã giao' in m['subject'] and m['to'] == 'linh@velastyle.vn' for m in mailer.outbox)
-    client.post('/api/auth/login', json={'email': 'linh@velastyle.vn', 'password': 'Vela@12345'})
+    assert any('Đã giao' in m['subject'] and m['to'] == 'myy@hyma.vn' for m in mailer.outbox)
+    client.post('/api/auth/login', json={'email': 'myy@hyma.vn', 'password': 'Hyma@12345'})
     notes = client.get('/api/notifications').json()
     assert notes['unread'] >= 1 and notes['items'][0]['order_id'] == order_id
     assert client.post('/api/notifications/read').json()['unread'] == 0
     assert client.get('/api/notifications').json()['unread'] == 0
 
 def test_price_drop_and_restock_notify_favourites(client):
-    client.post('/api/auth/login', json={'email': 'linh@velastyle.vn', 'password': 'Vela@12345'})
+    client.post('/api/auth/login', json={'email': 'myy@hyma.vn', 'password': 'Hyma@12345'})
     product = client.get('/api/products/5').json()
     if not client.post('/api/favorites/5').json()['favorite']:
         client.post('/api/favorites/5')
-    client.post('/api/auth/login', json={'email': 'admin@velastyle.vn', 'password': 'Vela@12345'})
+    client.post('/api/auth/login', json={'email': 'admin@hyma.vn', 'password': 'Hyma@12345'})
     admin_product = next(p for p in client.get('/api/admin/products').json() if p['id'] == 5)
     body = {key: admin_product[key] for key in ['name', 'description', 'clip_text', 'category_id', 'brand_id', 'gender', 'color', 'material', 'style', 'thumbnail']}
     body.update(price=product['price'] - 50000, original_price=product['price'], sizes=[v['size'] for v in product['variants']], stock=0)
     assert client.put('/api/admin/products/5', json=body).json()['notified'] >= 1
     assert client.put('/api/admin/products/5', json={**body, 'stock': 10}).json()['notified'] >= 1
-    client.post('/api/auth/login', json={'email': 'linh@velastyle.vn', 'password': 'Vela@12345'})
+    client.post('/api/auth/login', json={'email': 'myy@hyma.vn', 'password': 'Hyma@12345'})
     kinds = {n['kind'] for n in client.get('/api/notifications').json()['items'] if n['product_id'] == 5}
     assert {'price_drop', 'back_in_stock'} <= kinds
 
@@ -351,7 +351,7 @@ def test_analytics_and_csv_export(admin):
         workbook = archive.read('xl/workbook.xml').decode('utf-8')
         assert 'Tổng quan' in workbook and 'Top sản phẩm' in workbook
         orders_sheet = archive.read('xl/worksheets/sheet4.xml').decode('utf-8')
-        assert 'NERA' in orders_sheet and '<v>' in orders_sheet  # numbers stay numeric
+        assert 'HYMA' in orders_sheet and '<v>' in orders_sheet  # numbers stay numeric
 
 def test_xlsx_writer_escapes_and_sanitises():
     from app.services.xlsx import workbook

@@ -1,4 +1,4 @@
-# NÉRA — Khác biệt từ chính bạn
+# HỲ.MA — Khác biệt từ chính bạn
 
 Website thời trang **giao diện tiếng Việt**, FastAPI + React/TypeScript (Vite) + PostgreSQL. Phong cách thiết kế Modern Minimalist Luxury (kem, trắng, đen than, be; bo tròn, gradient từ màu thương hiệu, nhiều khoảng trắng; có giao diện tối), ảnh thời trang thật, lưới sản phẩm theo mẫu tham khảo, responsive máy tính và điện thoại. Chạy trực tiếp Windows (Docker là tùy chọn), không cần GPU; Node.js chỉ cần khi sửa giao diện (bản build đã có sẵn).
 
@@ -7,7 +7,7 @@ Website thời trang **giao diện tiếng Việt**, FastAPI + React/TypeScript 
 Yêu cầu **Python 3.11 trở lên** (khuyến nghị **3.13**; nếu máy có nhiều phiên bản, dùng `py -3.13`). `start.ps1` tự chọn bản mới nhất có sẵn.
 
 ```powershell
-cd C:\Users\Admin\Downloads\deadlineMyy
+cd D:\deadline_LUAN_VAN\deadlineMyy   # thư mục chứa dự án (đổi nếu đặt ở nơi khác)
 py -3.13 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
 Copy-Item .env.example .env
@@ -26,8 +26,8 @@ Website: <http://localhost:8010>. API: <http://localhost:8010/docs>. Trang quả
 
 | Vai trò | Email | Mật khẩu mẫu |
 | --- | --- | --- |
-| Khách hàng | linh@velastyle.vn | Vela@12345 |
-| Quản trị | admin@velastyle.vn | Vela@12345 |
+| Khách hàng | myy@hyma.vn | Hyma@12345 |
+| Quản trị | admin@hyma.vn | Hyma@12345 |
 
 Tài khoản mẫu chỉ phục vụ phát triển local. Đổi mật khẩu/xóa tài khoản mẫu trước khi triển khai thực tế. Tài khoản tự đăng ký luôn có quyền khách hàng; API quản trị kiểm tra quyền ở máy chủ.
 
@@ -36,8 +36,8 @@ Tài khoản mẫu chỉ phục vụ phát triển local. Đổi mật khẩu/x�
 
 - **Docker** (chưa được chạy thử trong repo này, cần Docker Desktop): `docker compose up --build` rồi mở <http://localhost:8010>. Image dùng PyTorch bản CPU; `data/` và ảnh upload nằm trong volume. Embedding CLIP chưa có sẵn trong image, hãy tạo ở trang quản trị **Gợi ý & mô hình AI**.
 - **CI**: `.github/workflows/ci.yml` chạy lint (ruff, oxlint), `pytest`, kiểm tra migration khớp model (`alembic check`), build giao diện và `node --check` cho JS khi push.
-- **Cơ sở dữ liệu**: PostgreSQL 17, xem và truy vấn bằng pgAdmin 4. Tạo role `nera` và database `nera` (UTF-8, ICU `vi-VN`), rồi đặt trong `.env`: `DATABASE_URL=postgresql+psycopg://nera:MAT_KHAU@127.0.0.1:5432/nera`. Chuyển từ file SQLite cũ một lần: tắt server, chạy `.\.venv\Scripts\python.exe scripts/migrate_sqlite_to_postgres.py` trước khi chạy `start.ps1` (script mở SQLite chỉ đọc, từ chối database đích đã có dữ liệu, đối chiếu rồi mới commit). Vẫn chạy được không cần máy chủ bằng `DATABASE_URL=sqlite:///./data/velastyle.db`.
-- **Migration**: schema do `app/services/migrations.py::upgrade_database()` quản lý (tạo bảng, ALTER cũ, rồi Alembic). Khi sửa model, tạo revision: `.\.venv\Scripts\python.exe -m alembic revision --autogenerate -m "mô tả"`, xem lại file trong `db_migrations/versions/` (phải idempotent), rồi chạy lại server hoặc `scripts/init_db.py`. DB cũ chưa có bảng `alembic_version` được nhận tự động; sao lưu `data/velastyle.db` trước khi nâng cấp.
+- **Cơ sở dữ liệu**: PostgreSQL 17, xem và truy vấn bằng pgAdmin 4. Tạo role `hyma` và database `hyma` (UTF-8, ICU `vi-VN`), rồi đặt trong `.env`: `DATABASE_URL=postgresql+psycopg://hyma:MAT_KHAU@127.0.0.1:5432/hyma`. Chuyển từ file SQLite cũ một lần: tắt server, chạy `.\.venv\Scripts\python.exe scripts/migrate_sqlite_to_postgres.py` trước khi chạy `start.ps1` (script mở SQLite chỉ đọc, từ chối database đích đã có dữ liệu, đối chiếu rồi mới commit). Vẫn chạy được không cần máy chủ bằng `DATABASE_URL=sqlite:///./data/hyma.db`.
+- **Migration**: schema do `app/services/migrations.py::upgrade_database()` quản lý (tạo bảng, ALTER cũ, rồi Alembic). Khi sửa model, tạo revision: `.\.venv\Scripts\python.exe -m alembic revision --autogenerate -m "mô tả"`, xem lại file trong `db_migrations/versions/` (phải idempotent), rồi chạy lại server hoặc `scripts/init_db.py`. DB cũ chưa có bảng `alembic_version` được nhận tự động; sao lưu `data/hyma.db` trước khi nâng cấp.
 - Phát triển: `pip install -r requirements-dev.txt` (kèm `httpx2` cho TestClient của Starlette).
 
 ## Giao diện React, ALS và SigLIP (tùy chọn)
@@ -54,6 +54,7 @@ Banner trang chủ và trang **Dành riêng cho bạn** được thiết kế ri
 - Trang chủ gồm ba bộ sưu tập trình chiếu (có tạm dừng và điều khiển), bốn nhóm khám phá có số lượng thật, lưới tuyển chọn, câu chuyện mùa, hàng mới kéo ngang, bốn phong cách, chọn gu ba bước, sản phẩm được quan tâm, ba cẩm nang đầy đủ và FAQ.
 - Hiệu ứng xuất hiện theo vùng nhìn, chuyển trang, đổi tab không tải lại cả trang, chuyển ảnh banner, hover ảnh/nút, phản hồi yêu thích, mở modal và accordion. Tự ngừng trình chiếu khi trang bị ẩn hoặc người dùng đang tương tác. `prefers-reduced-motion` tắt các chuyển động không cần thiết.
 - Tìm kiếm gợi ý có debounce; lọc phong cách/ưu đãi và chip bỏ từng điều kiện; bộ lọc dạng ngăn kéo trên điện thoại; phân trang rút gọn khi nhiều trang.
+- **Mùa của sản phẩm** (20/11/2026, revision Alembic 0009): cột `products.season` nhận Xuân, Hạ, Thu, Đông hoặc Quanh năm. Trang Sản phẩm có bộ lọc «Mùa» (`GET /api/products?season=Hạ`); khối “Bốn mùa của tủ đồ” ở trang chủ mở đúng bộ lọc đó và hiện số thiết kế đang bán của từng mùa (`seasons` trong `GET /api/storefront`); đồ quanh năm không tính vào thẻ nào. Mùa được gán theo quy tắc trên tên và chất liệu (`app/services/seasons.py`, không phải AI) và quản trị viên sửa được trong biểu mẫu sản phẩm. Mùa không đi vào CLIP, TF-IDF hay CF, nên embedding và số liệu đánh giá không đổi.
 - Trang chi tiết có phóng to ảnh, bảng kích thước trong modal, chọn số lượng gắn với tồn kho, thông tin chất liệu/chăm sóc/giao hàng dạng accordion, đánh giá mẫu có nhãn và nút thêm giỏ cố định trên điện thoại.
 - Giỏ hàng có tiến độ miễn phí vận chuyển, chỉ dẫn các bước đặt hàng, tóm tắt cố định trên desktop. Cỡ chữ và khoảng cách được điều chỉnh trên cả các trang tài khoản và quản trị.
 - Mở rộng dữ liệu bằng `python scripts/expand_demo.py`; `seed_data.py` tự gọi bước này. Có thể tái tải 240 ảnh và manifest qua `python scripts/prepare_fashion_dataset.py` (cần mạng). Script này dùng ảnh độ phân giải cao đúng source ID, không dùng lặp ảnh.
@@ -70,33 +71,34 @@ Banner trang chủ và trang **Dành riêng cho bạn** được thiết kế ri
 - Trang chủ, menu, tìm kiếm, trang catalog có lọc giới tính, danh mục, thương hiệu, giá, màu, size; sắp xếp và phân trang.
 - Chi tiết thiết kế, xem nhanh, chọn size, đánh giá, danh sách yêu thích, lịch sử tương tác và hồ sơ sở thích.
 - Ảnh đại diện: thêm, đổi hoặc xóa từ trang tài khoản, kéo và thu phóng trong khung tròn trước khi lưu. Máy chủ lưu lại thành JPEG vuông 512×512 dưới tên ngẫu nhiên, bỏ metadata của ảnh gốc.
-- Đăng ký với tên, tên đăng nhập, email, số điện thoại, mật khẩu và nhập lại mật khẩu; xác nhận email bằng mã 6 số (hết hạn 10 phút, gửi lại tối thiểu sau 2 phút). Đăng nhập bằng email hoặc tên đăng nhập; quên mật khẩu nhận mã qua email; đăng nhập/đăng ký bằng Google (OAuth 2.0). Mật khẩu Argon2; phiên đăng nhập ngẫu nhiên lưu hash trong SQLite, cookie HttpOnly/SameSite. Không dùng mật khẩu hoặc user ID do client khai báo để thay quyền truy cập.
+- Đăng ký với tên, tên đăng nhập, email, số điện thoại, mật khẩu và nhập lại mật khẩu; xác nhận email bằng mã 6 số (hết hạn 10 phút, gửi lại tối thiểu sau 2 phút). Đăng nhập bằng email hoặc tên đăng nhập; quên mật khẩu nhận mã qua email; đăng nhập/đăng ký bằng Google hoặc Facebook (OAuth 2.0). Mật khẩu Argon2; phiên đăng nhập ngẫu nhiên lưu hash trong SQLite, cookie HttpOnly/SameSite. Không dùng mật khẩu hoặc user ID do client khai báo để thay quyền truy cập.
 - Cấu hình SMTP và Google trong `.env` (xem `.env.example`). Chưa cấu hình SMTP thì mã xác nhận được ghi trong cửa sổ chạy server (chế độ dev). Tài khoản có sẵn trước bản này được coi là đã xác nhận email.
 - Giỏ hàng lưu trong database, cập nhật số lượng, xóa, tính vận chuyển, đặt hàng **mô phỏng**, lịch sử đơn. Giảm tồn kho có điều kiện trong cùng transaction; hủy đơn có hoàn tồn kho và kiểm soát chuyển trạng thái.
 - Gợi ý CF, CLIP và Hybrid từ API; gợi ý cá nhân hóa tại trang chủ khi đăng nhập; cold-start từ mức độ phổ biến và sở thích đăng ký.
 - Tìm bằng ảnh tải lên qua CLIP thật. Kiểm tra định dạng, dung lượng 5 MB và độ phân giải 25 MP. Không lưu ảnh tìm kiếm.
+- Lọc kết quả tìm bằng ảnh theo đối tượng, danh mục, phong cách, màu và mức giá (trường form tùy chọn `gender`, `category`, `color`, `style`, `max_price`). Bộ lọc thu hẹp ứng viên **trước** khi so cosine, nên 12 kết quả là 12 món giống nhất trong nhóm đã chọn. Đổi bộ lọc thì trang tìm lại ngay với ảnh đang chọn (11/11/2026).
 - Quản trị sản phẩm (tải ảnh thật, thêm/sửa/ngừng bán), CRUD danh mục/thương hiệu, danh sách người dùng, đơn hàng, tương tác, dataset và cấu hình AI.
 - Tạo embedding, xây lại CF, chạy đánh giá ở background thread; trả ID tác vụ để giao diện thăm dò trạng thái và xem lỗi. Tác vụ bị ngắt khi khởi động lại được đánh dấu thất bại.
 - Dashboard và biểu đồ lấy số liệu từ cơ sở dữ liệu; chỉ hiển thị đánh giá khi đã chạy thực tế.
 
 ### Tính năng AI mở rộng
 
-- **Tìm bằng câu mô tả** (`/san-pham?q=…&ai=1`, nút **AI hiểu ý**): câu tiếng Việt (có hoặc không dấu) được dịch theo bảng thuật ngữ thời trang (`app/ai/semantic_search.py`, ghép cụm dài nhất trước) thành câu lệnh tiếng Anh cho CLIP, rồi xếp hạng bằng `0,65 × cos(văn bản, ảnh) + 0,35 × cos(văn bản, mô tả)`. Màu, loại đồ, đối tượng và phong cách nhận ra được cộng điểm ưu tiên. Trang hiển thị NÉRA đã hiểu câu như thế nào. Chưa có embedding thì lọc theo thuộc tính.
-- **Hoàn thiện set đồ** (trang chi tiết, `app/ai/outfit.py`): mỗi danh mục gọi các ô bổ trợ (áo → quần, áo khoác, giày, phụ kiện). Ứng viên cùng đối tượng, còn hàng, chấm `0,55 × tương đồng thẩm mỹ CLIP + 0,30 × hài hòa màu + 0,15 × cùng phong cách`. Mỗi ô có 3 lựa chọn thay thế ("Đổi món") và lý do phối.
+- **Tìm bằng câu mô tả** (`/san-pham?q=…&ai=1`, nút **AI hiểu ý**): câu tiếng Việt (có hoặc không dấu) được dịch theo bảng thuật ngữ thời trang (`app/ai/semantic_search.py`, ghép cụm dài nhất trước) thành câu lệnh tiếng Anh cho CLIP, rồi xếp hạng bằng `0,65 × cos(văn bản, ảnh) + 0,35 × cos(văn bản, mô tả)`. Màu, loại đồ, đối tượng và phong cách nhận ra được cộng điểm ưu tiên. Trang hiển thị HỲ.MA đã hiểu câu như thế nào. Chưa có embedding thì lọc theo thuộc tính.
+- **Hoàn thiện set đồ** (trang chi tiết, `app/ai/outfit.py`): mỗi danh mục gọi các ô bổ trợ (áo → quần/chân váy, áo khoác, giày, phụ kiện). Danh mục được xếp vào nhóm theo tên (`category_group` trong `app/repositories/catalog.py`: áo, quần, chân váy, váy liền, áo khoác, set, giày, phụ kiện), nên danh mục mới tạo trong trang quản trị (Áo thun, Quần jeans, Váy ngắn…) tự tham gia phối đồ, tìm kiếm AI và giá treo đồ. Ứng viên cùng đối tượng, còn hàng, chấm `0,55 × tương đồng thẩm mỹ CLIP + 0,30 × hài hòa màu + 0,15 × cùng phong cách`. Mỗi ô có 3 lựa chọn thay thế ("Đổi món") và lý do phối.
 - **Giải thích từng gợi ý**: “Vì bạn đã thêm vào giỏ *X*”. Món lịch sử đóng góp nhiều nhất được tìm bằng chính số hạng của mô hình (CF: trọng số × similarity, CLIP: trọng số × cosine, ALS: cosine vector ẩn). Hybrid hiển thị thêm tỉ lệ Hành vi / Hình ảnh trong điểm cuối.
 - **Đánh giá online và A/B test** (quản trị → **Đánh giá online (A/B)**): ghi lượt hiển thị (≥ 50% thẻ trên màn hình) và lượt nhấp của từng vị trí gợi ý vào bảng `rec_events`. Tính CTR và chuyển đổi (thêm giỏ hoặc mua trong 24 giờ sau khi nhấp). Thí nghiệm A/B chia người dùng cố định theo băm SHA-256, so sánh hai phương pháp bằng kiểm định z hai tỉ lệ. Khách chưa đăng nhập được nhận diện bằng một ID ngẫu nhiên lưu trong trình duyệt.
 - Khi khởi động, server nạp CLIP ở luồng nền (`CLIP_WARMUP=true`), để lần tìm đầu tiên không phải chờ.
 - **Tốc độ gợi ý**: mô hình đã fit (CF/ALS/EASE/RP3β, Markov) được giữ trong bộ nhớ và chỉ fit lại khi bảng tương tác hoặc danh mục thay đổi (nhận biết bằng một truy vấn đếm/tổng). Metadata embedding được đọc bằng một truy vấn thay vì một truy vấn cho mỗi sản phẩm. Hybrid qua HTTP giảm từ khoảng 400 ms xuống khoảng 100 ms trên dữ liệu demo.
 - **Giới hạn tần suất cho AI**: tìm bằng ảnh và tìm bằng câu mô tả tối đa `AI_RATE_LIMIT_PER_MINUTE` lần/phút mỗi IP (mặc định 30), vượt quá trả HTTP 429.
 - **Gợi ý theo phiên và độ mới**: món tương tác thứ n tính từ món gần nhất được nhân γⁿ (mặc định γ = 0,7, chọn trên dữ liệu Amazon thật) trong CF, EASE, RP3β và hồ sơ CLIP. Trang chủ có dải **Vì bạn vừa xem** (`/api/recommendations/session`), dựa trên tối đa 10 món vừa xem lưu trong trình duyệt, nên khách chưa đăng nhập cũng có gợi ý.
-- **Quản lý mô hình** (quản trị → Gợi ý & mô hình AI): chọn mô hình hành vi cho Hybrid (CF, ALS, EASE, RP3β), chỉnh siêu tham số và γ, cộng thêm hai thành phần vào Hybrid: chuỗi mua kế tiếp (Markov bậc 1, `ai/sequence.py`) và độ giống mô tả TF-IDF (`ai/text_similarity.py`). Có hai nút chọn sẵn: **Cấu hình gốc** (mặc định của mã nguồn, CF + CLIP, đúng công thức trong luận văn) và **Tối ưu cho dữ liệu thật (Amazon)** (RP3β + 0,2 Markov + 0,2 TF-IDF, NDCG@10 0,108 trên Amazon Fashion). Nút thứ ba **Tối ưu cho cửa hàng (ALS + CLIP)** áp dụng preset `shop`, chọn trên tập kiểm định của dữ liệu cửa hàng; database `nera` dùng preset này từ 09/11/2026 (xem [Dữ liệu hành vi theo phiên](#dữ-liệu-hành-vi-theo-phiên-09112026)). Nhóm **Nhánh CLIP** của form chỉnh tỉ trọng ảnh (`image_weight`, mặc định 0,6, phần còn lại là văn bản) và quy tắc α hiệu dụng (`cold_ramp`, mặc định bật). Markov và TF-IDF nằm trong nhóm **Phần mở rộng (ngoài CF + CLIP)**. Phần đánh giá so sánh đủ 6 mô hình theo cấu hình đang dùng.
+- **Quản lý mô hình** (quản trị → Gợi ý & mô hình AI): chọn mô hình hành vi cho Hybrid (CF, ALS, EASE, RP3β), chỉnh siêu tham số và γ, cộng thêm hai thành phần vào Hybrid: chuỗi mua kế tiếp (Markov bậc 1, `ai/sequence.py`) và độ giống mô tả TF-IDF (`ai/text_similarity.py`). Có hai nút chọn sẵn: **Cấu hình gốc** (mặc định của mã nguồn, CF + CLIP, đúng công thức trong luận văn) và **Tối ưu cho dữ liệu thật (Amazon)** (RP3β + 0,2 Markov + 0,2 TF-IDF, NDCG@10 0,108 trên Amazon Fashion). Nút thứ ba **Tối ưu cho cửa hàng (RP3β + CLIP)** áp dụng preset `shop`, chọn trên tập kiểm định của dữ liệu cửa hàng (chọn lại ngày 28/11/2026; trước đó là ALS + CLIP); database `hyma` dùng preset này cùng α = 0,75 (xem [Cập nhật 28/11/2026](#cập-nhật-28112026-catalog-404-thiết-kế-1500-khách-mô-phỏng)). Nhóm **Nhánh CLIP** của form chỉnh tỉ trọng ảnh (`image_weight`, mặc định 0,6, phần còn lại là văn bản) và quy tắc α hiệu dụng (`cold_ramp`, mặc định bật). Markov và TF-IDF nằm trong nhóm **Phần mở rộng (ngoài CF + CLIP)**. Phần đánh giá so sánh đủ 6 mô hình theo cấu hình đang dùng.
 
 ### Thương mại điện tử
 
-- **Mã giảm giá**: giảm theo %, giảm số tiền, hoặc miễn phí vận chuyển; hỗ trợ đơn tối thiểu, mức giảm tối đa và số lượt. Lượt dùng được đếm bằng câu lệnh UPDATE có điều kiện, nên hai người không cùng lấy được lượt cuối. Có 3 mã minh họa: `NERA10`, `CHAOBAN`, `FREESHIP`. Quản trị → **Mã giảm giá**.
+- **Mã giảm giá**: giảm theo %, giảm số tiền, hoặc miễn phí vận chuyển; hỗ trợ đơn tối thiểu, mức giảm tối đa và số lượt. Lượt dùng được đếm bằng câu lệnh UPDATE có điều kiện, nên hai người không cùng lấy được lượt cuối. Có 3 mã minh họa: `HYMA10`, `CHAOBAN`, `FREESHIP`. Quản trị → **Mã giảm giá**.
 - **Phí vận chuyển theo khu vực**: chọn 1 trong 34 tỉnh/thành (từ 01/07/2025) khi đặt hàng. Kho giả định ở TP.HCM: nội thành 20.000đ (1–2 ngày), miền Nam 30.000đ, miền Trung & Tây Nguyên 35.000đ, miền Bắc 40.000đ. Miễn phí cho đơn từ 999.000đ.
 - **Thanh toán, không cần đăng ký doanh nghiệp**: COD, **VietQR** và **payOS**.
-  - **VietQR** (`app/services/vietqr.py`): chuyển khoản vào tài khoản ngân hàng cá nhân. Mã QR từ img.vietqr.io có sẵn số tiền và nội dung `NERA<mã đơn>`. Khách bấm “Tôi đã chuyển khoản”, quản trị bấm “Xác nhận đã nhận tiền” sau khi thấy tiền vào tài khoản. Cấu hình bằng `VIETQR_BANK`, `VIETQR_ACCOUNT_NO`, `VIETQR_ACCOUNT_NAME`.
+  - **VietQR** (`app/services/vietqr.py`): chuyển khoản vào tài khoản ngân hàng cá nhân. Mã QR từ img.vietqr.io có sẵn số tiền và nội dung `HYMA<mã đơn>`. Khách bấm “Tôi đã chuyển khoản”, quản trị bấm “Xác nhận đã nhận tiền” sau khi thấy tiền vào tài khoản. Cấu hình bằng `VIETQR_BANK`, `VIETQR_ACCOUNT_NO`, `VIETQR_ACCOUNT_NAME`.
   - **payOS** (`app/services/payos.py`, của Casso, cá nhân đăng ký được tại https://my.payos.vn): tạo link thanh toán ký HMAC-SHA256. Đơn được xác nhận tự động qua webhook có chữ ký. Trang trả về không có chữ ký, nên hệ thống hỏi lại trạng thái từ API payOS trước khi tin. Cấu hình bằng các khóa `PAYOS_*`.
   - Chưa cấu hình thì lựa chọn tương ứng hiển thị là chưa sẵn sàng.
   - **Hạn thanh toán**: đơn VietQR/payOS giữ hàng trong `PAYMENT_TIMEOUT_MINUTES` phút (mặc định 30). Trang Đơn hàng hiện "Thanh toán trước HH:MM"; link payOS đóng đúng hạn đó (`expiredAt`). Sau hạn cộng thêm 5 phút ân hạn, đơn chưa thanh toán tự hủy: hoàn kho, trả lượt voucher, báo cho khách. Việc dọn chạy mỗi phút ở luồng nền và mỗi lần mở danh sách đơn.
@@ -128,6 +130,8 @@ Hoặc đăng nhập quản trị → **Gợi ý & mô hình AI** → tạo đ�
 CLIP `openai/clip-vit-base-patch32` chạy PyTorch trên CPU. Lần đầu cần mạng để tải trọng số từ Hugging Face (hàng trăm MB, lưu trong cache của máy). Lần sau tái sử dụng cache. Encoder nạp lười một lần mỗi tiến trình và tái sử dụng. Sinh embedding trước, không chạy CLIP cho cả catalog trong mỗi lượt xem trang.
 
 Ảnh hợp lệ được encode thành 512 chiều; văn bản dùng metadata tiếng Anh có sẵn vì CLIP này được tối ưu cho tiếng Anh. Kết hợp `normalize(0.6 × ảnh + 0.4 × văn bản)`. Thiếu ảnh dùng vector văn bản thật và ghi `image_available=False`. Fingerprint bao gồm model, metadata và nội dung ảnh; không dùng embedding ngẫu nhiên, không dùng kết quả cũ sau khi sản phẩm đổi. Vector ảnh, văn bản và kết hợp lưu `.npz`; database lưu metadata và đường dẫn.
+
+**Đa dạng hóa (MMR, 11/11/2026).** Tham số `mmr_lambda` trong *Gợi ý & mô hình AI → Nâng cao* sắp lại top-K đã lọc: mỗi món kế tiếp có điểm `λ · độ liên quan − (1 − λ) · độ giống CLIP lớn nhất với các món đã chọn` (`app/ai/diversity.py`, 40 ứng viên đầu). Mặc định λ = 1 (tắt), nên mọi số liệu đã công bố không đổi. *Đánh giá mô hình* có bảng đánh đổi cho λ ∈ {1; 0,9; 0,8; 0,7; 0,5}. Trên bản sao database `hyma` ngày 11/11/2026 (649 người dùng test, ALS + CLIP, K = 10): λ = 1 NDCG 0,1626 / đa dạng 0,348; λ = 0,8 NDCG 0,1647 / đa dạng 0,354; λ = 0,5 NDCG 0,1604 / đa dạng 0,374. Chênh lệch NDCG rất nhỏ, chưa kiểm định ý nghĩa.
 
 Khi chưa có embedding, trang mua sắm vẫn chạy; API ghi rõ fallback phổ biến hoặc cùng danh mục. Tìm bằng ảnh báo HTTP 503 thay vì giả lập CLIP.
 
@@ -164,6 +168,8 @@ Cần tối thiểu 3 người đánh giá hợp lệ và embedding cho mọi s�
 
 ### Dữ liệu hành vi theo phiên (09/11/2026)
 
+> Mục này giữ làm lịch sử: báo cáo luận văn VER3 trích dẫn các số liệu dưới đây (tác vụ #17). Số liệu hiện hành, sau khi dựng lại catalog và tăng lên 1.500 khách mô phỏng, nằm ở mục [Cập nhật 28/11/2026](#cập-nhật-28112026-catalog-404-thiết-kế-1500-khách-mô-phỏng).
+
 Dữ liệu seed cũ chỉ có 51 người dùng đánh giá được. Tương tác được bốc ngẫu nhiên, độc lập, theo một nhãn duy nhất là phong cách, mà nhãn này do biên tập gán chứ không suy ra từ ảnh. Vì vậy thứ tự tương tác và nội dung ảnh không mang tín hiệu: CLIP thấp hơn cả Popularity, và khoảng tin cậy rộng khoảng ±0,10 nên số liệu dao động mạnh giữa các lần chạy.
 
 `expand_behaviour()` (`app/services/demo_data.py`, chạy trong `seed_data.py` / `expand_demo.py`, một lần, cờ `expanded_behaviour_v3`) thêm **600 khách mô phỏng** với 17.207 tương tác trong 90 ngày, đều gắn `simulated`:
@@ -173,7 +179,7 @@ Dữ liệu seed cũ chỉ có 51 người dùng đánh giá được. Tương t
 - **Tham số cố định trước.** Mọi tham số (`TASTE`, `SESSION`, seed `11092026`) được đặt trước khi chạy đánh giá và không chỉnh theo kết quả.
 - **Không tự tạo lợi thế.** Bộ sinh không đọc embedding CLIP, log tương tác hay mô hình đang so sánh.
 
-Đây vẫn là **dữ liệu mô phỏng**: chỉ chứng minh mô hình học được kiểu hành vi đã giả định, không thay cho dữ liệu thật (mục Amazon) hay A/B test. Sao lưu trước khi thêm dữ liệu: `data/nera-backup-truoc-du-lieu-hanh-vi-2026-11-09.dump` (`pg_restore`).
+Đây vẫn là **dữ liệu mô phỏng**: chỉ chứng minh mô hình học được kiểu hành vi đã giả định, không thay cho dữ liệu thật (mục Amazon) hay A/B test. Sao lưu trước khi thêm dữ liệu: `data/hyma-backup-truoc-du-lieu-hanh-vi-2026-11-09.dump` (`pg_restore`).
 
 **Bám đề tài: Hybrid = lọc cộng tác + CLIP.** Đề tài là *"Xây dựng hệ gợi ý lai ghép cho sản phẩm thời trang: Lọc cộng tác kết hợp đặc trưng đa phương thức CLIP"*. Vì vậy cấu hình chính chỉ gồm hai nhánh: hành vi (CF) và nội dung (CLIP ảnh + văn bản). Markov và TF-IDF là **phần mở rộng**, mặc định tắt (preset Amazon).
 
@@ -194,7 +200,7 @@ Dữ liệu seed cũ chỉ có 51 người dùng đánh giá được. Tương t
 | ALS + CLIP 0,3 / 0,7 | 0,156 (không giữ: qua 5 seed bằng 0,6 / 0,4) |
 | RP3β + CLIP + 0,2 Markov + 0,2 TF-IDF (mở rộng) | 0,152 |
 
-- **Chọn:** preset `shop` = ALS (4 nhân tố, λ = 10) + CLIP 0,6 / 0,4, α = 0,5, γ = 0,7. Database `nera` dùng cấu hình này từ 09/11/2026; thay đổi có ghi nhật ký và hoàn tác được trong trang quản trị.
+- **Chọn:** preset `shop` = ALS (4 nhân tố, λ = 10) + CLIP 0,6 / 0,4, α = 0,5, γ = 0,7. Database `hyma` dùng cấu hình này từ 09/11/2026; thay đổi có ghi nhật ký và hoàn tác được trong trang quản trị.
 - **Nhánh CLIP:** CLIP-kNN chỉ hơn hồ sơ trung bình 0,6%, nên giữ hồ sơ trung bình như luận văn.
 - **α:** α = 0,5, giá trị luận văn đặt trước, tốt nhất ở mọi nhánh hành vi.
 - **Quy tắc α hiệu dụng:** α cố định chỉ hơn 0,3%, nên giữ quy tắc của luận văn (`cold_ramp`).
@@ -248,9 +254,68 @@ Kết luận cho đề tài:
 3. **Phần mở rộng.** Markov + TF-IDF tăng thêm khoảng +0,014. Đây là phần ngoài đề tài, nên chỉ được nêu như hướng mở rộng.
 4. **Không cần train thêm.** Khoảng tin cậy đã đủ hẹp. Dữ liệu thật đã chạm trần (`docs/guides/real-data-experiment.md`).
 
+### Cập nhật 28/11/2026: catalog 404 thiết kế, 1.500 khách mô phỏng
+
+Catalog được dựng lại thành **404 thiết kế đang bán** (đủ 46/46 kiểu theo danh sách đề xuất). Hành vi mô phỏng được tạo lại bằng `expand_behaviour(db, users=1500)` (cùng bộ sinh, cùng tham số, seed `11092026`, 90 ngày), sau khi xóa 600 khách mô phỏng cũ: **1.552 người dùng, 43.686 tương tác**, mọi sản phẩm đều có tương tác. Không chạy `expand_demo.py`. Sao lưu: `data/hyma-backup-truoc-tang-1500-khach-2026-11-28.dump`. Vẫn là **dữ liệu mô phỏng**, các giới hạn ở mục trên không đổi.
+
+**Chọn lại cấu hình trên tập kiểm định** (tách từ train như trên; tập test không dùng để chọn). Lưới thử: nhánh hành vi CF / ALS (4, 8, 16 nhân tố) / EASE / RP3β (α_RP3 0,5–1, β 0–0,3), γ 0,3–1, tỉ trọng ảnh 0 / 0,3 / 0,6 / 1, α 0–1, quy tắc α hiệu dụng bật/tắt; Markov và TF-IDF thử riêng như phần mở rộng.
+
+| NDCG@10 trên tập kiểm định | Giá trị |
+| --- | --- |
+| Cấu hình 09/11 (ALS + CLIP, γ = 0,7, α = 0,5) | 0,112 |
+| RP3β (0,8; 0,2) + CLIP, γ = 0,7, α = 0,5 | 0,141 |
+| **RP3β (0,8; 0,2) + CLIP 0,6 / 0,4, γ = 0,3, α = 0,75** | **0,156** |
+| … γ = 0,4 / 0,5 | 0,156 / 0,151 |
+| … tỉ trọng ảnh 0 / 0,3 / 1 (γ = 0,7) | 0,140 / 0,142 / 0,139 |
+| Mở rộng: + Markov 0,2 (γ = 0,5) | 0,162 |
+
+- **Chọn:** preset `shop` = RP3β (α_RP3 = 0,8, β = 0,2) + CLIP 0,6 / 0,4, γ = 0,3, quy tắc α hiệu dụng bật; Hybrid α = 0,75. Database `hyma` dùng cấu hình này từ 28/11/2026 (nhật ký cấu hình trong trang quản trị, hoàn tác được).
+- Tỉ trọng ảnh và tham số RP3β chỉ chênh dưới 0,005 nên giữ 0,6 / 0,4 của luận văn. Markov ngoài đề tài nên chỉ báo cáo như mở rộng.
+
+**Kết quả test** (tác vụ #30, `artifacts/evaluation-2026-11-28-de-tai.json`): 1.552 người dùng test, 41.332 tương tác train, K = 10, KTC 95% bootstrap.
+
+| Phương pháp | NDCG@10 [KTC 95%] | Hit Rate@10 | Coverage |
+| --- | --- | --- | --- |
+| **Hybrid (RP3β + CLIP, α = 0,75)** | **0,167** [0,152; 0,183] | 0,273 | 69% |
+| RP3β | 0,158 [0,143; 0,173] | 0,260 | 64% |
+| ALS | 0,123 [0,109; 0,137] | 0,216 | 26% |
+| CF cosine | 0,105 [0,093; 0,117] | 0,194 | 99% |
+| Popularity | 0,095 [0,081; 0,107] | 0,158 | 8% |
+| EASE | 0,085 [0,074; 0,096] | 0,157 | 89% |
+| CLIP | 0,070 [0,061; 0,080] | 0,140 | 98% |
+
+- **Hybrid hơn mọi phương pháp khác có ý nghĩa thống kê:** − RP3β +0,009 [0,005; 0,013], − ALS +0,045, − CF +0,063, − Popularity +0,073, − CLIP +0,097.
+- **CLIP trong Hybrid:** kết hợp 0,167, chỉ văn bản 0,168, chỉ ảnh 0,165, không CLIP 0,158; CLIP kết hợp hơn không CLIP +0,009 [0,005; 0,013], có ý nghĩa.
+- **Độ rộng KTC** của Hybrid giảm từ 0,046 (651 người) còn 0,031.
+- **Hạn chế cần nêu:** khi tách theo một mốc thời gian chung (700 người), Hybrid 0,067 ngang Popularity 0,068. Với lịch sử chỉ 1 món, quy tắc α hiệu dụng làm Hybrid còn 0,121, trong khi α cố định đạt 0,171 (như nhận xét ở mục 09/11).
+
+**Độ vững theo seed** (`scripts/robustness_check.py`, nay sinh lại đúng số khách của database và dùng α đang cấu hình; công thức luận văn giữ α = 0,5; `artifacts/robustness-2026-11-28.json`, khoảng 2 phút). 5 seed, mỗi seed 1.552 người dùng test.
+
+| NDCG@10 (trung bình ± độ lệch chuẩn, 5 seed) | Giá trị | Hybrid hơn có ý nghĩa |
+| --- | --- | --- |
+| Mở rộng: RP3β + CLIP + Markov + TF-IDF | 0,173 ± 0,009 | 0/5 (kém ở 5/5) |
+| **Hybrid theo cấu hình chọn (RP3β + CLIP 0,6 / 0,4)** | **0,158 ± 0,007** | — |
+| … chỉ văn bản / CLIP 0,3 / 0,7 | 0,159 ± 0,007 | 0/5 |
+| … với α cố định | 0,158 ± 0,007 | 0/5 |
+| … chỉ ảnh | 0,157 ± 0,007 | 0/5 |
+| … không CLIP (= RP3β) | 0,152 ± 0,007 | **5/5** |
+| ALS | 0,109 ± 0,012 | 5/5 |
+| CF cosine γ = 1 (nhánh CF của luận văn) | 0,106 ± 0,013 | 5/5 |
+| Công thức luận văn (CF cosine, γ = 1, + CLIP, α = 0,5) | 0,104 ± 0,012 | 5/5 |
+| CF cosine γ = 0,3 | 0,102 ± 0,007 | 5/5 |
+| Popularity | 0,083 ± 0,011 | 5/5 |
+| CLIP | 0,061 ± 0,007 | 5/5 |
+
+Kết luận cập nhật:
+
+1. **CLIP cải thiện nhánh hành vi được chọn.** RP3β + CLIP hơn RP3β đứng riêng ở 5/5 seed (+0,006 trung bình) và trên tập test (+0,009, có ý nghĩa).
+2. **Với CF cosine của công thức gốc, CLIP không còn giúp trên dữ liệu mới** (0,106 → 0,104; kém có ý nghĩa ở 1/5 seed), khác với kết quả 09/11 (+27%). Đây là điểm phải sửa trong luận văn: lợi ích của CLIP phụ thuộc nhánh hành vi đi kèm.
+3. **Đa phương thức.** Ảnh + văn bản không khác có ý nghĩa so với chỉ ảnh hay chỉ văn bản (0/5 seed hơn, tối đa 1/5 kém).
+4. **Phần mở rộng** Markov + TF-IDF tăng thêm khoảng +0,015 nhưng nằm ngoài đề tài.
+
 ## Dữ liệu mẫu và phạm vi
 
-**Catalog hiện có 257 thiết kế đang bán: 17 thiết kế biên tập và 240 sản phẩm Fashion Product Images có ảnh gốc khác nhau, độ phân giải 960×1280.** Có 52 tài khoản seed cùng 600 khách mô phỏng hành vi (không đăng nhập được), 23.351 tương tác (đếm ngày 09/11/2026), 274 đánh giá mẫu và 84 đơn hàng lịch sử mô phỏng (ngoài các đơn phát sinh khi kiểm tra). Các bản ghi mẫu có nhãn rõ ràng. Script mở rộng idempotent, không ghi đè tồn kho hoặc dữ liệu người dùng đã có.
+**Catalog hiện có 404 thiết kế đang bán (đếm ngày 28/11/2026, đủ 46/46 kiểu theo danh sách đề xuất của chủ shop).** Có 52 tài khoản seed cùng 1.500 khách mô phỏng hành vi (không đăng nhập được), 43.686 tương tác, 34 đánh giá mẫu và 53 đơn hàng lịch sử mô phỏng (đếm ngày 28/11/2026, ngoài các đơn phát sinh khi kiểm tra). Trước đó (09/11/2026) catalog có 257 thiết kế từ Fashion Product Images và 600 khách mô phỏng. Các bản ghi mẫu có nhãn rõ ràng. Script mở rộng idempotent, không ghi đè tồn kho hoặc dữ liệu người dùng đã có.
 
 Tên thương hiệu, mô tả, giá, tồn kho, tài khoản và tương tác seed là dữ liệu minh họa, không phải dữ liệu kinh doanh. Đơn hàng không thu tiền và không vận chuyển thật. Kết quả đánh giá trên seed được ghi nhãn mô phỏng trong dashboard.
 
@@ -271,9 +336,13 @@ Nguồn ảnh biên tập: `app/static/images/assets.json` (Unsplash). Catalog m
 
 # Nhập CSV; bỏ trùng tên, báo lỗi từng dòng, không tải ảnh tùy ý từ Internet
 .\.venv\Scripts\python.exe scripts/import_dataset.py data/processed/products.csv
+
+# Gán mùa: chạy thử ghi data/seasons-<ngày>.csv (không ghi DB); sửa cột season_de_xuat nếu cần, rồi --apply
+.\.venv\Scripts\python.exe scripts/assign_seasons.py
+.\.venv\Scripts\python.exe scripts/assign_seasons.py --apply data/seasons-2026-11-20.csv
 ```
 
-Các cột: `name,description,price,gender,color,material,style,thumbnail,category,brand,clip_text`; tùy chọn `stock,sizes,original_price`. `sizes` dùng dấu `|` (ví dụ `S|M|L`). `thumbnail` là đường dẫn `/static/images/ten-anh.jpg` hoặc `/static/uploads/ten-anh.jpg` có thật trên máy. Importer tạo danh mục/thương hiệu khi cần, validate bằng Pydantic và xử lý transaction từng dòng. Sau import, tạo/cập nhật embedding. Quản trị viên cũng có thể nhập ở trang **Quản trị → Dữ liệu → Nhập sản phẩm từ CSV**: kiểm tra trước rồi mới thêm, dùng chung logic với script.
+Các cột: `name,description,price,gender,color,material,style,season,thumbnail,category,brand,clip_text`; tùy chọn `season,stock,sizes,original_price` (`season` để trống thì đoán theo tên và chất liệu). `sizes` dùng dấu `|` (ví dụ `S|M|L`). `thumbnail` là đường dẫn `/static/images/ten-anh.jpg` hoặc `/static/uploads/ten-anh.jpg` có thật trên máy. Importer tạo danh mục/thương hiệu khi cần, validate bằng Pydantic và xử lý transaction từng dòng. Sau import, tạo/cập nhật embedding. Quản trị viên cũng có thể nhập ở trang **Quản trị → Dữ liệu → Nhập sản phẩm từ CSV**: kiểm tra trước rồi mới thêm, dùng chung logic với script.
 
 ## Kiểm thử
 
@@ -287,7 +356,7 @@ $env:RUN_CLIP_TESTS = '1'
 .\.venv\Scripts\python.exe -m pytest -q
 ```
 
-Kiểm tra trên trình duyệt (luồng mua hàng và quản trị thật, hiệu năng điện thoại): xem `scripts/browser_checks/README.md`. Các script này chạy trên một server cô lập, không đụng database `nera`.
+Kiểm tra trên trình duyệt (luồng mua hàng và quản trị thật, hiệu năng điện thoại): xem `scripts/browser_checks/README.md`. Các script này chạy trên một server cô lập, không đụng database `hyma`.
 
 Kiểm thử mặc định dùng SQLite tạm riêng, không tác động database đang sử dụng. Chạy trên PostgreSQL: đặt `TEST_DATABASE_URL` trỏ tới database có tên kết thúc bằng `_test` (database này bị xóa sạch khi chạy test). Bao phủ auth, quyền admin, CSRF khác origin, CRUD, filter/sort, giỏ/đặt hàng/tồn kho, debounce, favorite, cold-start, CF, công thức hybrid, cosine, chống leakage, chỉ số xếp hạng và API gợi ý. Tích hợp CLIP kiểm tra vector ảnh/văn bản thật và chuẩn L2.
 
@@ -307,4 +376,4 @@ Kiểm tra trình duyệt tùy chọn (Chrome cài sẵn trên Windows):
 
 API không tin user ID do client truyền; luôn lấy người dùng từ session. Frontend dùng Fetch API và server API thật. Jinja2 escape template, JavaScript escape dữ liệu trước khi render. Image path bị giới hạn trong thư mục static; upload được giải mã và mã hóa lại JPEG với tên ngẫu nhiên. Không cho frontend tự ghi sự kiện purchase/cart/favorite giả qua `/api/interactions`.
 
-File database `data/velastyle*.db`, bản xuất `data/*.sql`, ảnh upload, cache model, `.env` và NumPy embeddings không đưa vào Git. Giao diện React đã được build sẵn vào `app/static/dist`; chỉ cần Node.js khi sửa `frontend/src`. `COOKIE_SECURE=true` khi dùng HTTPS. Đây là bản local một tiến trình; chưa thiết kế cho nhiều worker, payment thật, khôi phục mật khẩu qua email hoặc huấn luyện phân tán. Không xuất bản lên Sites vì runtime Sites không hỗ trợ backend Python/PyTorch theo yêu cầu.
+File database `data/*.db` (hyma.db và các bản sao lưu hyma-backup-*.db), bản xuất `data/*.sql`, ảnh upload, cache model, `.env` và NumPy embeddings không đưa vào Git. Giao diện React đã được build sẵn vào `app/static/dist`; chỉ cần Node.js khi sửa `frontend/src`. `COOKIE_SECURE=true` khi dùng HTTPS. Đây là bản local một tiến trình; chưa thiết kế cho nhiều worker, payment thật, khôi phục mật khẩu qua email hoặc huấn luyện phân tán. Không xuất bản lên Sites vì runtime Sites không hỗ trợ backend Python/PyTorch theo yêu cầu.

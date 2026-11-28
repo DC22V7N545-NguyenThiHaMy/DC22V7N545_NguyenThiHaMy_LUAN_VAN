@@ -1,4 +1,4 @@
-"""Render the use case diagrams of NERA-UseCase.mdj to PNG (usecase/), in StarUML's black-and-white style, without StarUML.
+"""Render the use case diagrams of HYMA-UseCase.mdj to PNG (usecase/), in StarUML's black-and-white style, without StarUML.
 
 Run from the repository root:  .venv\\Scripts\\python.exe docs/uml/render_usecase.py
 Reads the views that build_usecase.py wrote (positions and sizes of the system box, actors and use cases, and which views
@@ -15,7 +15,7 @@ from PIL import ImageFont
 from playwright.sync_api import sync_playwright
 
 HERE = Path(__file__).parent
-SOURCE = HERE / 'NERA-UseCase.mdj'
+SOURCE = HERE / 'HYMA-UseCase.mdj'
 OUT = HERE / 'usecase'
 FONT = ImageFont.truetype('C:/Windows/Fonts/arialbd.ttf', 13)
 MARGIN = 24

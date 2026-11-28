@@ -1,6 +1,6 @@
 /* ==========================================================================================================================
-   NÉRA in the Style+ layout (08/11/2026, from the layout picture the owner chose). Loaded last, shopper pages only
-   (body.studio). NÉRA keeps its name, wordmark and flower; colours are the layout's palette (scripts/build_brown_theme.py:
+   HỲ.MA in the Style+ layout (08/11/2026, from the layout picture the owner chose). Loaded last, shopper pages only
+   (body.studio). HỲ.MA keeps its name, wordmark and flower; colours are the layout's palette (scripts/build_brown_theme.py:
    burgundy #7A0D2E, near-black #171717, light page #F8F4F4, light grey #E6E2DB, gold #D4AF37; since 08/11 evening the
    colour card Ivory #FAF7F2, Sand #E9DCCF, Mocha #8B5A3C, Espresso #332016, Champagne #BA9878); type is bold sans as in the
    picture. First round: tokens, type, header, product card and the home page. Other screens follow after approval.
@@ -20,20 +20,20 @@
 :root[data-theme="dark"] { --plus-tile: #211a15; }
 @media (max-width: 900px) { :root { --plus-header-h: 64px; } }
 
-/* ---- Header: the NÉRA floating capsule as before the Style+ round (studio.css), at the owner's request; only the
+/* ---- Header: the HỲ.MA floating capsule as before the Style+ round (studio.css), at the owner's request; only the
    new pieces are styled here: number badges on the favourites and the bag, and the round account avatar. ---- */
 :root body.studio .header .cart-count { position: absolute; top: 0; right: -2px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; display: grid; place-items: center;
-  background: var(--nera-primary); color: #fff; font: 700 10.5px/1 var(--sans); box-shadow: 0 0 0 2px var(--nera-surface); }
+  background: var(--hyma-primary); color: #fff; font: 700 10.5px/1 var(--sans); box-shadow: 0 0 0 2px var(--hyma-surface); }
 :root body.studio .header .header-account { display: grid; place-items: center; width: 38px; height: 38px; margin-left: 6px; border-radius: 50%; overflow: hidden;
-  color: inherit; border: 1.5px solid var(--nera-border); }
+  color: inherit; border: 1.5px solid var(--hyma-border); }
 :root body.studio .header .header-account svg { width: 19px; height: 19px; }
 :root body.studio .header .header-account .header-avatar { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; box-shadow: none; }
-:root body.studio .header .header-initial { width: 100%; height: 100%; display: grid; place-items: center; background: var(--nera-primary); color: #fff; font: 700 15px/1 var(--sans); }
+:root body.studio .header .header-initial { width: 100%; height: 100%; display: grid; place-items: center; background: var(--hyma-primary); color: #fff; font: 700 15px/1 var(--sans); }
 
 /* ---- Buttons of the layout ----------------------------------------------------------------------------------------- */
 :root body.studio .plus-cta, :root body.studio .plus-ghost, :root body.studio .plus-sale-cta { display: inline-flex; align-items: center; justify-content: center; gap: 10px;
   min-height: 50px; padding: 0 26px; border-radius: 10px; font: 600 15px/1 var(--sans); letter-spacing: 0; text-transform: none; cursor: pointer; }
-:root body.studio .plus-cta { border: 0; color: #fff; background: var(--nera-primary); box-shadow: 0 12px 26px -14px rgb(51 32 22 / .5);
+:root body.studio .plus-cta { border: 0; color: #fff; background: var(--hyma-primary); box-shadow: 0 12px 26px -14px rgb(51 32 22 / .5);
   transition: transform .25s ease, box-shadow .25s ease, filter .25s ease; }
 :root body.studio .plus-cta:hover { color: #fff; filter: brightness(1.08); transform: translateY(-2px); box-shadow: 0 16px 30px -14px rgb(51 32 22 / .55); }
 :root body.studio .plus-ghost { color: #fff; background: rgb(255 255 255 / .06); border: 1px solid rgb(255 255 255 / .5); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
@@ -78,7 +78,7 @@
 :root body.studio :is(.plus-banner-solid, .plus-banner-outline) { display: inline-flex; align-items: center; justify-content: center; min-height: 50px; padding: 0 32px; border-radius: 0;
   font: 500 13px/1 var(--sans); letter-spacing: .14em; text-transform: uppercase; cursor: pointer; transition: background-color .25s, color .25s, box-shadow .25s; }
 :root body.studio .plus-banner-solid { border: 1px solid #2a2421; background: #2a2421; color: #fff; box-shadow: 0 10px 24px -14px rgb(42 36 33 / .8); }
-:root body.studio .plus-banner-solid:hover { background: var(--nera-primary); border-color: var(--nera-primary); color: #fff; }
+:root body.studio .plus-banner-solid:hover { background: var(--hyma-primary); border-color: var(--hyma-primary); color: #fff; }
 :root body.studio .plus-banner-outline { border: 1px solid #2a2421; background: rgb(255 255 255 / .2); color: #2a2421; }
 :root body.studio .plus-banner-outline:hover { background: #2a2421; color: #fff; }
 :root body.studio .plus-banner .plus-hero-arrow { position: absolute; z-index: 4; top: 50%; translate: 0 -50%; width: 46px; height: 46px; display: grid; place-items: center; border-radius: 50%;
@@ -95,13 +95,13 @@
    first slide is the page opening's job (modern.css), and an animation started under the veil would show the text
    before the photo. */
 @media (prefers-reduced-motion: no-preference) {
-  :root body.studio .plus-hero-copy.is-turned > * { animation: nera-rise .8s cubic-bezier(.22, 1, .36, 1) backwards; }
+  :root body.studio .plus-hero-copy.is-turned > * { animation: hyma-rise .8s cubic-bezier(.22, 1, .36, 1) backwards; }
   :root body.studio .plus-hero-copy.is-turned > :nth-child(2) { animation-delay: .08s; }
   :root body.studio .plus-hero-copy.is-turned > :nth-child(3) { animation-delay: .16s; }
   :root body.studio .plus-hero-copy.is-turned > :nth-child(4) { animation-delay: .24s; }
 }
 @media (max-width: 700px) and (prefers-reduced-motion: no-preference) {
-  :root body.studio .plus-hero-copy.is-turned > * { animation-name: nera-rise-soft; animation-duration: .7s; }
+  :root body.studio .plus-hero-copy.is-turned > * { animation-name: hyma-rise-soft; animation-duration: .7s; }
 }
 
 /* ---- Neon rings (GlowRing in HomeHero.tsx, SVG): placed and sized per use; the glow is a stack of drop shadows ---- */
@@ -131,11 +131,11 @@
 /* ---- Home: sections, heads, carousels -------------------------------------------------------------------------------- */
 :root body.studio .plus-section { margin-top: clamp(52px, 6vw, 84px); }
 :root body.studio .plus-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; margin-bottom: 22px; }
-:root body.studio .plus-head h2 { display: flex; align-items: center; gap: 10px; margin: 0; font: 700 clamp(24px, 2.2vw, 30px)/1.2 var(--sans); color: var(--nera-text); }
+:root body.studio .plus-head h2 { display: flex; align-items: center; gap: 10px; margin: 0; font: 700 clamp(24px, 2.2vw, 30px)/1.2 var(--sans); color: var(--hyma-text); }
 :root body.studio .plus-head-icon { width: 26px; height: 26px; color: #d61f4f; }
-:root body.studio .plus-kicker { display: inline-flex; align-items: center; gap: 7px; margin-bottom: 10px; font: 600 12.5px/1.2 var(--sans); letter-spacing: .14em; color: var(--nera-primary-text); }
+:root body.studio .plus-kicker { display: inline-flex; align-items: center; gap: 7px; margin-bottom: 10px; font: 600 12.5px/1.2 var(--sans); letter-spacing: .14em; color: var(--hyma-primary-text); }
 :root body.studio .plus-kicker svg { width: 15px; height: 15px; }
-:root body.studio .plus-more { display: inline-flex; align-items: center; gap: 6px; flex: none; font: 600 14px/1 var(--sans); color: var(--nera-primary-text); }
+:root body.studio .plus-more { display: inline-flex; align-items: center; gap: 6px; flex: none; font: 600 14px/1 var(--sans); color: var(--hyma-primary-text); }
 :root body.studio .plus-more svg { width: 16px; height: 16px; transition: transform .25s ease; }
 :root body.studio .plus-more:hover svg { transform: translateX(3px); }
 :root body.studio .plus-carousel { position: relative; }
@@ -145,8 +145,8 @@
 :root body.studio .plus-carousel-row > * { scroll-snap-align: start; min-width: 0; }
 :root body.studio .plus-product-row .plus-carousel-row { grid-auto-columns: calc((100% - 3 * 22px) / 4); gap: 22px; }
 :root body.studio .plus-carousel-arrow { position: absolute; z-index: 3; top: 38%; width: 42px; height: 42px; display: grid; place-items: center; border-radius: 50%; cursor: pointer;
-  color: var(--nera-text); background: var(--nera-surface); border: 1px solid var(--nera-border); box-shadow: 0 10px 22px -14px rgb(51 32 22 / .45); transition: color .2s, border-color .2s; }
-:root body.studio .plus-carousel-arrow:hover { color: var(--nera-primary-text); border-color: var(--nera-primary-text); }
+  color: var(--hyma-text); background: var(--hyma-surface); border: 1px solid var(--hyma-border); box-shadow: 0 10px 22px -14px rgb(51 32 22 / .45); transition: color .2s, border-color .2s; }
+:root body.studio .plus-carousel-arrow:hover { color: var(--hyma-primary-text); border-color: var(--hyma-primary-text); }
 :root body.studio .plus-carousel-arrow svg { width: 17px; height: 17px; }
 :root body.studio .plus-carousel-arrow.prev { left: -21px; }
 :root body.studio .plus-carousel-arrow.next { right: -21px; }
@@ -173,9 +173,9 @@
   background: rgb(255 255 255 / .1); border: 1px solid rgb(255 255 255 / .2); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
 :root body.studio .plus-sale-stats b { font: 700 22px/1 var(--sans); font-variant-numeric: tabular-nums; }
 :root body.studio .plus-sale-stats small { font-size: 11px; line-height: 1.1; color: rgb(255 255 255 / .82); }
-:root body.studio .plus-sale-cta { min-height: 44px; padding: 0 22px; border-radius: 999px; border: 0; background: #faf7f2; color: var(--nera-primary); font-size: 14.5px;
+:root body.studio .plus-sale-cta { min-height: 44px; padding: 0 22px; border-radius: 999px; border: 0; background: #faf7f2; color: var(--hyma-primary); font-size: 14.5px;
   box-shadow: 0 12px 26px -14px rgb(0 0 0 / .6); transition: transform .25s ease, box-shadow .25s ease; }
-:root body.studio .plus-sale-cta:hover { color: var(--nera-primary-hover); transform: translateY(-2px); box-shadow: 0 16px 30px -14px rgb(0 0 0 / .7); }
+:root body.studio .plus-sale-cta:hover { color: var(--hyma-primary-hover); transform: translateY(-2px); box-shadow: 0 16px 30px -14px rgb(0 0 0 / .7); }
 :root body.studio .plus-sale-photo { position: relative; justify-self: center; width: clamp(170px, 16vw, 228px); aspect-ratio: 3 / 4; margin-block: -12px; perspective: 900px; }
 /* The photo of the most reduced design, framed and floating. */
 :root body.studio .plus-sale-slides { position: relative; z-index: 1; display: block; width: 100%; height: 100%; overflow: hidden; border-radius: 18px;
@@ -210,7 +210,7 @@
 :root body.studio .detail-image.is-3d { position: relative; border-radius: 20px; background: var(--plus-tile); overflow: hidden; }
 :root body.studio .detail-3d-toggle { position: absolute; z-index: 4; right: 16px; bottom: 16px; width: 50px; height: 50px; display: grid; place-items: center; border-radius: 50%; cursor: pointer;
   color: #332016; background: rgb(255 255 255 / .94); border: 1px solid rgb(51 32 22 / .12); box-shadow: 0 12px 26px -14px rgb(0 0 0 / .5); transition: transform .2s ease, background-color .2s, color .2s; }
-:root body.studio .detail-3d-toggle:hover { transform: scale(1.07); color: var(--nera-primary); }
+:root body.studio .detail-3d-toggle:hover { transform: scale(1.07); color: var(--hyma-primary); }
 :root body.studio .detail-3d-toggle[aria-pressed="true"] { background: #332016; color: #fff; }
 :root body.studio .detail-3d-toggle svg { width: 23px; height: 23px; }
 /* 3D view: the photo floats over a ring of light and turns. */
@@ -224,10 +224,10 @@
 @keyframes plus-sway { from { transform: rotateY(-22deg); } to { transform: rotateY(22deg); } }
 :root body.studio .glow-ring.detail-pedestal { top: 87%; width: 96%; }
 :root body.studio .detail-image.is-3d .detail-3d-hint { left: 16px; right: 80px; bottom: 22px; }
-/* NÉRA AI block under the product: tabs with the model's badge. */
+/* HỲ.MA AI block under the product: tabs with the model's badge. */
 :root body.studio .rec-tablist button { display: inline-flex; align-items: center; gap: 8px; }
 :root body.studio .rec-tablist .rec-method { padding: 4px 8px; border-radius: 6px; background: #332016; color: #fff; font: 700 11px/1 var(--sans); letter-spacing: .02em; }
-:root body.studio .rec-tablist button.active .rec-method { background: var(--nera-champagne); color: #332016; }
+:root body.studio .rec-tablist button.active .rec-method { background: var(--hyma-champagne); color: #332016; }
 /* The 3D button sits beside the photo (the photo itself is the zoom button), over its bottom right corner. */
 :root body.studio .detail-stage { position: relative; }
 /* Banner on phones: the photo above, the copy on a light veil rising from the bottom. */
@@ -246,7 +246,7 @@
 :root body.studio .plus-banner.is-dark .plus-hero-copy:not(.plus-hero-sizer) :is(h1, .plus-hero-title) { color: #faf6f1; }
 :root body.studio .plus-banner.is-dark .plus-hero-copy:not(.plus-hero-sizer) p { color: rgb(244 238 231 / .82); }
 :root body.studio .plus-banner.is-dark .plus-banner-solid { background: #f4eee7; border-color: #f4eee7; color: #332016; }
-:root body.studio .plus-banner.is-dark .plus-banner-solid:hover { background: var(--nera-primary); border-color: var(--nera-primary); color: #fff; }
+:root body.studio .plus-banner.is-dark .plus-banner-solid:hover { background: var(--hyma-primary); border-color: var(--hyma-primary); color: #fff; }
 :root body.studio .plus-banner.is-dark .plus-banner-outline { background: transparent; border-color: rgb(244 238 231 / .7); color: #f4eee7; }
 :root body.studio .plus-banner.is-dark .plus-banner-outline:hover { background: #f4eee7; color: #332016; }
 :root body.studio .plus-banner.is-dark .plus-hero-dots button { background: rgb(244 238 231 / .35); }
@@ -258,7 +258,7 @@
   :root body.studio .plus-banner-photos::after { display: none; }
 }
 
-/* ---- Back to the NÉRA studio look of 06/11 (owner's request, 08/11/2026): the studio/modern stylesheets give the
+/* ---- Back to the HỲ.MA studio look of 06/11 (owner's request, 08/11/2026): the studio/modern stylesheets give the
    type, cards, buttons, catalogue and product page again; this file keeps only the new banner, the sale banner and its
    rings, the 3D band, the 3D product view and the header badges/avatar. -------------------------------------------- */
 @media (min-width: 1101px) { :root body.studio .product-grid.catalog-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
@@ -277,9 +277,9 @@
 :root body.studio .catalog-editorial-mark svg { width: 100%; height: 100%; }
 /* The catalogue's editorial note of 06/11 ("Chọn có chủ đích…"), on the warm secondary background with a champagne edge. */
 :root body.studio .catalog-editorial { margin-top: 28px; padding: 19px 25px; display: flex; align-items: center; justify-content: space-between; gap: 20px;
-  background: var(--nera-bg-2); border-left: 2px solid var(--nera-champagne); border-radius: var(--nera-radius); }
-:root body.studio .catalog-editorial > div > span { display: block; font-size: 12px; letter-spacing: 0.1em; color: var(--nera-muted); }
-:root body.studio .catalog-editorial p { margin: 3px 0 0; font: 400 21px/1.5 var(--serif); color: var(--nera-text); max-width: none; }
+  background: var(--hyma-bg-2); border-left: 2px solid var(--hyma-champagne); border-radius: var(--hyma-radius); }
+:root body.studio .catalog-editorial > div > span { display: block; font-size: 12px; letter-spacing: 0.1em; color: var(--hyma-muted); }
+:root body.studio .catalog-editorial p { margin: 3px 0 0; font: 400 21px/1.5 var(--serif); color: var(--hyma-text); max-width: none; }
 :root body.studio .catalog-editorial-mark { width: 30px; height: 30px; }
 @media (max-width: 700px) {
   :root body.studio .catalog-editorial { padding: 15px 17px; margin-top: 23px; gap: 10px; }
@@ -310,7 +310,7 @@
 :root body.studio .footer-main { grid-template-columns: 1.35fr .8fr .95fr 1.45fr 1.2fr; gap: 32px; }
 :root body.studio .footer-contact address { display: grid; gap: 12px; margin: 0; font-style: normal; }
 :root body.studio .footer-contact p { display: grid; grid-template-columns: 18px minmax(0, 1fr); gap: 10px; margin: 0; font-size: 14px; line-height: 1.5; color: var(--on-plum-soft); }
-:root body.studio .footer-contact p svg { width: 17px; height: 17px; margin-top: 2px; color: var(--nera-champagne); }
+:root body.studio .footer-contact p svg { width: 17px; height: 17px; margin-top: 2px; color: var(--hyma-champagne); }
 :root body.studio .footer-contact b { display: block; font-weight: 600; color: var(--on-plum); }
 :root body.studio .footer-pay { display: grid; gap: 8px; margin-top: 26px; }
 :root body.studio .footer-pay small { font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: var(--on-plum-soft); }
@@ -352,22 +352,22 @@
 /* ---- Home hero (08/11/2026, owner's "Center Focus Carousel 3D" picture) ------------------------------------------
    Copy on the left; the most-loved designs hang from a brass rail on the right, the centre one largest, raised and
    sharpest, two on each side smaller, turned and set back. Plain CSS 3D. */
-:root body.studio .nera-hero { position: relative; isolation: isolate; overflow: hidden; padding: clamp(20px, 3vw, 44px) 0 clamp(28px, 3.4vw, 52px);
-  background: radial-gradient(60% 80% at 68% 42%, rgb(255 252 247 / .9) 0%, transparent 70%), linear-gradient(180deg, var(--nera-bg) 0%, color-mix(in oklab, var(--nera-border) 40%, var(--nera-bg)) 100%); }
-:root body.studio .nera-hero-inner { display: grid; grid-template-columns: minmax(0, .74fr) minmax(0, 1.26fr); gap: clamp(24px, 3vw, 56px); align-items: center; }
-:root body.studio .nera-hero-copy { max-width: 510px; padding-block: clamp(12px, 2vw, 28px); }
-:root body.studio .nera-hero-eyebrow { display: block; margin-bottom: clamp(16px, 2vw, 26px); font: 500 13px/1 var(--sans); letter-spacing: .3em; color: var(--nera-muted); }
-:root body.studio .nera-hero-copy h1 { margin: 0 0 clamp(18px, 2vw, 28px); color: var(--nera-text); font: 400 clamp(52px, 6.4vw, 104px)/1 var(--serif, 'Playfair Display', Georgia, serif);
+:root body.studio .hyma-hero { position: relative; isolation: isolate; overflow: hidden; padding: clamp(20px, 3vw, 44px) 0 clamp(28px, 3.4vw, 52px);
+  background: radial-gradient(60% 80% at 68% 42%, rgb(255 252 247 / .9) 0%, transparent 70%), linear-gradient(180deg, var(--hyma-bg) 0%, color-mix(in oklab, var(--hyma-border) 40%, var(--hyma-bg)) 100%); }
+:root body.studio .hyma-hero-inner { display: grid; grid-template-columns: minmax(0, .74fr) minmax(0, 1.26fr); gap: clamp(24px, 3vw, 56px); align-items: center; }
+:root body.studio .hyma-hero-copy { max-width: 510px; padding-block: clamp(12px, 2vw, 28px); }
+:root body.studio .hyma-hero-eyebrow { display: block; margin-bottom: clamp(16px, 2vw, 26px); font: 500 13px/1 var(--sans); letter-spacing: .3em; color: var(--hyma-muted); }
+:root body.studio .hyma-hero-copy h1 { margin: 0 0 clamp(18px, 2vw, 28px); color: var(--hyma-text); font: 400 clamp(52px, 6.4vw, 104px)/1 var(--serif, 'Playfair Display', Georgia, serif);
   letter-spacing: -0.02em; }
-:root body.studio .nera-hero-copy > p { max-width: 420px; margin: 0 0 clamp(22px, 2.4vw, 32px); color: var(--nera-muted); font-size: 17px; line-height: 1.65; }
-:root body.studio .nera-hero-actions { display: flex; flex-wrap: wrap; gap: 14px; }
-:root body.studio .nera-hero-actions .button { min-height: 50px; padding-inline: 26px; }
-:root body.studio .nera-hero-actions .button.primary { background: var(--nera-deep); border-color: var(--nera-deep); color: var(--nera-on-deep); }
-:root body.studio .nera-hero-actions .button.primary:hover { background: var(--nera-primary); border-color: var(--nera-primary); color: #fff; }
-:root body.studio .nera-hero-benefits { list-style: none; display: grid; grid-template-columns: repeat(3, auto); justify-content: start; margin: clamp(28px, 3.4vw, 48px) 0 0; padding: 0; }
-:root body.studio .nera-hero-benefits li { display: grid; gap: 8px; align-content: start; padding: 0 clamp(14px, 1.6vw, 26px); border-left: 1px solid var(--nera-border); font-size: 13px; line-height: 1.45; color: var(--nera-text); }
-:root body.studio .nera-hero-benefits li:first-child { padding-left: 0; border-left: 0; }
-:root body.studio .nera-hero-benefits svg { width: 26px; height: 26px; color: var(--nera-primary-text); }
+:root body.studio .hyma-hero-copy > p { max-width: 420px; margin: 0 0 clamp(22px, 2.4vw, 32px); color: var(--hyma-muted); font-size: 17px; line-height: 1.65; }
+:root body.studio .hyma-hero-actions { display: flex; flex-wrap: wrap; gap: 14px; }
+:root body.studio .hyma-hero-actions .button { min-height: 50px; padding-inline: 26px; }
+:root body.studio .hyma-hero-actions .button.primary { background: var(--hyma-deep); border-color: var(--hyma-deep); color: var(--hyma-on-deep); }
+:root body.studio .hyma-hero-actions .button.primary:hover { background: var(--hyma-primary); border-color: var(--hyma-primary); color: #fff; }
+:root body.studio .hyma-hero-benefits { list-style: none; display: grid; grid-template-columns: repeat(3, auto); justify-content: start; margin: clamp(28px, 3.4vw, 48px) 0 0; padding: 0; }
+:root body.studio .hyma-hero-benefits li { display: grid; gap: 8px; align-content: start; padding: 0 clamp(14px, 1.6vw, 26px); border-left: 1px solid var(--hyma-border); font-size: 13px; line-height: 1.45; color: var(--hyma-text); }
+:root body.studio .hyma-hero-benefits li:first-child { padding-left: 0; border-left: 0; }
+:root body.studio .hyma-hero-benefits svg { width: 26px; height: 26px; color: var(--hyma-primary-text); }
 
 :root body.studio .hc { position: relative; min-width: 0; }
 :root body.studio .hc-stage { position: relative; height: clamp(450px, 38vw, 590px); perspective: 1500px; perspective-origin: 50% 32%; touch-action: pan-y;
@@ -385,11 +385,11 @@
   box-shadow: 0 26px 44px -30px rgb(51 32 22 / .5), 0 0 0 1px rgb(186 152 120 / .3);
   transition: transform .8s cubic-bezier(.22, 1, .36, 1), opacity .5s ease, box-shadow .6s ease; will-change: transform; }
 :root body.studio .hc-card.is-center { box-shadow: 0 48px 70px -36px rgb(51 32 22 / .6), 0 0 0 1px rgb(186 152 120 / .45); }
-:root body.studio .hc-card.skeleton { background: var(--nera-border); }
+:root body.studio .hc-card.skeleton { background: var(--hyma-border); }
 :root body.studio .hc-card :is(picture, img) { display: block; width: 100%; height: 100%; }
 :root body.studio .hc-card img { object-fit: cover; border-radius: 12px; background: #f1e8de; pointer-events: none;
   filter: brightness(calc(1 - var(--dim, 0))) saturate(calc(1 - var(--dim, 0))); transition: filter .6s ease; }
-:root body.studio .hc-card:focus-visible { outline: 2px solid var(--nera-primary); outline-offset: 4px; }
+:root body.studio .hc-card:focus-visible { outline: 2px solid var(--hyma-primary); outline-offset: 4px; }
 /* The S hooks (drawn by useHooks over the cards): brass with a shadow and a highlight, the eyelet on the card's top edge. */
 :root body.studio .hc-anchor { position: absolute; left: 50%; top: 0; width: 0; height: 0; pointer-events: none; }
 :root body.studio .hc-hooks { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; z-index: 1; }
@@ -404,44 +404,44 @@
 @media (prefers-reduced-motion: reduce) { :root body.studio :is(.hc-card, .hc-card img) { transition: none; } }
 
 :root body.studio .hc-bar { position: relative; display: grid; justify-items: center; gap: 12px; margin-top: 6px; min-height: 140px; }
-:root body.studio .hc-hint { display: grid; justify-items: center; gap: 8px; font: 500 12px/1 var(--sans); letter-spacing: .22em; text-transform: uppercase; color: var(--nera-muted); }
-:root body.studio .hc-hint-gesture { display: inline-flex; align-items: center; gap: 10px; color: var(--nera-text); }
+:root body.studio .hc-hint { display: grid; justify-items: center; gap: 8px; font: 500 12px/1 var(--sans); letter-spacing: .22em; text-transform: uppercase; color: var(--hyma-muted); }
+:root body.studio .hc-hint-gesture { display: inline-flex; align-items: center; gap: 10px; color: var(--hyma-text); }
 :root body.studio .hc-hint-gesture svg { width: 18px; height: 18px; }
 :root body.studio .hc-hint-gesture svg:nth-child(2) { width: 24px; height: 24px; }
 :root body.studio .hc-hint-gesture svg:first-child { rotate: 180deg; }
-:root body.studio .hc-current { display: inline-flex; align-items: center; gap: 18px; color: var(--nera-text); }
+:root body.studio .hc-current { display: inline-flex; align-items: center; gap: 18px; color: var(--hyma-text); }
 :root body.studio .hc-current b { font: 600 clamp(18px, 1.5vw, 22px)/1.2 var(--sans); }
-:root body.studio .hc-current i { width: 1px; height: 26px; background: var(--nera-border); }
-:root body.studio .hc-current span { font: 400 clamp(18px, 1.5vw, 22px)/1.2 var(--sans); color: var(--nera-text); }
-:root body.studio .hc-current:hover b { color: var(--nera-primary-text); }
+:root body.studio .hc-current i { width: 1px; height: 26px; background: var(--hyma-border); }
+:root body.studio .hc-current span { font: 400 clamp(18px, 1.5vw, 22px)/1.2 var(--sans); color: var(--hyma-text); }
+:root body.studio .hc-current:hover b { color: var(--hyma-primary-text); }
 :root body.studio .hc-dots { display: flex; gap: 10px; }
-:root body.studio .hc-dots button { width: 10px; height: 10px; padding: 0; border-radius: 50%; border: 1px solid color-mix(in oklab, var(--nera-text) 45%, transparent); background: transparent; cursor: pointer; }
-:root body.studio .hc-dots button[aria-current] { background: var(--nera-text); border-color: var(--nera-text); }
+:root body.studio .hc-dots button { width: 10px; height: 10px; padding: 0; border-radius: 50%; border: 1px solid color-mix(in oklab, var(--hyma-text) 45%, transparent); background: transparent; cursor: pointer; }
+:root body.studio .hc-dots button[aria-current] { background: var(--hyma-text); border-color: var(--hyma-text); }
 :root body.studio .hc-arrows { position: absolute; right: 0; top: 34px; display: flex; gap: 14px; }
 :root body.studio .hc-arrow { width: 52px; height: 52px; display: grid; place-items: center; border-radius: 50%; cursor: pointer;
-  border: 1px solid color-mix(in oklab, var(--nera-text) 40%, transparent); background: transparent; color: var(--nera-text); transition: background-color .25s, color .25s; }
-:root body.studio .hc-arrow:hover { background: var(--nera-deep); color: var(--nera-on-deep); }
+  border: 1px solid color-mix(in oklab, var(--hyma-text) 40%, transparent); background: transparent; color: var(--hyma-text); transition: background-color .25s, color .25s; }
+:root body.studio .hc-arrow:hover { background: var(--hyma-deep); color: var(--hyma-on-deep); }
 :root body.studio .hc-arrow svg { width: 20px; height: 20px; }
 :root body.studio .hc-arrow.prev svg { rotate: 180deg; }
 :root body.studio .hc-error { display: grid; place-items: center; min-height: 360px; }
-:root body.studio .nera-hero + .plus-banner { margin-top: 0; }
+:root body.studio .hyma-hero + .plus-banner { margin-top: 0; }
 @media (max-width: 1100px) {
   :root body.studio .hc-arrows { position: static; margin-top: 4px; }
   :root body.studio .hc-bar { min-height: 178px; }
 }
 @media (max-width: 900px) {
-  :root body.studio .nera-hero-inner { grid-template-columns: 1fr; }
-  :root body.studio .nera-hero-copy { max-width: none; }
-  :root body.studio .nera-hero-copy h1 br:first-of-type { display: none; }
+  :root body.studio .hyma-hero-inner { grid-template-columns: 1fr; }
+  :root body.studio .hyma-hero-copy { max-width: none; }
+  :root body.studio .hyma-hero-copy h1 br:first-of-type { display: none; }
   :root body.studio .hc-stage { height: clamp(380px, 96vw, 480px); }
   /* The ring sits just above the cards, as on desktop, so the hooks keep the length of an S hook instead of a long wire. */
   :root body.studio .hc-rail { overflow: hidden; top: calc(23% - 46px); }
   :root body.studio .hc-card { --card-w: clamp(170px, 46vw, 250px); }
 }
 @media (max-width: 560px) {
-  :root body.studio .nera-hero-copy h1 { font-size: clamp(44px, 12vw, 56px); }
-  :root body.studio .nera-hero-actions .button { flex: 1 1 auto; justify-content: center; }
-  :root body.studio .nera-hero-benefits li { padding: 0 10px; font-size: 12px; }
+  :root body.studio .hyma-hero-copy h1 { font-size: clamp(44px, 12vw, 56px); }
+  :root body.studio .hyma-hero-actions .button { flex: 1 1 auto; justify-content: center; }
+  :root body.studio .hyma-hero-benefits li { padding: 0 10px; font-size: 12px; }
   :root body.studio .hc-hint { letter-spacing: .14em; font-size: 11px; }
   :root body.studio .hc-current { gap: 12px; }
 }
@@ -463,7 +463,7 @@
   :root body.studio .campaign-card:hover img { transform: scale(1.05); }
   :root body.studio .campaign-card:hover .campaign-card-copy > span svg { translate: 4px 0; }
 }
-:root body.studio .campaign-card:focus-visible { outline: 2px solid var(--nera-primary); outline-offset: 3px; }
+:root body.studio .campaign-card:focus-visible { outline: 2px solid var(--hyma-primary); outline-offset: 3px; }
 @media (max-width: 900px) { :root body.studio .campaign-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 420px) {
   :root body.studio .campaign-card-copy small { font-size: 10px; letter-spacing: .1em; }
@@ -473,11 +473,11 @@
 :root body.studio .campaign-card-copy { text-shadow: 0 1px 2px rgb(36 23 15 / .35), 0 2px 14px rgb(36 23 15 / .45); }
 
 /* ---- Opening veil in the main colour (09/11/2026, owner): espresso silk, two champagne sheens drifting slowly, the
-   NÉRA flower above the wordmark. #preloader on the first load, .page-veil on the way back home. --------------------- */
+   HỲ.MA flower above the wordmark. #preloader on the first load, .page-veil on the way back home. --------------------- */
 #preloader, .page-veil { overflow: hidden; color: #faf7f2;
   background: radial-gradient(120% 90% at 28% 18%, #4d321f 0%, transparent 62%), radial-gradient(90% 80% at 85% 90%, #3a2416 0%, transparent 60%),
     linear-gradient(135deg, #2b1a10 0%, #3b2618 48%, #1f130b 100%);
-  --nera-flower-edge: #b48a62; --nera-flower-body: #d8b48c; --nera-flower-light: #f6e6cf; --nera-flower-rim: #e6c9a4; }
+  --hyma-flower-edge: #b48a62; --hyma-flower-body: #d8b48c; --hyma-flower-light: #f6e6cf; --hyma-flower-rim: #e6c9a4; }
 #preloader::before, #preloader::after, .page-veil::before, .page-veil::after { content: ''; position: absolute; inset: -35%; pointer-events: none; }
 #preloader::before, .page-veil::before {
   background: linear-gradient(115deg, transparent 32%, rgb(214 178 136 / .14) 41%, rgb(255 236 210 / .26) 45.5%, rgb(214 178 136 / .12) 50%, transparent 60%); }
@@ -489,22 +489,1453 @@
 :is(#preloader, .page-veil) :is(.preloader-mark, .veil-mark) .logo-bold { grid-row: 2; grid-column: 2; justify-self: start; font-weight: 400; }
 :root body :is(#preloader, .page-veil) :is(.preloader-mark, .veil-mark) .brand-star { grid-row: 1; grid-column: 1 / -1; justify-self: center; width: 1.7em; height: 1.7em;
   margin: 0; transform: none; }
-:root body :is(#preloader, .page-veil) :is(.preloader-mark, .veil-mark) .brand-star .nera-flower { position: static; width: 100%; height: 100%; translate: none; }
+:root body :is(#preloader, .page-veil) :is(.preloader-mark, .veil-mark) .brand-star .hyma-flower { position: static; width: 100%; height: 100%; translate: none; }
 #preloader .preloader-thread { z-index: 1; top: calc(50% + clamp(84px, 9vw, 118px)); background: rgb(250 247 242 / .18); }
 #preloader .preloader-thread::after { background: rgb(230 201 164 / .85); }
 @media (prefers-reduced-motion: no-preference) {
-  #preloader::before, .page-veil::before { animation: nera-silk-drift 7s ease-in-out infinite alternate; }
-  #preloader::after, .page-veil::after { animation: nera-silk-drift-b 9s ease-in-out infinite alternate; }
-  #preloader .preloader-mark { animation: nera-mark-in .5s var(--nera-ease-open, ease-out) both; }
-  #preloader.is-open .preloader-mark { opacity: 0; translate: 0 -14px; transition: opacity .35s ease-out, translate .45s var(--nera-ease-open, ease-out); }
-  .page-veil[data-state="closed"] .veil-mark { animation: nera-mark-in .4s var(--nera-ease-open, ease-out) both; }
+  #preloader::before, .page-veil::before { animation: hyma-silk-drift 7s ease-in-out infinite alternate; }
+  #preloader::after, .page-veil::after { animation: hyma-silk-drift-b 9s ease-in-out infinite alternate; }
+  #preloader .preloader-mark { animation: hyma-mark-in .5s var(--hyma-ease-open, ease-out) both; }
+  /* The silk recedes a little as it fades, instead of switching off flat. The mark, nearer, leaves sooner. */
+  #preloader.is-open { scale: 1.03; transition: opacity .7s var(--hyma-ease-open, ease-out), scale 1.05s var(--hyma-ease-open, ease-out); }
+  #preloader.is-open .preloader-mark { opacity: 0; translate: 0 -14px; transition: opacity .35s ease-out, translate .45s var(--hyma-ease-open, ease-out); }
+  .page-veil[data-state="closed"] .veil-mark { animation: hyma-mark-in .4s var(--hyma-ease-open, ease-out) both; }
+  .page-veil[data-state="opening"] { scale: 1.03; }
 }
-@keyframes nera-silk-drift { from { transform: translate3d(-5%, 3%, 0) rotate(-6deg); } to { transform: translate3d(5%, -3%, 0) rotate(-2deg); } }
-@keyframes nera-silk-drift-b { from { transform: translate3d(4%, -2%, 0) rotate(3deg); } to { transform: translate3d(-4%, 3%, 0) rotate(-1deg); } }
-@keyframes nera-mark-in { from { opacity: 0; translate: 0 12px; } }
+/* Parallax reveal (the page under the silk): the wash, the hanging designs and the words travel different distances,
+   so the first second has depth without a second 3D scene. The rail's own transforms are left alone. */
+@media (prefers-reduced-motion: no-preference) {
+  html.hyma-opening body.studio .hyma-hero-inner { position: relative; z-index: 1; }
+  html.hyma-opening body.studio .hyma-hero::before { content: ''; position: absolute; inset: -6% -4%; z-index: 0; pointer-events: none;
+    background: radial-gradient(55% 70% at 72% 42%, rgb(186 152 120 / .22), transparent 68%);
+    animation: hyma-parallax-wash 1.7s var(--hyma-ease-open, ease-out) both; }
+  html.hyma-opening body.studio #main .hc { animation: hyma-layer-far 1.15s var(--hyma-ease-open, ease-out) .12s backwards; }
+  html.hyma-opening body.studio #main .hyma-hero .hc-card img { animation: none; }
+  html.hyma-opening body.studio #main .hyma-hero-copy > * { animation: hyma-layer-near 1s var(--hyma-ease-open, ease-out) .34s backwards; }
+  html.hyma-opening body.studio #main .hyma-hero-copy > :nth-child(2) { animation-delay: .46s; }
+  html.hyma-opening body.studio #main .hyma-hero-copy > :nth-child(3) { animation-delay: .56s; }
+  html.hyma-opening body.studio #main .hyma-hero-copy > :nth-child(4) { animation-delay: .66s; }
+  html.hyma-opening body.studio #main .hyma-hero-copy > :nth-child(5) { animation-delay: .76s; }
+}
+@media (max-width: 700px) and (prefers-reduced-motion: no-preference) {
+  html.hyma-opening body.studio #main .hc { animation-name: hyma-layer-far-soft; animation-duration: .9s; }
+  html.hyma-opening body.studio #main .hyma-hero-copy > * { animation-name: hyma-layer-near-soft; animation-duration: .75s; }
+}
+@keyframes hyma-silk-drift { from { transform: translate3d(-5%, 3%, 0) rotate(-6deg); } to { transform: translate3d(5%, -3%, 0) rotate(-2deg); } }
+@keyframes hyma-silk-drift-b { from { transform: translate3d(4%, -2%, 0) rotate(3deg); } to { transform: translate3d(-4%, 3%, 0) rotate(-1deg); } }
+@keyframes hyma-mark-in { from { opacity: 0; translate: 0 12px; } }
+@keyframes hyma-parallax-wash { from { opacity: 0; transform: translate3d(-14px, 8px, 0) scale(1.04); } 35% { opacity: 1; } to { opacity: 0; transform: none; } }
+@keyframes hyma-layer-far { from { opacity: 0; transform: translate3d(18px, 16px, 0) scale(0.96); } }
+@keyframes hyma-layer-near { from { opacity: 0; transform: translate3d(-12px, 20px, 0); } }
+@keyframes hyma-layer-far-soft { from { opacity: 0; transform: translate3d(8px, 10px, 0) scale(0.985); } }
+@keyframes hyma-layer-near-soft { from { opacity: 0; transform: translate3d(0, 10px, 0); } }
 /* While the first-load veil is held, the blocks that fade in wait hidden (Opening.tsx). */
-html.nera-veiled body.studio :is(.scroll-reveal, .product-card.scroll-reveal) { opacity: 0 !important; transition: none !important; }
+html.hyma-veiled body.studio :is(.scroll-reveal, .product-card.scroll-reveal) { opacity: 0 !important; transition: none !important; }
 
 /* Small text that now sits over the ribbons (product, sign-in, account, orders…): the text colour and a soft glow. */
-body.studio #main:has(> .ribbon-backdrop) :is(.small-label, .detail-rating, .auth-form > p, .form-hint) { color: var(--nera-text); }
-body.studio #main:has(> .ribbon-backdrop) :is(.small-label, .detail-rating, .auth-form > p) { text-shadow: 0 0 2px var(--bg), 0 0 6px var(--bg), 0 0 14px var(--bg); }
+/* Not inside the dark for-you bands (.muse-hero): there the dark ink and pale glow made "TRƯNG BÀY 3D" unreadable. */
+body.studio #main:has(> .ribbon-backdrop) :is(.small-label, .detail-rating, .auth-form > p, .form-hint):not(.muse-hero *) { color: var(--hyma-text); }
+body.studio #main:has(> .ribbon-backdrop) :is(.small-label, .detail-rating, .auth-form > p):not(.muse-hero *) { text-shadow: 0 0 2px var(--bg), 0 0 6px var(--bg), 0 0 14px var(--bg); }
+
+/* Four seasons (Home, 12/11/2026): tall photo cards, a dark fade under white copy (season in serif, months, one line,
+   category and count). The current season wears a champagne ring and a "MÙA NÀY" tag. Four across, two on phones. */
+:root body.studio .season-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: clamp(12px, 1.6vw, 22px); }
+:root body.studio .season-card {
+  position: relative; display: block; aspect-ratio: 3 / 4; overflow: hidden; border-radius: var(--hyma-radius-lg, 22px); isolation: isolate;
+  color: #fff; text-decoration: none; background: var(--hyma-deep); box-shadow: 0 22px 44px -32px rgb(51 32 22 / .7);
+}
+:root body.studio .season-card picture, :root body.studio .season-card img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: -2; transition: transform .6s ease; }
+:root body.studio .season-card::after {
+  content: ''; position: absolute; inset: 0; z-index: -1;
+  background: linear-gradient(180deg, rgb(20 12 8 / 0) 32%, rgb(20 12 8 / .6) 60%, rgb(20 12 8 / .9) 100%);
+}
+:root body.studio .season-card:hover img { transform: scale(1.04); }
+:root body.studio .season-card:focus-visible { outline: 3px solid var(--hyma-primary-text); outline-offset: 3px; }
+:root body.studio .season-card.is-now { box-shadow: 0 0 0 2px var(--hyma-champagne), 0 22px 44px -28px rgb(51 32 22 / .8); }
+:root body.studio .season-now {
+  position: absolute; top: 14px; left: 14px; padding: 6px 12px; border-radius: 999px; font: 700 11.5px/1 var(--sans); letter-spacing: .14em;
+  color: #332016; background: var(--g-champagne, var(--hyma-champagne)); box-shadow: 0 6px 16px -8px rgb(0 0 0 / .5);
+}
+:root body.studio .season-copy { position: absolute; inset: auto 0 0 0; display: grid; gap: 4px; padding: clamp(16px, 1.8vw, 24px); }
+:root body.studio .season-range { font: 600 12px/1.4 var(--sans); letter-spacing: .14em; text-transform: uppercase; color: #f1e2cf; text-shadow: 0 1px 8px rgb(0 0 0 / .45); }
+:root body.studio .season-copy h3 { margin: 0; font: 400 clamp(34px, 3.6vw, 52px)/1.05 var(--serif); color: #fff; letter-spacing: -.01em; }
+:root body.studio .season-copy p { margin: 2px 0 6px; font-size: 14px; line-height: 1.5; color: #f6ece1; text-wrap: balance; text-shadow: 0 1px 8px rgb(0 0 0 / .45); }
+:root body.studio .season-meta {
+  display: flex; flex-wrap: wrap; align-items: center; column-gap: 5px; row-gap: 2px; padding-top: 8px; font: 600 13px/1.35 var(--sans); color: #fff;
+  border-top: 1px solid rgb(255 255 255 / .35);
+}
+:root body.studio .season-meta > span { white-space: nowrap; }
+:root body.studio .season-meta svg { width: 14px; height: 14px; margin-left: 4px; transition: transform .2s; }
+:root body.studio .season-card:hover .season-meta svg { transform: translateX(3px); }
+@media (prefers-reduced-motion: reduce) { :root body.studio .season-card img, :root body.studio .season-meta svg { transition: none; } :root body.studio .season-card:hover img { transform: none; } }
+@media (max-width: 900px) { :root body.studio .season-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 600px) {
+  :root body.studio .season-copy { padding: 14px; }
+  :root body.studio .season-copy p { display: none; }
+  :root body.studio .season-copy h3 { font-size: 30px; }
+  :root body.studio .season-range { font-size: 11px; letter-spacing: .1em; }
+  :root body.studio .season-card::after { background: linear-gradient(180deg, rgb(20 12 8 / 0) 40%, rgb(20 12 8 / .65) 66%, rgb(20 12 8 / .92) 100%); }
+  :root body.studio .season-meta { font-size: 12px; }
+  :root body.studio .season-meta svg { display: none; }
+  :root body.studio .season-now { top: 10px; left: 10px; font-size: 11px; padding: 5px 10px; }
+}
+
+/* Home page, re-ordered and trimmed on 21/11/2026 (owner's request). Phones: the picks grid shows four designs and a
+   "Xem thêm" button (it was three screens long); the journal is a sideways rail of three cards (it was two screens);
+   the benefits strip now closes the page, just above the footer. */
+:root body.studio .home-more { display: none; }
+@media (max-width: 700px) {
+  :root body.studio #home-products:not(.show-all) .product-grid > :nth-child(n+5) { display: none; }
+  :root body.studio .home-more { display: flex; justify-content: center; margin-top: 22px; }
+  :root body.studio .journal-section .journal-grid {
+    grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 80%; gap: 16px;
+    overflow-x: auto; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; padding-bottom: 8px; scrollbar-width: none;
+  }
+  :root body.studio .journal-section .journal-grid > * { scroll-snap-align: start; min-width: 0; }
+  :root body.studio .journal-section .journal-grid::-webkit-scrollbar { display: none; }
+}
+:root body.studio .home-benefits { margin-bottom: clamp(36px, 5vw, 72px); }
+/* Phones: one button under the four picks; "Xem thêm trong tủ đồ HỲ.MA" comes back once the rest are open. */
+@media (max-width: 700px) { :root body.studio .selected-section:has(#home-products:not(.show-all)) .section-bottom { display: none; } }
+
+/* ---- Footer: newsletter sign-up and social links (21/11/2026) ------------------------------------------------------ */
+:root body.studio .footer-connect { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 28px 64px; align-items: start; padding-top: 30px; padding-bottom: 30px; border-top: 1px solid color-mix(in oklab, var(--on-plum) 16%, transparent); }
+:root body.studio .footer-newsletter > p { margin: 8px 0 16px; max-width: 470px; font-size: 14px; line-height: 1.6; color: var(--on-plum-soft); }
+:root body.studio .footer-newsletter-form { display: flex; gap: 10px; max-width: 500px; }
+:root body.studio .footer-newsletter-form input { flex: 1; min-width: 0; height: 46px; padding: 0 18px; border-radius: 999px; border: 1px solid color-mix(in oklab, var(--on-plum) 30%, transparent); background: color-mix(in oklab, var(--on-plum) 8%, transparent); color: var(--on-plum); font: inherit; font-size: 14px; }
+:root body.studio .footer-newsletter-form input::placeholder { color: var(--on-plum-soft); opacity: .85; }
+:root body.studio .footer-newsletter-form input:focus-visible { outline: 2px solid var(--hyma-champagne); outline-offset: 2px; }
+:root body.studio .footer-newsletter-form .button { height: 46px; padding: 0 22px; gap: 8px; border: 0; border-radius: 999px; background: var(--hyma-champagne); color: var(--plum); white-space: nowrap; }
+:root body.studio .footer-newsletter-form .button svg { width: 15px; height: 15px; }
+:root body.studio .footer-newsletter-form .button:disabled { opacity: .7; cursor: wait; }
+:root body.studio .footer-newsletter-ok { margin: 0; max-width: 500px; font-size: 14px; line-height: 1.7; color: var(--on-plum); }
+:root body.studio .footer-newsletter-ok svg { display: inline-block; width: 16px; height: 16px; margin-right: 6px; vertical-align: -3px; color: var(--hyma-champagne); }
+:root body.studio .footer-newsletter-ok .text-button { display: inline; margin-left: 4px; color: var(--on-plum-soft); }
+:root body.studio .footer .footer-newsletter .form-error { margin: 10px 0 0; color: #f0a39b; font-size: 13.5px; }
+:root body.studio .footer-social-links { display: flex; flex-wrap: wrap; gap: 10px; margin: 12px 0 12px; }
+:root body.studio .footer-social-links a { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; border: 1px solid color-mix(in oklab, var(--on-plum) 30%, transparent); color: var(--on-plum); transition: background .25s, color .25s, border-color .25s; }
+:root body.studio .footer-social-links a:hover { background: var(--hyma-champagne); border-color: var(--hyma-champagne); color: var(--plum); }
+:root body.studio .footer-social-links a:focus-visible { outline: 2px solid var(--hyma-champagne); outline-offset: 2px; }
+:root body.studio .footer-social-links svg { width: 19px; height: 19px; }
+:root body.studio .footer-social small { display: block; max-width: 340px; font-size: 12px; line-height: 1.6; color: var(--on-plum-soft); }
+@media (max-width: 700px) {
+  :root body.studio .footer-connect { grid-template-columns: 1fr; gap: 26px; }
+  :root body.studio .footer-newsletter-form .button { padding: 0 18px; }
+}
+
+/* ---- Footer in the owner's layout (spec "9. Thiết kế Footer chuyên nghiệp", 21/11/2026) ----------------------------
+   Brand and one line → rule → columns with short capital headings → rule → copyright. Square-ish corners (spec 10:
+   radius 0–12px) and a 1320px content width. Overrides the older footer rules by specificity, not by deleting them. */
+:root:root:root body.studio .footer.footer-pro { border-radius: 12px 12px 0 0; padding: clamp(44px, 6vw, 72px) 0 0; }
+:root:root:root body.studio .footer-pro > .container { max-width: calc(1320px + 2 * 60px); }
+:root:root:root body.studio .footer-pro-brand { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 10px 40px; padding-bottom: 28px; border-bottom: 1px solid color-mix(in oklab, var(--on-plum) 18%, transparent); }
+:root:root:root body.studio .footer-pro .wordmark { font-size: clamp(34px, 3.4vw, 46px); line-height: 1; color: var(--on-plum); }
+:root:root:root body.studio .footer-pro-brand p { margin: 0; font-size: 15px; line-height: 1.6; color: var(--on-plum-soft); }
+:root:root:root body.studio .footer-pro-columns { display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1fr) minmax(0, 1.25fr) minmax(0, 1.45fr); gap: 36px 48px; padding: 36px 0 40px; }
+:root:root:root body.studio .footer-pro h3 { margin: 0 0 16px; font-size: 13px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--on-plum); }
+:root:root:root body.studio .footer-pro-columns nav { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
+:root:root:root body.studio .footer-pro-columns nav a { margin: 0; font-size: 14.5px; line-height: 1.4; color: var(--on-plum-soft); text-decoration: underline 1px transparent; text-underline-offset: 4px; transition: color .2s ease, text-decoration-color .25s ease; }
+@media (hover: hover) and (pointer: fine) { :root:root:root body.studio .footer-pro-columns nav a:hover { color: var(--on-plum); text-decoration-color: currentColor; } }
+:root:root:root body.studio .footer-pro-contact address { display: grid; gap: 10px; margin: 0; font-style: normal; }
+:root:root:root body.studio .footer-pro-contact p { margin: 0; font-size: 14px; line-height: 1.5; color: var(--on-plum-soft); }
+:root:root:root body.studio .footer-pro-contact b { display: block; font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--hyma-champagne); }
+:root:root:root body.studio .footer-pro .footer-newsletter > p { margin: 0 0 14px; font-size: 14px; }
+:root:root:root body.studio .footer-pro .footer-newsletter-form input,
+:root:root:root body.studio .footer-pro .footer-newsletter-form .button { height: 46px; border-radius: 10px; }
+:root:root:root body.studio .footer-pro .footer-social { margin-top: 18px; }
+:root:root:root body.studio .footer-pro .footer-social-links { margin: 0 0 10px; }
+:root:root:root body.studio .footer-pro .footer-social-links a { width: 40px; height: 40px; border-radius: 10px; }
+:root:root:root body.studio .footer-pro-bottom { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 28px; padding: 22px 0 26px; border-top: 1px solid color-mix(in oklab, var(--on-plum) 18%, transparent); }
+:root:root:root body.studio .footer-pro-bottom > span { font-size: 13px; line-height: 1.6; color: var(--on-plum-soft); }
+:root:root:root body.studio .footer-pro-bottom > span:first-child { flex: 1 1 420px; }
+:root:root:root body.studio .footer-pro-pay { display: inline-flex; gap: 8px; }
+:root:root:root body.studio .footer-pro-pay svg { border-radius: 6px; background: #fff; }
+@media (max-width: 1100px) {
+  :root:root:root body.studio .footer-pro-columns { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 600px) {
+  :root:root:root body.studio .footer-pro-brand { flex-direction: column; align-items: flex-start; }
+  :root:root:root body.studio .footer-pro-columns { gap: 30px 20px; padding: 30px 0 32px; }
+  :root:root:root body.studio :is(.footer-pro-contact, .footer-pro-connect) { grid-column: 1 / -1; }
+  :root:root:root body.studio .footer-pro-bottom { flex-direction: column; align-items: flex-start; }
+  :root:root:root body.studio .footer-pro-bottom > span:first-child { flex: none; }
+  :root:root:root body.studio.detail-route .footer-pro-bottom { padding-bottom: 100px; }
+}
+
+/* ==== Effects from the owner's spec "8. Làm cho website độc đáo bằng hiệu ứng" (21/11/2026) ====
+   Image hover, marquee text, cart drawer, hover underline and a wishlist burst. Small interactions take 200–500 ms;
+   reduced motion turns every transition and animation off (style.css), and the effects then simply appear. */
+
+/* Image hover: the second view fades over the photo. Mouse only: a tap on a phone opens the design. */
+:root body.studio .product-photo-alt { display: none; }
+@media (hover: hover) and (pointer: fine) {
+  :root body.studio .product-photo-alt { display: block; position: absolute; inset: 0; z-index: 1; overflow: hidden; opacity: 0; pointer-events: none; background: var(--photo-ground); transition: opacity .4s ease; }
+  :root:root body.studio .product-photo-alt :is(img, picture img) { display: block; width: 100%; height: 100%; object-fit: cover; padding: 0; scale: 1; transform: scale(1.04); transition: transform .5s cubic-bezier(.16, 1, .3, 1); }
+  /* The close-up: the cut and fabric around the waist, from the same photo. */
+  :root:root body.studio .product-photo-alt.is-closeup :is(img, picture img) { transform: scale(1.55); transform-origin: 50% 58%; }
+  :root:root body.studio .catalog-product-photo .product-photo-alt :is(img, picture img) { mix-blend-mode: multiply; }
+  :root body.studio .product-card:hover .product-photo-alt { opacity: 1; }
+  :root:root body.studio .product-card:hover .product-photo-alt :is(img, picture img) { transform: scale(1); }
+  :root:root body.studio .product-card:hover .product-photo-alt.is-closeup :is(img, picture img) { transform: scale(1.68); }
+}
+
+/* Marquee text between the page and the footer. */
+:root body.studio .text-marquee { overflow: hidden; background: var(--g-sand); color: var(--ink); border-top: 1px solid var(--line); padding: clamp(16px, 2.4vw, 26px) 0; }
+:root body.studio .marquee-track { display: flex; width: max-content; animation: text-marquee 48s linear infinite; }
+:root body.studio .text-marquee:hover .marquee-track { animation-play-state: paused; }
+:root body.studio .marquee-run { display: flex; flex: none; }
+:root body.studio .marquee-word { display: inline-flex; align-items: center; gap: clamp(18px, 2.6vw, 34px); padding-right: clamp(18px, 2.6vw, 34px); white-space: nowrap;
+  font: 500 clamp(28px, 4.6vw, 62px)/1.1 'Playfair Display', Georgia, serif; letter-spacing: 0.02em; }
+:root body.studio .marquee-word.outline { font-style: italic; color: transparent; -webkit-text-stroke: 1px var(--ink); }
+:root body.studio .marquee-star { display: inline-block; width: 0.42em; height: 0.42em; color: var(--hyma-champagne, #ba9878); -webkit-text-stroke: 0; }
+:root body.studio .marquee-star svg { display: block; width: 100%; height: 100%; }
+@keyframes text-marquee { to { transform: translateX(-50%); } }
+
+/* Cart drawer from the right. */
+body.drawer-open { overflow: hidden; }
+:root body .cart-drawer-root { position: fixed; inset: 0; z-index: 90; visibility: hidden; transition: visibility 0s linear .4s; }
+:root body .cart-drawer-root[data-open] { visibility: visible; transition: none; }
+:root body .cart-drawer-scrim { position: absolute; inset: 0; background: rgb(36 22 14 / 0.42); backdrop-filter: blur(2px); opacity: 0; transition: opacity .35s ease; }
+:root body .cart-drawer-root[data-open] .cart-drawer-scrim { opacity: 1; }
+:root body .cart-drawer { position: absolute; top: 0; right: 0; height: 100%; width: min(420px, calc(100% - 40px)); display: flex; flex-direction: column;
+  background: var(--hyma-surface); color: var(--ink); box-shadow: -18px 0 48px rgb(36 22 14 / 0.18);
+  transform: translateX(100%); transition: transform .4s cubic-bezier(.16, 1, .3, 1); }
+:root body .cart-drawer-root[data-open] .cart-drawer { transform: none; }
+:root body .cart-drawer-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 20px 22px; border-bottom: 1px solid var(--line); }
+:root body .cart-drawer-head h2 { margin: 0; font: 500 22px/1.2 'Playfair Display', Georgia, serif; }
+:root body .cart-drawer-head h2 span { font-size: 15px; color: var(--muted); }
+:root body .cart-drawer-shipping { padding: 14px 22px 4px; }
+:root body .cart-drawer-shipping p { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; font-size: 13px; color: var(--muted); }
+:root body .cart-drawer-shipping p svg { width: 16px; height: 16px; flex: none; }
+:root body .cart-drawer-items { flex: 1; overflow-y: auto; overscroll-behavior: contain; list-style: none; margin: 0; padding: 6px 22px; }
+:root body .cart-drawer-item { display: grid; grid-template-columns: 84px minmax(0, 1fr); gap: 14px; padding: 14px 0; border-bottom: 1px solid var(--line); transition: opacity .2s; }
+:root body .cart-drawer-item[aria-busy] { opacity: 0.55; }
+:root body .cart-drawer-photo { display: block; aspect-ratio: 3 / 4; border-radius: 10px; overflow: hidden; background: var(--photo-ground); }
+:root body .cart-drawer-photo :is(img, picture img) { width: 100%; height: 100%; object-fit: cover; display: block; }
+:root body .cart-drawer-info { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+:root body .cart-drawer-name { font-weight: 600; font-size: 14px; line-height: 1.35; color: inherit; }
+:root body .cart-drawer-meta { font-size: 12.5px; color: var(--muted); }
+:root body .cart-drawer-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 6px; }
+:root body .cart-drawer-price { font-size: 14px; white-space: nowrap; }
+:root body .cart-drawer-remove { align-self: flex-start; font-size: 12.5px; color: var(--muted); text-decoration: underline; text-underline-offset: 3px; background: none; border: 0; padding: 2px 0; cursor: pointer; }
+:root body .cart-drawer-remove:hover { color: var(--ink); }
+:root body .cart-drawer-foot { padding: 16px 22px calc(18px + env(safe-area-inset-bottom)); border-top: 1px solid var(--line); display: grid; gap: 10px; }
+:root body .cart-drawer-total { display: flex; justify-content: space-between; align-items: baseline; font-size: 15px; }
+:root body .cart-drawer-total b { font-size: 18px; }
+:root body .cart-drawer-note { margin: 0; font-size: 12px; color: var(--muted); }
+:root body .cart-drawer-foot .button { width: 100%; justify-content: center; }
+:root body .cart-drawer-empty { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 32px 28px; text-align: center; }
+:root body .cart-drawer-empty > svg { width: 38px; height: 38px; color: var(--muted); }
+:root body .cart-drawer-empty p { margin: 0; color: var(--muted); line-height: 1.6; }
+:root body .cart-drawer-empty b { color: var(--ink); }
+
+/* Hover underline: the main menu draws a line under the word from the left; the active page keeps its pill. */
+@media (hover: hover) and (pointer: fine) {
+  :root:root:root body.studio :is(.desktop-nav > a, .desktop-nav .nav-mega-button):not(.active) {
+    background-color: transparent; background-image: linear-gradient(currentColor, currentColor); background-repeat: no-repeat;
+    background-origin: content-box; background-clip: content-box; background-position: 0 100%; background-size: 0% 1px;
+    transition: background-size .3s cubic-bezier(.16, 1, .3, 1), color .2s ease; }
+  :root:root:root body.studio :is(.desktop-nav > a, .desktop-nav .nav-mega-button):not(.active):is(:hover, :focus-visible, [aria-expanded="true"]) {
+    background-color: transparent; background-image: linear-gradient(currentColor, currentColor); background-repeat: no-repeat;
+    background-origin: content-box; background-clip: content-box; background-position: 0 100%; background-size: 100% 1px; }
+  /* Footer and mega-menu links: the underline fades in under the text. */
+  :root body.studio :is(.footer-pro-columns nav > a, .desktop-nav .mega-column > a) {
+    text-decoration-line: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; text-decoration-color: transparent; transition: text-decoration-color .25s ease, color .2s ease; }
+  :root body.studio :is(.footer-pro-columns nav > a, .desktop-nav .mega-column > a):hover { text-decoration-color: currentColor; }
+}
+
+/* Wishlist: saving a design sends a ring out from the heart, once, on the click itself. */
+:root body.studio .product-heart.heart-burst::before { content: ""; position: absolute; inset: -1px; border-radius: 50%; border: 1.5px solid var(--accent-text); pointer-events: none; animation: heart-ring .5s ease-out forwards; }
+@keyframes heart-ring { from { opacity: 0.9; transform: scale(0.6); } to { opacity: 0; transform: scale(1.8); } }
+
+/* ---- Catalog head, compact (owner's request, 21/11/2026) ----------------------------------------------------------
+   The title on one line with the intro beside it, so products start on the first screen (912 → about 480 px on a
+   1440×900 screen), and the satin ribbons behind it toned down so they no longer compete with the words. */
+:root body.studio .page-intro.catalog-intro { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 400px); column-gap: 56px; align-items: end; max-width: none; margin: 4px 0 30px; padding: 0; }
+:root body.studio .catalog-intro .small-label { grid-column: 1; margin: 0; }
+:root body.studio .catalog-intro h1 { grid-column: 1; margin: 10px 0 0; font-size: clamp(40px, 4.2vw, 60px); line-height: 1.08; }
+:root body.studio .catalog-intro > p { grid-column: 2; grid-row: 1 / span 2; align-self: end; max-width: 400px; margin: 0 0 6px; }
+:root body.studio #main:has(.catalog-intro) > .ribbon-backdrop { opacity: 0.45; }
+/* Each catalog page's motto (Catalog.tsx pageHead): a short capital line above the page's own sentence. */
+:root body.studio .catalog-intro-motto { display: block; margin-bottom: 6px; font-size: 12.5px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--hyma-text); }
+@media (max-width: 900px) {
+  :root body.studio .page-intro.catalog-intro { grid-template-columns: minmax(0, 1fr); margin-bottom: 22px; }
+  :root body.studio .catalog-intro > p { grid-column: 1; grid-row: auto; margin: 16px 0 0; max-width: 560px; }
+}
+@media (max-width: 700px) {
+  :root body.studio .catalog-intro h1 { font-size: 34px; }
+  :root body.studio .catalog-intro > p { font-size: 14px; }
+  :root body.studio #main:has(.catalog-intro) > .ribbon-backdrop { opacity: 0.3; }
+}
+
+/* ---- Logo HỲ.MA as an image (owner's artwork, 21/11/2026) ----------------------------------------------------------
+   The four friends (mark) beside the glossy HỲ.MA letters (wordmark), cut from the owner's picture into
+   static/images/brand/. Header: mark + wordmark, the letters in black on the light header and in ivory on the dark one.
+   Footer: mark + ivory letters with "SINCE 2026". Loading veil and page veil: the whole upright logo, ivory letters. */
+:root body .brand-logo { display: inline-flex; align-items: center; gap: 8px; flex: none; line-height: 0; text-decoration: none; }
+:root body .brand-logo img { display: block; width: auto; max-width: none; }
+:root body .brand-logo .on-dark { display: none; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) body .header .brand-logo .on-light { display: none; }
+  :root:not([data-theme="light"]) body .header .brand-logo .on-dark { display: block; }
+}
+:root[data-theme="dark"] body .header .brand-logo .on-light { display: none; }
+:root[data-theme="dark"] body .header .brand-logo .on-dark { display: block; }
+:root:root body .header .brand-logo .brand-logo-mark { height: 50px; }
+:root:root body .header .brand-logo .brand-logo-word { height: 32px; }
+@media (prefers-reduced-motion: no-preference) {
+  :root body .header .brand-logo .brand-logo-mark { transition: transform .35s cubic-bezier(.34, 1.56, .64, 1); }
+  :root body .header .brand-logo:hover .brand-logo-mark { transform: rotate(-6deg) scale(1.06); }
+}
+@media (max-width: 1180px) {
+  :root:root body .header .brand-logo .brand-logo-mark { height: 42px; }
+  :root:root body .header .brand-logo .brand-logo-word { height: 27px; }
+}
+@media (max-width: 960px) {
+  :root:root body .header .brand-logo { gap: 6px; }
+  :root:root body .header .brand-logo .brand-logo-mark { height: 36px; }
+  :root:root body .header .brand-logo .brand-logo-word { height: 23px; }
+}
+@media (max-width: 380px) {
+  :root:root body .header .brand-logo .brand-logo-mark { height: 32px; }
+  :root:root body .header .brand-logo .brand-logo-word { height: 20px; }
+}
+/* Footer brand row */
+:root:root:root body.studio .footer-pro .brand-logo { gap: 14px; }
+:root:root:root body.studio .footer-pro .brand-logo .brand-logo-mark { height: clamp(62px, 6vw, 84px); }
+:root:root:root body.studio .footer-pro .brand-logo .brand-logo-word { height: clamp(48px, 4.6vw, 64px); }
+/* (The loading veils show the text wordmark again since 22/11/2026: the image-logo rules that hid its letters are gone.) */
+
+/* ---- Announcement bar on wide screens (fix 22/11/2026) -------------------------------------------------------------
+   Above 1500 px the brand's two lines sat side by side and ran under the message, and a long message ("CẢM HỨNG MỚI")
+   was centred wider than its column, so it spilled left over the brand and cut its own headline to "Chào …".
+   Now: the brand is always two short lines; the message starts at the left when it does not fit (safe centring); its
+   headline never shrinks, and the secondary line gives way with an ellipsis. */
+@media (min-width: 1501px) {
+  :root body.studio .announcement.announcement-vertical { grid-template-columns: minmax(220px, .7fr) minmax(0, 2fr) auto auto; }
+  :root body.studio .announcement-brand > span:last-child { display: grid; gap: 1px; }
+}
+/* The brand's lines never run under the message: they end with an ellipsis inside their own column. */
+:root body.studio .announcement-brand > span:last-child { overflow: hidden; }
+:root body.studio .announcement-brand :is(b, i) { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+/* Tablets (701–1100 px): room for the full "TUYỂN CHỌN HỲ.MA", the tagline steps aside. */
+@media (min-width: 701px) and (max-width: 1100px) {
+  :root body.studio .announcement.announcement-vertical { grid-template-columns: 196px minmax(0, 1fr) auto; }
+  :root body.studio .announcement-brand i { display: none; }
+}
+@media (min-width: 1101px) {
+  :root body.studio .announcement-line { justify-content: safe center; }
+  :root body.studio .announcement-copy { flex-shrink: 0; overflow: visible; }
+  :root body.studio .announcement-detail { flex-shrink: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+}
+
+/* Fonts of the "Shop by Category" heading (self-hosted, SIL OFL: static/fonts/*-OFL.txt). JetBrains Mono has Vietnamese
+   for the "TẤT CẢ SẢN PHẨM" link; Instrument Serif italic only draws the word "by". */
+@font-face { font-family: 'JetBrains Mono'; font-style: normal; font-weight: 100 800; font-display: swap; src: url(/static/fonts/jetbrainsmono-vietnamese.woff2) format('woff2');
+  unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB; }
+@font-face { font-family: 'JetBrains Mono'; font-style: normal; font-weight: 100 800; font-display: swap; src: url(/static/fonts/jetbrainsmono-latin-ext.woff2) format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: 'JetBrains Mono'; font-style: normal; font-weight: 100 800; font-display: swap; src: url(/static/fonts/jetbrainsmono-latin.woff2) format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: 'JetBrains Mono'; font-style: italic; font-weight: 400; font-display: swap; src: url(/static/fonts/jetbrainsmono-italic-vietnamese.woff2) format('woff2');
+  unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB; }
+@font-face { font-family: 'JetBrains Mono'; font-style: italic; font-weight: 400; font-display: swap; src: url(/static/fonts/jetbrainsmono-italic-latin-ext.woff2) format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: 'JetBrains Mono'; font-style: italic; font-weight: 400; font-display: swap; src: url(/static/fonts/jetbrainsmono-italic-latin.woff2) format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: 'Instrument Serif'; font-style: italic; font-weight: 400; font-display: swap; src: url(/static/fonts/instrumentserif-italic-latin-ext.woff2) format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: 'Instrument Serif'; font-style: italic; font-weight: 400; font-display: swap; src: url(/static/fonts/instrumentserif-italic-latin.woff2) format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+/* "Shop by Category": a large mono heading with an italic serif "by" on the left, a mono uppercase link with a rule under
+   it on the right, both sitting on one baseline. :root×3 beats the round Baloo headings and pink <em> of fresh.css. */
+:root:root:root body.studio :is(.category-section, .look-section, .looks-page, .new-section, .best-section, .style-corner) .shop-cat-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px 40px; flex-wrap: wrap; margin-bottom: clamp(24px, 3vw, 44px); }
+:root:root:root body.studio :is(.category-section, .look-section, .looks-page, .new-section, .best-section, .style-corner) .shop-cat-title { margin: 0; font: 400 clamp(42px, 5.6vw, 108px)/1.05 'JetBrains Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace;
+  letter-spacing: -0.02em; color: var(--ink); text-wrap: balance; }
+:root:root:root body.studio :is(.category-section, .look-section, .looks-page, .new-section, .best-section, .style-corner) .shop-cat-title em { margin: 0 .08em; font: italic 400 1.12em/1 'Instrument Serif', 'Times New Roman', serif; letter-spacing: 0; color: inherit; }
+:root:root:root body.studio :is(.category-section, .look-section, .looks-page, .new-section, .best-section, .style-corner) .shop-cat-all { display: inline-flex; align-items: center; gap: 14px; padding: 0 0 12px; margin-bottom: .55em;
+  border-bottom: 1.5px solid currentColor; color: var(--ink); font: 500 clamp(13px, 1vw, 16px)/1 'JetBrains Mono', ui-monospace, monospace; letter-spacing: .16em; text-decoration: none; }
+:root:root:root body.studio :is(.category-section, .look-section, .looks-page, .new-section, .best-section, .style-corner) .shop-cat-all svg { width: 20px; height: 20px; transition: transform .25s ease; }
+:root:root:root body.studio :is(.category-section, .look-section, .looks-page, .new-section, .best-section, .style-corner) .shop-cat-all:hover svg { transform: translateX(4px); }
+:root:root body.studio .category-section .drop-grid { margin-top: 0; }
+/* The whole block runs nearly edge to edge (owner, 22/11: "kích thước từ khung gần ra ngoài rìa của trang web"). */
+:root:root:root body.studio .category-section.container { max-width: none; padding-left: clamp(16px, 3.2vw, 64px); padding-right: clamp(16px, 3.2vw, 64px); }
+
+/* Running strip above "Shop by Category" (owner's spec image, 22/11/2026): MADE in VIETNAM • SINCE 2016 • FW'26 new drop •
+   PREMIUM streetwear. Mono capitals, an italic serif word, red dots; white band with a hairline under it, edge to edge.
+   Four copies of the phrase list; the track moves by half its width, so the loop is seamless. Paused on hover. */
+:root:root body.studio .drop-strip { position: relative; overflow: hidden; background: var(--white); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line);
+  padding: clamp(12px, 1.4vw, 24px) 0; color: var(--ink); }
+:root:root body.studio .drop-strip-track { display: flex; width: max-content; animation: drop-strip 48s linear infinite; }
+:root:root body.studio .drop-strip:hover .drop-strip-track { animation-play-state: paused; }
+:root:root body.studio .drop-strip-run { display: flex; flex: none; }
+:root:root body.studio .drop-strip-item { display: inline-flex; align-items: baseline; gap: .42em; padding-right: .9em; white-space: nowrap;
+  font: 500 clamp(26px, 3vw, 58px)/1.15 'JetBrains Mono', ui-monospace, monospace; letter-spacing: -0.01em; }
+:root:root body.studio .drop-strip-item b { font-weight: 500; }
+:root:root body.studio .drop-strip-item em { font: italic 400 1.14em/1 'Instrument Serif', 'Times New Roman', serif; letter-spacing: 0; color: inherit; }
+:root:root body.studio .drop-strip-dot { align-self: center; width: .36em; height: .36em; margin-left: .6em; border-radius: 50%; background: #d7191f; }
+@keyframes drop-strip { to { transform: translateX(-50%); } }
+@media (prefers-reduced-motion: reduce) { :root:root body.studio .drop-strip-track { animation: none; } }
+/* The same strip above the footer on every page but home (owner, 22/11/2026: "đồng bộ giống dòng chữ chạy dưới banner");
+   it sits flush on the black footer, so the footer's top gap goes above the strip instead. */
+:root:root body.studio .drop-strip-footer { margin-top: 64px; border-bottom: 0; }
+:root:root:root body.studio .drop-strip-footer + .footer { margin-top: 0; }
+
+/* ==== Shop by category as three app windows (owner's spec image, 22/11/2026) ========================================
+   Wine-red panel fading to near-black → white window with a grey title bar and red/yellow/green dots → the model in the
+   middle with a blue selection box round the garment → "HỲ.MA/FW'26" and "NEW DROP" either side of the head → blue pill button
+   with a speech-bubble tail. Four windows (22/11: ACCESSORIES added, windows made taller): four columns across nearly the whole page width, two below 1200px, a rail on phones. Home.tsx (DROP_WINDOWS). */
+:root:root body.studio .drop-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: clamp(14px, 1.1vw, 22px); margin-top: 28px; }
+:root:root body.studio .drop-card { display: block; container-type: inline-size; color: var(--ink); text-decoration: none; }
+:root:root body.studio .drop-panel { padding: clamp(16px, 1.9vw, 36px) clamp(16px, 1.9vw, 36px) clamp(20px, 2.3vw, 44px); border-radius: 4px; color: #1d1d1f;
+  background: linear-gradient(180deg, #6d0710 0%, #4a0910 38%, #1d0c10 78%, #110d12 100%); box-shadow: 0 24px 48px -30px rgb(20 8 12 / .7); }
+/* Caption under each panel: a rule, the category in mono capitals (left) and "Explore →" in italic mono (right). */
+:root:root body.studio .drop-caption { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-top: clamp(14px, 1.1vw, 20px);
+  padding-top: clamp(12px, 1vw, 18px); border-top: 1.5px solid var(--ink); }
+:root:root body.studio .drop-caption b { font: 500 clamp(20px, 8.5cqi, 48px)/1 'JetBrains Mono', ui-monospace, monospace; letter-spacing: -0.03em; white-space: nowrap; }
+:root:root body.studio .drop-caption span { display: inline-flex; align-items: center; gap: .5em; font: italic 400 clamp(14px, 5.2cqi, 28px)/1 'JetBrains Mono', ui-monospace, monospace; white-space: nowrap; }
+:root:root body.studio .drop-caption svg { width: 1em; height: 1em; transition: transform .25s ease; }
+:root:root body.studio .drop-card:hover .drop-caption svg { transform: translateX(5px); }
+:root:root body.studio .drop-window { container-type: inline-size; display: flex; flex-direction: column; align-items: center; overflow: hidden;
+  padding-bottom: clamp(16px, 6cqi, 26px); border-radius: 12px; background: #fff; box-shadow: 0 1px 0 rgb(255 255 255 / .5) inset, 0 20px 40px -22px rgb(0 0 0 / .75);
+  transition: transform .4s cubic-bezier(.2, .7, .2, 1), box-shadow .4s ease; }
+:root:root body.studio .drop-bar { position: relative; align-self: stretch; display: grid; place-items: center; height: 36px; padding: 0 64px;
+  background: linear-gradient(180deg, #f3f3f5, #e5e5e8); border-bottom: 1px solid #d6d6db; }
+:root:root body.studio .drop-bar b { font: 600 clamp(12px, 5cqi, 14px)/1 var(--sans); letter-spacing: .02em; color: #1d1d1f; white-space: nowrap; }
+:root:root body.studio .drop-dots { position: absolute; left: 14px; top: 50%; display: flex; gap: 8px; transform: translateY(-50%); }
+:root:root body.studio .drop-dots i { width: 12px; height: 12px; border-radius: 50%; background: #ff5f57; box-shadow: inset 0 0 0 .5px rgb(0 0 0 / .12); }
+:root:root body.studio .drop-dots i:nth-child(2) { background: #febc2e; }
+:root:root body.studio .drop-dots i:nth-child(3) { background: #28c840; }
+:root:root body.studio .drop-stage { position: relative; display: flex; justify-content: center; align-self: stretch; padding: 12cqi 0 0; }
+:root:root body.studio .drop-photo { position: relative; width: 70%; aspect-ratio: .54; }  /* 3:4 with 14% cut from each side (DROP_CROP in Home.tsx): a tall window */
+:root:root body.studio .drop-photo.is-whole img { object-fit: contain; }
+:root:root body.studio .drop-photo picture { display: contents; }
+:root:root body.studio .drop-photo img { display: block; width: 100%; height: 100%; object-fit: cover; mix-blend-mode: multiply; transition: transform .6s cubic-bezier(.2, .7, .2, 1); }
+:root:root body.studio .drop-select { position: absolute; z-index: 1; border: 1.5px solid #3a82f7; pointer-events: none; transition: transform .6s cubic-bezier(.2, .7, .2, 1); }
+:root:root body.studio .drop-select i { position: absolute; width: 9px; height: 9px; background: #fff; border: 1.5px solid #3a82f7; }
+:root:root body.studio .drop-select i:nth-child(1) { left: -5px; top: -5px; }
+:root:root body.studio .drop-select i:nth-child(2) { right: -5px; top: -5px; }
+:root:root body.studio .drop-select i:nth-child(3) { left: -5px; bottom: -5px; }
+:root:root body.studio .drop-select i:nth-child(4) { right: -5px; bottom: -5px; }
+:root:root body.studio .drop-side { position: absolute; z-index: 2; top: 4.5cqi;  /* a band of their own above the photo: beside it they would cover the garment */ font: 600 clamp(10px, 3cqi, 16px)/1 var(--sans); letter-spacing: .01em; color: #8b8b93; white-space: nowrap; }
+:root:root body.studio .drop-side-left { left: 3%; }
+:root:root body.studio .drop-side-right { right: 3%; }
+:root:root body.studio .drop-cta { position: relative; display: inline-block; margin-top: clamp(10px, 4cqi, 18px); padding: 9px 22px 10px; border-radius: 999px;
+  background: #0a68dc; color: #fff; font: 700 clamp(13px, 4cqi, 16px)/1 var(--sans); letter-spacing: .03em; transition: background-color .25s ease; }
+/* the speech-bubble tail, bottom right (a blue curl, cut by a white one) */
+:root:root body.studio .drop-cta::before, :root:root body.studio .drop-cta::after { content: ''; position: absolute; bottom: 0; height: 18px; }
+:root:root body.studio .drop-cta::before { right: -6px; width: 18px; background: inherit; border-bottom-left-radius: 14px 12px; }
+:root:root body.studio .drop-cta::after { right: -12px; width: 12px; background: #fff; border-bottom-left-radius: 10px; }
+:root:root body.studio .drop-card:hover .drop-window { transform: translateY(-5px); box-shadow: 0 1px 0 rgb(255 255 255 / .5) inset, 0 30px 50px -24px rgb(0 0 0 / .85); }
+:root:root body.studio .drop-card:hover :is(.drop-photo img, .drop-select) { transform: scale(1.03); }
+:root:root body.studio .drop-card:hover .drop-cta { background: #0753b3; }
+:root:root body.studio .drop-card:focus-visible { outline: 3px solid #0a68dc; outline-offset: 3px; }
+/* The window stays white in dark mode, so the photo skips the dark theme's dimming filter (it showed a grey box). */
+:root:root:root body.studio .drop-photo img { filter: none; }
+/* Two columns on tablets; a swipe rail on phones. */
+@media (max-width: 1199px) { :root:root body.studio .drop-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 700px) {
+  :root:root body.studio .drop-grid { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: min(86%, 400px); overflow-x: auto;
+    scroll-snap-type: x mandatory; scrollbar-width: none; padding-bottom: 6px; }
+  :root:root body.studio .drop-grid::-webkit-scrollbar { display: none; }
+  :root:root body.studio .drop-card { scroll-snap-align: start; }
+}
+@media (prefers-reduced-motion: reduce) {
+  :root:root body.studio :is(.drop-window, .drop-photo img, .drop-select) { transition: none; }
+}
+
+/* ==== Shop the Look (owner's request, 22/11/2026): outfits laid out like a magazine page ============================
+   Home (.look-section, three looks) and /phoi-do (.looks-page). A look card: the main piece large on the left, up to three
+   pieces stacked on the right, a hairline, the look number and its audience / style / season, the price of the whole
+   look and a plain "Shop the look" toggle that opens the pieces with a size each and one "add the whole look" button. */
+:root:root:root body.studio :is(.look-section, .looks-page).container { max-width: none; padding-left: clamp(16px, 3.2vw, 64px); padding-right: clamp(16px, 3.2vw, 64px); }
+:root:root body.studio :is(.look-section, .looks-toolbar) .list-basis { margin: 0 0 clamp(18px, 2vw, 28px); }
+:root:root body.studio .look-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(28px, 2.6vw, 44px) clamp(16px, 1.6vw, 28px); align-items: start; }
+:root:root body.studio .look-card { display: flex; flex-direction: column; gap: 14px; }
+:root:root body.studio .look-collage { display: grid; grid-template-columns: 2fr 1fr; gap: 6px; aspect-ratio: 9 / 8; }  /* the main piece is 3:4 */
+:root:root body.studio :is(.look-main, .look-piece) { position: relative; display: block; overflow: hidden; background: var(--photo-ground); }
+:root:root body.studio .look-main { height: 100%; min-height: 0; }
+:root:root body.studio .look-pieces { display: grid; grid-template-rows: repeat(3, minmax(0, 1fr)); gap: 6px; height: 100%; min-height: 0; }
+:root:root body.studio .look-piece { min-height: 0; }
+:root:root body.studio :is(.look-main, .look-piece) picture { display: contents; }
+:root:root body.studio :is(.look-main, .look-piece) img { display: block; width: 100%; height: 100%; object-fit: cover; mix-blend-mode: multiply; transition: transform .6s cubic-bezier(.2, .7, .2, 1); }
+:root:root body.studio .look-piece img { object-fit: contain; padding: 6%; }
+:root:root body.studio :is(.look-main, .look-piece):hover img { transform: scale(1.04); }
+:root:root body.studio .look-number { position: absolute; left: 12px; bottom: 10px; font: 800 clamp(34px, 3.4vw, 60px)/1 var(--display, Archivo, sans-serif); letter-spacing: -0.03em; color: #111111; }
+:root:root body.studio .look-meta { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding-top: 12px; border-top: 1.5px solid var(--hyma-text, #111111); }
+:root:root body.studio .look-meta h3 { margin: 0; font: 500 clamp(22px, 1.9vw, 34px)/1 "JetBrains Mono", ui-monospace, monospace; letter-spacing: -0.03em; }
+:root:root body.studio .look-meta span { font: italic 400 clamp(13px, .95vw, 16px)/1.2 "JetBrains Mono", ui-monospace, monospace; color: var(--hyma-muted); text-align: right; }
+:root:root body.studio .look-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 14px; color: var(--hyma-muted); }
+:root:root body.studio .look-foot b { color: var(--hyma-text); font-weight: 700; }
+:root:root body.studio .look-toggle { display: inline-flex; align-items: center; gap: 8px; padding: 10px 16px; border: 1px solid var(--hyma-text, #111111); border-radius: 0;
+  background: var(--hyma-text, #111111); color: var(--hyma-bg, #ffffff); font: 700 12px/1 var(--display, Archivo, sans-serif); letter-spacing: .12em; text-transform: uppercase;
+  cursor: pointer; transition: background-color .2s, color .2s; }
+:root:root body.studio .look-toggle:hover, :root:root body.studio .look-card.is-open .look-toggle { background: transparent; color: var(--hyma-text, #111111); }
+:root:root body.studio .look-toggle svg { width: 14px; height: 14px; }
+/* The pieces with a size each (also the dialog opened from the product page's outfit) */
+:root:root body .look-bag { display: grid; gap: 14px; padding: 16px 0 0; border-top: 1px solid var(--hyma-border, #e9e9e9); }
+:root:root body .look-bag-list { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+:root:root body .look-bag-list li { display: grid; grid-template-columns: 56px minmax(0, 1fr) auto; align-items: center; gap: 12px; }
+:root:root body .look-bag-photo { display: block; aspect-ratio: 3 / 4; overflow: hidden; background: var(--photo-ground, #f4f4f4); }
+:root:root body .look-bag-photo picture { display: contents; }
+:root:root body .look-bag-photo img { width: 100%; height: 100%; object-fit: cover; mix-blend-mode: multiply; }
+:root:root body .look-bag-info { display: grid; gap: 2px; min-width: 0; font-size: 13.5px; }
+:root:root body .look-bag-info small { font: 700 10.5px/1.2 var(--display, Archivo, sans-serif); letter-spacing: .14em; text-transform: uppercase; color: var(--hyma-muted); }
+:root:root body .look-bag-info a { overflow: hidden; color: var(--hyma-text); text-overflow: ellipsis; white-space: nowrap; text-decoration: none; }
+:root:root body .look-bag-size select { min-width: 74px; height: 36px; padding: 0 8px; border: 1px solid var(--hyma-border, #e9e9e9); border-radius: 0; background: var(--hyma-bg); color: var(--hyma-text); }
+:root:root body .look-bag-total { display: flex; justify-content: space-between; align-items: baseline; padding-top: 10px; border-top: 1px solid var(--hyma-border, #e9e9e9); font-size: 14px; }
+:root:root body .look-bag-total b { font-size: 18px; }
+:root:root body .look-bag .button { width: 100%; justify-content: center; }
+/* /phoi-do */
+:root:root body.studio .looks-intro { max-width: 62ch; margin: -8px 0 22px; color: var(--hyma-muted); font-size: 15px; line-height: 1.6; }
+:root:root body.studio .looks-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; margin-bottom: 10px; }
+:root:root body.studio .looks-tabs { display: flex; border: 1px solid var(--hyma-text, #111111); }
+:root:root body.studio .looks-tabs button { padding: 10px 22px; border: 0; border-radius: 0; background: transparent; color: var(--hyma-text, #111111);
+  font: 700 12px/1 var(--display, Archivo, sans-serif); letter-spacing: .12em; text-transform: uppercase; cursor: pointer; }
+:root:root body.studio .looks-tabs button + button { border-left: 1px solid var(--hyma-text, #111111); }
+:root:root body.studio .looks-tabs button.active { background: var(--hyma-text, #111111); color: var(--hyma-bg, #ffffff); }
+:root:root body.studio .outfit-buy { margin-top: 10px; }
+@media (max-width: 1100px) { :root:root body.studio .look-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 640px) { :root:root body.studio .look-grid { grid-template-columns: minmax(0, 1fr); } }
+@media (prefers-reduced-motion: reduce) { :root:root body.studio :is(.look-main, .look-piece) img { transition: none; } }
+
+/* ==== Homepage plan (owner, 22/11/2026): 06 New Arrivals in the mono heading style, 07 Brand / Editorial ============ */
+:root:root:root body.studio :is(.new-section, .best-section, .style-corner).container { max-width: none; padding-left: clamp(16px, 3.2vw, 64px); padding-right: clamp(16px, 3.2vw, 64px); }
+:root:root body.studio :is(.new-section, .best-section, .style-corner) > .list-basis { margin: 0 0 clamp(18px, 2vw, 28px); }
+/* 07 Brand / Editorial: a large black-and-white street photo on the left; on the right the brand line in big capitals,
+   a short streetwear statement, three facts on hairlines and two plain buttons. Edge to edge, like the blocks above. */
+:root:root body.studio .brand-editorial { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: stretch; gap: 0;
+  margin: clamp(40px, 6vw, 96px) 0 0; border-top: 1px solid var(--hyma-border, #e9e9e9); }
+:root:root body.studio .brand-editorial-photo { position: relative; min-height: clamp(420px, 46vw, 820px); overflow: hidden; background: var(--photo-ground, #f4f4f4); }
+:root:root body.studio .brand-editorial-photo picture { display: contents; }
+:root:root body.studio .brand-editorial-photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 25%; filter: grayscale(1) contrast(1.08); }
+:root:root body.studio .brand-editorial-copy { display: flex; flex-direction: column; justify-content: center; gap: clamp(16px, 1.6vw, 26px); padding: clamp(32px, 5vw, 96px) clamp(16px, 4.5vw, 96px); }
+:root:root body.studio .brand-editorial-copy h2 { margin: 0; font-size: clamp(40px, 5.4vw, 104px); line-height: .92; }
+:root:root body.studio .brand-editorial-copy p { max-width: 52ch; margin: 0; color: var(--hyma-muted); font-size: clamp(15px, 1.05vw, 17px); line-height: 1.7; }
+:root:root body.studio .brand-editorial-facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 0; border-top: 1.5px solid var(--hyma-text, #111111); }
+:root:root body.studio .brand-editorial-facts div { padding: 14px 12px 0 0; }
+:root:root body.studio .brand-editorial-facts div + div { padding-left: 14px; border-left: 1px solid var(--hyma-border, #e9e9e9); }
+:root:root body.studio .brand-editorial-facts dt { font: 700 11px/1.2 var(--display, Archivo, sans-serif); letter-spacing: .16em; text-transform: uppercase; color: var(--hyma-muted); }
+:root:root body.studio .brand-editorial-facts dd { margin: 6px 0 0; font: 500 clamp(16px, 1.3vw, 22px)/1.15 "JetBrains Mono", ui-monospace, monospace; letter-spacing: -0.02em; }
+:root:root body.studio .brand-editorial-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+@media (max-width: 900px) {
+  :root:root body.studio .brand-editorial { grid-template-columns: minmax(0, 1fr); }
+  :root:root body.studio .brand-editorial-photo { min-height: 0; aspect-ratio: 4 / 5; }
+}
+@media (max-width: 480px) { :root:root body.studio .brand-editorial-facts { grid-template-columns: minmax(0, 1fr); } :root:root body.studio .brand-editorial-facts div + div { padding-left: 0; border-left: 0; border-top: 1px solid var(--hyma-border, #e9e9e9); padding-bottom: 12px; } }
+
+/* ==== Header menu (22/11/2026): the original Vietnamese menu again (the nine-category menu was undone at the owner's
+   request). The account is the icon only, for guests too (owner, 23/11/2026: "bỏ chữ Đăng nhập / đăng ký"). */
+:root:root:root body.studio .desktop-nav { gap: clamp(0px, .35vw, 8px); flex-wrap: nowrap; }
+:root:root:root body.studio :is(.desktop-nav > a, .desktop-nav .nav-mega-button) { padding: 10px clamp(6px, .65vw, 12px); white-space: nowrap; text-transform: uppercase; }
+:root:root:root body.studio .desktop-nav .nav-mega { display: inline-flex; align-items: center; }
+:root:root:root body.studio .desktop-nav .nav-mega-button { display: inline-flex; align-items: center; gap: 5px; border: 0; background: transparent; color: inherit; cursor: pointer; }
+:root:root:root body.studio .desktop-nav .nav-mega-button svg { width: 13px; height: 13px; transition: transform .2s ease; }
+:root:root:root body.studio .desktop-nav .nav-mega-button[aria-expanded="true"] svg { transform: rotate(180deg); }
+/* The menu (about 650px) needs about 1180px beside the logo and the icons; narrower screens use the menu button (☰). */
+@media (max-width: 1179px) {
+  :root:root:root body.studio .desktop-nav { display: none; }
+  :root:root:root body.studio .mobile-menu-button { display: inline-flex; }
+}
+
+/* ==== Homepage spec 2.2–2.6 (owner, 22/11/2026) ========================================================================
+   2.2 the campaign hero, 2.4 Shop the Look as a stage with "In this look", 2.5 buy buttons on New Arrivals, 2.6 footer. */
+
+/* 2.2 Campaign hero: the photo is the page. One campaign at a time, a big capital message, SHOP NOW. */
+:root:root body.studio .campaign-hero { position: relative; height: clamp(560px, calc(100vh - 140px), 980px); overflow: hidden; background: #111111; isolation: isolate; }
+:root:root body.studio .campaign-hero-slide { position: absolute; inset: 0; opacity: 0; visibility: hidden; transition: opacity .9s ease, visibility 0s linear .9s; }
+:root:root body.studio .campaign-hero-slide.is-current { z-index: 1; opacity: 1; visibility: visible; transition: opacity .9s ease; }
+:root:root body.studio .campaign-hero-slide picture { display: contents; }
+:root:root body.studio .campaign-hero-photo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transform: scale(1.06); transition: transform 7s ease-out; }
+:root:root body.studio .campaign-hero-slide.is-current .campaign-hero-photo { transform: scale(1); }
+:root:root body.studio .campaign-hero-slide.tone-dark::after { content: ''; position: absolute; inset: 0; z-index: 1; pointer-events: none;
+  background: linear-gradient(90deg, rgb(0 0 0 / .55) 0%, rgb(0 0 0 / .18) 48%, transparent 70%), linear-gradient(0deg, rgb(0 0 0 / .45), transparent 45%); }
+:root:root body.studio .campaign-hero-copy { position: absolute; z-index: 2; left: clamp(16px, 3.2vw, 64px); bottom: clamp(84px, 11vh, 132px); max-width: min(980px, 66vw); color: #111111; }
+:root:root body.studio .campaign-hero-slide.align-right .campaign-hero-copy { left: auto; right: clamp(16px, 3.2vw, 64px); text-align: right; }
+:root:root body.studio .campaign-hero-slide.tone-dark .campaign-hero-copy { color: #ffffff; }
+:root:root body.studio .campaign-hero-kicker { display: block; font: 700 12px/1.2 var(--display, Archivo, sans-serif); letter-spacing: .22em; text-transform: uppercase; }
+:root:root:root body.studio .campaign-hero-title { margin: 14px 0 18px; color: inherit; font: 900 clamp(52px, 7.4vw, 146px)/.88 var(--display, Archivo, sans-serif); font-stretch: 112%;
+  letter-spacing: -0.035em; text-transform: uppercase; }
+:root:root body.studio .campaign-hero-text { max-width: 44ch; margin: 0 0 24px auto; font-size: clamp(15px, 1.1vw, 18px); line-height: 1.55; }
+:root:root body.studio .campaign-hero-slide.align-left .campaign-hero-text { margin-left: 0; }
+:root:root body.studio .campaign-hero-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+:root:root body.studio .campaign-hero-slide.align-right .campaign-hero-actions { justify-content: flex-end; }
+:root:root:root:root body.studio .campaign-hero-slide.tone-dark .campaign-hero-cta { background: #ffffff; border-color: #ffffff; color: #111111; }
+:root:root:root:root body.studio .campaign-hero-slide.tone-dark .campaign-hero-cta:hover { background: transparent; color: #ffffff; }
+:root:root:root:root body.studio .campaign-hero-slide.tone-dark .campaign-hero-second { border-color: #ffffff; color: #ffffff; }
+:root:root:root:root body.studio .campaign-hero-slide.tone-dark .campaign-hero-second:hover { background: #ffffff; color: #111111; }
+:root:root body.studio .campaign-hero-controls { position: absolute; z-index: 3; right: clamp(16px, 3.2vw, 64px); bottom: clamp(24px, 3vh, 36px); display: flex; align-items: center; gap: 12px; color: #111111; }
+:root:root body.studio .campaign-hero.tone-dark .campaign-hero-controls { color: #ffffff; }
+:root:root body.studio .campaign-hero-slide.align-right ~ .campaign-hero-controls { left: clamp(16px, 3.2vw, 64px); right: auto; }
+:root:root body.studio .campaign-hero-dots { display: flex; gap: 6px; }
+:root:root body.studio .campaign-hero-dots button { position: relative; width: 26px; height: 18px; padding: 0; border: 0; background: transparent; cursor: pointer; }
+:root:root body.studio .campaign-hero-dots button::before { content: ''; position: absolute; left: 0; right: 0; top: 8px; height: 2px; background: currentColor; opacity: .35; }
+:root:root body.studio .campaign-hero-dots button.is-current { width: 64px; }
+:root:root body.studio .campaign-hero-dots button i { position: absolute; left: 0; top: 8px; height: 2px; width: 0; background: currentColor; }
+:root:root body.studio .campaign-hero-dots button.is-current i { width: 100%; }
+:root:root body.studio .campaign-hero-dots button.is-current.is-running i { width: 0; animation: hero-turn var(--turn, 6500ms) linear forwards; }
+@keyframes hero-turn { to { width: 100%; } }
+:root:root body.studio .campaign-hero-count { font: 500 12px/1 "JetBrains Mono", ui-monospace, monospace; letter-spacing: .1em; }
+:root:root body.studio .campaign-hero-btn { display: grid; place-items: center; width: 42px; height: 42px; padding: 0; border: 1px solid currentColor; border-radius: 50%; background: transparent; color: inherit; font-size: 12px; cursor: pointer; }
+:root:root body.studio .campaign-hero-btn:nth-of-type(2) svg { transform: rotate(180deg); }
+:root:root body.studio .campaign-hero-btn svg { width: 16px; height: 16px; }
+@media (max-width: 760px) {
+  :root:root body.studio .campaign-hero { height: min(86svh, 760px); }
+  :root:root body.studio .campaign-hero-copy, :root:root body.studio .campaign-hero-slide.align-right .campaign-hero-copy { left: 16px; right: 16px; max-width: none; text-align: left; bottom: 86px; }
+  :root:root body.studio .campaign-hero-slide.align-right .campaign-hero-actions { justify-content: flex-start; }
+  :root:root body.studio .campaign-hero-text { margin-left: 0; }
+  :root:root body.studio .campaign-hero-slide.tone-light::after { content: ''; position: absolute; inset: 0; z-index: 1; background: linear-gradient(0deg, rgb(255 255 255 / .85), transparent 55%); }
+  :root:root body.studio .campaign-hero-controls, :root:root body.studio .campaign-hero-slide.align-right ~ .campaign-hero-controls { left: 16px; right: 16px; justify-content: flex-end; }
+}
+@media (prefers-reduced-motion: reduce) {
+  :root:root body.studio :is(.campaign-hero-slide, .campaign-hero-photo) { transition: none; }
+  :root:root body.studio .campaign-hero-photo { transform: none; }
+}
+
+/* 2.4 Shop the Look: a stage of models, the chosen one sharp in the middle, the others smaller and out of focus. */
+:root:root body.studio .look-section { padding: clamp(40px, 5vw, 88px) 0 0; }
+:root:root body.studio .look-stage-wrap { display: grid; grid-template-columns: minmax(0, 1fr) clamp(320px, 24vw, 440px); height: clamp(600px, calc(100vh - 100px), 920px);
+  border-top: 1px solid var(--hyma-border, #e9e9e9); border-bottom: 1px solid var(--hyma-border, #e9e9e9); }
+:root:root body.studio .look-stage { position: relative; display: flex; flex-direction: column; overflow: hidden; padding: clamp(28px, 3vw, 52px) clamp(16px, 3.2vw, 64px) 22px;
+  background: linear-gradient(180deg, var(--hyma-bg, #ffffff) 58%, color-mix(in oklab, var(--hyma-text, #111111) 4%, var(--hyma-bg, #ffffff)) 100%); }
+:root:root body.studio .look-stage-head { position: relative; z-index: 12; pointer-events: none; }
+:root:root:root body.studio .look-stage-title { margin: 0 0 16px; color: var(--hyma-text); font: 400 clamp(52px, 6vw, 112px)/.95 "JetBrains Mono", ui-monospace, monospace;
+  font-stretch: 100%; letter-spacing: -0.045em; text-transform: none; }
+:root:root:root body.studio .look-stage-title em { color: inherit; font: italic 400 1.1em/1 "Instrument Serif", "Times New Roman", serif; letter-spacing: 0; }
+:root:root body.studio .look-stage-head p { max-width: 36ch; margin: 0; color: var(--hyma-muted); font: 400 13px/1.7 "JetBrains Mono", ui-monospace, monospace; }
+:root:root body.studio .look-stage-figures { position: absolute; inset: 21% 0 11% 0; }  /* no z-index: the figures blend (multiply) with the stage behind them */
+/* The ring (Looks.tsx ringPlace): left, scale, height on the floor, blur, opacity and stacking come from the script, frame by frame. */
+:root:root body.studio .look-figure { position: absolute; bottom: 0; height: 100%; aspect-ratio: 3 / 4; padding: 0; border: 0; background: none; cursor: pointer;
+  transform-origin: 50% 100%; mix-blend-mode: multiply; will-change: transform, filter; }
+:root:root body.studio .look-figure.is-current { cursor: default; }
+:root:root body.studio .look-figure.is-cutout { mix-blend-mode: normal; }
+:root:root body.studio .look-figure.is-cutout img { mix-blend-mode: normal; }
+:root:root body.studio .look-figure picture { display: contents; }
+:root:root body.studio .look-figure img { display: block; width: 100%; height: 100%; object-fit: contain; object-position: 50% 100%; mix-blend-mode: multiply; }
+:root:root body.studio .look-figure:focus-visible { outline: 2px solid var(--hyma-text); outline-offset: 4px; }
+:root:root body.studio .look-stage-bar { position: relative; z-index: 12; display: flex; align-items: center; gap: 14px; margin-top: auto; }
+:root:root body.studio .look-stage-name { margin-right: auto; font: italic 400 clamp(26px, 2.2vw, 38px)/1 "Instrument Serif", "Times New Roman", serif; }
+:root:root body.studio .look-stage-progress { display: flex; align-items: center; gap: 6px; }
+:root:root body.studio .look-stage-progress i { position: relative; overflow: hidden; width: 34px; height: 2px; background: color-mix(in oklab, var(--hyma-text, #111111) 18%, transparent); transition: width .4s ease; }
+:root:root body.studio .look-stage-progress i.is-current { width: 104px; }
+/* The current segment fills from empty to black over one turn (3 s); the end of this animation moves to the next look. */
+:root:root body.studio .look-stage-progress i b { position: absolute; inset: 0 auto 0 0; width: 0; background: var(--hyma-text, #111111); animation: look-fill var(--turn, 3000ms) linear forwards; }
+:root:root body.studio .look-stage-progress.is-paused i b { animation-play-state: paused; }
+@keyframes look-fill { to { width: 100%; } }
+:root:root body.studio .look-stage-count { font: 500 12px/1 "JetBrains Mono", ui-monospace, monospace; letter-spacing: .12em; }
+:root:root body.studio .look-stage-btn { display: grid; place-items: center; width: 46px; height: 46px; padding: 0; border: 1px solid var(--hyma-border, #e9e9e9); border-radius: 50%;
+  background: var(--hyma-bg, #ffffff); color: var(--hyma-text); font-size: 12px; cursor: pointer; transition: border-color .2s ease; }
+:root:root body.studio .look-stage-btn:hover { border-color: var(--hyma-text); }
+:root:root body.studio .look-stage-btn:nth-of-type(2) svg { transform: rotate(180deg); }
+:root:root body.studio .look-stage-btn svg { width: 17px; height: 17px; }
+/* "In this look" */
+:root:root body.studio .look-panel { display: flex; flex-direction: column; min-height: 0; border-left: 1px solid var(--hyma-border, #e9e9e9); background: var(--hyma-bg, #ffffff); }
+:root:root body.studio .look-panel-head { display: flex; align-items: baseline; justify-content: space-between; padding: 22px 32px 18px; border-bottom: 1px solid var(--hyma-border, #e9e9e9); }
+:root:root body.studio .look-panel-head b { font: italic 400 30px/1 "Instrument Serif", "Times New Roman", serif; }
+:root:root body.studio .look-panel-head span { font: 500 11px/1 "JetBrains Mono", ui-monospace, monospace; letter-spacing: .14em; text-transform: uppercase; color: var(--hyma-muted); }
+:root:root body.studio .look-panel-list { flex: 1; margin: 0; padding: 0; overflow: auto; list-style: none; }
+:root:root body.studio .look-panel-list li { display: grid; grid-template-columns: 96px minmax(0, 1fr) 46px; align-items: center; gap: 20px; padding: 20px 32px; border-bottom: 1px solid var(--hyma-border, #e9e9e9); }
+:root:root body.studio .look-panel-photo { display: block; aspect-ratio: 4 / 5; overflow: hidden; border: 1px solid #dddddd; background: #ffffff; }
+:root:root body.studio .look-panel-photo picture { display: contents; }
+:root:root body.studio .look-panel-photo img { width: 100%; height: 100%; object-fit: contain; mix-blend-mode: multiply; }
+:root:root body.studio .look-panel-info { display: grid; gap: 4px; min-width: 0; }
+:root:root body.studio .look-panel-info small { font: 500 10px/1.2 "JetBrains Mono", ui-monospace, monospace; letter-spacing: .12em; text-transform: uppercase; color: var(--hyma-muted); }
+:root:root body.studio .look-panel-name { display: -webkit-box; overflow: hidden; color: var(--hyma-text); font: 500 13.5px/1.45 "JetBrains Mono", ui-monospace, monospace; letter-spacing: .03em;
+  text-transform: uppercase; text-decoration: none; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+:root:root body.studio .look-panel-price { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px; font: 500 12.5px/1.2 "JetBrains Mono", ui-monospace, monospace; }
+:root:root body.studio .look-panel-price b { font-weight: 600; }
+:root:root body.studio .look-panel-price b.is-sale { color: #c8102e; }
+:root:root body.studio .look-panel-price s { color: var(--hyma-muted); }
+:root:root body.studio .look-panel-size { font: 400 11px/1.2 "JetBrains Mono", ui-monospace, monospace; color: var(--hyma-muted); }
+:root:root body.studio .look-panel-sizes { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+:root:root body.studio .look-panel-sizes button { min-width: 38px; height: 30px; padding: 0 8px; border: 1px solid var(--hyma-text, #111111); border-radius: 0; background: transparent; color: var(--hyma-text);
+  font: 600 11.5px/1 "JetBrains Mono", ui-monospace, monospace; cursor: pointer; }
+:root:root body.studio .look-panel-sizes button.is-picked { background: var(--hyma-text, #111111); color: var(--hyma-bg, #ffffff); }
+:root:root body.studio .look-panel-plus { display: grid; place-items: center; width: 46px; height: 46px; padding: 0; border: 1px solid var(--hyma-border, #e9e9e9); border-radius: 50%;
+  background: var(--hyma-bg, #ffffff); color: var(--hyma-text); cursor: pointer; }
+:root:root body.studio .look-panel-plus:hover { border-color: var(--hyma-text); }
+:root:root body.studio .look-panel-plus svg { width: 18px; height: 18px; }
+:root:root body.studio .look-panel-foot { display: grid; gap: 14px; padding: 22px 32px 24px; border-top: 1px solid var(--hyma-border, #e9e9e9); }
+:root:root body.studio .look-panel-foot > div { display: flex; align-items: baseline; justify-content: space-between; }
+:root:root body.studio .look-panel-foot span { font: 400 12.5px/1 "JetBrains Mono", ui-monospace, monospace; color: var(--hyma-muted); }
+:root:root body.studio .look-panel-foot b { font: 600 clamp(17px, 1.3vw, 21px)/1 "JetBrains Mono", ui-monospace, monospace; }
+:root:root:root body.studio .look-panel-foot .button { width: 100%; justify-content: center; min-height: 52px; font-family: "JetBrains Mono", ui-monospace, monospace; letter-spacing: .14em; }
+:root:root body.studio .look-section-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; padding: 18px clamp(16px, 3.2vw, 64px) 0; }
+:root:root body.studio .look-section-foot .list-basis { margin: 0; }
+@media (max-width: 1100px) {
+  :root:root body.studio .look-stage-wrap { grid-template-columns: minmax(0, 1fr); }
+  :root:root body.studio .look-stage { min-height: clamp(520px, 80vw, 760px); }
+  :root:root body.studio .look-panel { border-left: 0; border-top: 1px solid var(--hyma-border, #e9e9e9); }
+}
+@media (max-width: 640px) {
+  :root:root body.studio .look-stage { min-height: 640px; }
+  :root:root body.studio .look-stage-figures { inset: 40% 0 13% 0; }
+  :root:root body.studio .look-stage-progress i { width: 14px; }
+  :root:root body.studio .look-stage-progress i.is-current { width: 44px; }
+  :root:root body.studio .look-stage-btn { width: 40px; height: 40px; }
+  :root:root body.studio .look-panel-list li { grid-template-columns: 60px minmax(0, 1fr) 40px; padding: 14px 16px; }
+}
+
+/* 2.5 New Arrivals: "Thêm vào giỏ" and "Mua ngay" under each design (the icon buttons give way to them). */
+:root:root body.studio .card-buy { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; grid-column: 1 / -1; margin-top: 12px; }
+:root:root body.studio .card-buy button { height: 40px; padding: 0 8px; border: 1px solid var(--hyma-text, #111111); border-radius: 0; cursor: pointer;
+  font: 700 11.5px/1 var(--display, Archivo, sans-serif); letter-spacing: .08em; text-transform: uppercase; transition: background-color .2s ease, color .2s ease; }
+:root:root body.studio .card-buy-add { background: transparent; color: var(--hyma-text, #111111); }
+:root:root body.studio .card-buy-add:hover { background: var(--hyma-text, #111111); color: var(--hyma-bg, #ffffff); }
+:root:root body.studio .card-buy-now { background: var(--hyma-text, #111111); color: var(--hyma-bg, #ffffff); }
+:root:root body.studio .card-buy-now:hover { background: transparent; color: var(--hyma-text, #111111); }
+:root:root body.studio .card-buy button:disabled { opacity: .4; cursor: not-allowed; }
+:root:root:root body.studio .product-card.has-buy :is(.product-cart, .quick-view) { display: none; }
+
+/* 2.6 Footer: stores, policies, payment methods, contact and social, newsletter. */
+:root:root:root body.studio .footer-pro-columns { grid-template-columns: minmax(0, 1.15fr) minmax(0, .9fr) minmax(0, .95fr) minmax(0, 1.35fr); }
+:root:root:root body.studio .footer-pro-payments ul { display: grid; gap: 12px; margin: 0 0 16px; padding: 0; list-style: none; }
+:root:root:root body.studio .footer-pro-payments li { display: flex; align-items: center; gap: 12px; font-size: 14px; color: var(--on-plum-soft); }
+:root:root:root body.studio .footer-pro-more { display: inline-flex; align-items: center; gap: 8px; margin-top: 16px; font-size: 13px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--on-plum); }
+:root:root:root body.studio .footer-pro-more svg { width: 14px; height: 14px; }
+:root:root:root body.studio .footer-pro-reach { display: grid; gap: 10px; margin: 0 0 18px; font-style: normal; }
+:root:root:root body.studio .footer-pro-reach p { margin: 0; font-size: 14px; line-height: 1.5; color: var(--on-plum-soft); }
+:root:root:root body.studio .footer-pro-reach b { display: block; font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--hyma-champagne); }
+:root:root:root body.studio .footer-pro-connect .footer-newsletter { margin-top: 22px; }
+:root:root:root body.studio .footer-pro-connect .footer-newsletter h3 { font-size: 13px; }
+@media (max-width: 1100px) { :root:root:root body.studio .footer-pro-columns { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 640px) { :root:root:root body.studio .footer-pro-columns { grid-template-columns: minmax(0, 1fr); } }
+/* Dark mode: the looks are studio photos on white, so the stage stays a light studio (like the product photo grounds). */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) body.studio .look-stage { background: linear-gradient(180deg, #ededed 55%, #dcdcdc 100%); color: #111111; }
+  :root:root:root:not([data-theme="light"]) body.studio :is(.look-stage-title, .look-stage-name, .look-stage-count) { color: #111111; }
+  :root:not([data-theme="light"]) body.studio .look-stage-head p { color: #555555; }
+  :root:not([data-theme="light"]) body.studio .look-stage-btn { background: #ffffff; border-color: #cfcfcf; color: #111111; }
+  :root:not([data-theme="light"]) body.studio .look-stage-progress i { background: rgb(17 17 17 / .22); }
+  :root:not([data-theme="light"]) body.studio .look-stage-progress i b { background: #111111; }
+}
+:root[data-theme="dark"] body.studio .look-stage { background: linear-gradient(180deg, #ededed 55%, #dcdcdc 100%); color: #111111; }
+:root:root:root[data-theme="dark"] body.studio :is(.look-stage-title, .look-stage-name, .look-stage-count) { color: #111111; }
+:root[data-theme="dark"] body.studio .look-stage-head p { color: #555555; }
+:root[data-theme="dark"] body.studio .look-stage-btn { background: #ffffff; border-color: #cfcfcf; color: #111111; }
+:root[data-theme="dark"] body.studio .look-stage-progress i { background: rgb(17 17 17 / .22); }
+:root[data-theme="dark"] body.studio .look-stage-progress i b { background: #111111; }
+:root:root:root body.studio :is(.look-figure, .look-panel-photo) img { filter: none; }  /* not the dark theme's photo dimming: the white must stay white to blend */
+
+/* The stage fits the screen under the header (like the spec picture); the panel scrolls its own list if it is long. */
+:root:root body.studio .look-panel { overflow: hidden; }
+:root:root body.studio :is(.look-stage-name, .look-stage-count) { white-space: nowrap; }
+@media (max-width: 1100px) { :root:root body.studio .look-stage-wrap { height: auto; } }
+@media (max-width: 640px) {
+  :root:root body.studio .look-stage-bar { gap: 10px; }
+  :root:root body.studio .look-stage-name { font-size: 26px; }
+  :root:root body.studio .look-stage-count { font-size: 11px; letter-spacing: .06em; }
+}
+/* The ring's z-indexes (up to 100, front model on top) stay inside the stage: isolating the stage, which paints the
+   studio background itself, keeps them under the sticky header while the models still blend with that background. */
+:root:root body.studio .look-stage { isolation: isolate; z-index: 0; }
+
+/* The text wordmark again (owner, 22/11/2026: "xóa ảnh logo đi, sửa lại tên logo y cũ"): its small-screen sizes, and white
+   letters on the black header. */
+@media (max-width: 700px) {
+  :root:root body.studio .header .wordmark, :root:root body.studio .header .wordmark .logo-thin { font-size: 25px; letter-spacing: 0.1em; }
+}
+@media (max-width: 380px) {
+  :root:root body.studio .header .wordmark, :root:root body.studio .header .wordmark .logo-thin { font-size: 22px; letter-spacing: 0.06em; }
+}
+
+/* ==== One campaign banner (owner, 22/11/2026: "lấy ảnh này làm banner … chỉ cần 1 ảnh"): the owner's 3:1 picture of three
+   models is shown whole on wide screens (its own proportions, up to the screen's height) and centred on its middle model
+   on phones. The message sits bottom left in white over a soft dark fade, so it reads on red, orange or cyan alike. */
+:root:root body.studio .campaign-hero.campaign-hero-single { width: 100%; height: clamp(500px, 40vw, calc(100vh - 100px)); background: #111111; }  /* a little taller than the 3:1 picture (owner, 22/11: "lớn hơn 1 tí"); the sides crop slightly */
+:root:root body.studio .campaign-hero-single picture { display: contents; }
+:root:root body.studio .campaign-hero-single .campaign-hero-photo { transform: none; transition: none; object-position: 50% 30%; }
+:root:root body.studio .campaign-hero-single::after { content: ''; position: absolute; inset: 0; z-index: 1; pointer-events: none;
+  background: linear-gradient(0deg, rgb(0 0 0 / .62) 0%, rgb(0 0 0 / .28) 34%, transparent 60%), linear-gradient(90deg, rgb(0 0 0 / .35), transparent 42%); }
+:root:root body.studio .campaign-hero-single .campaign-hero-copy { left: clamp(16px, 3.2vw, 64px); right: auto; bottom: clamp(28px, 4.5vw, 72px); max-width: min(760px, 56vw); color: #ffffff; text-align: left; }
+:root:root:root body.studio .campaign-hero-single .campaign-hero-title { margin: 10px 0 12px; font-size: clamp(44px, 5.6vw, 108px); line-height: .9; text-shadow: 0 2px 18px rgb(0 0 0 / .25); }
+:root:root body.studio .campaign-hero-single .campaign-hero-text { margin: 0 0 20px; max-width: 46ch; color: rgb(255 255 255 / .92); }
+:root:root body.studio .campaign-hero-single .campaign-hero-actions { justify-content: flex-start; }
+:root:root:root:root:root body.studio .campaign-hero-single .campaign-hero-cta { background: #ffffff; border-color: #ffffff; color: #111111; }
+:root:root:root:root:root body.studio .campaign-hero-single .campaign-hero-cta:hover { background: transparent; color: #ffffff; }
+:root:root:root:root:root body.studio .campaign-hero-single .campaign-hero-second { border-color: #ffffff; color: #ffffff; }
+:root:root:root:root:root body.studio .campaign-hero-single .campaign-hero-second:hover { background: #ffffff; color: #111111; }
+@media (max-width: 900px) {
+  :root:root body.studio .campaign-hero.campaign-hero-single { height: min(78svh, 680px); }
+  :root:root body.studio .campaign-hero-single .campaign-hero-photo { object-position: 50% 30%; }
+  :root:root body.studio .campaign-hero-single .campaign-hero-copy { right: 16px; max-width: none; }
+}
+/* Wide screens: the message on one line along the bottom, over the legs rather than the faces; the short text is left
+   to phones, where the photo is cropped to the middle model and the copy sits under her. */
+@media (min-width: 901px) {
+  :root:root body.studio .campaign-hero-single .campaign-hero-copy { max-width: none; bottom: clamp(24px, 3vw, 48px); }
+  :root:root:root body.studio .campaign-hero-single .campaign-hero-title { margin: 8px 0 18px; font-size: clamp(44px, 4.8vw, 96px); white-space: nowrap; }
+  :root:root body.studio .campaign-hero-single .campaign-hero-text { display: none; }
+}
+
+/* ==== Featured items (owner's campaign picture, 23/11/2026) under New Arrivals: the whole picture edge to edge, nothing
+   cropped (its title and SHOP NOW are part of it), then Best Sellers. ==== */
+:root:root body.studio .featured-banner { margin: clamp(24px, 3vw, 48px) 0 0; background: #2a0d10; }
+:root:root body.studio .featured-banner-link { display: block; position: relative; overflow: hidden; }
+:root:root body.studio .featured-banner-link :is(picture, img) { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; }
+:root:root body.studio .featured-banner-link img { transition: transform 1.2s cubic-bezier(.2, .7, .2, 1), filter .4s ease; filter: none; }
+@media (hover: hover) { :root:root body.studio .featured-banner-link:hover img { transform: scale(1.015); } }
+:root:root body.studio .featured-banner-link:focus-visible { outline: 3px solid #111111; outline-offset: -3px; }
+
+/* ==== Style corner (owner, 23/11/2026: "góc nhỏ những người mặc đẹp") under Best Sellers: six people in full colour (the
+   first black-and-white version was not wanted), staggered like a contact wall; the outfit and "Mặc giống vậy →" on a
+   black band under the pointer. ==== */
+:root:root body.studio .style-corner-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: clamp(10px, 1.2vw, 20px); }
+:root:root body.studio .style-corner-grid > li:nth-child(even) { margin-top: clamp(24px, 3.2vw, 56px); }
+:root:root body.studio .style-corner-tile { position: relative; display: block; overflow: hidden; aspect-ratio: 3 / 4; background: #e9e9e9; color: #ffffff; text-decoration: none; }
+:root:root body.studio .style-corner-tile :is(picture, img) { display: block; width: 100%; height: 100%; }
+:root:root:root body.studio .style-corner-tile img { object-fit: cover; filter: none; transition: transform 1s cubic-bezier(.2, .7, .2, 1); }
+:root:root body.studio .style-corner-tag { position: absolute; top: 10px; left: 10px; padding: 5px 8px; background: #ffffff; color: #111111; font: 600 10px/1 var(--display, Archivo, sans-serif); letter-spacing: .12em; text-transform: uppercase; }
+:root:root body.studio .style-corner-caption { position: absolute; left: 0; right: 0; bottom: 0; display: flex; flex-direction: column; gap: 6px; padding: 12px 12px 14px; background: #111111;
+  transform: translateY(101%); transition: transform .35s cubic-bezier(.2, .7, .2, 1); }
+:root:root body.studio .style-corner-caption b { font: 700 13px/1.25 var(--display, Archivo, sans-serif); letter-spacing: .02em; text-transform: uppercase; }
+:root:root body.studio .style-corner-caption span { display: inline-flex; align-items: center; gap: 6px; font: italic 400 12px/1 'JetBrains Mono', ui-monospace, monospace; color: #e9e9e9; }
+:root:root body.studio .style-corner-caption svg { width: 14px; height: 14px; }
+:root:root body.studio .style-corner-tile:is(:hover, :focus-visible) img { transform: scale(1.04); }
+:root:root body.studio .style-corner-tile:is(:hover, :focus-visible) .style-corner-caption { transform: none; }
+:root:root body.studio .style-corner-tile:focus-visible { outline: 3px solid #111111; outline-offset: 3px; }
+/* Touch screens have no hover: the caption always shown. */
+@media (hover: none) { :root:root body.studio .style-corner-caption { transform: none; } }
+@media (max-width: 1100px) { :root:root body.studio .style-corner-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  :root:root body.studio .style-corner-grid > li:nth-child(even) { margin-top: 0; } :root:root body.studio .style-corner-grid > li:nth-child(3n+2) { margin-top: clamp(24px, 4vw, 40px); } }
+@media (max-width: 700px) { :root:root body.studio .style-corner-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  :root:root body.studio .style-corner-grid > li:nth-child(3n+2) { margin-top: 0; } :root:root body.studio .style-corner-grid > li:nth-child(even) { margin-top: 28px; } }
+@media (prefers-reduced-motion: reduce) { :root:root body.studio :is(.style-corner-tile img, .style-corner-caption) { transition: none; } }
+
+/* ==== Category clothesline (owner's spec images, 23/11/2026; ClothesLine.tsx): a big serif title, a sagging steel wire,
+   the designs on hangers with NEW (black) or sale (red) tags, the middle one larger and facing you, the others turned
+   along the wire; two round arrows with the name and price under it. Positions come from the component as --x/--y. ==== */
+@font-face { font-family: 'Instrument Serif'; font-style: normal; font-weight: 400; font-display: swap; src: url(/static/fonts/instrumentserif-latin-ext.woff2) format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: 'Instrument Serif'; font-style: normal; font-weight: 400; font-display: swap; src: url(/static/fonts/instrumentserif-latin.woff2) format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+/* Edge to edge like the reference: the section leaves the page container (#main clips the scrollbar's few pixels). */
+:root:root body.studio .clothes-line { --line-h: clamp(380px, 34vw, 640px); --wire-h: clamp(70px, 6vw, 120px); --hook-w: clamp(20px, 1.6vw, 28px); position: relative;
+  margin: clamp(8px, 1.5vw, 24px) calc(50% - 50vw) clamp(36px, 4vw, 64px); padding: 0 0 clamp(24px, 3vw, 44px); border-bottom: 1px solid var(--hyma-border, #e9e9e9); }
+:root:root body.studio .clothes-line-head { padding: 0 clamp(16px, 4.2vw, 84px); }
+:root:root:root body.studio .clothes-line-title { margin: 0; font: 400 clamp(64px, 8vw, 150px)/.95 'Instrument Serif', 'Times New Roman', serif; letter-spacing: -0.01em; text-transform: none; color: var(--hyma-text, #111111); }
+:root:root body.studio .clothes-line-stage { position: relative; height: calc(var(--line-h) * .8 + var(--wire-h)); margin-top: clamp(16px, 2.4vw, 40px); overflow: hidden; }
+:root:root body.studio .clothes-line-wire { position: absolute; top: 0; left: 1%; width: 98%; height: var(--wire-h); overflow: visible; }
+:root:root body.studio .clothes-line-wire path { fill: none; stroke-linecap: round; }
+:root:root body.studio .clothes-line-wire .wire-shadow { stroke: rgba(0, 0, 0, .12); stroke-width: 6; transform: translateY(2px); }
+:root:root body.studio .clothes-line-wire .wire-body { stroke-width: 4; }
+:root:root body.studio .clothes-line-wire .wire-light { stroke: rgba(255, 255, 255, .75); stroke-width: 1.2; transform: translateY(-.6px); }
+/* One hanger: the hook sits on the wire (--y is the wire height there, out of 100), the garment hangs from it. */
+:root:root body.studio .clothes-line-item { position: absolute; left: calc(1% + var(--x) * .98); top: calc(var(--wire-h) * var(--y) / 100 - var(--hook-w) * .62); display: block; width: max-content; height: auto; translate: -50% 0;
+  padding: 0; border: 0; background: none; color: inherit; cursor: pointer; transition: left .7s cubic-bezier(.2, .7, .2, 1), top .7s cubic-bezier(.2, .7, .2, 1), opacity .5s ease; }
+:root:root body.studio .clothes-line-sway { position: relative; display: flex; flex-direction: column; align-items: center; transform-origin: 50% 0;
+  animation: clothes-line-sway 5.5s ease-in-out infinite alternate; animation-delay: var(--sway-delay, 0s); }
+@keyframes clothes-line-sway { from { rotate: -1.4deg; } to { rotate: 1.4deg; } }
+:root:root body.studio .clothes-line-hook { width: var(--hook-w); height: auto; flex: none; overflow: visible; filter: drop-shadow(0 1px 1px rgba(0, 0, 0, .25)); }
+:root:root body.studio .clothes-line-hook path { fill: none; stroke: #9b9b9b; stroke-width: 2.4; stroke-linecap: round; }
+:root:root body.studio .clothes-line-garment { display: block; height: calc(var(--line-h) * .64); width: auto; max-width: none; margin-top: -4px; object-fit: contain;
+  filter: drop-shadow(0 16px 14px rgba(0, 0, 0, .2)); transform: perspective(800px) rotateY(var(--turn, 0deg)); transform-origin: 50% 0;
+  transition: height .7s cubic-bezier(.2, .7, .2, 1), transform .7s cubic-bezier(.2, .7, .2, 1); }
+:root:root body.studio .clothes-line-item.is-current .clothes-line-garment { height: calc(var(--line-h) * .72); max-width: 24vw; }
+/* The tag hangs from the hook, written top to bottom like a swing tag: black NEW, red sale. */
+:root:root body.studio .clothes-line-tag { --tag: #111111; position: absolute; top: calc(var(--hook-w) * 1.95); left: 50%; z-index: 2; translate: -50% 0; display: inline-flex; align-items: center; gap: 6px;
+  padding: 6px 5px 10px; border-radius: 3px; background: var(--tag); color: #ffffff; writing-mode: vertical-rl; font: 700 11px/1 'JetBrains Mono', ui-monospace, monospace; letter-spacing: .08em;
+  box-shadow: 0 3px 6px rgba(0, 0, 0, .25); }
+/* The punched hole (a white ring with a dot) and the string loop from the hook. */
+:root:root body.studio .clothes-line-tag i { width: 9px; height: 9px; flex: none; border-radius: 50%; border: 2px solid #ffffff; background: radial-gradient(circle, #ffffff 0 1.5px, transparent 2px); box-sizing: border-box; }
+:root:root body.studio .clothes-line-tag::before { content: ""; position: absolute; left: 50%; bottom: calc(100% - 8px); width: 7px; height: 20px; translate: -50% 0; border: 1.2px solid var(--tag); border-radius: 50%; box-sizing: border-box; }
+:root:root body.studio .clothes-line-tag.is-sale { --tag: #d7191f; }
+:root:root body.studio .clothes-line-item:not(.is-current):is(:hover, :focus-visible) .clothes-line-garment { transform: perspective(900px) rotateY(calc(var(--turn) * .4)) translateY(-6px); }
+:root:root body.studio .clothes-line-item:focus-visible { outline: none; }
+:root:root body.studio .clothes-line-item:focus-visible .clothes-line-garment { outline: 2px solid #111111; outline-offset: 6px; }
+:root:root body.studio .clothes-line-nav { display: flex; align-items: center; justify-content: center; gap: clamp(14px, 1.6vw, 22px); margin-top: 4px; }
+:root:root body.studio .clothes-line-nav p { margin: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 14px; font: 500 clamp(14px, 1.05vw, 17px)/1.3 'JetBrains Mono', ui-monospace, monospace; text-align: center; }
+:root:root body.studio .clothes-line-nav p a { color: var(--hyma-text, #111111); text-decoration: none; }
+:root:root body.studio .clothes-line-nav p span { color: var(--hyma-muted, #767676); }
+:root:root body.studio .clothes-line-nav p span.is-sale { color: #d7191f; }
+:root:root body.studio .clothes-line-arrow { display: inline-grid; place-items: center; width: 50px; height: 50px; flex: none; padding: 0; border: 1px solid #dcdcdc; border-radius: 50%;
+  background: var(--hyma-bg, #ffffff); color: var(--hyma-text, #111111); cursor: pointer; transition: background .2s ease, color .2s ease; }
+:root:root body.studio .clothes-line-arrow svg { width: 22px; height: 22px; rotate: -90deg; stroke-width: 1.6; }
+:root:root body.studio .clothes-line-arrow:first-child svg { rotate: 90deg; }
+:root:root body.studio .clothes-line-arrow:hover { background: #111111; color: #ffffff; }
+@media (max-width: 700px) {
+  :root:root body.studio .clothes-line { --line-h: 330px; --wire-h: 56px; }
+  :root:root body.studio .clothes-line-garment { height: calc(var(--line-h) * .46); }
+  :root:root body.studio .clothes-line-item.is-current .clothes-line-garment { height: calc(var(--line-h) * .7); }
+  :root:root body.studio .clothes-line-nav p { max-width: 62vw; }
+}
+@media (prefers-reduced-motion: reduce) {
+  :root:root body.studio .clothes-line-sway { animation: none; }
+  :root:root body.studio :is(.clothes-line-item, .clothes-line-garment) { transition: none; }
+}
+
+/* ==== Under the clothesline (owner's spec images, 23/11/2026; only the bar, the filters and grid stay as they were):
+   Sắp xếp + the order in condensed capitals, the count in the middle, two grid-size squares on the right, edge to edge
+   between two hairlines right under the clothesline. Catalog.tsx, lineMode. ==== */
+:root:root body.studio .clothes-line:has(+ .line-shop-bar) { margin-bottom: 0; }
+:root:root body.studio .line-shop-bar { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 12px; min-height: 70px; margin: 0 calc(50% - 50vw) clamp(20px, 2.4vw, 36px);
+  padding: 0 clamp(16px, 3.4vw, 64px); border-bottom: 1px solid var(--hyma-border, #e9e9e9); }
+/* The same bar inside the product column of the other catalog pages: no full-bleed, a hairline above and below. */
+:root:root:root body.studio .line-shop-bar.is-inline { margin: 6px 0 18px; padding: 0 20px; border: 1px solid var(--hyma-border, #e9e9e9); background: var(--hyma-surface, #ffffff); } /* a framed box like the search above (owner, 23/11/2026) */
+:root:root body.studio .line-shop-sort { display: inline-flex; align-items: center; gap: 10px; justify-self: start; margin: 0; font: 400 15px/1 'JetBrains Mono', ui-monospace, monospace; color: var(--hyma-muted, #767676); }
+:root:root:root body.studio .line-shop-sort select { width: auto; min-height: 0; height: auto; padding: 6px 4px; border: 1px solid transparent; border-radius: 3px; background: transparent; box-shadow: none; cursor: pointer;
+  font: 500 15px/1.1 'Archivo', var(--display, sans-serif); font-stretch: 75%; letter-spacing: 0; text-transform: uppercase; color: var(--hyma-text, #111111); }
+:root:root:root body.studio .line-shop-sort select:is(:hover, :focus-visible) { border-color: #111111; outline: none; }
+:root:root body.studio .line-shop-sort select option { font: 400 14px/1.4 'JetBrains Mono', ui-monospace, monospace; text-transform: uppercase; }
+:root:root body.studio .line-shop-count { margin: 0; font: 400 15px/1 'JetBrains Mono', ui-monospace, monospace; color: var(--hyma-text, #111111); white-space: nowrap; }
+:root:root body.studio .line-shop-density { display: inline-flex; align-items: center; gap: 14px; justify-self: end; }
+:root:root:root body.studio .line-shop-density button:not(.filter-mobile-toggle) { display: grid; place-items: center; width: 36px; height: 36px; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; cursor: pointer; }
+:root:root body.studio .line-shop-density rect { fill: #c4c4c4; transition: fill .2s ease; }
+:root:root body.studio .line-shop-density button[aria-pressed="true"] rect, :root:root body.studio .line-shop-density button:hover rect { fill: var(--hyma-text, #111111); }
+/* Small cards: one more column than the catalog's usual grid. */
+@media (min-width: 1101px) { :root:root:root body.studio .product-grid.catalog-grid.is-dense { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+@media (max-width: 1100px) { :root:root:root body.studio .product-grid.catalog-grid.is-dense { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 700px) {
+  :root:root body.studio .line-shop-bar { grid-template-columns: auto 1fr auto; min-height: 58px; gap: 8px; }
+  :root:root body.studio .line-shop-sort > span { display: none; }
+  :root:root body.studio .line-shop-count { justify-self: center; font-size: 13px; }
+  :root:root body.studio .line-shop-density { gap: 4px; }
+  /* The filter drawer's button, icon only here so the bar stays on one line. */
+  :root:root:root body.studio .line-shop-density .filter-mobile-toggle { width: 40px; min-width: 0; min-height: 40px; padding: 0; justify-content: center; font-size: 0; gap: 0; border-radius: 50%; }
+  :root:root:root body.studio .line-shop-density .filter-mobile-toggle svg { width: 18px; height: 18px; }
+}
+
+/* The catalog uses the whole width (owner, 23/11/2026: "khoảng trống 2 bên quá lớn"): the same side margin as the bar
+   under the clothesline, so the filters line up with "Sắp xếp" and the grid with the grid-size squares. */
+:root:root:root body.studio .container.catalog-page { max-width: none; padding-left: clamp(16px, 3.4vw, 64px); padding-right: clamp(16px, 3.4vw, 64px); }
+
+/* ==== One side margin for the whole shop (owner, 23/11/2026: "kiểm tra tất cả website lề 2 bên … chỉnh cả phần footer"):
+   every page container, the header and the footer run to the same edge, clamp(16px, 3.4vw, 64px) from the window's side
+   (about 64px on a wide screen, 16px on a phone), with no fixed maximum width. Text blocks keep their own line length. ==== */
+:root { --page-edge: clamp(16px, 3.4vw, 64px); }
+:root:root:root body.studio .container,
+:root:root:root body.studio .footer-pro > .container,
+:root:root:root body.studio :is(.category-section, .look-section, .looks-page, .new-section, .best-section, .style-corner, .catalog-page).container {
+  max-width: none; padding-left: var(--page-edge); padding-right: var(--page-edge); }
+:root:root:root body.studio .header-inner { max-width: none; padding-left: var(--page-edge); padding-right: var(--page-edge); }
+/* The header bar itself had its own 22px inset; the bar spans the window and only the inner row keeps the margin. */
+:root:root:root:root body.studio .header { padding-left: 0; padding-right: 0; }
+:root:root:root:root body.studio .announcement { padding-left: var(--page-edge); padding-right: var(--page-edge); }
+/* Text pages (/thong-tin/…) start at the same left edge instead of a centred 800px column; paragraphs keep a readable
+   line length. */
+:root:root:root body.studio .info-page { max-width: none; margin-left: 0; margin-right: 0; padding-left: var(--page-edge); padding-right: var(--page-edge); }
+:root:root:root body.studio .info-page p { max-width: 78ch; }
+:root:root body.studio .clothes-line-head { padding-left: var(--page-edge); padding-right: var(--page-edge); }
+:root:root body.studio .line-shop-bar { padding-left: var(--page-edge); padding-right: var(--page-edge); }
+
+/* ==== Sign-in / sign-up picture (owner's winter photo, 23/11/2026): a 4:5 portrait cut to the photo, square corners, a
+   thin black line offset behind it like a mount, and a small black "FW’26 Winter edit" label on the photo's corner. ==== */
+:root:root:root body.studio .auth-art { gap: 34px; }
+:root:root:root body.studio .auth-art-frame { position: relative; margin: 0 14px 14px 0; isolation: isolate; }
+:root:root:root body.studio .auth-art-frame::before { content: ""; position: absolute; inset: 14px -14px -14px 14px; z-index: -1; border: 1px solid var(--hyma-text, #111111); pointer-events: none; }
+:root:root:root body.studio .auth-art-frame picture { display: block; height: auto; aspect-ratio: 4 / 5; border-radius: 0; overflow: hidden; box-shadow: 0 26px 50px -30px rgba(0, 0, 0, .45); background: #e9e9e9; }
+:root:root:root body.studio .auth-art-frame img { width: 100%; height: 100%; aspect-ratio: 4 / 5; border-radius: 0; object-fit: cover; transition: transform 1.2s cubic-bezier(.2, .7, .2, 1); }
+@media (hover: hover) { :root:root:root body.studio .auth-art-frame:hover img { transform: scale(1.025); } }
+:root:root:root body.studio .auth-art-label { position: absolute; left: 0; bottom: 22px; display: inline-flex; align-items: baseline; gap: 8px; padding: 9px 14px 9px 16px; background: #111111; color: #ffffff;
+  font: 400 12px/1 'JetBrains Mono', ui-monospace, monospace; letter-spacing: .06em; text-transform: uppercase; }
+:root:root:root body.studio .auth-art-label b { font: italic 400 17px/1 'Instrument Serif', 'Times New Roman', serif; letter-spacing: 0; text-transform: none; }
+@media (max-width: 700px) {
+  :root:root:root body.studio .auth-art-frame picture, :root:root:root body.studio .auth-art-frame img { aspect-ratio: 4 / 4.4; height: auto; }
+  :root:root:root body.studio .auth-art-frame { margin: 0 10px 10px 0; }
+  :root:root:root body.studio .auth-art-frame::before { inset: 10px -10px -10px 10px; }
+}
+
+/* ==== /phoi-do as a lookbook (owner's spec screenshots, 23/11/2026; pages/Looks.tsx). A light studio grey page that fills
+   the window under the header: the line-up of models with numbers, or one model large in the middle with white cards
+   around it. Cards: white, 4px corners, mono capitals. The studio stays light in dark mode (like the photos). ==== */
+:root:root body.studio .lookbook { --lb-ink: #111111; --lb-muted: #8a8a8a; --lb-line: #e4e4e2; --lb-bg: #f2f2f0; --lb-bar: 84px; /* the bottom bar's room: 66px bar + 18px under it */ --lb-head-top: clamp(48px, 8vh, 110px);
+  position: relative; height: max(680px, calc(100svh - 141px)); overflow: hidden; background: var(--lb-bg); color: var(--lb-ink);
+  font: 400 14px/1.5 'JetBrains Mono', ui-monospace, monospace; }
+:root:root body.studio .lookbook .lb-muted { color: var(--lb-muted); }
+:root:root body.studio .lb-card { position: absolute; z-index: 10; background: #ffffff; border-radius: 4px; box-shadow: 0 1px 2px rgba(0, 0, 0, .04), 0 10px 30px -18px rgba(0, 0, 0, .25); }
+:root:root body.studio .lb-kicker { display: block; margin: 0; font: 500 13px/1.3 'JetBrains Mono', ui-monospace, monospace; letter-spacing: .08em; text-transform: uppercase; color: var(--lb-ink); }
+
+/* Top right: LOOKBOOK · FW'26 · N looks, or LOOK n / N with arrows; a small square with the model. */
+:root:root body.studio .lb-top { top: 8px; right: 18px; display: flex; align-items: center; gap: 14px; min-width: min(425px, calc(100% - 36px)); min-height: 66px; padding: 9px 10px 9px 20px; }
+:root:root body.studio .lb-top b { font: 600 14px/1 'JetBrains Mono', ui-monospace, monospace; letter-spacing: .06em; }
+:root:root body.studio .lb-top .lb-muted { font-size: 14px; }
+:root:root body.studio .lb-top-arrows { display: inline-flex; gap: 20px; margin-left: auto; }
+:root:root:root body.studio .lb-top-arrows button { display: grid; place-items: center; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 0; background: none; color: var(--lb-ink); cursor: pointer; }
+:root:root body.studio .lb-top-arrows svg { width: 16px; height: 16px; rotate: 90deg; }
+:root:root body.studio .lb-top-arrows button + button svg { rotate: -90deg; }
+:root:root body.studio .lb-thumb { display: grid; place-items: end center; width: 38px; height: 48px; margin-left: auto; overflow: hidden; border: 1px solid var(--lb-ink); background: #ffffff; }
+:root:root body.studio .lb-top-arrows + .lb-thumb { margin-left: 0; }
+:root:root:root body.studio .lb-thumb img { display: block; height: 44px; width: auto; max-width: none; }
+
+/* The line-up heading. */
+:root:root body.studio .lb-head { position: absolute; top: var(--lb-head-top); left: clamp(16px, 2vw, 40px); z-index: 3; transition: opacity .45s ease, translate .6s cubic-bezier(.2, .7, .2, 1); }
+:root:root body.studio .lookbook.is-open .lb-head { opacity: 0; translate: 0 -16px; pointer-events: none; }
+:root:root:root body.studio .lb-title { margin: 28px 0 0; color: #1d2430; font: 400 clamp(56px, 5.6vw, 104px)/.95 'Instrument Serif', 'Times New Roman', serif; letter-spacing: 0; text-transform: none; }
+:root:root:root body.studio .lb-title b { font: 800 1em/1 'Archivo', var(--display, sans-serif); font-stretch: 68%; letter-spacing: -.01em; }
+:root:root:root body.studio .lb-title em { font-style: italic; color: inherit; }
+:root:root body.studio .lb-count { display: flex; gap: clamp(60px, 10vw, 150px); margin-top: clamp(28px, 6vh, 56px); font: 500 14px/1 'JetBrains Mono', ui-monospace, monospace; letter-spacing: .08em; }
+:root:root body.studio .lb-count b { font-size: 17px; font-weight: 600; translate: 0 4px; }
+
+/* The models. Line-up: one row near the bottom; one look: the chosen one tall in the middle, the others behind it,
+   smaller and washed out toward the studio grey. */
+:root:root body.studio .lb-stage { position: absolute; inset: 0; z-index: 1; }
+:root:root:root body.studio .lb-model { position: absolute; left: var(--x); bottom: calc(var(--lb-bar) + 72px);
+  /* as tall as the room under the heading allows (the heading is about 225px), between 220 and 400px (bigger since 23/11) */
+  height: clamp(220px, calc(max(680px, 100svh - 141px) - var(--lb-bar) - 72px - var(--lb-head-top) - 225px), 400px); width: auto; padding: 0 0 30px; border: 0; border-radius: 0;
+  background: none; translate: -50% 0; cursor: pointer; display: flex; flex-direction: column; align-items: center;
+  transition: left .8s cubic-bezier(.2, .7, .2, 1), bottom .8s cubic-bezier(.2, .7, .2, 1), height .8s cubic-bezier(.2, .7, .2, 1), opacity .6s ease, filter .6s ease; }
+:root:root body.studio .lb-model img { height: 100%; width: auto; max-width: none; object-fit: contain; filter: drop-shadow(0 10px 8px rgba(0, 0, 0, .08)); transition: transform .35s ease; }
+:root:root body.studio .lookbook:not(.is-open) .lb-model:hover img { transform: translateY(-6px); }
+/* On both views (owner, 23/11/2026) a model under the pointer springs up and settles back when the pointer leaves:
+   every model of the line-up, and the faded ones behind an open look (the open model keeps still under its dots). */
+@media (hover: hover) {
+  :root:root:root body.studio .lookbook:not(.is-open) .lb-model:hover img,
+  :root:root:root body.studio .lookbook.is-open .lb-model.is-faded:hover img { transform: translateY(-18px); }
+  :root:root:root body.studio .lookbook:not(.is-open) .lb-model:hover .lb-model-number { color: var(--lb-ink); }
+}
+:root:root body.studio .lb-model-number { position: absolute; bottom: 0; color: var(--lb-muted); font: 400 13px/1 'JetBrains Mono', ui-monospace, monospace; transition: opacity .3s ease; }
+:root:root body.studio .lb-model:focus-visible { outline: none; }
+:root:root body.studio .lb-model:focus-visible img { outline: 2px solid var(--lb-ink); outline-offset: 4px; }
+:root:root:root body.studio .lookbook.is-open .lb-model { bottom: calc(var(--lb-bar) - 30px); height: calc(100% - var(--lb-bar) - 60px); }
+:root:root:root body.studio .lookbook.is-open .lb-model.is-faded { height: calc((100% - var(--lb-bar) - 60px) * .84); }
+/* Only the picture fades, so the faded models' numbers stay readable. */
+:root:root body.studio .lb-model img { transition: transform .5s cubic-bezier(.34, 1.56, .64, 1), opacity .6s ease, filter .6s ease; }
+:root:root:root body.studio .lookbook.is-open .lb-model.is-faded img { opacity: .32; filter: blur(.6px) saturate(.7); }
+/* Under the pointer (or keyboard focus) a faded model comes back clear; it fades again when the pointer leaves
+   (owner, 23/11/2026). A click opens that look. */
+@media (hover: hover) { :root:root:root body.studio .lookbook.is-open .lb-model.is-faded:hover img { opacity: 1; filter: none; } }
+:root:root:root body.studio .lookbook.is-open .lb-model.is-faded:focus-visible img { opacity: 1; filter: none; outline: none; }
+:root:root body.studio .lookbook.is-open .lb-model-number { opacity: 0; }
+/* Behind an open look, the other models keep their numbers: large, light, under the pieces bar (as in the reference). */
+:root:root:root body.studio .lookbook.is-open .lb-model.is-faded .lb-model-number { opacity: 1; bottom: -58px; color: #c9c9c7; font-size: clamp(20px, 1.6vw, 28px); }
+:root:root body.studio .lookbook.is-open .lb-model.is-current { cursor: zoom-out; }
+
+/* Bottom bars: the line-up hint, and the open look's pieces with ĐÓNG. */
+:root:root body.studio .lb-bar { position: absolute; z-index: 10; bottom: 0; background: #ffffff; border-radius: 4px 4px 0 0; }
+/* The line-up's hint floats above the bottom edge on its own, like the reference (owner, 23/11/2026). */
+:root:root body.studio .lb-hint { left: 18px; bottom: 42px; border-radius: 4px; box-shadow: 0 1px 2px rgba(0, 0, 0, .04), 0 10px 30px -18px rgba(0, 0, 0, .25); display: flex; align-items: center; justify-content: space-between; gap: 40px; width: min(575px, calc(100% - 36px)); height: 54px; padding: 0 22px 0 20px; }
+:root:root body.studio .lb-hint b { font: 600 14px/1 'JetBrains Mono', ui-monospace, monospace; letter-spacing: .08em; }
+:root:root:root body.studio .lb-hint-pick { display: inline-flex; align-items: center; gap: 10px; height: 38px; padding: 0 2px; border: 0; border-radius: 0; background: none; color: var(--lb-muted);
+  font: 600 14px/1 'Archivo', var(--display, sans-serif); letter-spacing: .04em; cursor: pointer; transition: color .2s ease; }
+:root:root body.studio .lb-hint-pick svg { width: 15px; height: 15px; transition: translate .2s ease; }
+:root:root:root body.studio .lb-hint-pick:is(:hover, :focus-visible) { color: var(--lb-ink); }
+:root:root body.studio .lb-hint-pick:hover svg { translate: 4px 0; }
+/* The open look's pieces float above the bottom edge like the reference (owner, 23/11/2026): rounded, a soft shadow,
+   every piece an equal share of the width, the photo on a light tile, the name in full (two lines if it must). */
+:root:root body.studio .lb-pieces { left: 18px; right: 18px; bottom: 18px; display: flex; height: 66px; border-radius: 4px; background: rgba(255, 255, 255, .94);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, .04), 0 12px 32px -20px rgba(0, 0, 0, .3); backdrop-filter: blur(6px); }
+:root:root body.studio .lb-pieces ul { display: flex; flex: 1; min-width: 0; margin: 0; padding: 0; list-style: none; }
+:root:root body.studio .lb-pieces li { display: flex; align-items: center; gap: clamp(10px, 1vw, 16px); flex: 1 1 0; min-width: 0; padding: 0 clamp(12px, 1.2vw, 22px) 0 6px; border-right: 1px solid var(--lb-line); }
+/* One square photo per piece: the <picture> is the 56px square, the image fills it (the padding and grey tile on both
+   the picture and the image looked like two frames, owner 23/11/2026). */
+:root:root:root body.studio .lb-pieces li :is(picture, .lb-piece-open > img) { display: block; width: 56px; height: 56px; flex: none; overflow: hidden; border-radius: 2px; background: #f2f2f0; }
+:root:root:root body.studio .lb-pieces li img { display: block; width: 100%; height: 100%; padding: 0; border: 0; object-fit: cover; mix-blend-mode: normal; }
+:root:root:root body.studio .lb-pieces .lb-piece-open > img { width: 56px; height: 56px; }
+:root:root body.studio .lb-pieces li b { flex: 1; min-width: 0; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; font: 500 clamp(12px, .95vw, 15px)/1.35 'JetBrains Mono', ui-monospace, monospace; letter-spacing: .05em; text-transform: uppercase; }
+:root:root body.studio .lb-pieces li > .lb-muted { flex: none; font-size: clamp(12px, .9vw, 14px); white-space: nowrap; }
+:root:root:root body.studio .lb-piece-open { display: flex; align-items: center; gap: clamp(10px, 1vw, 16px); flex: 1; min-width: 0; height: 100%; padding: 0; border: 0; border-radius: 0;
+  background: none; color: var(--lb-ink); text-align: left; cursor: pointer; }
+:root:root body.studio .lb-piece-open:hover b, :root:root body.studio .lb-pieces li.is-active .lb-piece-open b { text-decoration: underline; text-underline-offset: 4px; }
+:root:root body.studio .lb-piece-open:focus-visible { outline: 2px solid var(--lb-ink); outline-offset: -2px; }
+:root:root body.studio .lb-pieces li a { color: var(--lb-muted); font: 500 14px/1 'JetBrains Mono', ui-monospace, monospace; letter-spacing: .06em; text-decoration: none; }
+:root:root body.studio .lb-pieces li a:hover { color: var(--lb-ink); }
+:root:root:root body.studio .lb-close { flex: none; width: 138px; padding: 0; border: 0; border-radius: 0; background: none; color: var(--lb-muted); font: 600 14px/1 'Archivo', var(--display, sans-serif); letter-spacing: .06em; cursor: pointer; }
+:root:root:root body.studio .lb-close:hover { color: var(--lb-ink); }
+
+/* Left card: the look. */
+:root:root body.studio .lb-info { top: clamp(110px, 16vh, 145px); left: 18px; width: min(575px, 32vw); padding: 22px 20px 26px; }
+:root:root:root body.studio .lb-look-title { margin: 12px 0 0; padding-bottom: 22px; border-bottom: 1px solid var(--lb-line); color: #1d2430; font: 400 clamp(32px, 2.6vw, 46px)/1.05 'Instrument Serif', 'Times New Roman', serif; letter-spacing: 0; text-transform: none; }
+:root:root:root body.studio .lb-look-title b { font: 800 1em/1 'Archivo', var(--display, sans-serif); font-stretch: 68%; text-transform: uppercase; letter-spacing: -.01em; }
+:root:root:root body.studio .lb-look-title em { font-style: italic; color: inherit; }
+:root:root body.studio .lb-strip { display: flex; align-items: center; gap: 22px; padding: 14px 0; border-bottom: 1px solid var(--lb-line); }
+:root:root body.studio .lb-strip > span { flex: none; font-size: 13px; }
+:root:root body.studio .lb-strip > div { display: flex; flex: 1; min-width: 0; height: 54px; overflow-x: auto; scrollbar-width: none; background: #f6f6f4; }
+:root:root:root body.studio .lb-strip button { flex: 1 0 38px; display: flex; align-items: flex-end; justify-content: center; height: 100%; overflow: hidden; padding: 2px; border: 1px solid transparent; border-radius: 0; background: none; cursor: pointer; opacity: .65; }
+:root:root:root body.studio .lb-strip button.is-current { border-color: var(--lb-ink); opacity: 1; }
+:root:root body.studio .lb-strip button:hover { opacity: 1; }
+:root:root:root body.studio .lb-strip button img { display: block; height: 48px; max-height: 48px; width: auto; max-width: none; }
+:root:root body.studio .lb-facts { display: grid; gap: 8px; margin: 18px 0 16px; }
+:root:root body.studio .lb-facts div { display: grid; grid-template-columns: 138px 1fr; align-items: baseline; }
+:root:root body.studio .lb-facts dt { font: 500 13px/1.4 'JetBrains Mono', ui-monospace, monospace; letter-spacing: .06em; }
+:root:root body.studio .lb-facts dd { margin: 0; font: 600 16px/1.4 'Archivo', var(--display, sans-serif); }
+:root:root body.studio .lb-note { margin: 0; color: #444444; font: 400 14px/1.55 'JetBrains Mono', ui-monospace, monospace; }
+
+/* Right card: a size for each piece, the whole look, one button. */
+:root:root body.studio .lb-sizes { top: 90px; right: 18px; display: flex; flex-direction: column; width: min(425px, 26vw); max-height: calc(100% - 90px - var(--lb-bar) - 20px); padding: 20px 20px 22px; }
+/* The pieces scroll inside the card when there are many; the total and the button always stay in view. */
+:root:root body.studio .lb-sizes ol { flex: 0 1 auto; min-height: 0; overflow-y: auto; scrollbar-width: thin; }
+:root:root body.studio .lb-sizes ol { margin: 14px 0 0; padding: 0; list-style: none; border-top: 1px solid var(--lb-line); }
+:root:root body.studio .lb-sizes li { padding: 13px 0 14px; border-bottom: 1px solid var(--lb-line); }
+:root:root body.studio .lb-piece { display: grid; grid-template-columns: 40px 1fr auto; gap: 8px; align-items: baseline; font: 500 14px/1.3 'JetBrains Mono', ui-monospace, monospace; letter-spacing: .06em; }
+:root:root body.studio .lb-piece b { font-weight: 500; text-transform: uppercase; }
+:root:root body.studio .lb-piece span:last-child { letter-spacing: 0; white-space: nowrap; }
+:root:root body.studio .lb-piece .is-sale { color: #d7191f; }
+:root:root body.studio .lb-size-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+:root:root:root body.studio .lb-size-row button { min-width: 74px; height: 42px; padding: 0 12px; border: 1px solid transparent; border-radius: 0; background: #efefed; color: var(--lb-ink); font: 500 14px/1 'JetBrains Mono', ui-monospace, monospace; cursor: pointer; }
+:root:root:root body.studio .lb-size-row button:hover:not(:disabled) { border-color: var(--lb-ink); }
+:root:root:root body.studio .lb-size-row button[aria-pressed="true"] { background: var(--lb-ink); color: #ffffff; }
+:root:root:root body.studio .lb-size-row button:disabled { color: #c4c4c4; text-decoration: line-through; cursor: not-allowed; }
+:root:root body.studio .lb-total { display: flex; align-items: baseline; justify-content: space-between; margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--lb-ink); }
+:root:root body.studio .lb-total span { font: 500 14px/1 'JetBrains Mono', ui-monospace, monospace; letter-spacing: .08em; }
+:root:root body.studio .lb-total b { font: 600 22px/1 'JetBrains Mono', ui-monospace, monospace; }
+:root:root:root body.studio .lb-buy { width: 100%; height: 58px; margin-top: 14px; border: 0; border-radius: 0; background: var(--lb-ink); color: #ffffff; font: 700 15px/1 'Archivo', var(--display, sans-serif); letter-spacing: .06em; cursor: pointer; }
+:root:root:root body.studio .lb-buy:disabled { background: #b5b5b5; color: #ffffff; cursor: not-allowed; }
+:root:root body.studio .lookbook :is(.lb-info, .lb-sizes, .lb-pieces) { animation: lb-in .5s cubic-bezier(.2, .7, .2, 1) both; }
+@keyframes lb-in { from { opacity: 0; translate: 0 10px; } }
+
+/* Narrow screens: the line-up scrolls sideways; an open look stacks its cards under the model. */
+@media (max-width: 1100px) {
+  :root:root body.studio .lookbook.is-open { height: auto; overflow: visible; display: flex; flex-direction: column; gap: 12px; padding: 86px 12px 12px; }
+  :root:root body.studio .lookbook.is-open .lb-stage { position: relative; inset: auto; height: 62svh; overflow: hidden; }
+  :root:root:root body.studio .lookbook.is-open .lb-model { bottom: 0; height: 100%; }
+  :root:root:root body.studio .lookbook.is-open .lb-model.is-faded { height: 80%; }
+  :root:root body.studio .lookbook.is-open :is(.lb-info, .lb-sizes, .lb-pieces) { position: static; width: auto; max-height: none; }
+  :root:root body.studio .lookbook.is-open .lb-sizes ol { overflow: visible; }
+  :root:root body.studio .lookbook.is-open .lb-pieces { flex-direction: column; height: auto; border-radius: 4px; backdrop-filter: none; }
+  :root:root body.studio .lookbook.is-open .lb-pieces ul { flex-direction: column; }
+  :root:root body.studio .lookbook.is-open .lb-pieces li { flex: none; min-height: 68px; border-right: 0; border-bottom: 1px solid var(--lb-line); }
+  :root:root:root body.studio .lookbook.is-open .lb-close { width: 100%; height: 52px; }
+  :root:root body.studio .lookbook.is-open .lb-head { display: none; }
+}
+@media (max-width: 700px) {
+  :root:root body.studio .lookbook:not(.is-open) { height: max(640px, calc(100svh - 70px)); }
+  :root:root body.studio .lb-top { top: 8px; right: 12px; left: 12px; min-width: 0; min-height: 58px; }
+  :root:root body.studio .lb-head { top: 96px; left: 16px; }
+  :root:root body.studio .lb-count { gap: 40px; }
+  :root:root body.studio .lookbook:not(.is-open) .lb-stage { overflow-x: auto; overflow-y: hidden; scrollbar-width: none; }
+  :root:root:root body.studio .lookbook:not(.is-open) .lb-model { left: calc(var(--i) * 132px + 72px); height: 320px; }
+  :root:root body.studio .lb-hint { left: 12px; right: 12px; bottom: 24px; width: auto; }
+  :root:root body.studio .lb-facts div { grid-template-columns: 120px 1fr; }
+  :root:root:root body.studio .lb-size-row button { min-width: 64px; }
+  :root:root body.studio .lookbook.is-open .lb-pieces li { flex: none; padding-right: 12px; gap: 12px; }
+  :root:root body.studio .lookbook.is-open .lb-pieces li b { font-size: 13px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  :root:root body.studio :is(.lb-model, .lb-head) { transition: none; }
+  :root:root body.studio .lookbook :is(.lb-info, .lb-sizes, .lb-pieces) { animation: none; }
+}
+
+/* Numbered dots on the open model (owner's spec screenshot, 23/11/2026) and the piece card they open. The dot layer has
+   the model picture's own box: same bottom and height as the open model's image, its width from the picture's ratio. */
+:root:root body.studio .lb-spots { position: absolute; left: 50%; bottom: var(--lb-bar); z-index: 6; height: calc(100% - var(--lb-bar) - 90px); aspect-ratio: var(--ratio);
+  translate: -50% 0; pointer-events: none; animation: lb-spots-in .5s .55s ease both; }
+@keyframes lb-spots-in { from { opacity: 0; } }
+/* White dots with a black number; the chosen one turns black with a white number (owner, 23/11/2026). */
+:root:root:root body.studio .lb-spots button { position: absolute; display: grid; place-items: center; width: 38px; height: 38px; padding: 0; translate: -50% -50%; pointer-events: auto;
+  border: 0; border-radius: 50%; background: #ffffff; color: #111111; font: 600 14px/1 'JetBrains Mono', ui-monospace, monospace; cursor: pointer;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, .22); transition: background .2s ease, color .2s ease, box-shadow .25s ease, scale .2s ease; }
+:root:root:root body.studio .lb-spots button:hover { scale: 1.08; box-shadow: 0 0 0 6px rgba(255, 255, 255, .35), 0 3px 12px rgba(0, 0, 0, .25); }
+:root:root:root body.studio .lb-spots button.is-active { background: #111111; color: #ffffff; box-shadow: 0 0 0 6px rgba(255, 255, 255, .45), 0 3px 12px rgba(0, 0, 0, .3); }
+/* A ring leaves each dot, grows and fades, over and over (owner, 23/11/2026); the dots take turns. */
+:root:root:root body.studio .lb-spots button::after { content: ""; position: absolute; inset: 0; border: 1.5px solid rgba(255, 255, 255, .95); border-radius: 50%;
+  box-shadow: 0 0 6px rgba(0, 0, 0, .15); pointer-events: none; animation: lb-ping 2.2s cubic-bezier(.2, .6, .3, 1) infinite; }
+:root:root:root body.studio .lb-spots button:nth-child(2)::after { animation-delay: .55s; }
+:root:root:root body.studio .lb-spots button:nth-child(3)::after { animation-delay: 1.1s; }
+:root:root:root body.studio .lb-spots button:nth-child(4)::after { animation-delay: 1.65s; }
+:root:root:root body.studio .lb-spots button.is-active::after { border-color: rgba(17, 17, 17, .7); }
+@keyframes lb-ping { 0% { scale: 1; opacity: .95; } 70% { opacity: .25; } 100% { scale: 2.1; opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { :root:root:root body.studio .lb-spots button::after { animation: none; scale: 1.45; opacity: .6; } }
+:root:root:root body.studio .lb-spots button:focus-visible { outline: 2px solid #111111; outline-offset: 14px; }
+/* The piece card (owner's reference, 23/11/2026): tall, from near the top to just above the pieces bar; the photo fills
+   the grey area above the text, whole and centred, never over the text. */
+:root:root body.studio .lb-piece-card { padding: 1px; /* a 1px white edge around the grey photo (owner, 23/11/2026: 6px, 3px, then "1px thôi") */ border: 1px solid rgba(0, 0, 0, .06); box-shadow: 0 2px 4px rgba(0, 0, 0, .04), 0 24px 48px -24px rgba(0, 0, 0, .35); top: 20px; left: 18px; display: flex; flex-direction: column; width: min(575px, 32vw); height: calc(100% - 20px - var(--lb-bar) - 18px); overflow: hidden; }
+:root:root:root body.studio .lb-piece-close { position: absolute; top: 14px; right: 14px; z-index: 2; display: grid; place-items: center; width: 34px; height: 34px; padding: 0; border: 0; border-radius: 50%; background: rgba(255, 255, 255, .92); color: var(--lb-ink); box-shadow: 0 2px 8px rgba(0, 0, 0, .12); cursor: pointer; }
+:root:root body.studio .lb-piece-close:hover { color: var(--lb-ink); }
+:root:root body.studio .lb-piece-close svg { width: 14px; height: 14px; }
+/* The piece's picture straight on the card's grey: a cut-out garment (or model) centred with a soft floor shadow; a plain
+   photo (no cut-out) fills the whole grey area instead of sitting in a second frame. */
+:root:root body.studio .lb-piece-photo { position: relative; flex: 1 1 auto; min-height: 240px; overflow: hidden; border-radius: 2px; background: #ededeb; }
+:root:root:root body.studio .lb-piece-photo.is-cut img { position: absolute; inset: 56px 48px 30px; width: calc(100% - 96px); height: calc(100% - 86px); max-height: none;
+  object-fit: contain; filter: drop-shadow(0 18px 16px rgba(0, 0, 0, .14)); }
+:root:root:root body.studio .lb-piece-photo.is-photo picture { position: absolute; inset: 0; display: block; }
+:root:root:root body.studio .lb-piece-photo.is-photo img { position: absolute; inset: 0; display: block; width: 100%; height: 100%; max-height: none; object-fit: cover; }
+:root:root body.studio .lb-piece-body { display: grid; gap: 6px; padding: 19px 19px 21px; font: 400 14px/1.4 'JetBrains Mono', ui-monospace, monospace; }
+:root:root body.studio .lb-piece-body b { font: 500 15px/1.4 'JetBrains Mono', ui-monospace, monospace; letter-spacing: .06em; text-transform: uppercase; }
+:root:root body.studio .lb-piece-body .is-sale { color: #d7191f; }
+:root:root body.studio .lb-piece-body s { margin-left: 10px; color: var(--lb-muted); }
+:root:root:root body.studio .lb-piece-link { display: flex; align-items: center; justify-content: space-between; margin-top: 4px; padding: 4px 0; color: var(--lb-ink); font: 500 14px/1.4 'JetBrains Mono', ui-monospace, monospace; letter-spacing: .08em; text-decoration: none; transition: color .2s ease; }
+/* Under the pointer the line turns red (owner, 23/11/2026); the whole line is the link to the product page. */
+:root:root:root body.studio .lb-piece-link:is(:hover, :focus-visible) { color: #d7191f; }
+:root:root body.studio .lb-piece-link svg { width: 14px; height: 14px; transition: translate .2s ease; }
+:root:root body.studio .lb-piece-link:hover svg { translate: 4px 0; }
+@media (max-width: 1100px) {
+  :root:root body.studio .lookbook.is-open .lb-spots { bottom: 30px; height: calc(100% - 30px); }
+  :root:root body.studio .lookbook.is-open .lb-piece-card { position: static; width: auto; height: auto; max-height: none; }
+  :root:root body.studio .lb-piece-photo { height: 340px; flex: none; }
+  :root:root:root body.studio .lb-spots button { width: 36px; height: 36px; font-size: 12px; }
+}
+
+/* ==== Product page buy buttons and sections (owner's screenshot, 24/11/2026). THÊM VÀO GIỎ is outlined and MUA NGAY
+   is solid black under it, both full width and tall, in letter-spaced mono capitals. The sections (Thông tin sản phẩm,
+   Bảng size, Giao hàng & đổi trả, care) are mono titles between black hairlines, with a chevron that turns when open. ==== */
+:root:root:root:root body.studio .detail-actions { display: flex; gap: 10px; align-items: stretch; margin-top: 22px; }
+:root:root:root:root body.studio .detail-copy :is(.detail-add-cart, .detail-buy-now) { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 64px; padding: 0 24px;
+  border-radius: 0; font: 700 15px/1 'JetBrains Mono', ui-monospace, monospace; letter-spacing: .12em; text-transform: uppercase; box-shadow: none; transition: background .2s ease, color .2s ease; }
+:root:root:root:root body.studio .detail-copy .detail-add-cart { flex: 1; border: 1px solid #111111; background: #ffffff; color: #111111; }
+:root:root:root:root body.studio .detail-copy .detail-add-cart svg { display: none; }
+:root:root:root:root body.studio .detail-copy .detail-buy-now { width: 100%; margin-top: 10px; border: 1px solid #000000; background: #000000; color: #ffffff; }
+:root:root:root:root body.studio .detail-copy .detail-buy-now:hover:not(:disabled) { background: #2a2a2a; }
+:root:root:root:root body.studio .detail-copy .detail-actions .icon-btn { width: 64px; height: 64px; flex: none; border-radius: 0; border: 1px solid #111111; }
+:root:root:root:root body.studio .detail-accordions { margin-top: 40px; border-top: 1px solid #111111; }
+:root:root:root:root body.studio .detail-accordions details { border: 0; border-bottom: 1px solid #111111; }
+:root:root:root:root body.studio .detail-accordions summary { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 18px 0; list-style: none; cursor: pointer;
+  color: var(--hyma-text, #111111); font: 500 17px/1.3 'JetBrains Mono', ui-monospace, monospace; letter-spacing: 0; text-transform: none; }
+:root:root:root:root body.studio .detail-accordions summary::-webkit-details-marker { display: none; }
+:root:root:root:root body.studio .detail-accordions summary svg { width: 20px; height: 20px; flex: none; stroke-width: 1.4; transition: rotate .25s ease; }
+:root:root:root:root body.studio .detail-accordions details[open] > summary svg { rotate: 180deg; }
+:root:root:root:root body.studio .detail-accordions .accordion-content { padding: 0 0 22px; }
+:root:root:root:root body.studio .detail-accordions .size-guide h2 { font-size: 22px; }
+@media (prefers-color-scheme: dark) { :root:root:root:root:not([data-theme="light"]) body.studio :is(.detail-accordions, .detail-accordions details) { border-color: #3a3a3a; } }
+:root[data-theme="dark"]:root:root:root body.studio :is(.detail-accordions, .detail-accordions details) { border-color: #3a3a3a; }
+/* Size picker (owner's screenshot, 24/11/2026): "Kích thước" in mono, a small underlined BẢNG SIZE on the right, then
+   joined square cells with black lines (each cell overlaps its neighbour's border), the chosen one black. */
+:root:root:root:root body.studio .detail-size-label { display: flex; align-items: baseline; justify-content: space-between; margin: 26px 0 12px; }
+:root:root:root:root body.studio .detail-size-label > span { font: 500 15px/1.3 'JetBrains Mono', ui-monospace, monospace; color: var(--hyma-text, #111111); letter-spacing: 0; text-transform: none; }
+:root:root:root:root body.studio .detail-size-label .text-button { padding: 0; border: 0; color: var(--hyma-muted, #767676); font: 500 11px/1.3 'JetBrains Mono', ui-monospace, monospace; letter-spacing: .08em;
+  text-transform: uppercase; text-decoration: underline; text-underline-offset: 3px; background: none; }
+:root:root:root:root body.studio .detail-size-label .text-button:hover { color: var(--hyma-text, #111111); }
+:root:root:root:root body.studio .detail-size-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(82px, 96px)); gap: 0; padding: 1px 0 0 1px; }
+:root:root:root:root body.studio .detail-size-list .size-button { width: auto; min-width: 0; height: 56px; margin: -1px 0 0 -1px; padding: 0 8px; border: 1px solid #111111; border-radius: 0;
+  background: var(--hyma-surface, #ffffff); color: #111111; box-shadow: none; font: 500 15px/1 'JetBrains Mono', ui-monospace, monospace; letter-spacing: .04em; transition: background .15s ease, color .15s ease; }
+:root:root:root:root body.studio .detail-size-list .size-button:hover:not(:disabled):not(.active) { background: #f2f2f0; }
+:root:root:root:root body.studio .detail-size-list .size-button.active { position: relative; z-index: 1; background: #111111; color: #ffffff; }
+:root:root:root:root body.studio .detail-size-list .size-button:disabled { color: #b5b5b5; text-decoration: line-through; cursor: not-allowed; }
+:root:root:root:root body.studio .detail-size-list .size-button:focus-visible { position: relative; z-index: 2; outline: 2px solid #111111; outline-offset: 2px; }
+@media (max-width: 700px) { :root:root:root:root body.studio .detail-size-list { grid-template-columns: repeat(auto-fill, minmax(62px, 1fr)); } }
+/* "Xem chi tiết tại chính sách đổi trả và chính sách giao nhận." under Giao hàng & đổi trả (owner, 24/11/2026). */
+:root:root:root:root body.studio .detail-policy-links { margin: 12px 0 0; color: var(--hyma-muted, #767676); font: 400 15px/1.7 'JetBrains Mono', ui-monospace, monospace; }
+:root:root:root:root body.studio .detail-policy-links a { color: #8b1a1a; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+:root:root:root:root body.studio .detail-policy-links a:hover { color: #d7191f; }
+@media (prefers-color-scheme: dark) { :root:root:root:root:not([data-theme="light"]) body.studio .detail-policy-links a { color: #ff8a8a; } }
+:root[data-theme="dark"]:root:root:root body.studio .detail-policy-links a { color: #ff8a8a; }
+:root:root body.studio .info-page [id] { scroll-margin-top: 130px; } /* below the sticky header when reached by a #link */
+/* SKU under the product name (owner's screenshot, 24/11/2026): small grey mono capitals. */
+:root:root:root:root body.studio .detail-copy .detail-sku { margin: 16px 0 14px; color: var(--hyma-muted, #767676); font: 500 12px/1.4 'JetBrains Mono', ui-monospace, monospace; letter-spacing: .1em; text-transform: uppercase; }
+
+/* ==== Product page rating row and option boxes (owner's screenshots, 24/11/2026). The rating row reads
+   "5.0 ★★★★★ | 1 Đánh giá | Đã bán 8": the numbers underlined, orange stars, thin grey rules between. Colour and style
+   sit in square option boxes, the design's own one framed in black. ==== */
+:root:root:root:root body.studio .detail-copy .detail-rating { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 0; margin: 4px 0 14px; color: var(--hyma-muted, #767676); font: 400 15px/1.3 var(--sans, 'Be Vietnam Pro', sans-serif); }
+:root:root:root:root body.studio .detail-rating-cell { display: inline-flex; align-items: center; gap: 8px; padding: 0 16px; border-left: 1px solid var(--hyma-border, #d9d9d9); }
+:root:root:root:root body.studio .detail-rating-cell:first-child { padding-left: 0; border-left: 0; }
+:root:root:root:root body.studio .detail-rating-cell b { color: var(--hyma-text, #111111); font-weight: 500; font-size: 17px; }
+:root:root:root:root body.studio .detail-rating-num { text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1px; }
+:root:root:root:root body.studio .detail-rating .review-stars { color: #f5a623; letter-spacing: 2px; font-size: 15px; }
+:root:root:root:root body.studio .detail-rating .demo-review-tag { margin-left: 12px; }
+:root:root:root:root body.studio .detail-rating-note { margin: 0 0 12px; color: var(--hyma-muted, #767676); font-size: 13px; }
+:root:root:root:root body.studio .detail-option { margin: 18px 0 0; }
+:root:root:root:root body.studio .detail-option-label { display: block; margin-bottom: 10px; color: var(--hyma-text, #111111); font: 500 15px/1.3 'JetBrains Mono', ui-monospace, monospace; }
+:root:root:root:root body.studio .detail-chips { display: flex; flex-wrap: wrap; gap: 10px; }
+:root:root:root:root body.studio .detail-chip { display: inline-flex; align-items: center; gap: 10px; min-height: 48px; padding: 0 20px; border: 1px solid #dcdcdc; border-radius: 0;
+  background: var(--hyma-surface, #ffffff); color: #9a9a9a; font: 400 15px/1 var(--sans, 'Be Vietnam Pro', sans-serif); }
+:root:root:root:root body.studio .detail-chip.is-active { border-color: #111111; color: var(--hyma-text, #111111); }
+:root:root:root:root body.studio .detail-chip .swatch { width: 14px; height: 14px; margin: 0; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .15); }
+
+/* Owner, 24/11/2026: the quantity box on a light grey ground; the two promises sit under the price with a little air. */
+:root:root:root:root body.studio .detail-copy .detail-quantity { background: #efefed; border-color: #efefed; }
+:root:root:root:root body.studio .detail-copy .detail-quantity button { background: transparent; }
+:root:root:root:root body.studio .detail-copy > .detail-perks { margin: 6px 0 4px; padding: 16px 0; border-top: 1px solid var(--hyma-border, #e9e9e9); border-bottom: 1px solid var(--hyma-border, #e9e9e9); }
+:root:root:root:root body.studio .detail-accordions .detail-description { margin: 0 0 18px; }
+/* Free shipping as in the owner's screenshot (24/11/2026): a dark truck, the words in bold teal on a pale teal band. */
+:root:root:root:root body.studio .detail-perks .detail-perk-ship { display: flex; align-items: center; gap: 12px; }
+:root:root:root:root body.studio .detail-perks .detail-perk-ship svg { width: 28px; height: 28px; flex: none; color: #333333; stroke-width: 1.7; }
+:root:root:root:root body.studio .detail-perks .detail-perk-ship span { padding: 3px 8px; border-radius: 3px; background: #ddf5f2; color: #0e9e94; font-weight: 600; }
+@media (prefers-color-scheme: dark) { :root:root:root:root:not([data-theme="light"]) body.studio .detail-perks .detail-perk-ship span { background: rgba(14, 158, 148, .18); color: #5fd6cc; } :root:root:root:root:not([data-theme="light"]) body.studio .detail-perks .detail-perk-ship svg { color: #e6e6e6; } }
+:root[data-theme="dark"]:root:root:root body.studio .detail-perks .detail-perk-ship span { background: rgba(14, 158, 148, .18); color: #5fd6cc; }
+:root[data-theme="dark"]:root:root:root body.studio .detail-perks .detail-perk-ship svg { color: #e6e6e6; }
+/* Returns line that opens a short note (owner's screenshots, 24/11/2026): "30 ngày ⌄" on the right, then a bold title
+   with its icon and the condition in grey. */
+:root:root:root:root body.studio .detail-perks .detail-perk-return { margin-top: 10px; }
+:root:root:root:root body.studio .detail-perk-return summary { display: flex; align-items: center; gap: 12px; list-style: none; cursor: pointer; }
+:root:root:root:root body.studio .detail-perk-return summary::-webkit-details-marker { display: none; }
+:root:root:root:root body.studio .detail-perk-return summary > svg { width: 22px; height: 22px; flex: none; margin: 0 3px; }
+:root:root:root:root body.studio .detail-perk-return summary em { display: inline-flex; align-items: center; margin-left: -4px; color: var(--hyma-muted, #767676); font-style: normal; } /* the ⌄ right after the words (owner, 24/11/2026) */
+:root:root:root:root body.studio .detail-perk-return summary em svg { width: 14px; height: 14px; transition: rotate .2s ease; }
+:root:root:root:root body.studio .detail-perk-return[open] summary em svg { rotate: 180deg; }
+:root:root:root:root body.studio .detail-perk-note { margin: 14px 0 4px; padding: 16px 18px; background: #f6f6f4; }
+:root:root:root:root body.studio .detail-perk-note b { display: flex; align-items: center; gap: 10px; color: var(--hyma-text, #111111); font-size: 17px; font-weight: 700; }
+:root:root:root:root body.studio .detail-perk-note b svg { width: 22px; height: 22px; flex: none; }
+:root:root:root:root body.studio .detail-perk-note p { margin: 10px 0 0 32px; color: var(--hyma-muted, #767676); font-size: 15px; line-height: 1.6; }
+@media (prefers-color-scheme: dark) { :root:root:root:root:not([data-theme="light"]) body.studio .detail-perk-note { background: #1d1d1d; } }
+:root[data-theme="dark"]:root:root:root body.studio .detail-perk-note { background: #1d1d1d; }
+
+/* ==== Product page photo grid (owner's screenshot, 24/11/2026): two columns of square pictures on a light grey, 8 per
+   design, a round magnifier in the middle under the pointer; a click opens the picture large. The info column stays
+   in view beside it. The 3D view (cube button) still replaces the grid with the turntable. ==== */
+:root:root:root:root body.studio .product-detail.has-grid { align-items: start; }
+/* The photo grid takes more of the width than the info column (owner, 24/11/2026: "mở rộng ra thêm qua phần nội dung"). */
+@media (min-width: 901px) { :root:root:root:root body.studio .product-detail.has-grid:not(.modal .product-detail) { grid-template-columns: minmax(0, 1.85fr) minmax(400px, 1fr); gap: clamp(28px, 3vw, 56px); } } /* wider again (owner, 24/11/2026) */
+/* The info column stays still under the header while the photos pass (plain sticky, no scrolling inside it: owner,
+   24/11/2026); when the photos end, both move on together. */
+:root:root:root:root body.studio .product-detail.has-grid .detail-copy { position: sticky; top: 110px; }
+:root:root:root:root body.studio .detail-grid { position: relative; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+:root:root:root:root body.studio .detail-tile { position: relative; display: block; aspect-ratio: 1 / 1; overflow: hidden; padding: 0; border: 0; border-radius: 0; background: #f0f0f0; cursor: zoom-in; }
+:root:root:root:root body.studio .detail-tile :is(picture, img) { display: block; width: 100%; height: 100%; }
+:root:root:root:root body.studio .detail-tile img { object-fit: cover; transition: scale .6s cubic-bezier(.2, .7, .2, 1); }
+:root:root:root:root body.studio .detail-tile.is-cut img { padding: 9%; object-fit: contain; filter: drop-shadow(0 18px 16px rgba(0, 0, 0, .14)); }
+/* The whole photo shows the whole design: contained, its white ground melting into the tile's grey. */
+:root:root:root:root body.studio .detail-tile.is-whole img { object-fit: contain; mix-blend-mode: multiply; }
+/* No enlarging under the pointer (owner, 24/11/2026): the picture stays still; only the round magnifier appears. */
+:root:root:root:root body.studio .detail-tile-zoom { position: absolute; top: 50%; left: 50%; display: grid; place-items: center; width: 74px; height: 74px; translate: -50% -50%; border-radius: 50%;
+  background: rgba(255, 255, 255, .72); color: #111111; opacity: 0; scale: .85; transition: opacity .25s ease, scale .25s ease; pointer-events: none; }
+:root:root:root:root body.studio .detail-tile-zoom svg { width: 30px; height: 30px; stroke-width: 2.2; } /* a magnifier with + (owner's screenshot, 24/11/2026) */
+:root:root:root:root body.studio .detail-tile:is(:hover, :focus-visible) .detail-tile-zoom { opacity: 1; scale: 1; }
+:root:root:root:root body.studio .detail-tile:focus-visible { outline: 2px solid #111111; outline-offset: 3px; }
+:root:root:root:root body.studio .detail-tile .product-badge { position: absolute; top: 14px; left: 14px; z-index: 1; }
+:root:root:root:root body.studio .detail-grid-3d { position: absolute; top: 14px; right: 14px; z-index: 2; }
+@media (max-width: 900px) {
+  :root:root:root:root body.studio .product-detail.has-grid .detail-copy { position: static; }
+  :root:root:root:root body.studio .detail-grid { gap: 6px; }
+}
+/* The photo grid in the quick view (owner, 24/11/2026): the same 8 tiles, smaller gaps; a click opens a picture across
+   both columns (a second click closes it); the info column scrolls with the dialog. */
+:root:root:root:root body.studio .modal .detail-grid { gap: 8px; }
+:root:root:root:root body.studio .modal .product-detail.has-grid .detail-copy { position: static; }
+:root:root:root:root body.studio .modal .detail-gallery { align-self: start; }
+/* On a phone the quick view keeps 4 pictures, so the name, sizes and button stay close. */
+@media (max-width: 700px) { :root:root:root:root body.studio .modal .detail-grid .detail-tile:nth-child(n+5) { display: none; } }
+/* Phones: the rating row stays on one line (a wrapped "Đã bán" started its line with a stray rule). */
+@media (max-width: 700px) {
+  :root:root:root:root body.studio .detail-copy .detail-rating { flex-wrap: nowrap; font-size: 13px; }
+  :root:root:root:root body.studio .detail-rating-cell { padding: 0 10px; gap: 5px; white-space: nowrap; }
+  :root:root:root:root body.studio .detail-rating-cell b { font-size: 14px; }
+  :root:root:root:root body.studio .detail-rating .review-stars { letter-spacing: 0; font-size: 12px; }
+  :root:root:root:root body.studio .detail-rating .demo-review-tag { display: none; }
+}
+
+/* ==== Large photo view (owner's screenshot, 24/11/2026; GalleryLightbox in ProductDetail.tsx). A near full-screen
+   white sheet, the picture on a light grey band in the middle, round arrows either side, dots below, × top right. ==== */
+:root:root body.studio .gallery-lightbox { position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center; padding: 26px clamp(10px, 10vw, 192px); background: rgba(0, 0, 0, .42);
+  animation: lightbox-in .25s ease both; }
+@keyframes lightbox-in { from { opacity: 0; } }
+:root:root body.studio .gallery-lightbox-sheet { position: relative; width: 100%; height: 100%; max-width: 1540px; overflow: hidden; background: #f7f7f7; box-shadow: 0 30px 80px -30px rgba(0, 0, 0, .5); }
+:root:root body.studio .gallery-lightbox-stage { position: absolute; inset: 0 auto 0 50%; width: min(980px, 64%); translate: -50% 0; background: #f0f0f0; touch-action: pan-y; }
+:root:root body.studio .gallery-lightbox-picture { position: absolute; inset: 0 0 92px; overflow: hidden; /* the dots get their own grey strip below the picture */ background: #f0f0f0; animation: lightbox-in .3s ease both; } /* its own grey, so the white photo ground can melt into it (the fade makes it a layer of its own) */
+:root:root body.studio .gallery-lightbox-picture :is(picture, img) { display: block; width: 100%; height: 100%; }
+:root:root body.studio .gallery-lightbox-picture img { object-fit: cover; }
+:root:root body.studio .gallery-lightbox-picture.is-whole img { object-fit: contain; mix-blend-mode: multiply; padding: 5% 6% 2%; }
+:root:root body.studio .gallery-lightbox-picture.is-cut img { object-fit: contain; padding: 10% 14% 14%; filter: drop-shadow(0 26px 22px rgba(0, 0, 0, .16)); }
+:root:root body.studio .gallery-lightbox-caption { position: absolute; left: 22px; top: 20px; color: #767676; font: 500 12px/1 'JetBrains Mono', ui-monospace, monospace; letter-spacing: .08em; text-transform: uppercase; }
+:root:root body.studio .gallery-lightbox-dots { position: absolute; left: 50%; bottom: 42px; display: flex; gap: 9px; translate: -50% 0; }
+:root:root:root body.studio .gallery-lightbox-dots button { width: 5px; height: 5px; padding: 0; border: 0; border-radius: 50%; background: #9a9a9a; cursor: pointer; transition: width .2s ease, height .2s ease, background .2s ease; }
+:root:root:root body.studio .gallery-lightbox-dots button.is-current { width: 9px; height: 9px; background: #111111; }
+:root:root:root body.studio .gallery-lightbox-close { position: absolute; top: 18px; right: 20px; z-index: 3; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 0; background: none; color: #111111; cursor: pointer; }
+:root:root body.studio .gallery-lightbox-close svg { width: 24px; height: 24px; stroke-width: 1.6; }
+:root:root:root body.studio .gallery-lightbox-arrow { position: absolute; top: 50%; z-index: 3; display: grid; place-items: center; width: 50px; height: 50px; padding: 0; translate: 0 -50%; border: 0; border-radius: 50%;
+  background: #ffffff; color: #111111; box-shadow: 0 2px 10px rgba(0, 0, 0, .08); cursor: pointer; transition: box-shadow .2s ease, scale .2s ease; }
+:root:root body.studio .gallery-lightbox-arrow.is-prev { left: 36px; color: #8a8a8a; }
+:root:root body.studio .gallery-lightbox-arrow.is-next { right: 36px; }
+:root:root body.studio .gallery-lightbox-arrow.is-prev svg { rotate: 180deg; }
+:root:root body.studio .gallery-lightbox-arrow svg { width: 20px; height: 20px; }
+:root:root:root body.studio .gallery-lightbox-arrow:hover { scale: 1.06; color: #111111; box-shadow: 0 4px 16px rgba(0, 0, 0, .14); }
+@media (max-width: 900px) {
+  :root:root body.studio .gallery-lightbox { padding: 0; }
+  :root:root body.studio .gallery-lightbox-stage { width: 100%; }
+  :root:root body.studio .gallery-lightbox-arrow { width: 42px; height: 42px; }
+  :root:root body.studio .gallery-lightbox-arrow.is-prev { left: 12px; }
+  :root:root body.studio .gallery-lightbox-arrow.is-next { right: 12px; }
+  :root:root body.studio .gallery-lightbox-dots { bottom: 30px; }
+  :root:root body.studio .gallery-lightbox-picture { bottom: 72px; }
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) body.studio .gallery-lightbox-sheet { background: #f7f7f7; } }
+
+/* Product page in dark mode (24/11/2026): the buy area drawn in black lines was invisible on the dark page; the same
+   shapes in light lines (sizes, option boxes, quantity, the two buttons). */
+@media (prefers-color-scheme: dark) {
+  :root:root:root:root:root:not([data-theme="light"]) body.studio .detail-size-list .size-button { border-color: #f2f2f2; background: #111111; color: #f2f2f2; }
+  :root:root:root:root:root:not([data-theme="light"]) body.studio .detail-size-list .size-button.active { background: #f2f2f2; color: #111111; }
+  :root:root:root:root:root:not([data-theme="light"]) body.studio .detail-size-list .size-button:hover:not(:disabled):not(.active) { background: #262626; }
+  :root:root:root:root:root:not([data-theme="light"]) body.studio .detail-size-list .size-button:disabled { color: #5c5c5c; }
+  :root:root:root:root:root:not([data-theme="light"]) body.studio .detail-chip { border-color: #3a3a3a; background: #111111; }
+  :root:root:root:root:root:not([data-theme="light"]) body.studio .detail-chip.is-active { border-color: #f2f2f2; color: #f2f2f2; }
+  :root:root:root:root:root:not([data-theme="light"]) body.studio .detail-copy .detail-quantity { background: #262626; border-color: #262626; color: #f2f2f2; }
+  :root:root:root:root:root:not([data-theme="light"]) body.studio .detail-copy .detail-quantity :is(button, span) { color: #f2f2f2; }
+  :root:root:root:root:root:not([data-theme="light"]) body.studio .detail-copy .detail-add-cart { border-color: #f2f2f2; background: transparent; color: #f2f2f2; }
+  :root:root:root:root:root:not([data-theme="light"]) body.studio .detail-copy .detail-buy-now { border-color: #f2f2f2; background: #f2f2f2; color: #111111; }
+  :root:root:root:root:root:not([data-theme="light"]) body.studio .detail-copy .detail-buy-now:hover:not(:disabled) { background: #d9d9d9; }
+  :root:root:root:root:root:not([data-theme="light"]) body.studio .detail-copy .detail-actions .icon-btn { border-color: #f2f2f2; color: #f2f2f2; }
+  :root:root:root:root:root:not([data-theme="light"]) body.studio .detail-size-list .size-button:focus-visible { outline-color: #f2f2f2; }
+}
+:root[data-theme="dark"]:root:root:root:root body.studio .detail-size-list .size-button { border-color: #f2f2f2; background: #111111; color: #f2f2f2; }
+:root[data-theme="dark"]:root:root:root:root body.studio .detail-size-list .size-button.active { background: #f2f2f2; color: #111111; }
+:root[data-theme="dark"]:root:root:root:root body.studio .detail-size-list .size-button:hover:not(:disabled):not(.active) { background: #262626; }
+:root[data-theme="dark"]:root:root:root:root body.studio .detail-size-list .size-button:disabled { color: #5c5c5c; }
+:root[data-theme="dark"]:root:root:root:root body.studio .detail-chip { border-color: #3a3a3a; background: #111111; }
+:root[data-theme="dark"]:root:root:root:root body.studio .detail-chip.is-active { border-color: #f2f2f2; color: #f2f2f2; }
+:root[data-theme="dark"]:root:root:root:root body.studio .detail-copy .detail-quantity { background: #262626; border-color: #262626; color: #f2f2f2; }
+:root[data-theme="dark"]:root:root:root:root body.studio .detail-copy .detail-quantity :is(button, span) { color: #f2f2f2; }
+:root[data-theme="dark"]:root:root:root:root body.studio .detail-copy .detail-add-cart { border-color: #f2f2f2; background: transparent; color: #f2f2f2; }
+:root[data-theme="dark"]:root:root:root:root body.studio .detail-copy .detail-buy-now { border-color: #f2f2f2; background: #f2f2f2; color: #111111; }
+:root[data-theme="dark"]:root:root:root:root body.studio .detail-copy .detail-buy-now:hover:not(:disabled) { background: #d9d9d9; }
+:root[data-theme="dark"]:root:root:root:root body.studio .detail-copy .detail-actions .icon-btn { border-color: #f2f2f2; color: #f2f2f2; }
+:root[data-theme="dark"]:root:root:root:root body.studio .detail-size-list .size-button:focus-visible { outline-color: #f2f2f2; }
+/* "Có thể bạn cũng yêu" (24/11/2026): no lone card on a row of its own. With 5 or 10 designs the row has 5 columns,
+   with 3 or 6 it has 3; 4 and 8 keep the four columns. Wide screens only (phones and tablets keep 2). */
+@media (min-width: 1101px) {
+  :root:root:root:root body.studio .rec-tabs .product-grid.four-column:has(> :nth-child(5):last-child),
+  :root:root:root:root body.studio .rec-tabs .product-grid.four-column:has(> :nth-child(10):last-child) { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  :root:root:root:root body.studio .rec-tabs .product-grid.four-column:has(> :nth-child(3):last-child),
+  :root:root:root:root body.studio .rec-tabs .product-grid.four-column:has(> :nth-child(6):last-child) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+/* Page titles on the full-width pages (24/11/2026, self-found): the intro was held to 864px, so the big titles broke
+   into three lines beside an empty half of the page; it now takes up to 1180px (two lines), the paragraph keeps its
+   own reading width. */
+:root:root:root body.studio .page-intro:not(.catalog-intro) { max-width: min(1180px, 100%); }
+:root:root:root body.studio .page-intro:not(.catalog-intro) > p { max-width: 62ch; }
+/* "Thêm vào giỏ" fills with black from left to right under the pointer (owner, 24/11/2026): a two-colour background
+   twice the button's width slides across; the text turns white as the black passes it. Dark mode: light fill. */
+:root:root:root:root:root body.studio .detail-copy .detail-add-cart { background: linear-gradient(to right, #111111 50%, #ffffff 50%) right center / 201% 100% no-repeat;
+  transition: background-position .45s cubic-bezier(.65, 0, .35, 1), color .3s ease .1s; }
+:root:root:root:root:root body.studio .detail-copy .detail-add-cart:hover:not(:disabled),
+:root:root:root:root:root body.studio .detail-copy .detail-add-cart:focus-visible { background-position: left center; color: #ffffff; }
+@media (prefers-color-scheme: dark) {
+  :root:root:root:root:root:root:not([data-theme="light"]) body.studio .detail-copy .detail-add-cart { background: linear-gradient(to right, #f2f2f2 50%, transparent 50%) right center / 201% 100% no-repeat; }
+  :root:root:root:root:root:root:not([data-theme="light"]) body.studio .detail-copy .detail-add-cart:is(:hover:not(:disabled), :focus-visible) { background-position: left center; color: #111111; }
+}
+:root[data-theme="dark"]:root:root:root:root:root body.studio .detail-copy .detail-add-cart { background: linear-gradient(to right, #f2f2f2 50%, transparent 50%) right center / 201% 100% no-repeat; }
+:root[data-theme="dark"]:root:root:root:root:root body.studio .detail-copy .detail-add-cart:is(:hover:not(:disabled), :focus-visible) { background-position: left center; color: #111111; }
+@media (prefers-reduced-motion: reduce) { :root:root:root:root:root body.studio .detail-copy .detail-add-cart { transition: none; } }
+/* Spacing of the info column (owner, 24/11/2026: "khoảng cách cho đẹp mắt"): one rhythm from top to bottom.
+   Name block tight (label, name, SKU, rating); then 24px steps between groups (price, promises, options, sizes,
+   quantity, buttons), 10–12px inside a group (a label and its boxes), and air before the sections. */
+:root:root:root:root:root body.studio .detail-copy > .small-label { display: block; margin: 0 0 14px; }
+:root:root:root:root:root body.studio .detail-copy > h1 { margin: 0; }
+:root:root:root:root:root body.studio .detail-copy > .detail-sku { margin: 18px 0 0; }
+:root:root:root:root:root body.studio .detail-copy > .detail-rating { margin: 12px 0 0; row-gap: 10px; }
+:root:root:root:root:root body.studio .detail-copy > .detail-demo-tag { display: inline-block; margin: 10px 0 0; }
+:root:root:root:root:root body.studio .detail-copy > .detail-rating-note { margin: 8px 0 0; }
+:root:root:root:root:root body.studio .detail-copy > .detail-price { margin: 26px 0 0; padding: 0; border: 0; }
+:root:root:root:root:root body.studio .detail-copy > .detail-perks { display: grid; gap: 14px; margin: 24px 0 0; padding: 20px 0; }
+:root:root:root:root:root body.studio .detail-copy > .detail-perks > * { margin: 0; }
+:root:root:root:root:root body.studio .detail-copy > .detail-option { margin: 26px 0 0; }
+:root:root:root:root:root body.studio .detail-copy > .detail-option + .detail-option { margin-top: 22px; }
+:root:root:root:root:root body.studio .detail-copy .detail-option-label { margin-bottom: 12px; }
+:root:root:root:root:root body.studio .detail-copy > .detail-size-label { margin: 28px 0 12px; }
+:root:root:root:root:root body.studio .detail-copy > .detail-stock { margin: 12px 0 0; }
+:root:root:root:root:root body.studio .detail-copy > .detail-purchase-row { margin: 24px 0 0; }
+:root:root:root:root:root body.studio .detail-copy > .detail-actions { margin: 24px 0 0; }
+:root:root:root:root:root body.studio .detail-copy > .detail-buy-now { margin-top: 10px; }
+:root:root:root:root:root body.studio .detail-copy > .detail-accordions { margin-top: 44px; }
+
+@font-face { font-family: 'Instrument Serif'; font-style: normal; font-weight: 400; font-display: swap; src: url(/static/fonts/instrumentserif-vietnamese.woff2) format('woff2');
+  unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9; }
+
+/* ==== Product info typography as in the owner's screenshot (24/11/2026; content unchanged). The name in the upright
+   Instrument Serif, sentence case, dark ink; SKU, price, labels, options, sizes and the sections' text in JetBrains
+   Mono; the chosen colour and style as solid black boxes with white mono capitals; the size cells with 2px lines. ==== */
+:root:root:root:root:root body.studio .detail-copy > h1 { color: #1d2430; font: 400 clamp(40px, 3.6vw, 62px)/1.04 'Instrument Serif', 'Times New Roman', serif; letter-spacing: -.01em; text-transform: none; }
+:root:root:root:root:root body.studio .detail-copy > .detail-price { font: 500 21px/1.2 'JetBrains Mono', ui-monospace, monospace; letter-spacing: .01em; }
+:root:root:root:root:root body.studio .detail-copy > .detail-price .old-price { font-size: 15px; }
+:root:root:root:root:root body.studio .detail-copy :is(.detail-option-label, .detail-size-label > span) { font: 500 15px/1.3 'JetBrains Mono', ui-monospace, monospace; }
+:root:root:root:root:root body.studio .detail-copy .detail-chip.is-active { min-height: 46px; padding: 0 18px; border-color: #111111; background: #111111; color: #ffffff;
+  font: 700 15px/1 'JetBrains Mono', ui-monospace, monospace; letter-spacing: .06em; text-transform: uppercase; }
+:root:root:root:root:root body.studio .detail-copy .detail-chip.is-active .swatch { box-shadow: 0 0 0 2px #ffffff; }
+:root:root:root:root:root body.studio .detail-copy .detail-size-list { padding: 2px 0 0 2px; }
+:root:root:root:root:root body.studio .detail-copy .detail-size-list .size-button { margin: -2px 0 0 -2px; border-width: 2px; font-weight: 600; }
+:root:root:root:root:root body.studio .detail-copy :is(.detail-rating, .detail-stock, .detail-perks, .quantity-hint) { font-family: 'JetBrains Mono', ui-monospace, monospace; }
+:root:root:root:root:root body.studio .detail-copy .detail-rating { font-size: 14px; }
+:root:root:root:root:root body.studio .detail-copy .detail-perks { font-size: 14px; }
+:root:root:root:root:root body.studio .detail-accordions .accordion-content :is(p, li, dt, dd, td, th) { font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 14.5px; line-height: 1.7; }
+@media (prefers-color-scheme: dark) {
+  :root:root:root:root:root:root:not([data-theme="light"]) body.studio .detail-copy > h1 { color: #f2f2f2; }
+  :root:root:root:root:root:root:not([data-theme="light"]) body.studio .detail-copy .detail-chip.is-active { border-color: #f2f2f2; background: #f2f2f2; color: #111111; }
+}
+:root[data-theme="dark"]:root:root:root:root:root body.studio .detail-copy > h1 { color: #f2f2f2; }
+:root[data-theme="dark"]:root:root:root:root:root body.studio .detail-copy .detail-chip.is-active { border-color: #f2f2f2; background: #f2f2f2; color: #111111; }
+:root:root:root:root:root body.studio .detail-copy :is(.detail-rating-note, .demo-review-tag, .detail-perk-note) { font-family: 'JetBrains Mono', ui-monospace, monospace; }
+:root:root:root:root:root body.studio .detail-copy .detail-rating-note { font-size: 12.5px; }
+@media (max-width: 600px) {
+  :root:root:root:root:root body.studio .detail-copy .detail-perks { font-size: 12.5px; }
+  :root:root:root:root:root body.studio .detail-copy .detail-rating { font-size: 13px; }
+}
+@media (max-width: 600px) { :root:root:root:root:root body.studio .detail-copy .detail-perks :is(> div, > details, summary, .detail-perk-ship span) { font-size: 12.5px; } }

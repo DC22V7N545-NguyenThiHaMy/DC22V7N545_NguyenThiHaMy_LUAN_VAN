@@ -2,14 +2,14 @@
 
 Denies destructive commands and asks before scripts with side effects (AGENTS.md §5, §9).
 Reads the hook payload from stdin, writes a permission decision as JSON to stdout.
-Standard library only. Disable with VELA_HOOKS_OFF=1. Never modifies files.
+Standard library only. Disable with HYMA_HOOKS_OFF=1. Never modifies files.
 """
 import json
 import os
 import re
 import sys
 
-PROTECTED = r'(data[\\/]|velastyle\.db|embeddings|static[\\/]images|static[\\/]uploads|artifacts|\.git\b|\.venv)'
+PROTECTED = r'(data[\\/]|hyma\.db|embeddings|static[\\/]images|static[\\/]uploads|artifacts|\.git\b|\.venv)'
 DELETE_VERB = r'(^|[;&|(]\s*|\s)(rm|rmdir|del|rd|erase|unlink|Remove-Item|Clear-Content)\s'
 BROAD_TARGET = r'\s(/|~|\.|\.\.|\*|[A-Za-z]:\\?|\$HOME|\$env:USERPROFILE)(\s|$|["\'])'
 
@@ -26,7 +26,7 @@ DENY = [
 ]
 
 ASK = [
-    (r'(seed_data|expand_demo|import_dataset)\.py', 'Script ghi vào data/velastyle.db đang dùng.'),
+    (r'(seed_data|expand_demo|import_dataset)\.py', 'Script ghi vào data/hyma.db đang dùng.'),
     (r'(generate_embeddings|train_cf|evaluate_models)\.py', 'Script ghi embeddings/kết quả mô hình, tốn CPU, có thể tải model CLIP.'),
     (r'(prepare_fashion_dataset|download_images)\.py', 'Script tải từ Internet và ghi đè ảnh trong app/static/images.'),
     (r'(browser_qa|admin_qa|upgrade_qa|atelier_qa|final_snapshots)\.py', 'Script QA ghi đè ảnh chụp trong artifacts/ (có commit).'),
@@ -47,7 +47,7 @@ def decide(command):
 
 
 def main():
-    if os.environ.get('VELA_HOOKS_OFF') == '1':
+    if os.environ.get('HYMA_HOOKS_OFF') == '1':
         return 0
     try:
         payload = json.load(sys.stdin)
@@ -57,7 +57,7 @@ def main():
     decision, reason = decide(command)
     if decision:
         print(json.dumps({'hookSpecificOutput': {'hookEventName': 'PreToolUse', 'permissionDecision': decision,
-                                                 'permissionDecisionReason': f'[VELASTYLE guard] {reason}'}}))
+                                                 'permissionDecisionReason': f'[HYMA guard] {reason}'}}))
     return 0
 
 

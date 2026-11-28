@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { api } from '../api';
-import { A, Breadcrumb, ErrorState, LoadError, PageLoading, SectionLoading } from '../components/common';
+import { A, Breadcrumb, MonoTitle, ErrorState, LoadError, PageLoading, SectionLoading } from '../components/common';
 import { Img } from '../components/Img';
 import { useQuickView } from '../components/ProductDetail';
 import { clearCompare, COMPARE_LIMIT, toggleCompare, useCompare } from '../compare';
 import { useApp } from '../context';
 import { recentlyViewed } from '../track';
-import { colorHex, money } from '../format';
+import { colorHex, money, saleOff } from '../format';
 import { useAsync } from '../hooks/useAsync';
 import { usePageReady } from '../hooks/usePageReady';
 import { Icon } from '../icons';
@@ -26,7 +26,7 @@ export default function ComparePage() {
   const open = Array.from({ length: Math.max(0, COMPARE_LIMIT - products.length) }, (_, i) => products.length + i + 1);
   const sizes = (p: Product) => p.variants.filter(v => v.stock > 0).map(v => v.size).join(', ') || 'Tạm hết hàng';
   const rows: [string, (p: Product) => ReactNode, (p: Product) => unknown][] = [
-    ['Giá', p => <b className={products.length > 1 && p.price === cheapest ? 'compare-best' : ''}>{money(p.price)}{p.original_price ? <small> (gốc {money(p.original_price)})</small> : null}</b>, p => p.price],
+    ['Giá', p => <b className={products.length > 1 && p.price === cheapest ? 'compare-best' : ''}>{money(p.price)}{saleOff(p) ? <small> (gốc {money(p.original_price!)})</small> : null}</b>, p => p.price],
     ['Thương hiệu', p => p.brand, p => p.brand],
     ['Danh mục', p => p.category, p => p.category],
     ['Dành cho', p => p.gender, p => p.gender],
@@ -43,7 +43,7 @@ export default function ComparePage() {
       <Breadcrumb label="So sánh thiết kế" />
       <div className="page-intro">
         <span className="small-label">SO SÁNH THIẾT KẾ</span>
-        <h1>Đặt cạnh nhau, chọn dễ hơn.</h1>
+        <h1 className="page-mono-title"><MonoTitle title="Đặt cạnh nhau, chọn dễ hơn." /></h1>
         <p>Chọn 2–{COMPARE_LIMIT} thiết kế để xem giá, chất liệu, size còn hàng, hình ảnh và đánh giá trên cùng một bảng.</p>
       </div>
       {/* One place for the search, before and after the table exists, so adding a design never clears what was typed. */}

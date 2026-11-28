@@ -1,10 +1,10 @@
-# Kết quả kiểm tra VELASTYLE
+# Kết quả kiểm tra HỲ.MA
 
 Ngày kiểm tra: 22/10/2026 (Asia/Saigon).
 
 ## Đánh giá trên dữ liệu tương tác thực — 26/10/2026
 
-Nguồn: Amazon Reviews 2023, mục Amazon_Fashion (Hou và cộng sự, arXiv:2403.03952); quy trình và giới hạn: `docs/guides/real-data-experiment.md`. Chạy bằng `scripts/real_data_experiment.py`; kết quả đầy đủ: `artifacts/real-data-eval-amazon-fashion.json`. Không ghi vào `velastyle.db`.
+Nguồn: Amazon Reviews 2023, mục Amazon_Fashion (Hou và cộng sự, arXiv:2403.03952); quy trình và giới hạn: `docs/guides/real-data-experiment.md`. Chạy bằng `scripts/real_data_experiment.py`; kết quả đầy đủ: `artifacts/real-data-eval-amazon-fashion.json`. Không ghi vào database của web.
 
 - Lọc 5-core còn 0 bản ghi, 4-core còn 513 người dùng; dùng **3-core: 2.223 người dùng, 2.245 sản phẩm, 12.490 tương tác** (mật độ 0,25%, 15/07/2012–30/04/2023). Ảnh 2.244/2.245. Giao thức leave-last-item-out theo thời gian; 10.267 tương tác train.
 
@@ -20,7 +20,7 @@ Hybrid − CF, NDCG@10: +0,013, KTC 95% [+0,008; +0,018] (bootstrap 2.000 lần 
 
 ## Chạy lại pipeline AI — 25/10/2026
 
-DB trước đó không còn metadata embedding/kết quả đánh giá (`product_embeddings`, `model_runs`, `model_evaluations` rỗng) dù tệp `.npz` vẫn còn. Đã sao lưu DB vào `data/velastyle-backup-20261025.db` trước khi chạy.
+DB trước đó không còn metadata embedding/kết quả đánh giá (`product_embeddings`, `model_runs`, `model_evaluations` rỗng) dù tệp `.npz` vẫn còn. Đã sao lưu DB vào `data/hyma-backup-20261025.db` trước khi chạy.
 
 - `scripts/generate_embeddings.py`: 257/257 sản phẩm, tất cả có ảnh, `openai/clip-vit-base-patch32`, CPU (~3 phút, gồm tải model lần đầu).
 - `scripts/train_cf.py`: 51 người dùng, 257 sản phẩm.

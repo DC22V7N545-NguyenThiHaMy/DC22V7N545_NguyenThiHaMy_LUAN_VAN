@@ -1,14 +1,19 @@
 import { useEffect, useRef, useState, type DragEvent } from 'react';
 import { api, errorMessage } from '../api';
-import { Breadcrumb, ProductGrid, Skeletons } from '../components/common';
+import { Breadcrumb, MonoTitle, ProductGrid, Skeletons } from '../components/common';
 import { Img } from '../components/Img';
 import { useQuickView } from '../components/ProductDetail';
 import { useApp } from '../context';
+import { GENDERS, STYLES, colorHex, genderLabel, money } from '../format';
 import { usePageReady } from '../hooks/usePageReady';
 import { Icon } from '../icons';
 import type { Product } from '../types';
 
 interface SearchResult { items: Product[]; method: string; model?: string; notes?: string[] }
+/** Optional filters sent with the photo; the server narrows the candidates before the CLIP comparison. */
+type Filters = { gender: string; category: string; color: string; style: string; max_price: string };
+const NO_FILTERS: Filters = { gender: '', category: '', color: '', style: '', max_price: '' };
+const PRICES = ['700000', '1000000', '1500000', '2500000'];
 type Output = { preview: string; status: 'loading' } | { preview: string; status: 'done'; result: SearchResult } | { preview: string; status: 'error'; message: string };
 
 const modelLabel = (model?: string) => (!model || model === 'openai/clip-vit-base-patch32' ? 'CLIP ViT-B/32' : model.split('/').at(-1));
@@ -52,8 +57,40 @@ function ClipSteps({ picked, output }: { picked: boolean; output: Output | null 
   );
 }
 
+/** Filter bar: changing a value searches again with the photo already chosen, no new upload needed. */
+function FilterBar({ filters, onChange }: { filters: Filters; onChange: (next: Filters) => void }) {
+  const { categories } = useApp();
+  const set = (key: keyof Filters, value: string) => onChange({ ...filters, [key]: value });
+  const active = Object.values(filters).some(Boolean);
+  return (
+    <div className="image-search-filters" role="group" aria-label="Lọc kết quả tìm bằng ảnh">
+      <span className="small-label">LỌC KẾT QUẢ</span>
+      <select aria-label="Loại sản phẩm" value={filters.gender} onChange={event => set('gender', event.target.value)}>
+        <option value="">Mọi loại</option>{GENDERS.map(g => <option key={g} value={g}>{genderLabel(g)}</option>)}
+      </select>
+      <select aria-label="Danh mục" value={filters.category} onChange={event => set('category', event.target.value)}>
+        <option value="">Mọi danh mục</option>{categories.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
+      </select>
+      <select aria-label="Phong cách" value={filters.style} onChange={event => set('style', event.target.value)}>
+        <option value="">Mọi phong cách</option>{STYLES.map(s => <option key={s} value={s}>{s}</option>)}
+      </select>
+      <select aria-label="Mức giá" value={filters.max_price} onChange={event => set('max_price', event.target.value)}>
+        <option value="">Mọi mức giá</option>{PRICES.map(p => <option key={p} value={p}>Dưới {money(+p)}</option>)}
+      </select>
+      <div className="filter-color-list" role="group" aria-label="Màu sắc">
+        {Object.entries(colorHex).map(([name, hex]) => (
+          <button key={name} type="button" className={`color-button ${filters.color === name ? 'active' : ''}`} style={{ background: hex }} title={name}
+            aria-label={`Màu ${name}`} aria-pressed={filters.color === name} onClick={() => set('color', filters.color === name ? '' : name)} />
+        ))}
+      </div>
+      {active && <button type="button" className="underlined" onClick={() => onChange(NO_FILTERS)}>Xóa bộ lọc</button>}
+    </div>
+  );
+}
+
 export default function ImageSearch() {
   const { requireLogin, toast } = useApp();
+  const [filters, setFilters] = useState<Filters>(NO_FILTERS);
   const openQuick = useQuickView();
   // A chosen photo stays in the browser until the shopper confirms the search; nothing is uploaded on pick.
   const [picked, setPicked] = useState<{ file: File; preview: string } | null>(null);
@@ -75,11 +112,18 @@ export default function ImageSearch() {
   }
   function clear() { setPicked(null); setOutput(null); setPickError(''); }
 
-  async function submit(file: File | undefined, preview = picked?.preview) {
+  function changeFilters(next: Filters) {
+    setFilters(next);
+    // With a search already shown, the same photo is searched again under the new filters.
+    if (picked && output) void submit(picked.file, output.preview, next);
+  }
+
+  async function submit(file: File | undefined, preview = picked?.preview, active = filters) {
     if (!requireLogin() || !file || !preview) return;
     setOutput({ preview, status: 'loading' });
     const form = new FormData();
     form.append('file', file);
+    Object.entries(active).forEach(([key, value]) => { if (value) form.append(key, value); });
     try {
       const result = await api<SearchResult>('/recommendations/image-search', { method: 'POST', body: form });
       setOutput({ preview, status: 'done', result });
@@ -108,16 +152,17 @@ export default function ImageSearch() {
       <Breadcrumb label="Tìm bằng hình ảnh" />
       <div className="page-intro">
         <span className="small-label">TÌM BẰNG HÌNH ẢNH</span>
-        <h1>Cảm hứng đến từ một tấm ảnh.</h1>
+        <h1 className="page-mono-title"><MonoTitle title="Cảm hứng đến từ một tấm ảnh." /></h1>
         <p>Tải một ảnh bạn thích; CLIP so ảnh đó với hình ảnh từng thiết kế và trả về những món có dáng, màu, chất liệu gần nhất.</p>
       </div>
       <ClipSteps picked={!!picked} output={output} />
+      {(picked || output) && <FilterBar filters={filters} onChange={changeFilters} />}
       <div className="image-search-start">
       {/* Once there is a search, its panel (with "Tìm bằng ảnh khác") replaces the large drop area. */}
       {output ? null : picked ? (
         <div className="upload-area upload-confirm">
           <img src={picked.preview} alt="Ảnh bạn vừa chọn" className="image-preview" />
-          <p>Ảnh <b>{picked.file.name}</b> vẫn ở trên máy bạn. Bấm tìm để gửi ảnh tới NÉRA; ảnh chỉ được xử lý trong bộ nhớ và không được lưu.</p>
+          <p>Ảnh <b>{picked.file.name}</b> vẫn ở trên máy bạn. Bấm tìm để gửi ảnh tới HỲ.MA; ảnh chỉ được xử lý trong bộ nhớ và không được lưu.</p>
           <div className="upload-actions">
             <button type="button" className="button primary" onClick={() => void submit(picked.file)}><Icon name="search" /> Tìm thiết kế tương tự</button>
             <button type="button" className="button outline small" onClick={() => fileInput.current?.click()}>Đổi ảnh</button>
@@ -140,7 +185,7 @@ export default function ImageSearch() {
       {!output && !picked && (
         <section className="image-samples" aria-labelledby="samples-title">
           <h2 id="samples-title">Chưa có ảnh trong tay? Thử một ảnh mẫu</h2>
-          <p>Ảnh mẫu là ảnh của NÉRA; bấm vào một ảnh để tìm ngay.</p>
+          <p>Ảnh mẫu là ảnh của HỲ.MA; bấm vào một ảnh để tìm ngay.</p>
           <ul>
             {SAMPLES.map(([name, label]) => (
               <li key={name}><button type="button" onClick={() => void trySample(name)}><Img src={`/static/images/${name}.jpg`} alt="" width={160} height={200} sizes="160px" /><span>{label}</span></button></li>

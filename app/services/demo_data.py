@@ -5,6 +5,7 @@ import random
 from datetime import timedelta
 from sqlalchemy import insert, select
 from app.config import ROOT
+from app.services.seasons import guess_season
 from app.models import (Product, ProductVariant, ProductImage, User, Category, Brand, Interaction,
                         Review, Order, OrderItem, Setting, now)
 
@@ -99,7 +100,7 @@ def expand_behaviour(db, users=600, days=90):
     start = now() - timedelta(days=days)
     rows, count = [], 0
     for n, (taste, events) in enumerate(shoppers, start=1):
-        user = User(full_name=f'Khách mô phỏng hành vi {n:03}', email=f'mophong{n:03}@velastyle.vn', password_hash='', simulated=True,
+        user = User(full_name=f'Khách mô phỏng hành vi {n:03}', email=f'mophong{n:03}@hyma.vn', password_hash='', simulated=True,
                     preferences=json.dumps({'gender': taste['audience'], 'color': sorted(taste['colors'])[0], 'budget': taste['budget']}, ensure_ascii=False),
                     created_at=start - timedelta(days=1))
         db.add(user); db.flush()
@@ -155,10 +156,10 @@ def expand_demo(db):
         else:
             sizes = ['S','M','L','XL']
         price = int(entry['price'])
-        product = Product(name=entry['name'],description=entry['description'] + f"\nMẫu nguồn: {source_name}. Mã dữ liệu: FPI-{entry['source_id']}. Phân loại gốc: {article}. Ảnh minh họa từ catalog nguồn; NÉRA không liên kết với nhãn hàng.",
+        product = Product(name=entry['name'],description=entry['description'] + f"\nMẫu nguồn: {source_name}. Mã dữ liệu: FPI-{entry['source_id']}. Phân loại gốc: {article}. Ảnh minh họa từ catalog nguồn; HỲ.MA không liên kết với nhãn hàng.",
                           clip_text=entry['clip_text'],price=price,original_price=price+150000 if i%5==0 else None,
                           gender=gender,category_id=categories[category],brand_id=brands[brand],
-                          color=entry['color'],material=entry['material'],style=entry['style'],thumbnail=thumbnail,
+                          color=entry['color'],material=entry['material'],style=entry['style'],season=guess_season(entry['name'],entry['material']),thumbnail=thumbnail,
                           created_at=now()-timedelta(days=(i%42),minutes=i*11))
         product.variants = [ProductVariant(size=size,color=product.color,stock=10+(i+j)%25) for j,size in enumerate(sizes)]
         product.images = [ProductImage(image_path=thumbnail,is_primary=True)]

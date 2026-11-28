@@ -43,7 +43,7 @@ def create_link(order, expires_at=None, http=None, return_url=None, cancel_url=N
     """Create a payment link; returns (checkoutUrl, orderCode). `expires_at` (Unix seconds, not part of the signature) makes
     payOS refuse payment after the order's own deadline. The return/cancel URLs default to the configured ones.
     `http` is injectable for tests."""
-    fields = {'amount': order.total_amount, 'cancelUrl': cancel_url or settings.payos_cancel_url, 'description': f'NERA{order.id:05d}',
+    fields = {'amount': order.total_amount, 'cancelUrl': cancel_url or settings.payos_cancel_url, 'description': f'HYMA{order.id:05d}',
               'orderCode': order_code(order), 'returnUrl': return_url or settings.payos_return_url}
     extra = {'expiredAt': int(expires_at)} if expires_at else {}
     response = (http or _post)(API, {**fields, **extra, 'signature': sign(fields)}, _headers())

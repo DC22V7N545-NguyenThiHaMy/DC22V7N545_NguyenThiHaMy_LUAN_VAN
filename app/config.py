@@ -4,7 +4,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 ROOT = Path(__file__).resolve().parent.parent
 
 class Settings(BaseSettings):
-    database_url: str = f"sqlite:///{(ROOT / 'data/velastyle.db').as_posix()}"
+    database_url: str = f"sqlite:///{(ROOT / 'data/hyma.db').as_posix()}"
     cookie_secure: bool = False
     clip_model: str = 'openai/clip-vit-base-patch32'
     clip_device: str = 'cpu'
@@ -27,6 +27,11 @@ class Settings(BaseSettings):
     google_client_id: str = ''
     google_client_secret: str = ''
     google_redirect_uri: str = 'http://127.0.0.1:8010/api/auth/google/callback'
+    # Facebook Login (optional). The redirect URI must match the Facebook app exactly. Empty id/secret hides a working
+    # login and the button explains that it is not configured yet.
+    facebook_app_id: str = ''
+    facebook_app_secret: str = ''
+    facebook_redirect_uri: str = 'http://127.0.0.1:8010/api/auth/facebook/callback'
     frontend: str = 'react'
     # VietQR bank transfer to a personal account (optional): bank code or BIN (e.g. MB, VCB, 970422), account number, holder name.
     vietqr_bank: str = ''

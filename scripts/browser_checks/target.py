@@ -6,7 +6,7 @@ import sys
 import tempfile
 from pathlib import Path
 
-MARKER = Path(tempfile.gettempdir()) / 'nera-browser-checks' / 'server.json'
+MARKER = Path(tempfile.gettempdir()) / 'hyma-browser-checks' / 'server.json'
 
 
 def isolated_base():
@@ -20,5 +20,5 @@ def isolated_base():
     return f'http://127.0.0.1:{port}'
 
 
-OUT = Path(tempfile.gettempdir()) / 'nera-browser-checks' / 'out'
+OUT = Path(tempfile.gettempdir()) / 'hyma-browser-checks' / 'out'
 OUT.mkdir(parents=True, exist_ok=True)

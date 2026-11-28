@@ -89,6 +89,29 @@ def test_outfit_completes_the_look_with_other_categories(client):
     assert all(p['notes'] for p in chosen)
     assert client.get('/api/recommendations/outfit/999999').status_code == 404
 
+def test_shop_the_look_builds_ready_outfits(client):
+    data = client.get('/api/looks?limit=4').json()
+    looks = data['looks']
+    assert looks and data['message']
+    for n, look in enumerate(looks, 1):
+        items = look['items']
+        assert look['number'] == n and look['title'] == f'BỘ PHỐI {n:02d}'  # Vietnamese since 26/11/2026 (owner)
+        assert len(items) >= 3 and items[0]['slot'] == 'Món chính'
+        assert items[0]['category'] in ('Đầm & váy', 'Bộ trang phục', 'Áo & sơ mi')
+        assert len({p['category'] for p in items}) == len(items)          # one piece per kind
+        assert all(p['stock'] > 0 for p in items)
+        assert look['total'] == sum(p['price'] for p in items)
+    every = [p['id'] for look in looks for p in look['items']]
+    assert len(every) == len(set(every))                                    # no piece in two looks
+    women = client.get('/api/looks?gender=N%E1%BB%AF').json()['looks']
+    assert all(look['audience'] in ('Nữ', 'Unisex') for look in women)
+    assert client.get('/api/looks?gender=abc').status_code == 422
+    assert client.get('/phoi-do').status_code == 200                       # the page itself is a shop route
+    # The home stage: only looks whose main piece has a cut-out model (static/images/cutout, scripts/make_cutouts.py).
+    stage = client.get('/api/looks?stage=true&limit=7').json()['looks']
+    assert stage and all(look['cutout'] and look['cutout'].startswith('/static/images/cutout/') for look in stage)
+    assert all(client.get(look['cutout']).status_code == 200 for look in stage)
+
 def test_recommendations_explain_with_a_history_item(user):
     history = {p['id'] for p in user.get('/api/history').json()}
     result = user.get('/api/recommendations/collaborative').json()
@@ -131,6 +154,24 @@ def test_model_settings_switch_the_hybrid_engine(admin):
                                                 'als_factors': 4, 'als_regularization': 10,
                                                 'als_confidence': 1, 'ease_regularization': 200, 'rp3_alpha': 0.5, 'rp3_beta': 0.0})
 
+def test_mmr_setting_diversifies_without_breaking_the_list(admin):
+    from app.ai.model_config import DEFAULT
+    assert DEFAULT['mmr_lambda'] == 1.0   # off by default: the thesis ranking and its published numbers are unchanged
+    before = admin.get('/api/admin/ai/models').json()
+    body = {'engine': before['engine'], 'gamma': before['gamma'], 'markov_weight': before['markov_weight'], 'text_weight': before['text_weight'],
+            'als_factors': before['als']['factors'], 'als_regularization': before['als']['regularization'], 'als_confidence': before['als']['confidence'],
+            'ease_regularization': before['ease']['regularization'], 'rp3_alpha': before['rp3beta']['alpha'], 'rp3_beta': before['rp3beta']['beta']}
+    try:
+        assert admin.put('/api/admin/ai/models', json={**body, 'mmr_lambda': 1.5}).status_code == 422
+        assert admin.put('/api/admin/ai/models', json={**body, 'mmr_lambda': 0.6}).json()['mmr_lambda'] == 0.6
+        # Omitted = kept, as the other optional fields.
+        assert admin.put('/api/admin/ai/models', json=body).json()['mmr_lambda'] == 0.6
+        data = admin.get('/api/recommendations/hybrid', params={'k': 8}).json()
+        ids = [item['id'] for item in data['items']]
+        assert data['mmr_lambda'] == 0.6 and len(ids) == 8 and len(set(ids)) == 8
+    finally:
+        admin.put('/api/admin/ai/models', json={**body, 'mmr_lambda': before['mmr_lambda']})
+
 def test_rec_events_validation(client):
     event = {'slot': 'similar', 'method': 'clip', 'product_id': 1, 'event': 'impression', 'position': 0}
     assert client.post('/api/rec-events', json={'visitor': VISITOR, 'events': [event]}).status_code == 202
@@ -156,7 +197,7 @@ def test_ab_experiment_end_to_end(admin):
     assert saved['enabled'] and saved['started_at']
     try:
         # Log in as a shopper on the same client: the auto method follows the shopper's arm.
-        assert admin.post('/api/auth/login', json={'email': 'linh@velastyle.vn', 'password': 'Vela@12345'}).status_code == 200
+        assert admin.post('/api/auth/login', json={'email': 'myy@hyma.vn', 'password': 'Hyma@12345'}).status_code == 200
         auto = admin.get('/api/recommendations/auto', params={'visitor': VISITOR}).json()
         assert auto['experiment_group'] in ('A', 'B')
         assert auto['method'] == ('hybrid' if auto['experiment_group'] == 'A' else 'collaborative')
@@ -167,11 +208,18 @@ def test_ab_experiment_end_to_end(admin):
         variant = next(v for v in product['variants'] if v['stock'] > 0)
         assert admin.post('/api/cart', json={'variant_id': variant['id'], 'quantity': 1}).status_code == 201
         assert admin.get('/api/admin/online').status_code == 403
-        assert admin.post('/api/auth/login', json={'email': 'admin@velastyle.vn', 'password': 'Vela@12345'}).status_code == 200
+        assert admin.post('/api/auth/login', json={'email': 'admin@hyma.vn', 'password': 'Hyma@12345'}).status_code == 200
         metrics = admin.get('/api/admin/online').json()
         arm = metrics['arms'][auto['experiment_group']]
         assert arm['impressions'] == 4 and arm['clicks'] == 1 and arm['ctr'] == 0.25 and arm['conversions'] == 1
         assert any(s['slot'] == 'for_you' and s['method'] == auto['method'] for s in metrics['slots'])
     finally:
-        admin.post('/api/auth/login', json={'email': 'admin@velastyle.vn', 'password': 'Vela@12345'})
+        admin.post('/api/auth/login', json={'email': 'admin@hyma.vn', 'password': 'Hyma@12345'})
         admin.put('/api/admin/experiment', json={'enabled': False, 'a': 'hybrid', 'b': 'collaborative'})
+
+def test_interpret_knows_the_new_styles():
+    # 25/11/2026: "Đường phố" (streetwear) and "Cổ điển" (vintage) became styles of the catalog.
+    assert interpret('áo thun đường phố')['filters']['style'] == 'Đường phố'
+    assert interpret('streetwear jeans')['filters']['style'] == 'Đường phố'
+    assert interpret('váy cổ điển')['filters']['style'] == 'Cổ điển'
+    assert interpret('vintage dress')['filters']['style'] == 'Cổ điển'

@@ -87,6 +87,15 @@ def test_cross_site_upload_is_blocked(signed_in):
 
 def test_a_photo_only_changes_its_owner(signed_in):
     with TestClient(app) as other:
-        assert other.post('/api/auth/login', json={'email': 'admin@velastyle.vn', 'password': 'Vela@12345'}).status_code == 200
+        assert other.post('/api/auth/login', json={'email': 'admin@hyma.vn', 'password': 'Hyma@12345'}).status_code == 200
         upload(signed_in, encoded(Image.new('RGB', (40, 40), 'red')))
         assert other.get('/api/auth/me').json()['avatar'] is None
+
+def test_transparent_png_gets_a_white_background_not_its_hidden_colour(signed_in):
+    # A cut-out PNG often hides green or black under its transparent pixels; dropping alpha would show them.
+    photo = Image.new('RGBA', (100, 100), (0, 200, 0, 0))
+    photo.paste((255, 0, 0, 255), (40, 40, 60, 60))
+    path = upload(signed_in, encoded(photo)).json()['avatar']
+    with Image.open(stored(path)) as image:
+        corner, centre = image.getpixel((10, 10)), image.getpixel((256, 256))
+    assert min(corner) > 240 and centre[0] > 200 and centre[1] < 60

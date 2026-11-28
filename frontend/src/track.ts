@@ -6,7 +6,7 @@ import { AUTOMATED, automationHeader } from './api';
 /** for_you: the automatic (A/B-tested) "for you" list; pick: the same page after the shopper chose a method; session: "because you just viewed". */
 export type Slot = 'for_you' | 'pick' | 'home' | 'similar' | 'also' | 'detail' | 'outfit' | 'search' | 'session';
 
-const RECENT = 'nera_recent';
+const RECENT = 'hyma_recent';
 
 /** Products viewed in this browser, newest first (max 10). Kept locally so guests get session recommendations too. */
 export function recentlyViewed(): number[] {
@@ -27,7 +27,7 @@ export function rememberView(id: number) {
 }
 export interface Tracking { slot: Slot; method: string }
 
-const KEY = 'nera_visitor';
+const KEY = 'hyma_visitor';
 let memoryId = '';
 
 export function visitorId(): string {

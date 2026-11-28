@@ -1,13 +1,20 @@
 import { useEffect, useRef, useState, type AnchorHTMLAttributes, type ReactNode } from 'react';
 import { useApp } from '../context';
-import { calmRoute, colorHex, money, motionAllowed } from '../format';
+import { calmRoute, colorHex, money, motionAllowed, saleOff, titleParts } from '../format';
 import { Icon } from '../icons';
 import { usePending } from '../hooks/usePending';
 import { sendFeedback, track, type Tracking } from '../track';
 import { Img } from './Img';
-import type { Product } from '../types';
+import { api, errorMessage } from '../api';
+import type { Cart, Product } from '../types';
 
 /** Internal link: client-side navigation for plain left clicks, normal browser behaviour otherwise. */
+/** A page title as "Shop *by* Category" (owner, 26/11/2026): mono words around one italic serif word (titleParts). */
+export function MonoTitle({ title }: { title: string }) {
+  const [before, italic, after] = titleParts(title);
+  return <>{before}{italic && <> <em>{italic}</em></>}{after && <> {after}</>}</>;
+}
+
 export function A({ href, children, onClick, ...rest }: AnchorHTMLAttributes<HTMLAnchorElement> & { href: string }) {
   const { go } = useApp();
   return (
@@ -210,18 +217,40 @@ function untilt(event: React.PointerEvent<HTMLDivElement>) {
   el.style.removeProperty('--tilt-y');
 }
 
-export function ProductCard({ p, reason = false, score = false, index = 0, tracking, source, onDismiss, dismissing = false, onQuick }: CardOptions & { p: Product; onQuick: (id: number) => void }) {
-  const { favorites, toggleFavorite } = useApp();
+export function ProductCard({ p, reason = false, score = false, index = 0, tracking, source, onDismiss, dismissing = false, onQuick, buy = false }: CardOptions & { p: Product; onQuick: (id: number) => void; buy?: boolean }) {
+  const { favorites, toggleFavorite, requireLogin, setCart, openCart, go, toast } = useApp();
+  // "Thêm vào giỏ" / "Mua ngay" on the card (owner's spec 2.5, New Arrivals): a design with one size in stock goes
+  // straight into the bag (and on to checkout for "Mua ngay"); with several sizes the quick view opens to pick one.
+  const inStock = p.variants?.filter(v => v.stock > 0) ?? [];
+  async function buyFromCard(now: boolean) {
+    if (inStock.length !== 1) { onQuick(p.id); return; }
+    if (!requireLogin()) return;
+    try {
+      setCart(await api<Cart>('/cart', { method: 'POST', body: { variant_id: inStock[0].id, quantity: 1 } }));
+      if (now) go('/thanh-toan'); else openCart();
+    } catch (err) {
+      toast(errorMessage(err), true);
+    }
+  }
   const saved = favorites.has(p.id);
+  // A ring goes out from the heart when the shopper saves the design, not when a saved card simply appears.
+  const [burst, setBurst] = useState(false);
   const { ref, onClickCapture } = useTracking(tracking, p.id, index);
   return (
-    <article className="product-card" ref={ref} onClickCapture={onClickCapture}>
+    <article className={buy ? 'product-card has-buy' : 'product-card'} ref={ref} onClickCapture={onClickCapture}>
       <div className={`product-photo ${p.thumbnail.includes('/catalog-') ? 'catalog-product-photo' : ''}`} onPointerMove={tilt} onPointerLeave={untilt}>
         <A href={`/san-pham/${p.id}`} aria-label={`Xem ${p.name}`} style={{ display: 'block', height: '100%' }}>
           <Img src={p.thumbnail} alt={p.name} loading={index < 3 ? 'eager' : 'lazy'} width={600} height={800} sizes="(max-width: 700px) 50vw, (max-width: 1100px) 34vw, 25vw" />
+          {/* Image hover (owner's effects spec, 21/11/2026): a mouse over the card swaps to a second view. Every design has
+              one photo today, so the second view is a close-up of the fabric and cut from that same photo (the same file,
+              no extra download); a design given a second photo shows that photo instead. Mouse only, see plus.css. */}
+          <span className={`product-photo-alt ${p.images?.[1] ? 'is-second' : 'is-closeup'}`} aria-hidden="true">
+            <Img src={p.images?.[1] || p.thumbnail} alt="" loading="lazy" width={600} height={800} sizes="(max-width: 700px) 50vw, (max-width: 1100px) 34vw, 25vw" />
+          </span>
         </A>
-        {p.original_price ? <span className="product-badge sale">−{Math.round((1 - p.price / p.original_price) * 100)}%</span> : p.is_new ? <span className="product-badge">MỚI VỀ</span> : null}
-        <button className={`product-heart ${saved ? 'saved' : ''}`} data-favorite={p.id} aria-label={saved ? 'Bỏ yêu thích' : 'Yêu thích sản phẩm'} aria-pressed={saved} onClick={() => void toggleFavorite(p.id)}>
+        {saleOff(p) ? <span className="product-badge sale">−{saleOff(p)}%</span> : p.is_new ? <span className="product-badge">MỚI VỀ</span> : null}
+        <button className={`product-heart ${saved ? 'saved' : ''} ${burst && saved ? 'heart-burst' : ''}`.trim()} data-favorite={p.id} aria-label={saved ? 'Bỏ yêu thích' : 'Yêu thích sản phẩm'} aria-pressed={saved}
+          onClick={() => { if (!saved) setBurst(true); void toggleFavorite(p.id); }} onAnimationEnd={event => { if (event.animationName === 'heart-ring') setBurst(false); }}>
           <Icon name="heart" />
         </button>
         {/* Opens the quick view to pick a size: a design cannot go into the bag without one. */}
@@ -232,7 +261,7 @@ export function ProductCard({ p, reason = false, score = false, index = 0, track
         <span className="product-category">{p.brand} / {p.category}</span>
         <A className="product-name" href={`/san-pham/${p.id}`}>{p.name}</A>
         <button className="product-cart" data-quick={p.id} aria-label={`Chọn kích thước và thêm ${p.name} vào giỏ`} onClick={() => onQuick(p.id)}><Icon name="bag" /></button>
-        <div className="product-price">{money(p.price)}{p.original_price ? <span className="old-price">{money(p.original_price)}</span> : null}</div>
+        <div className="product-price">{money(p.price)}{saleOff(p) ? <span className="old-price">{money(p.original_price)}</span> : null}</div>
         <div className="swatches">
           <span className="swatch" style={{ background: colorHex[p.color] || '#b5ad98' }} title={p.color} />
           <span className="swatch-name">{p.color}</span>
@@ -241,6 +270,12 @@ export function ProductCard({ p, reason = false, score = false, index = 0, track
         {reason ? <Because p={p} /> : null}
         {onDismiss && <button type="button" className="rec-dismiss" disabled={dismissing} aria-busy={dismissing || undefined} onClick={() => onDismiss(p)} aria-label={`Không quan tâm ${p.name}`}><Icon name="close" /> {dismissing ? 'Đang ẩn…' : 'Không quan tâm'}</button>}
         {p.matched?.length ? <p className="product-matched">{p.matched.join(' · ')}</p> : null}
+        {buy && (
+          <div className="card-buy">
+            <button type="button" className="card-buy-add" disabled={!inStock.length} onClick={() => buyFromCard(false)} aria-label={`Thêm ${p.name} vào giỏ`}>Thêm vào giỏ</button>
+            <button type="button" className="card-buy-now" disabled={!inStock.length} onClick={() => buyFromCard(true)} aria-label={`Mua ngay ${p.name}`}>Mua ngay</button>
+          </div>
+        )}
       </div>
     </article>
   );
@@ -269,7 +304,7 @@ export function ProductGrid({ items, catalog = false, className = '', onQuick, f
       {items.map((p, index) => hidden.has(p.id)
         ? (
           <article key={p.id} className="product-card rec-dismissed" aria-live="polite">
-            <p><b>Đã ẩn “{p.name}”.</b> NÉRA sẽ không gợi ý lại thiết kế này cho bạn.</p>
+            <p><b>Đã ẩn “{p.name}”.</b> HỲ.MA sẽ không gợi ý lại thiết kế này cho bạn.</p>
             <button type="button" className="button outline small" disabled={pending(`feedback-${p.id}`)} aria-busy={pending(`feedback-${p.id}`) || undefined} onClick={() => void change(p, 'restore')}>{pending(`feedback-${p.id}`) ? 'Đang hoàn tác…' : 'Hoàn tác'}</button>
           </article>
         )

@@ -1,18 +1,19 @@
 import { useEffect, useRef } from 'react';
-import { BrandFlower } from './BrandFlower';
 import { calmRoute, motionAllowed } from '../format';
 import { registerVeil } from '../hooks/transition';
 
-// Soft Fade + Luxury Reveal (08/11/2026, in place of the fitting-room curtain). A light veil in the page's own background
-// colour fades away; underneath, the hero photo comes up first, the heading block slides up line by line, then the
-// products fade in block by block. The choreography is CSS (modern.css, "Page opening"), keyed on html.nera-opening.
+// Parallax reveal. The espresso silk drifts, then recedes as it fades. Under it the hero wash, the hanging designs and
+// the words travel different distances (plus.css), then the rest of the page rises line by line (modern.css).
+// Keyed on html.hyma-opening. Calm pages and reduced motion show the page at once.
 
 /** Veil timings; they match the transitions in modern.css (motion spec: 700–1200 ms to open, a quick close). */
 export const VEIL_OPEN_MS = 700;
 export const VEIL_CLOSE_MS = 300;
-/** Shortest time the first-load veil (silk, flower and wordmark) is on screen, counted from the start of the page load. */
-export const MIN_VEIL_MS = 1100;
-/** How long html.nera-opening stays on: the sequence takes about 1.7 s, and photos that arrive later still join in. */
+/** Shortest time the first-load veil (frame, wordmark and tagline) is on screen, counted from the start of the page load:
+ * long enough for the intro to finish (editorial.css, 26/11/2026: the wordmark's outline is traced, then filled, then the
+ * hairline and the tagline, about 2.3 s from the first paint). */
+export const MIN_VEIL_MS = 2700;
+/** How long html.hyma-opening stays on: the sequence takes about 1.7 s, and photos that arrive later still join in. */
 export const OPENING_MS = 2800;
 
 let openingTimer = 0;
@@ -23,11 +24,11 @@ export function playOpening() {
   if (!motionAllowed() || calmRoute()) return;
   const root = document.documentElement;
   // Removed and re-added with a reflow in between, so the animations start again on the way back home.
-  root.classList.remove('nera-opening');
+  root.classList.remove('hyma-opening');
   void root.offsetWidth;
-  root.classList.add('nera-opening');
+  root.classList.add('hyma-opening');
   window.clearTimeout(openingTimer);
-  openingTimer = window.setTimeout(() => root.classList.remove('nera-opening'), OPENING_MS);
+  openingTimer = window.setTimeout(() => root.classList.remove('hyma-opening'), OPENING_MS);
 }
 
 /** Lifts the loading veil from react.html once the first page is ready, revealing the page beneath it. */
@@ -42,16 +43,16 @@ export function openPreloader() {
   const lift = () => {
     // The opening's class first, then the hold is released, so held blocks fade in with the opening's delays.
     playOpening();
-    document.documentElement.classList.remove('nera-veiled');
+    document.documentElement.classList.remove('hyma-veiled');
     preloader.classList.add('is-open');
     window.setTimeout(() => preloader.remove(), VEIL_OPEN_MS + 100);
   };
   // A fast load would flash the silk and the mark away before they are seen: the veil stays at least MIN_VEIL_MS, and
-  // meanwhile the blocks that fade in wait hidden (nera-veiled), so they still arrive one by one when it lifts.
+  // meanwhile the blocks that fade in wait hidden (hyma-veiled), so they still arrive one by one when it lifts.
   const left = MIN_VEIL_MS - performance.now();
   if (left > 0) {
     preloader.dataset.waiting = 'true';
-    document.documentElement.classList.add('nera-veiled');
+    document.documentElement.classList.add('hyma-veiled');
     window.setTimeout(lift, left);
   } else lift();
 }
@@ -73,7 +74,7 @@ export function PageVeil() {
   }, []);
   return (
     <div ref={veil} className="page-veil" data-state="open" aria-hidden="true">
-      <div className="veil-mark"><span className="logo-thin">NÉ</span><span className="logo-bold">RA</span><span className="brand-star"><BrandFlower /></span></div>
+      <div className="veil-mark"><span className="logo-thin">HỲ.</span><span className="logo-bold">MA</span></div>
     </div>
   );
 }

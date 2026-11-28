@@ -1,0 +1,1132 @@
+/* ==== HỲ.MA "editorial" skin (owner's request, 22/11/2026) ===========================================================
+   Fashion e-commerce + fashion editorial: streetwear, minimal, modern; white #FFFFFF, near black #111111, grey #777777,
+   light grey #E9E9E9; bold capital sans-serif headings (Archivo, which also stretches wide for the hero); large photos,
+   white space, product grids; plain rectangular buttons with short labels; the product and the outfit are the focus.
+   The sheets before this one are the css/editorial/ copies (scripts/build_fresh_css.py: every espresso brown made a
+   neutral grey). This last layer sets the tokens and the few places that need more than a colour. Shop and admin.
+   Text greys: #767676 is the grey used for small text (the palette's #777777 is 4.48:1 on white, just under AA).
+   Kept on purpose: the logo image, product colour swatches, the "Shop by Category" windows (wine panels, blue pill,
+   macOS dots) and the strip's red dots from the owner's earlier spec images, and green/red success/error states. */
+
+@font-face { font-family: 'Archivo'; font-style: normal; font-weight: 100 900; font-stretch: 62% 125%; font-display: swap; src: url(/static/fonts/archivo-vietnamese.woff2) format('woff2');
+  unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB; }
+@font-face { font-family: 'Archivo'; font-style: normal; font-weight: 100 900; font-stretch: 62% 125%; font-display: swap; src: url(/static/fonts/archivo-latin-ext.woff2) format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: 'Archivo'; font-style: normal; font-weight: 100 900; font-stretch: 62% 125%; font-display: swap; src: url(/static/fonts/archivo-latin.woff2) format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+
+/* ---- Palette ------------------------------------------------------------------------------------------------------ */
+:root:root body:is(.studio, .route-admin) {
+  --ed-white: #ffffff; --ed-black: #111111; --ed-grey: #777777; --ed-light: #e9e9e9; --ed-text-grey: #767676; --ed-tint: #f4f4f4;
+  --hyma-bg: #ffffff; --hyma-surface: #ffffff; --hyma-bg-2: #ffffff;
+  --hyma-text: #111111; --hyma-muted: #767676; --hyma-border: #e9e9e9;
+  --hyma-primary: #111111; --hyma-primary-hover: #000000; --hyma-primary-text: #111111; --hyma-on-primary: #ffffff;
+  --hyma-deep: #111111; --hyma-on-deep: #ffffff; --hyma-blush: #f4f4f4; --hyma-champagne: #777777;
+  --hyma-radius-sm: 0px; --hyma-radius: 0px; --hyma-radius-lg: 0px;
+  --bg-rgb: 255 255 255; --shimmer-rgb: 244 244 244; --ivory: #ffffff; --beige: #f4f4f4; --paper: #f4f4f4; --soft: #f4f4f4; --sage: #f4f4f4;
+  --stone: #f4f4f4; --ink-bg: #111111; --beige-deep: #e9e9e9; --num-soft: #767676; --eyebrow-ink: #111111;
+  --caramel: #777777; --oxblood: #111111; --selection: #111111;
+  --mint: #f4f4f4; --mint-ink: #111111; --amber: #f4f4f4; --amber-ink: #111111;
+  --on-plum: #ffffff; --on-plum-soft: #bdbdbd; --on-plum-accent: #ffffff;
+  --velvet: #111111; --velvet-light: #2a2a2a; --velvet-deep: #000000; --velvet-sheen: #e9e9e9;
+  --photo-ground: #f4f4f4; --bar-gradient: #111111; --hero-gradient: #ffffff; --foryou-gradient: #111111;
+  --studio-shadow: none;
+  --g-primary: linear-gradient(#111111, #111111); --g-primary-hover: linear-gradient(#000000, #000000);
+  --g-deep: linear-gradient(#111111, #111111); --g-deep-glow: linear-gradient(#111111, #111111);
+  --g-champagne: linear-gradient(#e9e9e9, #e9e9e9); --g-sand: linear-gradient(#f4f4f4, #f4f4f4);
+  --g-text-dark: linear-gradient(#111111, #111111); --g-text-light: linear-gradient(#ffffff, #ffffff); --g-sand-ink: #111111;
+  --hyma-flower-edge: #111111; --hyma-flower-body: #777777; --hyma-flower-light: #e9e9e9; --hyma-flower-rim: #bdbdbd;
+  --ribbon-light: #d9d9d9 #ececec #fafafa / #cfcfcf #e6e6e6 #f7f7f7;
+  --ribbon-dark: #1c1c1c #2c2c2c #4a4a4a / #181818 #262626 #3e3e3e;
+  --serif: 'Archivo', 'Be Vietnam Pro', system-ui, sans-serif;
+  --display: 'Archivo', 'Be Vietnam Pro', system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:root:not([data-theme="light"]) body:is(.studio, .route-admin) {
+    --hyma-bg: #111111; --hyma-surface: #1a1a1a; --hyma-bg-2: #111111; --hyma-text: #ffffff; --hyma-muted: #a3a3a3; --hyma-border: #2c2c2c;
+    --hyma-primary: #ffffff; --hyma-primary-hover: #e9e9e9; --hyma-primary-text: #ffffff; --hyma-on-primary: #111111;
+    --hyma-deep: #000000; --hyma-blush: #1f1f1f; --hyma-champagne: #a3a3a3;
+    --bg-rgb: 17 17 17; --shimmer-rgb: 38 38 38; --ivory: #111111; --beige: #1a1a1a; --paper: #1a1a1a; --soft: #161616; --sage: #1a1a1a; --stone: #1a1a1a;
+    --num-soft: #a3a3a3; --eyebrow-ink: #ffffff; --oxblood: #ffffff; --selection: #ffffff;
+    --mint: #1f1f1f; --mint-ink: #ffffff; --amber: #1f1f1f; --amber-ink: #ffffff; --photo-ground: #e9e9e9; --hero-gradient: #111111;
+    --g-primary: linear-gradient(#ffffff, #ffffff); --g-primary-hover: linear-gradient(#e9e9e9, #e9e9e9);
+    --g-sand: linear-gradient(#1a1a1a, #1a1a1a); --g-text-dark: linear-gradient(#ffffff, #ffffff); --g-sand-ink: #ffffff;
+  }
+}
+:root:root[data-theme="dark"] body:is(.studio, .route-admin) {
+  --hyma-bg: #111111; --hyma-surface: #1a1a1a; --hyma-bg-2: #111111; --hyma-text: #ffffff; --hyma-muted: #a3a3a3; --hyma-border: #2c2c2c;
+  --hyma-primary: #ffffff; --hyma-primary-hover: #e9e9e9; --hyma-primary-text: #ffffff; --hyma-on-primary: #111111;
+  --hyma-deep: #000000; --hyma-blush: #1f1f1f; --hyma-champagne: #a3a3a3;
+  --bg-rgb: 17 17 17; --shimmer-rgb: 38 38 38; --ivory: #111111; --beige: #1a1a1a; --paper: #1a1a1a; --soft: #161616; --sage: #1a1a1a; --stone: #1a1a1a;
+  --num-soft: #a3a3a3; --eyebrow-ink: #ffffff; --oxblood: #ffffff; --selection: #ffffff;
+  --mint: #1f1f1f; --mint-ink: #ffffff; --amber: #1f1f1f; --amber-ink: #ffffff; --photo-ground: #e9e9e9; --hero-gradient: #111111;
+  --g-primary: linear-gradient(#ffffff, #ffffff); --g-primary-hover: linear-gradient(#e9e9e9, #e9e9e9);
+  --g-sand: linear-gradient(#1a1a1a, #1a1a1a); --g-text-dark: linear-gradient(#ffffff, #ffffff); --g-sand-ink: #ffffff;
+}
+::selection { background: #111111; color: #ffffff; }
+
+/* ---- Type: bold capitals for headings and collection messages; product names, prices and buying details smaller ---- */
+:root:root body.studio :is(h1, h2) { font-family: var(--display); font-weight: 800; font-stretch: 100%; text-transform: uppercase; letter-spacing: -0.015em; line-height: 1; }
+:root:root body.studio :is(h1, h2) em { font-style: normal; color: var(--hyma-muted); font-weight: inherit; }
+/* Two-tone headings read grey first, then black (owner, 23/11/2026: "đổi ngược lại là xám rồi mới đến đen"): the plain
+   words take the grey and the <em> words the heading's ink. Not the mixed-font titles (Shop by Category, Shop the Look,
+   New Arrivals), which stay one colour. */
+:root:root:root body.studio :is(h1, h2):has(em):not(.shop-cat-title, .look-stage-title, .lb-title, .lb-look-title) { color: var(--hyma-muted); }
+:root:root:root body.studio :is(h1, h2):not(.shop-cat-title, .look-stage-title, .lb-title, .lb-look-title) em { color: var(--hyma-text); }
+:root:root body.studio .hyma-hero-copy h1 { font-weight: 900; font-stretch: 112%; letter-spacing: -0.02em; line-height: .95; }
+:root:root body.studio h3 { font-family: var(--display); font-weight: 700; letter-spacing: 0; }
+:root:root body.studio :is(.small-label, .hyma-hero-eyebrow, .campaign-card-copy small, .catalog-intro-motto, .eyebrow) {
+  font-family: var(--display); font-weight: 700; font-stretch: 100%; letter-spacing: .16em; text-transform: uppercase; color: var(--hyma-text); }
+:root:root body.studio .campaign-card .campaign-card-copy small { color: #ffffff; }
+:root:root body.studio .list-basis { border-radius: 0; border: 1px solid var(--hyma-border); background: transparent; color: var(--hyma-muted); }
+
+/* ---- Buttons: plain rectangles, short capital labels ------------------------------------------------------------ */
+:root:root:root body:is(.studio, .route-admin) .button { border-radius: 0; font-family: var(--display); font-weight: 700; font-size: 13px; letter-spacing: .1em;
+  text-transform: uppercase; box-shadow: none; }
+:root:root:root body:is(.studio, .route-admin) .button:not(.outline):not(.ghost) { background: var(--hyma-primary); border-color: var(--hyma-primary); color: var(--hyma-on-primary); }
+:root:root:root body:is(.studio, .route-admin) .button:not(.outline):not(.ghost):hover { background: transparent; color: var(--hyma-primary); }
+:root:root:root body:is(.studio, .route-admin) .button.outline { background: transparent; border: 1px solid var(--hyma-primary); color: var(--hyma-primary); }
+:root:root:root body:is(.studio, .route-admin) .button.outline:hover { background: var(--hyma-primary); color: var(--hyma-on-primary); }
+
+/* ---- Header and bars ----------------------------------------------------------------------------------------------- */
+:root:root:root body.studio .header-inner { background: var(--hyma-bg); border-radius: 0; border: 0; border-bottom: 1px solid var(--hyma-border); box-shadow: none; }
+:root:root body.studio :is(.desktop-nav > a, .desktop-nav > .nav-mega > a) { border-radius: 0; font-family: var(--display); font-weight: 600; text-transform: uppercase; letter-spacing: .08em; font-size: 12.5px; }
+:root:root body.studio :is(.desktop-nav > a, .desktop-nav > .nav-mega > a):is(.active, :hover) { background: transparent; color: var(--hyma-text); box-shadow: inset 0 -2px 0 var(--hyma-text); }
+:root:root body.studio .desktop-nav .for-you-nav, :root:root body.studio .desktop-nav a[href*="danh-rieng"] { color: var(--hyma-text); }
+:root:root body.studio :is(.cart-count, .favorite-count) { background: #111111; color: #ffffff; }
+:root:root body.studio .header-initial { background: #111111; color: #ffffff; }
+:root:root:root body.studio .announcement { background: #777777; color: #ffffff; }  /* Grey (owner, 22/11/2026) */
+:root:root:root body.studio .announcement-message-label { background: transparent; color: #ffffff; border: 1px solid #ffffff; border-radius: 0; }
+:root:root body.studio .ribbon-backdrop { display: none; }
+
+/* ---- Hero ring: black and grey instead of candy ------------------------------------------------------------------ */
+:root body.studio #hc-brass stop:nth-child(odd) { stop-color: #111111; }
+:root body.studio #hc-brass stop:nth-child(even) { stop-color: #777777; }
+:root body.studio #hc-brass stop:nth-child(3) { stop-color: #e9e9e9; }
+:root body.studio #hc-brass-v stop { stop-color: #111111; }
+:root body.studio .hc-wire { stroke: #e9e9e9; }
+:root body.studio :is(.hc-edge, .hc-shade) { stroke: #111111; }
+:root body.studio .hc-metal { stroke: #777777; }
+:root body.studio .hc-shine { stroke: #ffffff; }
+:root body.studio .hc-rail ellipse:nth-of-type(1) { stroke: #111111; }
+:root:root:root body.studio .hyma-hero-benefits a > svg { color: var(--hyma-text); background: transparent; box-shadow: 0 0 0 1px var(--hyma-border); border-radius: 0; }
+
+/* ---- Product cards: square photos on a light grey ground, name and price small, badges black ---------------------- */
+:root:root body.studio :is(.product-photo, .category-photo, .campaign-card, .story-image, .detail-image, .cart-drawer-photo, .product-card) { border-radius: 0; }
+:root:root:root body.studio :is(.catalog-product-photo, .catalog-detail-photo) { background: var(--photo-ground); }
+:root:root:root body.studio .product-badge { border-radius: 0; font-family: var(--display); font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+:root:root:root body.studio .product-badge.sale { background: #111111; color: #ffffff; }
+:root:root:root body.studio .product-badge:not(.sale) { background: #ffffff; color: #111111; box-shadow: inset 0 0 0 1px #111111; }
+:root:root body.studio .product-price { color: var(--hyma-text); font-weight: 600; }
+:root:root body.studio .product-price .old-price { color: var(--hyma-muted); }
+:root:root body.studio .product-heart.saved { color: var(--hyma-text); }
+:root:root body.studio .product-heart.saved svg { fill: currentColor; stroke: currentColor; }
+:root:root body.studio .shipping-progress > span { background: #111111; }
+:root:root body.studio .text-marquee { background: var(--hyma-bg); border-top: 1px solid var(--hyma-border); }
+:root:root body.studio .marquee-star { color: var(--hyma-text); }
+:root:root body.studio .back-top { background: #111111; border-color: #111111; color: #ffffff; border-radius: 0; }
+:root body:is(.studio, .route-admin) :is(input[type=radio], input[type=checkbox], input[type=range]) { accent-color: #111111; }
+
+/* ---- Footer: near black ---------------------------------------------------------------------------------------- */
+:root:root:root body.studio .footer { background: #111111; color: #ffffff; }
+:root:root:root body.studio .footer-pro-columns h3 { color: #ffffff; font-family: var(--display); letter-spacing: .14em; }
+:root:root:root body.studio .footer-pro :is(p, a, span, li) { color: #bdbdbd; }
+:root:root:root body.studio .footer-pro a:hover { color: #ffffff; }
+:root:root:root body.studio .footer-social-links a:hover { background: #ffffff; border-color: #ffffff; color: #111111; }
+
+/* ---- Loading veils: near black ----------------------------------------------------------------------------------- */
+:root body #preloader, :root body .page-veil { background: #111111; }
+:root body #preloader .preloader-thread::after { background: #ffffff; }
+
+/* ---- Admin: black header and sidebar, white active pill, rectangles ---------------------------------------------- */
+:root:root body.route-admin .header .brand-logo .on-light { display: none; }
+:root:root body.route-admin .header .brand-logo .on-dark { display: block; }
+:root:root body.route-admin :is(h1, h2) { font-family: var(--display); font-weight: 800; letter-spacing: -0.005em; }
+:root:root body.route-admin h1 { text-transform: uppercase; }
+:root:root body.route-admin .admin-sidebar a { border-radius: 0; }
+:root:root body.route-admin .admin-sidebar a.active { background: #ffffff; color: #111111; }
+:root:root body.route-admin .admin-sidebar a.active svg { color: #111111; }
+:root:root body.route-admin .header .cart-count { background: #ffffff; color: #111111; box-shadow: 0 0 0 2px #111111; }
+:root:root body.route-admin .header .header-initial { background: #ffffff; color: #111111; }
+/* The ring's highlight and the campaign photos' waiting grounds are written inline (HeroCarousel.tsx, HomeHero.tsx). */
+:root body.studio .hc-rail ellipse:nth-of-type(3) { stroke: #ffffff; }
+:root:root body.studio .campaign-card { --ground: #e9e9e9 !important; }
+
+/* ---- Square corners: the boxes that were still rounded (a scan of the large rounded elements on every page).
+   Circles stay circles: icon buttons, hearts, swatches, size buttons, avatars and the "for you" orbits. */
+:root:root:root body:is(.studio, .route-admin) :is(.hyma-hero-benefits, .catalog-search, .ai-search-toggle, .compare-search, .quantity-control, .tab-button,
+  .quick-view, .rec-dismiss, .product-because, .outfit-photo, .outfit-total, .outfit-swap, .journal-photo, .starter-photo, .for-you-hero, .muse-style-pass,
+  .account-tag, .footer-pro, .admin-panel, .metric-card, .attention-card, .admin-table-wrap, .admin-table-search, .chip, .filter-chip,
+  input:not([type=radio]):not([type=checkbox]):not([type=range]), select, textarea, fieldset, details) { border-radius: 0; }
+:root:root:root body.studio main img:not(.header-avatar):not(.account-avatar img) { border-radius: 0; }
+:root:root body.studio .nav-mega-button { border-radius: 0; background: transparent; font-family: var(--display); font-weight: 600; text-transform: uppercase; letter-spacing: .08em; font-size: 12.5px; }
+:root:root body.studio .nav-mega-button.active, :root:root body.studio .nav-mega-button:hover { background: transparent; box-shadow: inset 0 -2px 0 var(--hyma-text); }
+:root:root:root body:is(.studio, .route-admin) .modal { border-radius: 0; }
+/* The mono "Shop by Category" / "Shop the Look" headings keep their own case (not the capitals of other headings). */
+:root:root:root body.studio .shop-cat-title { text-transform: none; font-stretch: 100%; }
+
+/* ---- Bars (owner, 22/11/2026): the announcement bar Grey #777777, the header near black #111111 with white type ---- */
+:root:root:root body.studio .announcement :is(a, span, b, i, button, .announcement-copy, .announcement-detail, .announcement-counter) { color: #ffffff; }
+:root:root:root body.studio .announcement-divider { background: rgb(255 255 255 / .45); }
+:root:root:root body.studio .announcement-toggle { border-color: rgb(255 255 255 / .7); }
+:root:root:root:root body.studio .header, :root:root:root:root body.studio .header-inner { background: #111111; border-color: #111111; color: #ffffff; box-shadow: none; }
+:root:root:root:root body.studio .header .brand-logo .on-light { display: none; }
+:root:root:root:root body.studio .header .brand-logo .on-dark { display: block; }
+:root:root:root:root body.studio :is(.desktop-nav > a, .desktop-nav > .nav-mega > a, .desktop-nav .nav-mega-button) { color: #ffffff; }
+:root:root:root:root body.studio :is(.desktop-nav > a, .desktop-nav .nav-mega-button):is(.active, :hover, [aria-expanded="true"]) { color: #ffffff; box-shadow: inset 0 -2px 0 #ffffff; }
+:root:root:root:root body.studio .header :is(.icon-btn, .header-account, .theme-toggle) { color: #ffffff; }
+:root:root:root:root body.studio .header .icon-btn:hover { background: rgb(255 255 255 / .12); }
+:root:root:root:root body.studio .header .header-account { border-color: rgb(255 255 255 / .35); }
+:root:root:root:root body.studio .header :is(.cart-count, .favorite-count, .bell-count) { background: #ffffff; color: #111111; box-shadow: 0 0 0 2px #111111; }
+:root:root:root:root body.studio .header .header-initial { background: #ffffff; color: #111111; }
+/* The category panel under TẤT CẢ and the search panel stay white with black type, like the rest of the page. */
+:root:root:root:root body.studio .header :is(.mega-panel, .search-panel, .mobile-nav) { background: var(--hyma-bg, #ffffff); color: var(--hyma-text, #111111); }
+:root:root:root:root body.studio .header :is(.mega-panel, .mobile-nav) a { color: var(--hyma-text, #111111); }
+/* The text wordmark (again since 22/11/2026) in white on the black header. */
+:root:root:root:root body.studio .header .wordmark { color: #ffffff; }
+/* The loading veils are near black: the text wordmark on them in white. */
+:root:root:root body :is(#preloader .preloader-mark, .page-veil .veil-mark), :root:root:root body :is(#preloader .preloader-mark, .page-veil .veil-mark) :is(.logo-thin, .logo-bold) { color: #ffffff; }
+
+/* ---- Dropdowns (owner, 23/11/2026: the blue highlight of the open list must follow the site's black / white / grey) ---
+   Chrome 135+ lets the open list be styled (appearance: base-select): a white list with a black hairline, the option
+   under the pointer black with white text, the chosen one light grey and bold, no blue anywhere. Other browsers at least
+   get the chosen option in black. Shop and admin, light and dark (the tokens swap). */
+select option:checked { background: var(--hyma-text, #111111); color: var(--hyma-surface, #ffffff); }
+@supports (appearance: base-select) {
+  select, ::picker(select) { appearance: base-select; }
+  select { display: inline-flex; align-items: center; justify-content: space-between; gap: 8px; cursor: pointer; }
+  select::picker-icon { color: currentColor; font-size: .8em; transition: rotate .2s ease; }
+  select:open::picker-icon { rotate: 180deg; }
+  ::picker(select) { margin-top: 4px; padding: 4px 0; border: 1px solid var(--hyma-text, #111111); border-radius: 0; background: var(--hyma-surface, #ffffff); color: var(--hyma-text, #111111);
+    box-shadow: 0 14px 30px -14px rgba(0, 0, 0, .35); }
+  select option { min-height: 0; padding: 9px 14px; border: 0; background: transparent; color: var(--hyma-text, #111111); font: inherit; cursor: pointer; }
+  select option::checkmark { display: none; }
+  select option:checked { background: var(--hyma-border, #e9e9e9); color: var(--hyma-text, #111111); font-weight: 700; }
+  select option:is(:hover, :focus-visible) { background: var(--hyma-text, #111111); color: var(--hyma-surface, #ffffff); outline: none; }
+  select option:disabled { color: var(--hyma-muted, #767676); cursor: not-allowed; }
+}
+
+
+/* The 3D view's pedestal ring (GlowRing "pedestal", drawn in SVG) still carried the old champagne gradient; on this
+   skin it is a neutral silver (owner, 24/11/2026: no beige left). CSS stop-color wins over the SVG attributes. */
+body.studio .glow-ring-pedestal linearGradient[id$="-fill"] stop:nth-child(1),
+body.studio .glow-ring-pedestal linearGradient[id$="-fill"] stop:nth-child(5) { stop-color: #9a9a9a; }
+body.studio .glow-ring-pedestal linearGradient[id$="-fill"] stop:nth-child(2),
+body.studio .glow-ring-pedestal linearGradient[id$="-fill"] stop:nth-child(4) { stop-color: #d6d6d6; }
+body.studio .glow-ring-pedestal linearGradient[id$="-fill"] stop:nth-child(3) { stop-color: #fafafa; }
+
+/* ---- Opening veil, editorial (owner, 25/11/2026: a new effect in place of the drifting silk) -------------------------
+   A black page inside a thin white frame, like a magazine page. The wordmark tracks in from wide and soft,
+   a white hairline draws out from the centre with the tagline under it. When the page is ready the
+   black lifts away upwards like a shutter, the wordmark leaving first. The way back home (.page-veil) uses the same
+   shutter: it rises from below to close and lifts upwards to open. Reduced motion and calm pages skip it (Opening.tsx). */
+:root body :is(#preloader, .page-veil) { background: #111111; }
+:root body :is(#preloader, .page-veil)::after { content: none; animation: none; }
+:root body :is(#preloader, .page-veil)::before { inset: clamp(14px, 2.5vw, 28px); background: none; border: 1px solid rgb(255 255 255 / .14); animation: none; }
+:root body #preloader .preloader-thread { top: calc(50% + clamp(84px, 9vw, 118px)); width: clamp(160px, 22vw, 240px); background: rgb(255 255 255 / .16); }
+:root body #preloader .preloader-thread::after { width: 28%; background: #ffffff; }
+.preloader-tagline { position: absolute; z-index: 1; top: calc(50% + clamp(104px, 11vw, 140px)); left: 0; right: 0; margin: 0; padding-left: .42em;
+  text-align: center; font-family: 'Be Vietnam Pro', sans-serif; font-size: 11px; font-weight: 400; letter-spacing: .42em; text-transform: uppercase; color: #a8a8a8; }
+@media (prefers-reduced-motion: no-preference) {
+  :root body #preloader { clip-path: inset(0); }
+  :root body #preloader::before { animation: hyma-frame-in .9s var(--hyma-ease-open) backwards; }
+  :root body #preloader .preloader-mark { animation: none; }
+  :root body #preloader :is(.logo-thin, .logo-bold) { animation: hyma-track-in .85s var(--hyma-ease-open) backwards; }
+  :root body #preloader .logo-bold { animation-delay: .1s; }
+  :root body #preloader .preloader-thread { transform-origin: center; animation: hyma-line-draw .6s var(--hyma-ease-open) .2s backwards; }
+  :root body #preloader .preloader-thread::after { animation: thread-run 1.4s ease-in-out .85s infinite backwards; }
+  :root body #preloader .preloader-tagline { animation: hyma-rise-soft .55s var(--hyma-ease-open) .35s backwards; }
+  /* Ready: the black lifts like a shutter (VEIL_OPEN_MS 700 ms, removed 100 ms later); the words go first. */
+  :root body #preloader.is-open { opacity: 1; scale: none; clip-path: inset(0 0 100% 0); transition: clip-path .7s cubic-bezier(.76, 0, .24, 1); }
+  :root body #preloader.is-open :is(.preloader-mark, .preloader-tagline) { animation: none; opacity: 0; translate: 0 -28px; transition: opacity .3s ease-out, translate .45s cubic-bezier(.76, 0, .24, 1); }
+  :root body #preloader.is-open .preloader-thread { animation: none; opacity: 0; translate: -50% -28px; transition: opacity .3s ease-out, translate .45s cubic-bezier(.76, 0, .24, 1); }
+  /* The way back home: rises from below (VEIL_CLOSE_MS 300 ms), lifts upwards (VEIL_OPEN_MS 700 ms). */
+  :root body .page-veil { opacity: 1; scale: none; clip-path: inset(100% 0 0 0); transition: none; }
+  :root body .page-veil:is([data-state="closing"], [data-state="closed"]) { clip-path: inset(0); transition: clip-path .3s cubic-bezier(.76, 0, .24, 1); }
+  :root body .page-veil[data-state="opening"] { scale: none; clip-path: inset(0 0 100% 0); transition: clip-path .7s cubic-bezier(.76, 0, .24, 1); }
+  :root body .page-veil[data-state="closed"] .veil-mark { animation: hyma-rise-soft .4s var(--hyma-ease-open) both; }
+}
+@keyframes hyma-track-in { from { opacity: 0; letter-spacing: .9em; filter: blur(8px); } }
+@keyframes hyma-line-draw { from { transform: scaleX(0); } }
+@keyframes hyma-rise-soft { from { opacity: 0; translate: 0 10px; } }
+@keyframes hyma-frame-in { from { opacity: 0; scale: 1.04; } }
+
+/* ---- No flower beside the wordmark (owner, 25/11/2026): HỲ.MA is a pure text wordmark everywhere. The veils' wordmark
+   sits on one row (the flower used to take the row above), the hairline and the tagline close up under it, and the
+   last letter's tracking is taken back so the word sits optically centred. On "Dành cho bạn" the closing note loses its
+   mark column on phones. */
+:root body :is(#preloader, .page-veil) :is(.preloader-mark, .veil-mark) { row-gap: 0; }
+:root body :is(#preloader, .page-veil) :is(.preloader-mark, .veil-mark) :is(.logo-thin, .logo-bold) { grid-row: 1; }
+:root body :is(#preloader, .page-veil) :is(.preloader-mark, .veil-mark) .logo-bold { margin-right: -.3em; }
+:root body #preloader .preloader-thread { top: calc(50% + clamp(38px, 4.6vw, 56px)); }
+:root body .preloader-tagline { top: calc(50% + clamp(58px, 6.6vw, 80px)); }
+@media (max-width: 600px) {
+  :root body.studio .muse-closing { grid-template-columns: 1fr; }
+  :root body.studio .muse-closing > .button { grid-column: 1; }
+}
+
+/* ---- Admin: clear separations (owner, 25/11/2026: "phải rõ ràng… các phần ngăn cách tương phản với nhau") ---------
+   Every line is mixed from the theme's own ink and paper, so light and dark mode both keep the contrast:
+   --adm-line (about 3:1 against the paper, the WCAG minimum for borders of controls) for inputs, tables and cards,
+   --adm-soft for the lines between rows, --adm-zebra / --adm-hover for row shading. Table heads are ink on paper reversed. */
+:root body.route-admin {
+  --adm-ink: var(--hyma-text, #111111); --adm-paper: var(--hyma-surface, #ffffff);
+  --adm-line: color-mix(in srgb, var(--adm-ink) 52%, var(--adm-paper)); --adm-soft: color-mix(in srgb, var(--adm-ink) 22%, var(--adm-paper));
+  --adm-zebra: color-mix(in srgb, var(--adm-ink) 5%, var(--adm-paper)); --adm-hover: color-mix(in srgb, var(--adm-ink) 10%, var(--adm-paper));
+  --adm-hint: color-mix(in srgb, var(--adm-ink) 72%, var(--adm-paper));
+}
+/* Tables: a framed block, a reversed head, a visible line under every row, zebra rows and a marked hovered row. */
+:root:root:root body.route-admin .admin-table-wrap { border: 1px solid var(--adm-line); background: var(--adm-paper); }
+:root:root:root body.route-admin .admin-table { border-collapse: collapse; }
+:root:root:root body.route-admin .admin-table th { background: var(--adm-ink); color: var(--adm-paper); border-bottom: 0; font-weight: 700; }
+:root:root:root body.route-admin .admin-table th :is(a, button, span, svg) { color: inherit; }
+:root:root:root body.route-admin .admin-table td { border-bottom: 1px solid var(--adm-soft); }
+:root:root:root body.route-admin .admin-table tbody tr:last-child td { border-bottom: 0; }
+:root:root:root body.route-admin .admin-table tbody tr:nth-child(even) { background: var(--adm-zebra); }
+:root:root:root body.route-admin .admin-table tbody tr:hover { background: var(--adm-hover); box-shadow: inset 3px 0 0 var(--adm-ink); }
+/* Cards and panels of the dashboard and every section: a real frame instead of a hairline that disappears. */
+:root:root:root body.route-admin :is(.admin-panel, .metric-card, .attention-card) { border: 1px solid var(--adm-line); }
+:root:root:root body.route-admin :is(.admin-panel, .metric-card) h2, :root:root:root body.route-admin .admin-panel > h3 { padding-bottom: 10px; border-bottom: 1px solid var(--adm-soft); }
+/* Inputs everywhere in the admin (forms, search, filters, dialogs): a visible frame, a stronger one on hover, a thick ink one on focus. */
+:root:root:root body.route-admin :is(input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]), select, textarea) {
+  border: 1px solid var(--adm-line); background-color: var(--adm-paper); color: var(--adm-ink); }
+:root:root:root body.route-admin :is(input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]), select, textarea):hover { border-color: var(--adm-ink); }
+:root:root:root body.route-admin :is(input, select, textarea):focus-visible { border-color: var(--adm-ink); outline: 2px solid var(--adm-ink); outline-offset: 0; }
+:root:root:root body.route-admin :is(.chip, .filter-chip, .tab-button) { border: 1px solid var(--adm-line); }
+/* The add / edit dialogs: a ruled title, five framed numbered groups, readable labels and hints, a real file button,
+   and the save button pinned to the bottom of the dialog so it is always in reach. */
+:root:root:root body.route-admin .modal > h2 { padding-bottom: 14px; margin-bottom: 18px; border-bottom: 2px solid var(--adm-ink); }
+:root:root:root body.route-admin .admin-form .form-section { min-width: 0; margin: 0 0 18px; padding: 16px 18px 4px; border: 1px solid var(--adm-line); background: var(--adm-paper); }
+:root:root:root body.route-admin .admin-form .form-section legend { display: flex; align-items: center; gap: 10px; padding: 0 8px; margin-left: -8px;
+  font-size: 12px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--adm-ink); }
+:root:root:root body.route-admin .admin-form .form-section legend b { display: inline-grid; place-items: center; min-width: 30px; height: 22px; padding: 0 6px;
+  background: var(--adm-ink); color: var(--adm-paper); font-size: 11px; letter-spacing: .04em; }
+:root:root:root body.route-admin :is(.modal, .admin-main) .field label { font-size: 13px; font-weight: 600; color: var(--adm-ink); }
+:root:root:root body.route-admin :is(.modal, .admin-main) .form-hint { font-size: 12px; color: var(--adm-hint); }
+:root:root:root body.route-admin input[type=file] { width: 100%; padding: 8px; border: 1px dashed var(--adm-line); background: var(--adm-zebra); color: var(--adm-ink); font-size: 13px; cursor: pointer; }
+:root:root:root body.route-admin input[type=file]:hover { border-color: var(--adm-ink); }
+:root:root:root body.route-admin input[type=file]::file-selector-button { margin-right: 12px; padding: 8px 14px; border: 0; background: var(--adm-ink); color: var(--adm-paper);
+  font: 600 12px var(--sans, sans-serif); letter-spacing: .06em; text-transform: uppercase; cursor: pointer; }
+:root:root:root body.route-admin .admin-form .form-actions { position: sticky; bottom: 0; z-index: 2; margin: 0 -2px; padding: 14px 2px 4px; background: var(--adm-paper);
+  border-top: 1px solid var(--adm-line); box-shadow: 0 48px 0 var(--adm-paper); }   /* the shadow covers the dialog's bottom padding */
+:root:root:root body.route-admin .admin-form .form-error:empty { display: none; }
+/* Phones: on the card tables a stronger line between cards than between the lines inside a card. */
+@media (max-width: 700px) {
+  :root:root:root body.route-admin .admin-table.is-cards tbody tr { border-bottom: 1px solid var(--adm-line); }
+  :root:root:root body.route-admin .admin-table.is-cards tbody tr:last-child { border-bottom: 0; }
+  :root:root:root body.route-admin .admin-table.is-cards td:last-child { border-bottom: 0; }
+}
+
+/* ---- Phone check (owner, 25/11/2026) --------------------------------------------------------------------------------
+   The sort order ("SẢN PHẨM NỔI BẬT") broke onto three lines in the catalog bar: it stays on one line, a little smaller on
+   phones. The count on the cart / wishlist / bell icons came out at 10.5px: the project minimum is 11px. */
+:root:root:root body.studio .line-shop-sort select { white-space: nowrap; }
+:root:root:root:root body:is(.studio, .route-admin) .header :is(.cart-count, .favorite-count, .bell-count) { font-size: 11px; }
+@media (max-width: 700px) {
+  :root:root:root body.studio .line-shop-sort select { font-size: 12.5px; letter-spacing: 0; padding-left: 2px; padding-right: 2px; }
+}
+
+/* ---- Admin action links (owner, 25/11/2026: "khi rê chuột vào chữ thì chữ phải đổi màu") ----------------------------
+   Sửa / Chỉnh sửa / Chi tiết turn into paper-on-ink, Xóa / Ngừng bán (red text) into white on red, on hover and on keyboard focus.
+   The small padding is always there, so nothing moves when the colour changes. Dark mode uses a light red (#f28b82). */
+:root:root:root body.route-admin .table-action { padding: 3px 8px; margin-right: 6px; border-radius: 0; color: var(--adm-ink); text-decoration: underline;
+  text-underline-offset: 3px; transition: background-color .15s ease, color .15s ease; }
+:root body.route-admin { --adm-danger: #b3261e; --adm-on-danger: #ffffff; }   /* 6.5:1 on white, both ways */
+:root[data-theme="dark"] body.route-admin { --adm-danger: #f28b82; --adm-on-danger: #1c1b1a; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) body.route-admin { --adm-danger: #f28b82; --adm-on-danger: #1c1b1a; } }
+:root:root:root body.route-admin .table-action.danger { color: var(--adm-danger); }
+:root:root:root body.route-admin .table-action:is(:hover, :focus-visible) { background: var(--adm-ink); color: var(--adm-paper); text-decoration: none; outline: none; }
+:root:root:root body.route-admin .table-action.danger:is(:hover, :focus-visible) { background: var(--adm-danger); color: var(--adm-on-danger); }
+:root:root:root body.route-admin .table-action:disabled { opacity: .45; background: none; color: var(--adm-ink); }
+@media (prefers-reduced-motion: reduce) { :root:root:root body.route-admin .table-action { transition: none; } }
+
+/* ---- Admin status pills (owner, 25/11/2026: "ở cột CLIP các màu phải đậm hơn") ---------------------------------------
+   Solid fills with white text instead of 12% tints: green = done / valid, amber = out of date, red = missing / failed.
+   White on each fill is at least 5:1, so they read the same on light and dark pages. */
+:root:root:root body.route-admin .status-pill.completed { background: #2e7d32; color: #ffffff; font-weight: 600; }
+:root:root:root body.route-admin .status-pill.warning { background: #8a5300; color: #ffffff; font-weight: 600; }
+:root:root:root body.route-admin .status-pill.failed { background: #b3261e; color: #ffffff; font-weight: 600; }
+
+/* ---- Admin product filters (owner, 25/11/2026; made compact the same day: one panel, search + one count on top, the seven
+   filters on a single row; 2 columns on phones). A set filter gets an ink frame. */
+:root:root:root body.route-admin .admin-filters { display: grid; gap: 10px; margin: 4px 0 16px; padding: 12px 14px; border: 1px solid var(--adm-line); background: var(--adm-zebra); }
+:root:root:root body.route-admin .admin-filters-top { display: flex; align-items: center; gap: 12px 20px; flex-wrap: wrap; }
+:root:root:root body.route-admin .admin-filters-top .admin-table-search { flex: 1 1 320px; max-width: 520px; width: auto; height: 38px; }
+:root:root:root body.route-admin .admin-filters-row { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 10px; }
+:root:root:root body.route-admin .admin-filter { display: grid; gap: 3px; margin: 0; min-width: 0; }
+:root:root:root body.route-admin .admin-filter > span { font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--adm-ink); }
+:root:root:root body.route-admin .admin-filter select { width: 100%; height: 34px; padding: 0 8px; font-size: 13px; }
+:root:root:root body.route-admin .admin-filter.is-set select { border: 2px solid var(--adm-ink); font-weight: 600; }
+:root:root:root body.route-admin .admin-filters-count { display: flex; align-items: center; gap: 4px 12px; margin: 0 0 0 auto; font-size: 14px; color: var(--adm-ink); white-space: nowrap; }
+:root:root:root body.route-admin .admin-filters-count b { font-size: 17px; }
+@media (max-width: 1100px) { :root:root:root body.route-admin .admin-filters-row { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+:root:root:root body.route-admin .admin-filters-toggle { display: none; }
+@media (max-width: 700px) {
+  :root:root:root body.route-admin .admin-filters { padding: 10px; }
+  :root:root:root body.route-admin .admin-filters-toggle { display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 12px;
+    border: 1px solid var(--adm-ink); background: var(--adm-paper); color: var(--adm-ink); font-size: 13px; font-weight: 600; }
+  :root:root:root body.route-admin .admin-filters-toggle[aria-expanded="true"] { background: var(--adm-ink); color: var(--adm-paper); }
+  :root:root:root body.route-admin .admin-filters-toggle svg { width: 15px; height: 15px; }
+  :root:root:root body.route-admin .admin-filters-row:not(.is-open) { display: none; }
+  :root:root:root body.route-admin .admin-filters-top .admin-table-search { flex-basis: 100%; max-width: none; }
+  :root:root:root body.route-admin .admin-filters-count { margin-left: 0; }
+  :root:root:root body.route-admin .admin-filters-row { grid-template-columns: 1fr 1fr; }
+}
+
+/* ---- Lookbook (/phoi-do) in dark mode (owner, 25/11/2026) ------------------------------------------------------------
+   The page kept its light studio floor in dark mode. Every colour it fixed is now a variable with its light value as the
+   default, and dark mode only redefines the variables: a near-black floor with a soft light behind the models (dark
+   clothes do not sink into it), dark cards and bars, light type. */
+:root:root:root:root body.studio .lookbook { background: var(--lb-floor, var(--lb-bg)); }
+:root:root:root:root body.studio :is(.lb-card, .lb-bar) { background: var(--lb-card, #ffffff); }
+:root:root:root:root body.studio .lb-thumb { background: var(--lb-card, #ffffff); }
+:root:root:root:root body.studio :is(.lb-title, .lb-look-title) { color: var(--lb-title, #1d2430); }
+:root:root:root:root body.studio .lookbook.is-open .lb-model.is-faded .lb-model-number { color: var(--lb-faded-number, #c9c9c7); }
+:root:root:root:root body.studio .lb-pieces { background: var(--lb-pieces-bg, rgba(255, 255, 255, .94)); }
+:root:root:root:root body.studio .lb-pieces li :is(picture, .lb-piece-open > img) { background: var(--lb-tile, #f2f2f0); }
+:root:root:root:root body.studio .lb-strip > div { background: var(--lb-strip, #f6f6f4); }
+:root:root:root:root body.studio .lb-note { color: var(--lb-note, #444444); }
+:root:root:root:root body.studio .lb-piece .is-sale { color: var(--lb-sale, #d7191f); }
+:root:root:root:root body.studio .lb-size-row button { background: var(--lb-size, #efefed); color: var(--lb-ink); }
+:root:root:root:root body.studio :is(.lb-size-row button[aria-pressed="true"], .lb-buy) { background: var(--lb-ink); color: var(--lb-on-ink, #ffffff); }
+:root:root:root:root body.studio .lb-size-row button:disabled { background: var(--lb-size, #efefed); color: var(--lb-disabled, #c4c4c4); }
+:root:root:root:root body.studio .lb-buy:disabled { background: var(--lb-buy-off, #b5b5b5); color: var(--lb-buy-off-text, #ffffff); }
+:root:root:root:root body.studio .lb-spots button:focus-visible { outline-color: var(--lb-ink); }
+/* The dark values (theme toggle set to dark, or the system in dark mode with no light choice). */
+:root[data-theme="dark"] body.studio .lookbook {
+  --lb-ink: #f2f2f0; --lb-muted: #a3a3a3; --lb-line: #3a3a3a; --lb-bg: #141414; --lb-on-ink: #111111;
+  --lb-floor: radial-gradient(ellipse 70% 60% at 50% 62%, #2b2b2b 0%, #1a1a1a 55%, #121212 100%);
+  --lb-card: #1e1e1e; --lb-title: #f2f2f0; --lb-faded-number: #5c5c5c; --lb-pieces-bg: rgba(30, 30, 30, .94); --lb-tile: #2a2a2a;
+  --lb-strip: #1a1a1a; --lb-note: #c4c4c4; --lb-sale: #ff7b7b; --lb-size: #2a2a2a; --lb-disabled: #6b6b6b; --lb-buy-off: #3d3d3d; --lb-buy-off-text: #9a9a9a; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) body.studio .lookbook {
+    --lb-ink: #f2f2f0; --lb-muted: #a3a3a3; --lb-line: #3a3a3a; --lb-bg: #141414; --lb-on-ink: #111111;
+    --lb-floor: radial-gradient(ellipse 70% 60% at 50% 62%, #2b2b2b 0%, #1a1a1a 55%, #121212 100%);
+    --lb-card: #1e1e1e; --lb-title: #f2f2f0; --lb-faded-number: #5c5c5c; --lb-pieces-bg: rgba(30, 30, 30, .94); --lb-tile: #2a2a2a;
+    --lb-strip: #1a1a1a; --lb-note: #c4c4c4; --lb-sale: #ff7b7b; --lb-size: #2a2a2a; --lb-disabled: #6b6b6b; --lb-buy-off: #3d3d3d; --lb-buy-off-text: #9a9a9a; }
+}
+
+/* ---- Lookbook "XEM" links (phone check 25/11/2026: 28×14px to tap, and under the back-to-top button) ---------------
+   A bigger tap area everywhere without moving the text (padding taken back by a negative margin); on phones an outlined
+   40px button, and each row keeps room on the right so the fixed ↑ button never covers it. */
+:root:root:root body.studio .lb-pieces li > a { display: inline-flex; align-items: center; justify-content: center; min-height: 40px; padding: 0 10px; margin: 0 -10px; }
+:root:root:root body.studio .lb-pieces li > a:focus-visible { outline: 2px solid var(--lb-ink); outline-offset: -4px; }
+@media (max-width: 700px) {
+  :root:root:root body.studio .lookbook.is-open .lb-pieces li { padding-right: 52px; }
+  :root:root:root body.studio .lb-pieces li > a { min-width: 56px; height: 40px; margin: 0; padding: 0 12px; border: 1px solid var(--lb-ink); color: var(--lb-ink); font-size: 13px; }
+}
+
+/* ---- Category clothesline on phones (phone check 25/11/2026) ----------------------------------------------------------
+   The open garment was held to 24vw (≈94px on a phone), so it never grew and left an empty band under the wire: it may now
+   take 46vw. The name under the wire gets a 32px tap area. */
+:root:root:root body.studio .clothes-line-nav p a { display: inline-flex; align-items: center; min-height: 32px; }
+@media (max-width: 700px) {
+  :root:root:root body.studio .clothes-line-item.is-current .clothes-line-garment { max-width: 46vw; }
+}
+
+/* ---- Other colours of a design on the product page (owner, 25/11/2026) — the colour on show keeps its black frame; the
+   other colours are links in a light frame that turns black on hover / focus; "3 màu" next to the label. */
+:root:root:root:root:root body.studio .detail-chip-link { border: 1px solid var(--hyma-border, #d9d9d9); color: var(--hyma-text, #111111); text-decoration: none;
+  transition: border-color .15s ease, box-shadow .15s ease; }
+:root:root:root:root:root body.studio .detail-chip-link:is(:hover, :focus-visible) { border-color: var(--hyma-text, #111111); box-shadow: inset 0 0 0 1px var(--hyma-text, #111111); outline: none; }
+:root:root:root:root:root body.studio .detail-option-count { margin-left: 6px; font-size: 12px; font-weight: 400; color: var(--hyma-muted, #6b6b6b); letter-spacing: .02em; text-transform: none; }
+/* The other colours read like the chosen one (same mono capitals and height), only in a light frame. */
+:root:root:root:root:root:root body.studio .detail-copy .detail-chip-link { min-height: 46px; padding: 0 18px; font: 500 15px/1 'JetBrains Mono', ui-monospace, monospace;
+  letter-spacing: .06em; text-transform: uppercase; color: var(--hyma-text, #111111); }
+/* A clearer frame for the other colours on light pages (≈3:1 against white); dark mode keeps its own frame. */
+:root:root:root:root:root:root body.studio .detail-copy .detail-chip-link { border-color: color-mix(in srgb, var(--hyma-text, #111111) 45%, var(--hyma-surface, #ffffff)); }
+:root:root:root:root:root:root body.studio .detail-copy .detail-chip-link:is(:hover, :focus-visible) { border-color: var(--hyma-text, #111111); }
+
+/* ---- One table style for the whole site (owner, 25/11/2026: "tất cả các bảng… phải đồng bộ") ---------------------------
+   The admin tables' look (ink head with paper text, a line under every row, zebra rows, a frame, the hovered row shaded
+   with an ink bar on its left edge) for every other table: the size guide (product page and dialog), the policy tables
+   (shipping zones, size conversion), the compare table and the admin chart's "Xem từng ngày" table. Colours come from the
+   theme's ink and paper, so dark mode follows. In the compare head the product names turn paper-coloured and "Chọn mua"
+   is inverted, since that head holds the products themselves. */
+:root:root:root:root body :is(.size-guide table, .policy-table table, .compare-table, .column-chart-table table) {
+  --tb-ink: var(--hyma-text, #111111); --tb-paper: var(--hyma-surface, #ffffff);
+  --tb-soft: color-mix(in srgb, var(--tb-ink) 22%, var(--tb-paper)); --tb-zebra: color-mix(in srgb, var(--tb-ink) 5%, var(--tb-paper));
+  --tb-hover: color-mix(in srgb, var(--tb-ink) 10%, var(--tb-paper));
+  width: 100%; border-collapse: collapse; border: 1px solid color-mix(in srgb, var(--tb-ink) 52%, var(--tb-paper)); background: var(--tb-paper); }
+:root:root:root:root body :is(.size-guide table, .policy-table table, .compare-table, .column-chart-table table) thead th {
+  background: var(--tb-ink); color: var(--tb-paper); font-weight: 700; border: 0; }
+:root:root:root:root body :is(.size-guide table, .policy-table table, .compare-table, .column-chart-table table) tbody :is(td, th) {
+  border: 0; border-bottom: 1px solid var(--tb-soft); background: transparent; }
+:root:root:root:root body :is(.size-guide table, .policy-table table, .compare-table, .column-chart-table table) tbody tr:last-child :is(td, th) { border-bottom: 0; }
+:root:root:root:root body :is(.size-guide table, .policy-table table, .compare-table, .column-chart-table table) tbody tr:nth-child(even) { background: var(--tb-zebra); }
+:root:root:root:root body :is(.size-guide table, .policy-table table, .compare-table, .column-chart-table table) tbody tr:hover { background: var(--tb-hover); }
+:root:root:root:root body :is(.size-guide table, .policy-table table, .compare-table, .column-chart-table table) tbody tr:hover > :first-child { box-shadow: inset 3px 0 0 var(--tb-ink); }
+/* Row labels (th scope="row") stay ink, their small notes muted. */
+:root:root:root:root body .policy-table table tbody th { color: var(--tb-ink); }
+/* The compare head: product names and the empty slots in paper colour, "Chọn mua" inverted, the remove button visible. */
+:root:root:root:root body .compare-table thead :is(.compare-name, .compare-slot, .icon-btn) { color: var(--tb-paper); }
+:root:root:root:root body .compare-table thead .compare-slot { border-color: color-mix(in srgb, var(--tb-paper) 45%, var(--tb-ink)); }
+:root:root:root:root body .compare-table thead .button.primary { background: var(--tb-paper); border-color: var(--tb-paper); color: var(--tb-ink); }
+:root:root:root:root body .compare-table thead .compare-photo { background: var(--tb-paper); }
+:root:root:root:root:root body .compare-table thead .compare-slot { background: transparent; border: 1px dashed color-mix(in srgb, var(--tb-paper) 55%, var(--tb-ink)); color: var(--tb-paper); }
+/* The chart's day table: cells get the admin tables' padding, figures right-aligned. */
+:root:root:root:root body .column-chart-table table :is(th, td) { padding: 8px 14px; text-align: left; font-size: 13px; }
+:root:root:root:root body .column-chart-table table :is(th, td).num { text-align: right; font-variant-numeric: tabular-nums; }
+:root:root:root:root body .column-chart-table table tbody th { font-weight: 400; color: var(--tb-ink); }
+
+/* ── "Sản phẩm" mega menu as a board (owner, 25/11/2026): link columns with an uppercase heading + arrow, two picture
+   cards on the right, a grey "Theo phong cách" band along the bottom. Black / white / grey, follows dark mode. ── */
+:root:root:root:root body.studio .header .mega-panel.mega-board {
+  --mb-ink: var(--hyma-text, #111); --mb-paper: var(--hyma-bg, #fff);
+  --mb-line: color-mix(in oklab, var(--mb-ink) 14%, var(--mb-paper));
+  --mb-band: color-mix(in oklab, var(--mb-ink) 6%, var(--mb-paper));
+  --mb-soft: color-mix(in oklab, var(--mb-ink) 68%, var(--mb-paper));
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: 'cols cards' 'band band';
+  gap: 0; padding: 0; overflow: hidden; border-radius: 0; border: 1px solid var(--mb-line); border-top: 2px solid var(--mb-ink);
+  box-shadow: 0 26px 48px -30px rgb(0 0 0 / .45); background: var(--mb-paper); color: var(--mb-ink);
+}
+:root:root:root:root body.studio .header .mega-panel.mega-board[hidden] { display: none; }
+.mega-board-columns { grid-area: cols; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 28px; padding: 30px 32px 28px; }
+.mega-board .mega-column { gap: 4px; }
+:root:root:root:root body.studio .desktop-nav .mega-board .mega-head {
+  display: inline-flex; align-items: center; gap: 8px; width: fit-content; margin-bottom: 10px; padding: 0 0 8px;
+  font-family: var(--display, inherit); font-size: 13px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase;
+  color: var(--mb-ink); border-bottom: 1px solid var(--mb-ink); border-radius: 0; text-decoration: none; }
+.mega-board .mega-head svg { width: 15px; height: 15px; transition: translate .18s ease-out; }
+:root:root:root:root body.studio .desktop-nav .mega-board a.mega-head:hover svg { translate: 4px 0; }
+:root:root:root:root body.studio .desktop-nav .mega-board span.mega-head { cursor: default; }
+:root:root:root:root body.studio .desktop-nav .mega-board .mega-column > a:not(.mega-head) {
+  font-size: 14.5px; font-weight: 400; line-height: 1.3; padding: 6px 0; color: var(--mb-soft); text-decoration: none; border-radius: 0; }
+:root:root:root:root body.studio .desktop-nav .mega-board .mega-column > a:not(.mega-head):hover {
+  color: var(--mb-ink); background: transparent; box-shadow: none; text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1px; }
+.mega-board .mega-tag { border-color: var(--mb-ink); color: var(--mb-ink); font-size: 11px; font-weight: 600; letter-spacing: .04em; }
+/* Picture cards */
+.mega-board-cards { grid-area: cards; display: grid; grid-template-columns: repeat(2, 220px); gap: 14px; padding: 30px 32px 28px 0; }
+:root:root:root:root body.studio .desktop-nav .mega-board .mega-card {
+  position: relative; display: block; overflow: hidden; aspect-ratio: 4 / 5; padding: 0; border-radius: 0; background: var(--mb-band);
+  color: #fff; text-decoration: none; white-space: normal; }
+.mega-card :is(picture, img) { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; transition: scale .5s ease-out; }
+.mega-card:hover img { scale: 1.04; }
+.mega-card::after { content: ''; position: absolute; inset: 0; background: linear-gradient(to top, rgb(0 0 0 / .72) 0%, rgb(0 0 0 / .25) 42%, transparent 70%); }
+.mega-card-copy { position: absolute; left: 16px; right: 16px; bottom: 16px; z-index: 1; display: grid; gap: 4px; color: #fff; }
+.mega-card-copy small { font-size: 11px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: rgb(255 255 255 / .85); }
+.mega-card-copy b { font-family: var(--serif, inherit); font-weight: 400; font-size: 19px; line-height: 1.15; color: #fff; }
+.mega-card-cta { display: inline-flex; align-items: center; gap: 6px; margin-top: 6px; font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #fff; }
+.mega-card-cta svg { width: 14px; height: 14px; }
+/* The style band */
+.mega-band { grid-area: band; display: flex; align-items: center; gap: 28px; padding: 16px 32px; background: var(--mb-band); border-top: 1px solid var(--mb-line); }
+.mega-band-label { flex: none; font-size: 12px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--mb-ink); }
+.mega-band-links { display: flex; flex-wrap: wrap; gap: 8px; }
+:root:root:root:root body.studio .desktop-nav .mega-band-links a {
+  padding: 7px 14px; border: 1px solid color-mix(in oklab, var(--mb-ink) 30%, var(--mb-paper)); border-radius: 999px; background: var(--mb-paper);
+  color: var(--mb-ink); font-size: 13.5px; font-weight: 500; line-height: 1.2; text-decoration: none; white-space: nowrap; }
+:root:root:root:root body.studio .desktop-nav .mega-band-links a:hover { background: var(--mb-ink); color: var(--mb-paper); border-color: var(--mb-ink); }
+:root:root:root:root body.studio .desktop-nav .mega-board a:focus-visible { outline: 2px solid var(--mb-ink); outline-offset: 3px; }
+/* Narrower desktops: one card, tighter columns. */
+@media (max-width: 1280px) {
+  .mega-board-cards { grid-template-columns: 200px; }
+  .mega-board-cards .mega-card:nth-child(2) { display: none !important; }
+  .mega-board-columns { gap: 20px; padding-inline: 26px; }
+}
+@media (max-width: 1080px) { .mega-board-cards { display: none; } }
+@media (prefers-reduced-motion: reduce) { .mega-card img, .mega-board .mega-head svg { transition: none; } }
+
+/* 25/11/2026 (owner): the menu boards sit right under the black header (no gap); the column count follows the menu
+   (Sản phẩm: 5, Bộ sưu tập: 3). */
+:root:root:root:root body.studio .header .mega-panel.mega-board { top: 100%; }
+.mega-board-columns { grid-template-columns: repeat(var(--mb-cols, 4), minmax(0, 1fr)); }
+@media (min-width: 1281px) and (max-width: 1440px) { .mega-board-columns { gap: 22px; padding-inline: 28px; } .mega-board-cards { grid-template-columns: repeat(2, 200px); } }
+.mega-board-columns { grid-template-columns: repeat(var(--mb-cols, 4), minmax(max-content, 1fr)); }
+:root:root:root:root body.studio .desktop-nav .mega-board .mega-head { white-space: nowrap; }
+/* Card copy stays readable on light photos; a short menu (Bộ sưu tập) keeps its columns close instead of spreading out. */
+.mega-card::after { background: linear-gradient(to top, rgb(0 0 0 / .82) 0%, rgb(0 0 0 / .5) 38%, rgb(0 0 0 / .08) 68%, transparent 80%); }
+.mega-card-copy { text-shadow: 0 1px 8px rgb(0 0 0 / .45); }
+#mega-collection .mega-board-columns { grid-template-columns: repeat(var(--mb-cols, 3), minmax(max-content, 280px)); column-gap: 56px; }
+/* A header rule turns every nav link's ::after off (display:none); the picture cards need theirs (the dark gradient). */
+:root:root:root:root body.studio .desktop-nav .mega-board .mega-card::after { display: block; }
+/* Column headings a little larger (owner, 25/11/2026), one line height for linked and plain ones so the rules line up. */
+:root:root:root:root body.studio .desktop-nav .mega-board .mega-head { font-size: 14.5px; line-height: 22px; }
+.mega-board .mega-head svg { width: 16px; height: 16px; }
+/* "Tất cả áo / quần / đầm & váy": first link of a column, set apart from the categories under it. */
+:root:root:root:root body.studio .desktop-nav .mega-board .mega-column > a.mega-all-link { color: var(--mb-ink); font-weight: 600; }
+
+/* ── Giới thiệu (/gioi-thieu) and Liên hệ (/lien-he), owner 25/11/2026: the shop's own pages, black / white / grey,
+   follow dark mode through the hyma tokens. ── */
+:root:root body.studio :is(.about-page, .contact-page) {
+  --pg-ink: var(--hyma-text, #111); --pg-paper: var(--hyma-bg, #fff);
+  --pg-soft: color-mix(in oklab, var(--pg-ink) 70%, var(--pg-paper));
+  --pg-line: color-mix(in oklab, var(--pg-ink) 16%, var(--pg-paper));
+  --pg-band: color-mix(in oklab, var(--pg-ink) 5%, var(--pg-paper));
+  color: var(--pg-ink);
+}
+:root:root body.studio :is(.about-page, .contact-page) .small-label { display: block; font-size: 12px; font-weight: 700; letter-spacing: .16em; color: var(--pg-soft); margin-bottom: 14px; }
+:root:root body.studio :is(.about-page, .contact-page) p { font-size: 15.5px; line-height: 1.75; color: var(--pg-soft); }
+:root:root body.studio :is(.about-page, .contact-page) h2 { font-size: clamp(28px, 3vw, 42px); margin: 0 0 18px; }
+:root:root body.studio :is(.about-page, .contact-page) h3 { font-family: var(--display); font-size: 17px; font-weight: 700; margin: 0 0 8px; color: var(--pg-ink); }
+.about-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 28px; }
+.about-index { display: block; font-family: var(--display); font-weight: 800; font-size: 13px; letter-spacing: .12em; margin-bottom: 18px; }
+/* Hero: copy left, photo right */
+.about-hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(28px, 5vw, 80px); align-items: center; padding-top: 28px; padding-bottom: 64px; }
+.about-hero .breadcrumb { margin-bottom: 34px; }
+:root:root body.studio .about-hero h1 { font-size: clamp(44px, 5.6vw, 88px); line-height: .95; margin: 0 0 26px; }
+:root:root body.studio .about-page .about-lead { font-size: 19px; line-height: 1.6; color: var(--pg-ink); margin-bottom: 16px; }
+.about-hero-photo { aspect-ratio: 4 / 5; overflow: hidden; background: var(--pg-band); }
+.about-hero-photo :is(picture, img), .about-story-photo :is(picture, img) { display: block; width: 100%; height: 100%; object-fit: cover; }
+/* Live figures on a band in the reverse colours of the page (black on light, near-white on dark) */
+:root:root body.studio .about-stats { background: var(--pg-ink); color: var(--pg-paper); padding: 46px 0 22px; }
+.about-stats > .container:first-child { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.about-stats > .container:first-child > div { display: grid; gap: 6px; padding: 6px 24px; border-left: 1px solid color-mix(in oklab, var(--pg-paper) 25%, transparent); }
+.about-stats > .container:first-child > div:first-child { border-left: 0; padding-left: 0; }
+:root:root body.studio .about-stats b { font-family: var(--display); font-weight: 800; font-size: clamp(38px, 4vw, 60px); line-height: 1; color: var(--pg-paper); }
+:root:root body.studio .about-stats span { font-size: 13px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: color-mix(in oklab, var(--pg-paper) 80%, var(--pg-ink)); }
+:root:root body.studio .about-page .about-stats-note { font-size: 12px; color: color-mix(in oklab, var(--pg-paper) 74%, var(--pg-ink)); margin: 22px auto 0; }
+/* Story */
+.about-story { display: grid; grid-template-columns: minmax(0, .85fr) minmax(0, 1fr); gap: clamp(28px, 5vw, 80px); align-items: center; padding-top: 88px; padding-bottom: 88px; }
+.about-story-photo { aspect-ratio: 4 / 5; overflow: hidden; background: var(--pg-band); }
+/* Values */
+.about-values { padding-bottom: 88px; }
+.about-values ol { list-style: none; margin: 34px 0 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border-top: 2px solid var(--pg-ink); }
+.about-values li { padding: 26px 26px 6px 0; border-right: 1px solid var(--pg-line); }
+.about-values li + li { padding-left: 26px; }
+.about-values li:last-child { border-right: 0; }
+/* AI band */
+.about-ai { background: var(--pg-band); border-block: 1px solid var(--pg-line); padding: 80px 0; }
+.about-ai-head { max-width: 720px; }
+.about-steps { list-style: none; margin: 40px 0 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
+.about-steps li { background: var(--pg-paper); border: 1px solid var(--pg-line); padding: 28px 26px; }
+.about-steps .about-index { width: 38px; height: 38px; display: grid; place-items: center; border-radius: 50%; background: var(--pg-ink); color: var(--pg-paper); font-size: 15px; letter-spacing: 0; }
+/* Stores */
+.about-stores { display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); gap: clamp(28px, 5vw, 80px); padding-top: 88px; padding-bottom: 40px; align-items: start; }
+.about-stores address { font-style: normal; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+.about-stores address > div { display: grid; gap: 8px; padding: 26px; border: 1px solid var(--pg-line); border-top: 2px solid var(--pg-ink); }
+.about-stores address b { font-family: var(--display); font-size: 17px; }
+.about-stores address span { font-size: 15px; line-height: 1.6; color: var(--pg-soft); }
+:root:root body.studio .about-page .about-note { font-size: 13px; padding-top: 18px; padding-bottom: 64px; border-top: 1px solid var(--pg-line); margin-top: 40px; max-width: none; }
+
+/* Contact */
+.contact-page { padding-top: 28px; padding-bottom: 72px; }
+.contact-head { max-width: 760px; margin-bottom: 44px; }
+.contact-head .breadcrumb { margin-bottom: 34px; }
+:root:root body.studio .contact-head h1 { font-size: clamp(44px, 5.6vw, 84px); line-height: .95; margin: 0 0 20px; }
+.contact-grid { display: grid; grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr); gap: clamp(24px, 4vw, 56px); align-items: start; }
+.contact-channels { display: grid; gap: 0; border-top: 2px solid var(--pg-ink); }
+.contact-channel { display: grid; grid-template-columns: 44px 1fr; gap: 16px; padding: 22px 0; border-bottom: 1px solid var(--pg-line); }
+.contact-icon { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%; background: var(--pg-ink); color: var(--pg-paper); }
+.contact-icon svg { width: 19px; height: 19px; }
+.contact-channel > div { display: grid; gap: 4px; align-content: center; }
+.contact-channel b { font-family: var(--display); font-size: 13px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
+.contact-channel span { font-size: 15.5px; line-height: 1.55; }
+:root:root body.studio .contact-page .contact-illustrative { font-size: 13px; margin-top: 16px; }
+.contact-form-card { border: 1px solid var(--pg-line); border-top: 2px solid var(--pg-ink); padding: clamp(22px, 3vw, 38px); background: var(--pg-paper); }
+:root:root body.studio .contact-form-card h2 { font-size: 26px; margin-bottom: 22px; }
+.contact-form-card .contact-form { display: grid; gap: 16px; }
+.contact-form-card .field-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.contact-form-card .field { display: grid; gap: 7px; margin: 0; }
+.contact-form-card .field label { font-size: 13px; font-weight: 700; letter-spacing: .04em; color: var(--pg-ink); }
+:root:root body.studio .contact-form-card :is(input, select, textarea) { width: 100%; font: inherit; font-size: 15px; color: var(--pg-ink); background: var(--pg-paper);
+  border: 1px solid color-mix(in oklab, var(--pg-ink) 40%, var(--pg-paper)); border-radius: 0; padding: 12px 14px; }
+:root:root body.studio .contact-form-card :is(input, select, textarea):focus-visible { outline: 2px solid var(--pg-ink); outline-offset: 1px; border-color: var(--pg-ink); }
+.contact-form-card .button.primary { justify-self: start; }
+.contact-help { margin-top: 80px; }
+.contact-help-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+:root:root body.studio .contact-help-grid a { position: relative; display: grid; gap: 6px; padding: 22px 46px 22px 22px; border: 1px solid var(--pg-line); color: var(--pg-ink); text-decoration: none; background: var(--pg-paper); transition: background .18s, color .18s; }
+.contact-help-grid a b { font-family: var(--display); font-size: 16px; }
+.contact-help-grid a span { font-size: 14px; color: var(--pg-soft); }
+.contact-help-grid a svg { position: absolute; right: 18px; top: 24px; width: 17px; height: 17px; }
+:root:root body.studio .contact-help-grid a:hover { background: var(--pg-ink); color: var(--pg-paper); border-color: var(--pg-ink); }
+:root:root body.studio .contact-help-grid a:hover span { color: color-mix(in oklab, var(--pg-paper) 80%, var(--pg-ink)); }
+.contact-faq { margin-top: 80px; max-width: 900px; scroll-margin-top: 130px; }
+
+@media (max-width: 1000px) {
+  .about-values ol { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .about-values li:nth-child(2) { border-right: 0; }
+  .about-values li:nth-child(3) { padding-left: 0; }
+  .contact-help-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 900px) {
+  .about-hero, .about-story, .about-stores, .contact-grid { grid-template-columns: 1fr; }
+  .about-hero-photo { aspect-ratio: 4 / 3.6; order: -1; }
+  .about-hero { padding-top: 16px; padding-bottom: 44px; }
+  .about-story, .about-stores { padding-top: 56px; padding-bottom: 56px; }
+  .about-story-photo { aspect-ratio: 4 / 3.4; }
+  .about-steps { grid-template-columns: 1fr; }
+  .about-ai { padding: 56px 0; }
+}
+@media (max-width: 600px) {
+  .about-stats > .container:first-child { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 26px; }
+  .about-stats > .container:first-child > div:nth-child(3) { border-left: 0; padding-left: 0; }
+  .about-values ol { grid-template-columns: 1fr; }
+  .about-values li, .about-values li + li { padding: 22px 0 8px; border-right: 0; border-bottom: 1px solid var(--pg-line); }
+  .about-stores address, .contact-form-card .field-row, .contact-help-grid { grid-template-columns: 1fr; }
+  :root:root body.studio :is(.about-page, .contact-page) p { font-size: 14.5px; }
+  .contact-help, .contact-faq { margin-top: 56px; }
+}
+
+
+/* The form brings its own frame from the old info page; inside the card it would be a second one. */
+:root:root:root body.studio .contact-form-card .contact-form { border: 0; padding: 0; background: none; box-shadow: none; max-width: none; }
+
+/* ── Giới thiệu / Liên hệ, polish (owner, 26/11/2026: "chỉnh lại cho đẹp"). ── */
+/* Breadcrumb on top of the page, not inside the hero. */
+.page-crumb { padding-top: 26px; }
+.page-crumb .breadcrumb { margin: 0; }
+.about-hero { padding-top: 22px; align-items: end; }
+/* Paragraphs breathe. */
+:root:root body.studio :is(.about-page, .contact-page) p + p { margin-top: 14px; }
+:root:root body.studio :is(.about-page, .contact-page) :is(h2, h3) + p { margin-top: 0; }
+/* Hero copy sits on the photo's baseline; lead in ink, body in grey. */
+.about-hero-copy { padding-bottom: 8px; }
+.about-hero-copy .about-actions .button { min-width: 210px; justify-content: center; }
+/* Story: a shorter photo so the copy does not float in white space. */
+.about-story-photo { aspect-ratio: 1 / 1.05; }
+.about-story-copy { max-width: 600px; }
+/* Values: the heading row and the four columns share one rhythm. */
+.about-values li h3 { min-height: 0; }
+/* Stores: cards top-aligned, the closing note under them in the same section. */
+.about-stores address > div { align-content: start; }
+:root:root body.studio .about-page .about-note { grid-column: 1 / -1; margin: 28px 0 0; padding: 18px 0 0; border-top: 1px solid var(--pg-line); font-size: 13px; max-width: none; }
+.about-stores { padding-bottom: 80px; }
+
+/* Contact head: title left, lead right on its baseline (as the catalogue head). */
+.contact-head { max-width: none; display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, .75fr); gap: clamp(24px, 5vw, 80px); align-items: end; margin: 30px 0 48px; }
+:root:root body.studio .contact-head h1 { margin-bottom: 0; }
+:root:root body.studio .contact-page .contact-head p { font-size: 17px; line-height: 1.65; color: var(--pg-ink); margin: 0; }
+/* The contact list stays in view beside the longer form. */
+.contact-channels { position: sticky; top: 120px; }
+/* Form note in the page's small type. */
+:root:root body.studio .contact-form-card .form-hint { font-size: 13.5px; line-height: 1.6; color: var(--pg-soft); margin: 2px 0 0; }
+:root:root body.studio .contact-form-card .form-hint a { font-size: inherit; }
+/* Help + FAQ */
+.contact-help h2, .contact-faq h2 { margin-bottom: 26px; }
+.contact-faq { max-width: none; display: grid; grid-template-columns: minmax(0, .75fr) minmax(0, 1.25fr); gap: clamp(24px, 5vw, 80px); align-items: start; }
+.contact-faq-head { position: sticky; top: 120px; }
+:root:root body.studio .contact-faq-head .underlined { display: inline-flex; align-items: center; gap: 8px; margin-top: 8px; font-size: 14px; font-weight: 600; color: var(--pg-ink); }
+.contact-faq-head .underlined svg { width: 15px; height: 15px; }
+.contact-faq .faq-list { border-top: 2px solid var(--pg-ink); }
+
+@media (max-width: 900px) {
+  .contact-head, .contact-faq { grid-template-columns: 1fr; }
+  .contact-head { margin: 22px 0 32px; gap: 16px; }
+  .contact-channels, .contact-faq-head { position: static; }
+  .about-hero { align-items: start; }
+  .about-story-photo { aspect-ratio: 4 / 3.4; }
+}
+@media (max-width: 600px) {
+  .page-crumb { padding-top: 18px; }
+  .about-actions { flex-direction: column; align-items: stretch; }
+  .about-actions .button, .about-hero-copy .about-actions .button { width: 100%; min-width: 0; justify-content: center; }
+  :root:root body.studio .contact-page .contact-head p { font-size: 15.5px; }
+  .contact-form-card .button.primary { justify-self: stretch; }
+}
+/* Hero photo about as tall as its copy, both centred; the page ends closer to the footer. */
+.about-hero { align-items: center; }
+.about-hero-photo { aspect-ratio: 1 / 1.06; }
+.about-stores { padding-bottom: 32px; }
+@media (max-width: 900px) { .about-hero-photo { aspect-ratio: 4 / 3.6; } }
+.contact-page { padding-top: 0; }
+@media (max-width: 600px) { :root:root body.studio .contact-form-card .button.primary { width: 100%; justify-content: center; } }
+
+/* ---- Opening veil: the wordmark is drawn (owner, 26/11/2026: "vẽ chữ tên logo rồi vào web", and a larger logo) -------
+   The wordmark is SVG text in react.html. Once its font is there (#preloader.is-drawing, set by the inline script) a
+   white pen traces the outline of HỲ. then MA, the letters fill in, the hairline draws out under them and the tagline
+   rises; then the black lifts like a shutter (Opening.tsx, MIN_VEIL_MS 2.7 s). Reduced motion: the filled mark at once. */
+:root body #preloader .preloader-mark { display: block; width: clamp(270px, 44vw, 580px); font-size: 16px; letter-spacing: 0; }
+.preloader-logo { display: block; width: 100%; height: auto; overflow: visible; }
+.preloader-logo text { font-family: 'Be Vietnam Pro', sans-serif; font-size: 160px; letter-spacing: .26em; fill: #ffffff; stroke: #ffffff; stroke-width: 2;
+  stroke-linejoin: round; stroke-dasharray: 1700; stroke-dashoffset: 0; }
+/* As the header wordmark: HỲ. regular, MA bold (an older veil rule with the #preloader id set both lighter). */
+:root body #preloader .preloader-logo .logo-thin { font-weight: 400; }
+:root body #preloader .preloader-logo .logo-bold { font-weight: 700; }
+/* The hairline and the tagline sit under the larger mark (its height is 0.23 of its width). */
+:root body #preloader .preloader-thread { top: calc(50% + clamp(270px, 44vw, 580px) * .115 + 26px); }
+:root body .preloader-tagline { top: calc(50% + clamp(270px, 44vw, 580px) * .115 + 48px); font-size: 12px; }
+@media (prefers-reduced-motion: no-preference) {
+  /* The older entrance animations of the text wordmark do not apply to the SVG one. */
+  :root body #preloader :is(.logo-thin, .logo-bold), :root body #preloader .preloader-mark { animation: none; }
+  /* Until the font is there: nothing yet (a blank frame for at most 0.7 s). */
+  :root body #preloader:not(.is-drawing) :is(.preloader-logo, .preloader-thread, .preloader-tagline) { opacity: 0; animation: none; }
+  :root body #preloader.is-drawing .preloader-logo tspan {
+    animation: hyma-pen 1.35s cubic-bezier(.45, 0, .2, 1) both, hyma-ink .55s ease-out 1.15s both; }
+  :root body #preloader.is-drawing .preloader-logo .logo-bold { animation-delay: .25s, 1.35s; }
+  :root body #preloader .preloader-mark { position: relative; }
+  :root body #preloader.is-drawing .preloader-thread { animation: hyma-line-draw .6s var(--hyma-ease-open) 1.55s backwards; }
+  :root body #preloader.is-drawing .preloader-thread::after { animation: thread-run 1.4s ease-in-out 2.1s infinite backwards; }
+  :root body #preloader.is-drawing .preloader-tagline { animation: hyma-rise-soft .55s var(--hyma-ease-open) 1.75s backwards; }
+}
+@keyframes hyma-pen { from { stroke-dashoffset: 1700; fill-opacity: 0; } to { stroke-dashoffset: 0; fill-opacity: 0; } }
+@keyframes hyma-ink { from { fill-opacity: 0; stroke-opacity: 1; } to { fill-opacity: 1; stroke-opacity: 0; } }
+
+/* ---- Slimmer header, taller banner (owner, 26/11/2026: "thanh header thu nhỏ lại tí, kéo ảnh banner lên lớn hơn tý") ----
+   The black bar 88 -> 68 px on desktop (68 -> 60 px on phones), the wordmark a touch smaller. The banner keeps its own
+   height (a taller one was tried and undone the same day at the owner's request). */
+:root:root:root:root body.studio .header-inner { height: 68px; padding-block: 0; }
+:root:root:root:root body.studio .header-scrolled .header-inner { padding-block: 0; }
+@media (min-width: 701px) {
+  :root:root:root body.studio .header .wordmark { font-size: 34px; }
+}
+@media (max-width: 700px) {
+  :root:root:root:root body.studio .header-inner { height: 60px; }
+}
+
+/* ---- "Dành riêng cho bạn" hero, readable (owner, 26/11/2026: the heading had no contrast) ----------------------------
+   The heading was mid grey on black and its second line hollow (gradient text clipped to a dark fill), and long words
+   ran under the photos. Now solid white throughout: the first line bold, the italic line in a light weight; it wraps
+   inside its column. The small note over the photos and the curve under the words are lighter / gone. */
+:root:root:root:root body.studio .muse-hero h1 { color: #ffffff; -webkit-text-fill-color: #ffffff; font-size: clamp(34px, 3.5vw, 52px); line-height: 1.04; letter-spacing: -.01em; max-width: 100%; white-space: normal; overflow-wrap: break-word; }
+:root:root:root:root body.studio .muse-hero h1 :is(em, .muse-title-lead) { display: inline; color: #ffffff; -webkit-text-fill-color: #ffffff; background: none; -webkit-background-clip: border-box; background-clip: border-box; -webkit-text-stroke: 0; text-shadow: none; white-space: normal; font-size: inherit; letter-spacing: inherit; padding: 0; }
+:root:root:root:root body.studio .muse-hero h1 em { font-style: normal; font-weight: 300; }
+:root:root:root:root body.studio .muse-hero h1 em::after { content: none; }
+:root:root:root:root body.studio .muse-hero .muse-gallery-note { color: #d4d4d4; font-size: 12px; }
+:root:root:root:root body.studio .muse-hero .muse-intro-line { color: #f2f2f2; }
+/* Nine menu entries (Giới thiệu + Liên hệ, 25/11/2026) pushed the bag and account buttons off a 1280 px screen:
+   on narrower desktops the entries sit closer and a touch smaller. */
+@media (min-width: 1001px) and (max-width: 1399px) {
+  :root:root:root:root body.studio :is(.desktop-nav > a, .desktop-nav .nav-mega-button) { padding-inline: 7px; font-size: 12px; letter-spacing: .05em; }
+  :root:root:root body.studio .desktop-nav { gap: 2px; }
+}
+/* The two hero buttons (owner, 26/11/2026: they were hard to see and the main one lost its words on hover: black text
+   on the black hero). Main: white with black words, outlined white on hover. Second: outlined white, filled white on
+   hover. Words never take the colour of what is behind them. */
+:root:root:root:root body.studio .muse-hero .muse-hero-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; }
+:root:root:root:root body.studio .muse-hero :is(.muse-primary, .muse-preference-link) { display: inline-flex; align-items: center; justify-content: center; gap: 12px; min-height: 48px; padding: 0 24px;
+  border: 1px solid #ffffff; border-radius: 0; font-family: var(--display, inherit); font-size: 13px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; text-decoration: none;
+  box-shadow: none; cursor: pointer; transition: background-color .2s ease, color .2s ease, border-color .2s ease; }
+:root:root:root:root body.studio .muse-hero .muse-primary { background: #ffffff; color: #111111; -webkit-text-fill-color: #111111; }
+:root:root:root:root body.studio .muse-hero .muse-primary:hover { background: transparent; color: #ffffff; -webkit-text-fill-color: #ffffff; border-color: #ffffff; }
+:root:root:root:root body.studio .muse-hero .muse-preference-link { background: transparent; color: #ffffff; -webkit-text-fill-color: #ffffff; border-color: rgb(255 255 255 / .6); }
+:root:root:root:root body.studio .muse-hero .muse-preference-link:hover { background: #ffffff; color: #111111; -webkit-text-fill-color: #111111; border-color: #ffffff; }
+:root:root:root:root body.studio .muse-hero :is(.muse-primary, .muse-preference-link) svg { width: 16px; height: 16px; color: currentColor; }
+:root:root:root:root body.studio .muse-hero :is(.muse-primary, .muse-preference-link)::after { content: none; }
+:root:root:root:root body.studio .muse-hero :is(.muse-primary, .muse-preference-link):focus-visible { outline: 2px solid #ffffff; outline-offset: 3px; }
+@media (max-width: 600px) { :root:root:root:root body.studio .muse-hero :is(.muse-primary, .muse-preference-link) { flex: 1 1 100%; } }
+
+/* ---- Owner's photos on Giới thiệu, Liên hệ and Cảm hứng (26/11/2026) ------------------------------------------------ */
+/* About: the hero photo (4:3) keeps the figure in frame; the story photo is portrait. */
+.about-hero-photo :is(picture, img) { object-position: 60% 50%; }
+.about-story-photo { aspect-ratio: 4 / 5; }
+.about-story-photo :is(picture, img) { object-position: 50% 70%; }
+/* About: three mood photos */
+.about-mood { padding-bottom: 88px; }
+.about-mood-head { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(24px, 5vw, 80px); align-items: end; margin-bottom: 30px; }
+:root:root body.studio .about-mood-head h2 { margin: 0; }
+:root:root body.studio .about-page .about-mood-head p { margin: 0; font-size: 14.5px; }
+.about-mood-head .small-label { grid-column: 1 / -1; margin-bottom: -18px; }
+.about-mood-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+:root:root body.studio .about-mood-item { position: relative; display: block; aspect-ratio: 3 / 4; overflow: hidden; background: var(--pg-band); color: #ffffff; text-decoration: none; }
+.about-mood-item :is(picture, img) { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: scale .6s ease-out; }
+.about-mood-item:nth-child(1) img { object-position: 60% 30%; }
+.about-mood-item:nth-child(2) img { object-position: 55% 40%; }
+.about-mood-item:nth-child(3) img { object-position: 45% 30%; }
+.about-mood-item::after { content: ''; position: absolute; inset: 0; background: linear-gradient(to top, rgb(0 0 0 / .62), transparent 45%); }
+.about-mood-item > span { position: absolute; left: 20px; bottom: 18px; z-index: 1; display: inline-flex; align-items: center; gap: 8px;
+  font-family: var(--display, inherit); font-size: 15px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: #ffffff; }
+.about-mood-item > span svg { width: 16px; height: 16px; transition: translate .2s ease-out; }
+.about-mood-item:hover img { scale: 1.04; }
+.about-mood-item:hover > span svg { translate: 4px 0; }
+.about-mood-item:focus-visible { outline: 2px solid var(--pg-ink); outline-offset: 3px; }
+
+/* Contact: the lead and a photo beside the heading */
+.contact-head { align-items: end; }
+.contact-head-side { display: grid; gap: 22px; }
+.contact-photo { aspect-ratio: 3 / 2; overflow: hidden; background: var(--pg-band); }
+.contact-photo :is(picture, img) { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 55% 50%; }
+@media (min-width: 901px) { .contact-head { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
+
+/* Journal: the photo notebook under the stories */
+:root:root body.studio .journal-moodboard { margin-top: 80px; }
+.journal-mood-head { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(24px, 5vw, 80px); align-items: end; margin-bottom: 28px; }
+.journal-mood-head .small-label { grid-column: 1 / -1; margin-bottom: -16px; }
+:root:root body.studio .journal-mood-head h2 { margin: 0; font-size: clamp(28px, 3vw, 42px); }
+:root:root body.studio .journal-mood-head p { margin: 0; font-size: 14.5px; line-height: 1.7; color: var(--hyma-muted, #5f5f5f); max-width: 60ch; }
+.journal-mood-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+:root:root body.studio .journal-mood-item { position: relative; display: block; aspect-ratio: 3 / 4; overflow: hidden; background: var(--hyma-bg-2, #f2f2f2); color: #ffffff; text-decoration: none; }
+.journal-mood-item :is(picture, img) { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: scale .6s ease-out; }
+.journal-mood-item:nth-child(1) img { object-position: 50% 40%; }
+.journal-mood-item:nth-child(2) img { object-position: 50% 30%; }
+.journal-mood-item:nth-child(3) img { object-position: 50% 45%; }
+.journal-mood-item:nth-child(4) img { object-position: 30% 40%; }
+.journal-mood-item::after { content: ''; position: absolute; inset: 0; background: linear-gradient(to top, rgb(0 0 0 / .66), transparent 48%); }
+.journal-mood-item > span { position: absolute; left: 18px; right: 18px; bottom: 16px; z-index: 1; display: grid; gap: 4px; color: #ffffff; }
+.journal-mood-item small { font-size: 11px; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; color: rgb(255 255 255 / .88); }
+.journal-mood-item b { font-family: var(--display, inherit); font-size: 17px; font-weight: 700; line-height: 1.2; color: #ffffff; }
+.journal-mood-item:hover img { scale: 1.04; }
+.journal-mood-item:focus-visible { outline: 2px solid var(--hyma-text, #111); outline-offset: 3px; }
+
+@media (max-width: 900px) {
+  .about-mood-head, .journal-mood-head { grid-template-columns: 1fr; gap: 12px; }
+  .about-mood-head .small-label, .journal-mood-head .small-label { margin-bottom: 0; }
+  .journal-mood-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .about-story-photo { aspect-ratio: 4 / 4.4; }
+}
+@media (max-width: 600px) {
+  .about-mood-grid { grid-template-columns: 1fr; }
+  .about-mood-item { aspect-ratio: 4 / 4.6; }
+  .about-mood { padding-bottom: 56px; }
+  :root:root body.studio .journal-moodboard { margin-top: 56px; }
+  .journal-mood-grid { gap: 10px; }
+  .journal-mood-item > span { left: 12px; right: 12px; bottom: 12px; }
+  .journal-mood-item b { font-size: 15px; }
+}
+@media (prefers-reduced-motion: reduce) { :is(.about-mood-item, .journal-mood-item) img { transition: none; } }
+/* Contact head: title and lead on the left, the photo on the right, centred on each other. Mood heads: label close to the title. */
+.contact-head { align-items: center; }
+:root:root body.studio .contact-page .contact-head-copy p { margin-top: 22px; }
+.about-mood-head, .journal-mood-head { row-gap: 14px; }
+.about-mood-head .small-label, .journal-mood-head .small-label { margin-bottom: 0; }
+/* Faces stay in frame in the wide article heroes and journal cards. */
+:is(.article-hero, .journal-photo img, .journal-feature-photo img)[src*="journal-care"] { object-position: 50% 12%; }
+:is(.article-hero, .journal-photo img, .journal-feature-photo img)[src*="journal-minimal"] { object-position: 50% 30%; }
+:is(.article-hero, .journal-photo img, .journal-feature-photo img)[src*="journal-colour"] { object-position: 50% 30%; }
+/* Category pages without a clothesline: the category name in the clothesline title's serif (owner, 26/11/2026). */
+:root:root:root:root body.studio .catalog-intro h1.catalog-serif-title { font: 400 clamp(64px, 8vw, 150px)/.95 'Instrument Serif', 'Times New Roman', serif; letter-spacing: -0.01em; text-transform: none; color: var(--hyma-text, #111111); -webkit-text-fill-color: currentColor; }
+/* A clothesline on the page already shows the name: the h1 is kept for screen readers only. */
+:root:root:root:root body.studio .catalog-page:has(.clothes-line) .catalog-intro h1.catalog-serif-title { position: absolute; width: 1px; height: 1px; margin: 0; padding: 0; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; }
+/* Long catalogue titles (offers, seasons, search results): the same serif one size smaller, kept to the title column. */
+:root:root:root:root body.studio .catalog-intro h1.catalog-serif-title.is-long { font-size: clamp(46px, 5.6vw, 100px); line-height: 1; overflow-wrap: anywhere; }
+
+/* ---- Catalogue titles in JetBrains Mono, upright then italic, as the owner's "Shop all" sample (26/11/2026) ---------
+   Replaces the Instrument Serif of the same day on every catalogue page and on the clothesline; Vietnamese stays (the
+   font has its Vietnamese subsets, upright and italic). Mono is wide, so the sizes are a step below the serif ones. */
+:root:root:root:root body.studio :is(.catalog-intro h1.catalog-serif-title, .clothes-line-title) {
+  font-family: 'JetBrains Mono', ui-monospace, monospace; font-style: normal; font-weight: 400; font-size: clamp(40px, 6vw, 96px);
+  line-height: 1.05; letter-spacing: -0.03em; text-transform: none; color: var(--hyma-text, #111111); -webkit-text-fill-color: currentColor; }
+:root:root:root:root body.studio :is(.catalog-intro h1.catalog-serif-title, .clothes-line-title) em {
+  font-family: inherit; font-style: italic; font-weight: 400; letter-spacing: inherit; color: inherit; -webkit-text-fill-color: currentColor; background: none; }
+:root:root:root:root body.studio .catalog-intro h1.catalog-serif-title.is-long { font-size: clamp(30px, 3.8vw, 64px); line-height: 1.12; }
+/* "Shop *by* Category" (owner, 26/11/2026): the mono words stay upright; the one linking word is a high-contrast italic
+   serif (Playfair Display italic, which has the Vietnamese letters; Instrument Serif's italic does not), a touch larger. */
+:root:root:root:root body.studio :is(.catalog-intro h1.catalog-serif-title, .clothes-line-title) em {
+  font-family: 'Playfair Display', 'Times New Roman', serif; font-style: italic; font-weight: 400; font-size: 1.08em; letter-spacing: -0.01em; line-height: 0; }
+/* One title size on every catalogue page and on the clothesline (owner, 26/11/2026: "cỡ chữ của các trang cũng phải giống
+   nhau"); long titles wrap instead of shrinking. */
+:root:root:root:root body.studio :is(.catalog-intro h1.catalog-serif-title, .catalog-intro h1.catalog-serif-title.is-long, .clothes-line-title) {
+  font-size: clamp(40px, 6vw, 96px); line-height: 1.1; }  /* the clothesline's large size, on every page */
+
+/* ---- Page titles beyond the catalogue in the same "Shop *by* Category" type and size (owner, 26/11/2026): Cảm hứng,
+   Gợi ý AI, Giới thiệu, Liên hệ, Phối đồ, Tìm bằng ảnh, So sánh, Giỏ hàng, Yêu thích, Chính sách, 404. The colour is
+   left to each page (white on the black heroes). */
+:root:root:root:root:root body.studio h1.page-mono-title {
+  font-family: 'JetBrains Mono', ui-monospace, monospace; font-style: normal; font-weight: 400; font-size: clamp(40px, 6vw, 96px);
+  line-height: 1.1; letter-spacing: -0.03em; text-transform: none; -webkit-text-fill-color: currentColor; background: none; max-width: none; }
+:root:root:root:root:root body.studio h1.page-mono-title em {
+  display: inline; font-family: 'Playfair Display', 'Times New Roman', serif; font-style: italic; font-weight: 400; font-size: 1.08em; letter-spacing: -0.01em;
+  line-height: 0; color: inherit; -webkit-text-fill-color: currentColor; background: none; -webkit-background-clip: border-box; background-clip: border-box; padding: 0; white-space: normal; }
+:root:root:root:root:root body.studio h1.page-mono-title em::after { content: none; }
+/* Same ink as the catalogue titles (these pages had them mid grey); the black heroes keep their own white. */
+:root:root:root:root:root body.studio h1.page-mono-title:not(.lb-title) { color: var(--hyma-text, #111111); }
+:root:root:root:root:root body.studio .muse-hero h1.page-mono-title { color: #ffffff; }
+
+/* ---- Header menu in JetBrains Mono, as the owner's sample (26/11/2026): same sizes, capitals, Vietnamese. ---- */
+:root:root:root:root:root body.studio :is(.desktop-nav > a, .desktop-nav .nav-mega-button) { font-family: 'JetBrains Mono', ui-monospace, monospace; font-weight: 400; }
+
+/* ---- Every text on the site in JetBrains Mono (owner, 26/11/2026: "kiểu chữ này thay đổi cho toàn bộ cả website", chosen:
+   "Tất cả chữ trên web"; shop and admin). Kept on purpose: the HỲ.MA wordmark (header, footer, loading screens) and the
+   italic serif accents of the "Shop *by* Category" titles and of the running strip. Same sizes; Vietnamese subsets exist
+   for upright 100–800 and italic 400. */
+:root {
+  --serif: 'JetBrains Mono', ui-monospace, monospace;
+  --display: 'JetBrains Mono', ui-monospace, monospace;
+  --sans: 'JetBrains Mono', ui-monospace, monospace;
+}
+html body, html body :where(*:not(.wordmark, .wordmark *, .preloader-logo, .preloader-logo *, .veil-mark, .veil-mark *,
+    .page-mono-title em, .catalog-serif-title em, .clothes-line-title em, .brand-marquee i)) {
+  font-family: 'JetBrains Mono', ui-monospace, monospace !important;
+}
+/* The sticky buy bar on phones: the wider mono needs a little less tracking to keep "Thêm vào giỏ" whole. */
+@media (max-width: 700px) { :root:root:root body.studio .mobile-buy-bar .button { letter-spacing: .04em; padding-inline: 14px; gap: 10px; white-space: nowrap; } }
+/* Admin on phones: long button labels wrap rather than being cut by the wider mono. */
+@media (max-width: 700px) { :root:root:root body.route-admin .button { white-space: normal; height: auto; min-height: 40px; text-align: center; line-height: 1.35; padding-block: 8px; } }
+
+/* ---- The two doors between shop and admin (owner, 26/11/2026: "phải khác biệt… nhìn thấy rõ khi cả không cần tìm"):
+   "Về cửa hàng" at the foot of the admin sidebar and "Quản trị cửa hàng" in the account menu are solid ink blocks with
+   an icon, a small caption, the name in capitals and an arrow; they invert on hover. Ink / paper follow the theme. */
+:root:root:root:root body .admin-switch {
+  --sw-ink: var(--hyma-text, #111111); --sw-paper: var(--hyma-bg, #ffffff);
+  display: flex !important; align-items: center; gap: 12px; width: 100%; box-sizing: border-box; margin: 16px 0 0; padding: 12px 14px; min-height: 52px;
+  background: var(--sw-ink); color: var(--sw-paper); -webkit-text-fill-color: currentColor; border: 1px solid var(--sw-ink); border-radius: 0;
+  text-decoration: none; box-shadow: 0 10px 24px -18px rgb(0 0 0 / .6); transition: background-color .18s ease, color .18s ease; }
+:root:root:root:root body .admin-switch > span { display: grid; gap: 2px; flex: 1; min-width: 0; font-size: 13px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; line-height: 1.2; }
+:root:root:root:root body .admin-switch small { font-size: 11px; font-weight: 400; letter-spacing: .02em; text-transform: none; opacity: .82; }
+:root:root:root:root body .admin-switch svg { flex: none; width: 18px; height: 18px; color: currentColor; }
+:root:root:root:root body .admin-switch > svg:last-child { width: 16px; height: 16px; transition: translate .18s ease; }
+:root:root:root:root body .admin-switch:hover { background: var(--sw-paper); color: var(--sw-ink); }
+:root:root:root:root body .admin-switch:hover > svg:last-child { translate: 4px 0; }
+:root:root:root:root body .admin-switch:focus-visible { outline: 2px solid var(--sw-ink); outline-offset: 3px; }
+/* The account menu's version carries an ADMIN tag. */
+:root:root:root:root body .account-admin-switch { position: relative; margin: 0 0 10px; }
+:root:root:root:root body .account-admin-switch::after { content: 'ADMIN'; position: absolute; top: -8px; right: 10px; padding: 1px 6px; font-size: 11px; font-weight: 700;
+  letter-spacing: .1em; background: var(--sw-paper); color: var(--sw-ink); border: 1px solid var(--sw-ink); line-height: 1.4; }
+/* Admin on phones: the door stays, full width under the scrolling strip (it used to be hidden). */
+@media (max-width: 1000px) { :root:root:root:root body.route-admin .admin-sidebar .admin-back.admin-switch { display: flex !important; margin-top: 8px; } }
+/* The admin sidebar is black in both themes: its door is always a white block. */
+:root:root:root:root body .admin-back.admin-switch { --sw-ink: #ffffff; --sw-paper: #111111; }
+/* The phone copy of the account menu's admin door, above the sideways strip; the strip's own copy hides on phones. */
+:root:root:root:root body .account-admin-switch-phone { display: none !important; }
+@media (max-width: 600px) {
+  :root:root:root:root body .account-admin-switch-phone { display: flex !important; margin: 14px 0 12px; }
+  :root:root:root:root body .account-side nav .account-admin-switch { display: none !important; }
+}
+
+/* Admin: a larger wordmark and larger titles (owner, 26/11/2026: "logo… lớn hơn, các tiêu đề như TỔNG QUAN… lớn hơn"). */
+:root:root:root body.route-admin .header .wordmark { font-size: 34px; letter-spacing: 0.2em; }
+:root:root:root body.route-admin .admin-head h1 { font-size: clamp(32px, 3.4vw, 48px); line-height: 1.1; margin: 0 0 8px; }
+:root:root:root body.route-admin .admin-main :is(.admin-panel, section, .panel) > h2, :root:root:root body.route-admin .admin-main h2 { font-size: 20px; line-height: 1.25; }
+@media (max-width: 700px) {
+  :root:root:root body.route-admin .header .wordmark { font-size: 25px; letter-spacing: 0.12em; }
+  :root:root:root body.route-admin .admin-head h1 { font-size: 32px; }
+  :root:root:root body.route-admin .admin-main h2 { font-size: 18px; }
+}
+
+/* ---- One HỲ.MA wordmark everywhere (owner, 26/11/2026: "logo… đồng bộ kiểu chữ chưa"): Be Vietnam Pro, "HỲ." regular 400,
+   "MA" bold 700, the same tracking in both halves: 0.3em on desktop, 0.16em on phones. Header, admin header, footer,
+   the way-home veil and (react.html) the loading-screen drawing. */
+:root:root:root:root:root body :is(.wordmark, .veil-mark) { text-transform: uppercase; }
+/* An older veil rule carries an id (:is(#preloader, .page-veil)), so the veil wordmark's weights need the stronger hand. */
+
+/* ---- The HỲ.MA wordmark in the site's type (owner, 26/11/2026): "HỲ." in JetBrains Mono (the main face), "MA" in
+   Playfair Display italic, the accent word of the "Shop *by* Category" titles. Everywhere: header, admin header, footer,
+   the way-home veil and the loading-screen drawing (react.html waits for both faces). Replaces the Be Vietnam Pro logo. */
+html body :is(.wordmark, .veil-mark) .logo-thin, html body .preloader-logo .logo-thin {
+  font-family: 'JetBrains Mono', ui-monospace, monospace !important; font-style: normal; font-weight: 500 !important; letter-spacing: 0.06em !important; }
+html body :is(.wordmark, .veil-mark) .logo-bold, html body .preloader-logo .logo-bold {
+  font-family: 'Playfair Display', 'Times New Roman', serif !important; font-style: italic; font-weight: 400 !important; letter-spacing: 0.01em !important;
+  font-size: 1.12em; margin-left: 0.04em; }
+html body :is(.wordmark, .veil-mark) { letter-spacing: 0 !important; }
+html body .preloader-logo text { font-family: 'JetBrains Mono', ui-monospace, monospace; letter-spacing: 0; }
+html body .veil-mark .logo-bold { margin-right: 0 !important; }
+
+
+/* Home journal block (26/11/2026): the kicker sits just above the title row. */
+:root:root body.studio .home-stories-kicker { display: block; margin: 0 0 10px; font-size: 12px; font-weight: 700; letter-spacing: .16em; }
+/* The home journal block takes the same title row as the other home blocks (plus.css lists them one by one). */
+/* "Shop by Category": a large mono heading with an italic serif "by" on the left, a mono uppercase link with a rule under
+   it on the right, both sitting on one baseline. :root×3 beats the round Baloo headings and pink <em> of fresh.css. */
+:root:root:root body.studio .home-stories .shop-cat-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px 40px; flex-wrap: wrap; margin-bottom: clamp(24px, 3vw, 44px); }
+:root:root:root body.studio .home-stories .shop-cat-title { margin: 0; font: 400 clamp(42px, 5.6vw, 108px)/1.05 'JetBrains Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace;
+  letter-spacing: -0.02em; color: var(--ink); text-wrap: balance; }
+:root:root:root body.studio .home-stories .shop-cat-title em { margin: 0 .08em; font: italic 400 1.12em/1 'Instrument Serif', 'Times New Roman', serif; letter-spacing: 0; color: inherit; }
+:root:root:root body.studio .home-stories .shop-cat-all { display: inline-flex; align-items: center; gap: 14px; padding: 0 0 12px; margin-bottom: .55em;
+  border-bottom: 1.5px solid currentColor; color: var(--ink); font: 500 clamp(13px, 1vw, 16px)/1 'JetBrains Mono', ui-monospace, monospace; letter-spacing: .16em; text-decoration: none; }
+:root:root:root body.studio .home-stories .shop-cat-all svg { width: 20px; height: 20px; transition: transform .25s ease; }
+:root:root:root body.studio .home-stories .shop-cat-all:hover svg { transform: translateX(4px); }
+
+/* ---- Home banner: the owner's two campaign photos take turns (26/11/2026), under the same message and buttons. ---- */
+:root:root:root body.studio .campaign-hero-single .campaign-hero-slide { position: absolute; inset: 0; }
+:root:root:root body.studio .campaign-hero-single .campaign-hero-slide .campaign-hero-photo { transform: none; transition: none; }
+:root:root:root body.studio .campaign-hero-single .is-rooms .campaign-hero-photo { object-position: 50% 30%; }
+:root:root:root body.studio .campaign-hero-single .is-kitchen .campaign-hero-photo { object-position: 50% 42%; }
+:root:root:root body.studio .campaign-hero-single .campaign-hero-controls { z-index: 3; color: #ffffff; }
+/* Previous points left, next points right. */
+:root:root:root body.studio .campaign-hero-controls .campaign-hero-btn svg { transform: none; }
+:root:root:root body.studio .campaign-hero-controls .campaign-hero-btn:first-of-type svg { transform: rotate(180deg); }
+:root:root:root body.studio .campaign-hero-controls .campaign-hero-btn:focus-visible, :root:root:root body.studio .campaign-hero-dots button:focus-visible { outline: 2px solid #ffffff; outline-offset: 3px; }
+@media (max-width: 700px) {
+  :root:root:root body.studio .campaign-hero-single .is-rooms .campaign-hero-photo { object-position: 50% 50%; }
+  :root:root:root body.studio .campaign-hero-single .is-kitchen .campaign-hero-photo { object-position: 80% 40%; }
+  :root:root:root body.studio .campaign-hero-single .campaign-hero-controls { top: 16px; bottom: auto; }
+}
+@media (prefers-reduced-motion: reduce) { :root:root:root body.studio .campaign-hero-single .campaign-hero-slide { transition: none; } }
+@media (max-width: 700px) { :root:root:root body.studio .campaign-hero-single .campaign-hero-controls { left: auto; right: 12px; padding: 6px 8px 6px 14px; border-radius: 999px; background: rgb(0 0 0 / .42); backdrop-filter: blur(6px); } }
+:root:root:root body.studio .campaign-hero-single .is-campaign .campaign-hero-photo { object-position: 50% 30%; }
+
+/* ---- Home banner copy (26/11/2026, owner: "thêm nội dung"): each photo brings its own kicker, title, one line about what
+   is worn, two buttons and "Trong ảnh" links to the kinds of clothing in it; the words rise in again with each turn.
+   The short line is now shown on wide screens too, under a stronger fade on the left so white text reads on any photo. ---- */
+:root:root:root body.studio .campaign-hero-single::after {
+  background: linear-gradient(0deg, rgb(0 0 0 / .66) 0%, rgb(0 0 0 / .3) 40%, transparent 66%), linear-gradient(90deg, rgb(0 0 0 / .5), rgb(0 0 0 / .14) 46%, transparent 64%); }
+:root:root:root body.studio .campaign-hero-single .campaign-hero-kicker { font-size: 12px; letter-spacing: .2em; }
+:root:root:root body.studio .campaign-hero-single .campaign-hero-text { display: block; max-width: 50ch; margin: 0 0 22px; font-size: clamp(14px, 1.05vw, 17px); line-height: 1.6; color: rgb(255 255 255 / .94); text-shadow: 0 1px 10px rgb(0 0 0 / .35); }
+:root:root:root body.studio .campaign-hero-tags { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 18px; }
+:root:root:root body.studio .campaign-hero-tags span { margin-right: 4px; font-size: 11px; letter-spacing: .18em; text-transform: uppercase; color: rgb(255 255 255 / .86); }
+:root:root:root body.studio .campaign-hero-tags a { display: inline-flex; align-items: center; min-height: 32px; padding: 0 14px; border: 1px solid rgb(255 255 255 / .6); border-radius: 999px;
+  background: rgb(0 0 0 / .28); backdrop-filter: blur(6px); color: #ffffff; font-size: 12px; letter-spacing: .04em; text-decoration: none; transition: background .2s ease, color .2s ease; }
+:root:root:root body.studio .campaign-hero-tags a:hover, :root:root:root body.studio .campaign-hero-tags a:focus-visible { background: #ffffff; color: #111111; }
+:root:root:root body.studio .campaign-hero-tags a:focus-visible { outline: 2px solid #ffffff; outline-offset: 3px; }
+@keyframes hyma-hero-copy-in { from { opacity: 0; translate: 0 18px; } }
+:root:root:root body.studio .campaign-hero-single .campaign-hero-copy > * { animation: hyma-hero-copy-in .7s cubic-bezier(.2, .7, .2, 1) both; }
+:root:root:root body.studio .campaign-hero-single .campaign-hero-copy > :nth-child(2) { animation-delay: .08s; }
+:root:root:root body.studio .campaign-hero-single .campaign-hero-copy > :nth-child(3) { animation-delay: .16s; }
+:root:root:root body.studio .campaign-hero-single .campaign-hero-copy > :nth-child(4) { animation-delay: .24s; }
+:root:root:root body.studio .campaign-hero-single .campaign-hero-copy > :nth-child(5) { animation-delay: .32s; }
+@media (prefers-reduced-motion: reduce) { :root:root:root body.studio .campaign-hero-single .campaign-hero-copy > * { animation: none; } }
+@media (min-width: 901px) {
+  :root:root:root:root body.studio .campaign-hero-single .campaign-hero-title { margin: 10px 0 14px; font-size: clamp(44px, 4.4vw, 88px); }
+}
+@media (max-width: 700px) {
+  :root:root:root body.studio .campaign-hero-single .campaign-hero-copy { bottom: 28px; }
+  :root:root:root body.studio .campaign-hero-single .campaign-hero-text { margin-bottom: 18px; font-size: 14px; }
+  :root:root:root body.studio .campaign-hero-tags { margin-top: 14px; gap: 6px; }
+}
+/* Phones: the two buttons share one row so the copy stays low and leaves the model's face clear. */
+@media (max-width: 700px) {
+  :root:root:root body.studio .campaign-hero-single .campaign-hero-actions { flex-wrap: nowrap; gap: 8px; }
+  :root:root:root:root:root body.studio .campaign-hero-single .campaign-hero-actions .button { flex: 1 1 0; min-width: 0; min-height: 46px; padding: 0 10px; justify-content: center; gap: 8px; font-size: 12px; letter-spacing: .08em; white-space: nowrap; }
+  :root:root:root body.studio .campaign-hero-single .campaign-hero-text { font-size: 13px; line-height: 1.55; }
+}
+@media (max-width: 700px) {
+  :root:root:root body.studio .campaign-hero-tags span { margin-right: 0; letter-spacing: .1em; }
+  :root:root:root body.studio .campaign-hero-tags a { padding: 0 10px; }
+}
+/* Banner title: JetBrains Mono stops at weight 800 and has no width axis, so the old 900 / 112% (from Archivo) only asked
+   for what the font cannot give; say what is drawn. */
+:root:root:root:root body.studio .campaign-hero-single .campaign-hero-title { font-weight: 800; font-stretch: normal; }
+
+/* ---- Top bar = running strip (owner, 26/11/2026, from a sample): black #111111, lime #B8F23A words in bold capitals,
+   pink #FF5A85 stars between them. Lime on black is 14:1. It stops under the pointer, on focus and with the pause button. ---- */
+:root:root:root:root body.studio .announcement.announcement-marquee { position: relative; display: flex; align-items: stretch; justify-content: flex-start; height: 40px; padding: 0; gap: 0;
+  overflow: hidden; background: #111111; border: 0; color: #b8f23a; }
+:root:root:root body.studio .announcement-marquee .ticker-viewport { flex: 1 1 auto; min-width: 0; overflow: hidden; }
+:root:root:root body.studio .announcement-marquee .ticker-track { display: flex; width: max-content; height: 100%; animation: hyma-ticker 46s linear infinite; }
+:root:root:root body.studio .announcement-marquee:is(:hover, :focus-within, .is-paused) .ticker-track { animation-play-state: paused; }
+@keyframes hyma-ticker { to { transform: translateX(-33.3333%); } }
+:root:root:root body.studio .announcement-marquee .ticker-row { display: flex; align-items: center; margin: 0; padding: 0; list-style: none; }
+:root:root:root body.studio .announcement-marquee .ticker-row li { display: flex; align-items: center; white-space: nowrap; }
+:root:root:root:root:root body.studio .announcement-marquee .ticker-row a { padding: 0 30px; color: #b8f23a; font-size: 13px; font-weight: 700; line-height: 40px; letter-spacing: .12em;
+  text-transform: uppercase; text-decoration: none; text-underline-offset: 5px; }
+:root:root:root:root:root body.studio .announcement-marquee .ticker-row a:hover { text-decoration: underline; text-decoration-thickness: 1px; }
+:root:root:root:root:root body.studio .announcement-marquee .ticker-row a:focus-visible { outline: 2px solid #b8f23a; outline-offset: -6px; }
+:root:root:root:root:root body.studio .announcement-marquee .ticker-star { color: #ff5a85; font-size: 13px; line-height: 1; }
+:root:root:root:root:root body.studio .announcement-marquee .ticker-toggle { position: relative; flex: 0 0 auto; display: grid; place-items: center; width: 52px; margin: 0; padding: 0;
+  border: 0; background: #111111; color: #b8f23a; font: 700 13px/1 'JetBrains Mono', ui-monospace, monospace; cursor: pointer; }
+/* A soft fade so words slide under the button rather than being cut at its edge. */
+:root:root:root body.studio .announcement-marquee .ticker-toggle::before { content: ''; position: absolute; top: 0; bottom: 0; right: 100%; width: 36px; background: linear-gradient(90deg, rgb(17 17 17 / 0), #111111); pointer-events: none; }
+:root:root:root body.studio .announcement-marquee .ticker-toggle:hover { color: #111111; background: #b8f23a; }
+:root:root:root body.studio .announcement-marquee .ticker-toggle:focus-visible { outline: 2px solid #b8f23a; outline-offset: -4px; }
+@media (max-width: 700px) {
+  :root:root:root:root body.studio .announcement.announcement-marquee { height: 34px; }
+  :root:root:root:root:root body.studio .announcement-marquee .ticker-row a { padding: 0 20px; font-size: 12px; line-height: 34px; letter-spacing: .1em; }
+  :root:root:root body.studio .announcement-marquee .ticker-track { animation-duration: 38s; }
+  :root:root:root:root:root body.studio .announcement-marquee .ticker-toggle { width: 42px; }
+}
+/* Reduced motion: no movement; the first copy can be scrolled sideways instead. */
+@media (prefers-reduced-motion: reduce) {
+  :root:root:root body.studio .announcement-marquee .ticker-track { animation: none; }
+  :root:root:root body.studio .announcement-marquee .ticker-viewport { overflow-x: auto; scrollbar-width: none; }
+  :root:root:root body.studio .announcement-marquee .ticker-row[aria-hidden] { display: none; }
+  :root:root:root body.studio .announcement-marquee .ticker-toggle { display: none; }
+}
+/* Running strip recoloured (owner, 26/11/2026, second sample): lime green #8DC63F bar, near-black #111111 words and stars
+   (9.3:1). Same words as before. */
+:root:root:root:root body.studio .announcement.announcement-marquee { background: #8dc63f; color: #111111; }
+:root:root:root:root:root body.studio .announcement-marquee .ticker-row a { color: #111111; }
+:root:root:root:root:root body.studio .announcement-marquee .ticker-row a:focus-visible { outline-color: #111111; }
+:root:root:root:root:root body.studio .announcement-marquee .ticker-star { color: #111111; }
+:root:root:root:root:root body.studio .announcement-marquee .ticker-toggle { background: #8dc63f; color: #111111; }
+:root:root:root:root body.studio .announcement-marquee .ticker-toggle::before { background: linear-gradient(90deg, rgb(141 198 63 / 0), #8dc63f); }
+:root:root:root:root:root body.studio .announcement-marquee .ticker-toggle:hover { background: #111111; color: #8dc63f; }
+:root:root:root:root body.studio .announcement-marquee .ticker-toggle:focus-visible { outline-color: #111111; }
+
+/* Sign-in portrait when the page is not wearing the studio skin (the admin gate drops body.studio).
+   The old sheet pins this sentence to the bottom of a short frame, so it runs off the photo and covers
+   the season line underneath. Keep the photo whole and let the sentence sit in the column below it. */
+:root:root:root body:not(.studio) .auth-art { height: auto; display: flex; flex-direction: column; gap: 26px; overflow: visible; }
+:root:root:root body:not(.studio) .auth-art-frame { position: relative; margin: 0; }
+:root:root:root body:not(.studio) .auth-art-frame picture { display: block; height: auto; aspect-ratio: 4 / 5; overflow: hidden; }
+:root:root:root body:not(.studio) .auth-art img { display: block; width: 100%; height: auto; aspect-ratio: 4 / 5; object-fit: cover; filter: none; }
+:root:root:root body:not(.studio) .auth-art-label { position: absolute; left: 0; bottom: 22px; display: inline-block; max-width: calc(100% - 12px); padding: 9px 14px 9px 16px; background: #111111; color: #ffffff; font: 400 12px/1.35 'JetBrains Mono', ui-monospace, monospace; letter-spacing: .04em; text-transform: uppercase; }
+:root:root:root body:not(.studio) .auth-art-label b { font: italic 400 17px/1 'Instrument Serif', 'Times New Roman', serif; letter-spacing: 0; text-transform: none; }
+:root:root:root body:not(.studio) .auth-art-copy { display: grid; gap: 12px; width: 100%; max-width: 100%; min-width: 0; }
+:root:root:root body:not(.studio) .auth-art-kicker { display: block; max-width: 100%; overflow-wrap: anywhere; }
+:root:root:root body:not(.studio) .auth-art h2 { position: static; left: auto; right: auto; bottom: auto; width: auto; max-width: 100%; margin: 0; color: var(--ink, #111); font: 400 27px/1.35 var(--serif); text-wrap: balance; overflow-wrap: anywhere; }
+:root:root:root body:not(.studio) .auth-art h2 em { font-style: italic; }
+@media (max-width: 700px) {
+  :root:root:root body:not(.studio) .auth-art h2 { font-size: 23px; }
+}
+@media (max-width: 600px) {
+  :root:root:root body:not(.studio) .auth-art { display: none; }
+}

@@ -12,7 +12,7 @@ def configured():
 
 def transfer_content(order):
     # Short, accent-free and unique: banks strip diacritics and limit the description length.
-    return f'NERA{order.id:05d}'
+    return f'HYMA{order.id:05d}'
 
 def payment_info(order):
     content = transfer_content(order)

@@ -25,9 +25,10 @@ import { StyleQuiz } from './modals';
  * 09/11/2026 sit between the bomber and the coat, at the back of the ring, and come round when it turns.
  * Found by name; anything missing (an older database) is filled from the most popular designs, so the ring is always full.
  */
-const PICKS = ['Giày cao gót Fleur', 'Áo blazer Linen', 'Bộ suit Gentleman', 'Áo bomber Terra',
+export const HERO_PICKS = ['Giày cao gót Fleur', 'Áo blazer Linen', 'Bộ suit Gentleman', 'Áo bomber Terra',
   'Áo trench xanh Ciel', 'Đầm midi sơ mi Élise', 'Áo denim Daily', 'Đầm dạ hội Ruby', 'Áo blazer kẻ Atelier',
   'Áo khoác Bordeaux'];
+const PICKS = HERO_PICKS;
 const COUNT = PICKS.length;
 /** The card that starts in the centre (the blazer, as in the picture). */
 const START = 1;
@@ -87,27 +88,28 @@ function offset(i: number, pos: number, n: number) {
   return d;
 }
 
-export function HeroCarousel({ onSettled }: { onSettled?: () => void } = {}) {
+export function HeroCarousel({ onSettled, total }: { onSettled?: () => void; total?: number } = {}) {
   const { showModal } = useApp();
   const { data, error, reload } = useAsync(loadPicks, []);
   useEffect(() => { if (data || error) onSettled?.(); }, [data, error, onSettled]);
   const items = useMemo(() => (data || []).slice(0, COUNT), [data]);
 
   return (
-    <section className="nera-hero" aria-labelledby="nera-hero-title">
-      <div className="container nera-hero-inner">
-        <div className="nera-hero-copy">
-          <span className="nera-hero-eyebrow">NÉRA / TUYỂN TẬP MỚI</span>
-          <h1 id="nera-hero-title">Tủ đồ <br />của bạn, <br />mở ra.</h1>
+    <section className="hyma-hero" aria-labelledby="hyma-hero-title">
+      <div className="container hyma-hero-inner">
+        <div className="hyma-hero-copy">
+          <span className="hyma-hero-eyebrow">HỲ.MA / TUYỂN TẬP MỚI</span>
+          <h1 id="hyma-hero-title">Tủ đồ <br />của bạn, <br /><em>mở ra.</em></h1>
           <p>Những thiết kế được yêu thích nhất đang treo sẵn trên vòng treo. Kéo để xoay, chạm vào một món để xem kỹ.</p>
-          <div className="nera-hero-actions">
+          <div className="hyma-hero-actions">
             <A className="button primary" href="/san-pham">Xem toàn bộ bộ sưu tập</A>
             <button type="button" className="button outline" data-studio-action="quiz" onClick={() => showModal(<StyleQuiz />, true)}>Tìm gu của tôi</button>
           </div>
-          <ul className="nera-hero-benefits">
-            <li><Icon name="truck" /><span>Miễn phí vận chuyển<br />từ 999.000đ</span></li>
-            <li><Icon name="return" /><span>Đổi trả<br />trong 30 ngày</span></li>
-            <li><Icon name="shield" /><span>Thanh toán<br />an toàn</span></li>
+          {/* Shortcuts to what HỲ.MA can do (the shipping/returns promises live in the strip under the campaign cards). */}
+          <ul className="hyma-hero-benefits">
+            <li><A href="/san-pham"><Icon name="grid" /><span><b>{total ? `${total} thiết kế` : 'Toàn bộ thiết kế'}</b>đang mở bán</span></A></li>
+            <li><A href="/tim-bang-anh"><Icon name="camera" /><span><b>Tìm bằng ảnh</b>gặp món tương tự</span></A></li>
+            <li><A href="/so-sanh"><Icon name="compare" /><span><b>So sánh thiết kế</b>chọn dễ hơn</span></A></li>
           </ul>
         </div>
         {error && !data

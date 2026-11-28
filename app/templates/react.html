@@ -7,46 +7,60 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="color-scheme" content="light dark">
   <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
-  <meta name="theme-color" content="#1e140d" media="(prefers-color-scheme: dark)">
-  <meta name="description" content="NÉRA — Khám phá thời trang và tìm thấy phong cách của riêng bạn. Những thiết kế tinh tế, được tuyển chọn dành cho bạn.">
-  <script>try{var t=localStorage.getItem("vela_theme");if(t==="dark"||t==="light")document.documentElement.dataset.theme=t}catch(e){}</script>
-  <title>NÉRA — Khác biệt từ chính bạn</title>
-  <link rel="icon" href="/static/images/favicon.svg?v=4" type="image/svg+xml">
-  <link rel="icon" href="/static/images/favicon-32.png?v=4" type="image/png" sizes="32x32">
-  <link rel="apple-touch-icon" href="/static/images/favicon-180.png?v=4">
+  <meta name="theme-color" content="#111111" media="(prefers-color-scheme: dark)">
+  <meta name="description" content="HỲ.MA — Khám phá thời trang và tìm thấy phong cách của riêng bạn. Những thiết kế tinh tế, được tuyển chọn dành cho bạn.">
+  <script>try{var t=localStorage.getItem("hyma_theme");if(t==="dark"||t==="light")document.documentElement.dataset.theme=t}catch(e){}</script>
+  <title>HỲ.MA — Khác biệt từ chính bạn</title>
+  <link rel="icon" href="/static/images/brand/hyma-wordmark-icon.svg?v=6" type="image/svg+xml">
+  <link rel="icon" href="/static/images/brand/hyma-wordmark-icon-32.png?v=6" type="image/png" sizes="32x32">
+  <link rel="apple-touch-icon" href="/static/images/brand/hyma-wordmark-icon-180.png?v=6">
+  {#- The look of the site, one word (22/11/2026):
+      'editorial' - black, white and grey, fashion-editorial (owner's current choice): css/editorial/ + editorial.css;
+      'fresh'     - the logo's colours: css/fresh/ + fresh.css;
+      'espresso'  - the original brown look: css/*.css alone.
+      The two copies come from scripts/build_fresh_css.py (re-run it after editing a sheet in css/). #}
+  {%- set look = 'editorial' %}
+  {%- set skin = '/static/css/' ~ look ~ '/' if look in ('fresh', 'editorial') else '/static/css/' %}
   <link rel="stylesheet" href="/static/css/fonts.css?v={{ version }}">
-  <link rel="stylesheet" href="/static/css/theme.css?v={{ version }}">
-  <link rel="stylesheet" href="/static/css/style.css?v={{ version }}">
-  <link rel="stylesheet" href="/static/css/experience.css?v={{ version }}">
-  <link rel="stylesheet" href="/static/css/atelier.css?v={{ version }}">
-  <link rel="stylesheet" href="/static/css/announcement.css?v={{ version }}">
-  <link rel="stylesheet" href="/static/css/modern.css?v={{ version }}">
-  <link rel="stylesheet" href="/static/css/studio.css?v={{ version }}">
-  <link rel="stylesheet" href="/static/css/brown.css?v={{ version }}">
-  <link rel="stylesheet" href="/static/css/plus.css?v={{ version }}">
+  <link rel="stylesheet" href="{{ skin }}theme.css?v={{ version }}">
+  <link rel="stylesheet" href="{{ skin }}style.css?v={{ version }}">
+  <link rel="stylesheet" href="{{ skin }}experience.css?v={{ version }}">
+  <link rel="stylesheet" href="{{ skin }}atelier.css?v={{ version }}">
+  <link rel="stylesheet" href="{{ skin }}announcement.css?v={{ version }}">
+  <link rel="stylesheet" href="{{ skin }}modern.css?v={{ version }}">
+  <link rel="stylesheet" href="{{ skin }}studio.css?v={{ version }}">
+  <link rel="stylesheet" href="{{ skin }}brown.css?v={{ version }}">
+  <link rel="stylesheet" href="{{ skin }}plus.css?v={{ version }}">
   {#- Every admin.css rule is scoped to body.route-admin. Shop pages fetch it without waiting on it (it is there when the app moves to /quan-tri). #}
   {%- if studio %}
-  <link rel="stylesheet" href="/static/css/admin.css?v={{ version }}" media="print" onload="this.media='all'">
+  <link rel="stylesheet" href="{{ skin }}admin.css?v={{ version }}" media="print" onload="this.media='all'">
   {%- else %}
-  <link rel="stylesheet" href="/static/css/admin.css?v={{ version }}">
+  <link rel="stylesheet" href="{{ skin }}admin.css?v={{ version }}">
   {%- endif %}
   {#- Last on purpose: turns the main colours (mocha, espresso, champagne, sand) into soft gradients, shop and admin. #}
-  <link rel="stylesheet" href="/static/css/gradient.css?v={{ version }}">
+  <link rel="stylesheet" href="{{ skin }}gradient.css?v={{ version }}">
+  {#- The hand-tuned last layer of the chosen look: shop and admin. #}
+  {%- if look in ('fresh', 'editorial') %}
+  <link rel="stylesheet" href="/static/css/{{ look }}.css?v={{ version }}">
+  {%- endif %}
   {#- Lazy chunks import "./app.js" with no version. Without this map that is a second URL: a second copy of the app starts, and a stale cached one can draw over the current one. #}
   <script type="importmap">{"imports":{"/static/dist/app.js":"/static/dist/app.js?v={{ version }}"}}</script>
   <script type="module" src="/static/dist/app.js?v={{ version }}"></script>
-  {%- if request.url.path == '/' %}
-  {#- The home hero opens on the popular list (Wardrobe.tsx): fetch it alongside the bundle instead of after it. Same URL and credentials mode as api(), so the page's own request is answered from this one. #}
-  <link rel="preload" href="/api/products?sort=popular&limit=24" as="fetch" crossorigin="anonymous">
-  {%- endif %}
 </head>
 <body{% if studio %} class="studio"{% endif %}>
   <!-- Loading veil: the page's own light background, which fades away once the first page is ready (Opening.tsx). Plain HTML/CSS so it shows on the first paint. -->
   <div id="preloader" aria-hidden="true">
-    <div class="preloader-mark"><span class="logo-thin">NÉ</span><span class="logo-bold">RA</span><span class="brand-star"><!-- The NÉRA flower, the same as components/BrandFlower.tsx. --><svg class="nera-flower" viewBox="-50 -50 100 100" aria-hidden="true" focusable="false"><defs><linearGradient id="nera-flower-pre-body" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--nera-flower-rim)"/><stop offset=".32" style="stop-color:var(--nera-flower-light)"/><stop offset=".6" style="stop-color:var(--nera-flower-body)"/><stop offset="1" style="stop-color:var(--nera-flower-edge)"/></linearGradient><linearGradient id="nera-flower-pre-shade" x1="0" y1="0" x2="1" y2="0"><stop offset="0" style="stop-color:var(--nera-flower-edge);stop-opacity:0.6"/><stop offset=".4" style="stop-color:var(--nera-flower-edge);stop-opacity:0"/><stop offset=".8" style="stop-color:var(--nera-flower-light);stop-opacity:0"/><stop offset="1" style="stop-color:var(--nera-flower-light);stop-opacity:0.45"/></linearGradient><linearGradient id="nera-flower-pre-sheen" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".45" stop-color="#fff" stop-opacity=".8"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient></defs><g transform="rotate(-95) translate(2.5 0) scale(45.5)"><path d="M0 0C.26-.25.68-.27 1 0C.68.27.26.25 0 0Z" fill="url(#nera-flower-pre-body)"/><path d="M0 0C.26-.25.68-.27 1 0C.68.27.26.25 0 0Z" fill="url(#nera-flower-pre-shade)"/><path d="M.3-.035C.42-.075.6-.075.72-.04C.6-.015.42-.01.3-.035Z" fill="url(#nera-flower-pre-sheen)"/></g><g transform="rotate(-29.5) translate(2.5 0) scale(44)"><path d="M0 0C.26-.25.68-.27 1 0C.68.27.26.25 0 0Z" fill="url(#nera-flower-pre-body)"/><path d="M0 0C.26-.25.68-.27 1 0C.68.27.26.25 0 0Z" fill="url(#nera-flower-pre-shade)"/><path d="M.3-.035C.42-.075.6-.075.72-.04C.6-.015.42-.01.3-.035Z" fill="url(#nera-flower-pre-sheen)"/></g><g transform="rotate(36) translate(2.5 0) scale(38.5)"><path d="M0 0C.26-.25.68-.27 1 0C.68.27.26.25 0 0Z" fill="url(#nera-flower-pre-body)"/><path d="M0 0C.26-.25.68-.27 1 0C.68.27.26.25 0 0Z" fill="url(#nera-flower-pre-shade)"/><path d="M0 0C.26-.25.68-.27 1 0C.68.27.26.25 0 0Z" fill="#fff" opacity=".14"/><path d="M.3-.035C.42-.075.6-.075.72-.04C.6-.015.42-.01.3-.035Z" fill="url(#nera-flower-pre-sheen)"/></g><g transform="rotate(95) translate(2.5 0) scale(44)"><path d="M0 0C.26-.25.68-.27 1 0C.68.27.26.25 0 0Z" fill="url(#nera-flower-pre-body)"/><path d="M0 0C.26-.25.68-.27 1 0C.68.27.26.25 0 0Z" fill="url(#nera-flower-pre-shade)"/><path d="M.3-.035C.42-.075.6-.075.72-.04C.6-.015.42-.01.3-.035Z" fill="url(#nera-flower-pre-sheen)"/></g><g transform="rotate(180) translate(2.5 0) scale(44.5)"><path d="M0 0C.26-.25.68-.27 1 0C.68.27.26.25 0 0Z" fill="url(#nera-flower-pre-body)"/><path d="M0 0C.26-.25.68-.27 1 0C.68.27.26.25 0 0Z" fill="url(#nera-flower-pre-shade)"/><path d="M.3-.035C.42-.075.6-.075.72-.04C.6-.015.42-.01.3-.035Z" fill="url(#nera-flower-pre-sheen)"/></g></svg></span></div>
+    {#- The wordmark is drawn as SVG text (26/11/2026): its outline is traced, then filled, before the page opens. Since the same day:
+        "HỲ." in the site's JetBrains Mono, "MA" in Playfair Display italic, the accent of the titles. #}
+    <div class="preloader-mark"><svg class="preloader-logo" viewBox="0 0 1000 230" role="img" aria-label="HỲ.MA"><text x="500" y="186" text-anchor="middle"><tspan class="logo-thin">HỲ.</tspan><tspan class="logo-bold">MA</tspan></text></svg></div>
     <div class="preloader-thread"></div>
+    {%- if look == 'editorial' %}
+    <p class="preloader-tagline">Khác biệt từ chính bạn</p>
+    {%- endif %}
   </div>
   <noscript><style>#preloader{display:none}</style></noscript>
+  {#- The tracing starts once the wordmark's font is there (at most 0.7 s), so the outline is never drawn in a fallback face. #}
+  <script>(function(){var p=document.getElementById("preloader");if(!p)return;var done=false,go=function(){if(!done){done=true;p.classList.add("is-drawing")}};setTimeout(go,700);try{Promise.all([document.fonts.load('500 160px "JetBrains Mono"',"HỲ."),document.fonts.load('italic 400 160px "Playfair Display"',"MA")]).then(go,go)}catch(e){go()}})();</script>
   <div id="root"></div>
 </body>
 </html>

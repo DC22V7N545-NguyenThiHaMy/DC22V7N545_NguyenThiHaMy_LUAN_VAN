@@ -2,13 +2,15 @@ import json
 import logging
 import threading
 from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile
-from sqlalchemy import select, func
+from sqlalchemy import delete, select, func
 from sqlalchemy.exc import IntegrityError
 from app.database import get_db, SessionLocal
-from app.models import Product, ProductVariant, ProductImage, User, Order, Interaction, ProductEmbedding, ModelRun, ModelEvaluation, Setting, Category, Brand, now
+from app.models import Product, ProductVariant, ProductImage, User, Order, Interaction, ProductEmbedding, ModelRun, ModelEvaluation, Setting, Category, Brand, NewsletterSubscriber, now
 from app.schemas import ProductIn, TaxonomyIn, AISettings, OrderStatus, Experiment, ModelSettings, VoucherIn, PaymentConfirm
 from app.services import audit
 from app.services.auth import admin_user
+from app.services.seasons import guess_season
+from app.services.product_checks import validate_product
 from app.repositories.catalog import serialize_product, active_products
 from app.routes.api import serialize_order
 from app.ai.hybrid_recommender import get_alpha
@@ -85,26 +87,17 @@ def products(db=Depends(get_db)):
     # ok: CLIP can use it; stale: image, text or model changed since it was made; missing: never made.
     return [{**serialize_product(p), 'clip_text': p.clip_text, 'embedding': 'ok' if p.id in vectors else 'stale' if p.id in stored else 'missing'} for p in catalog]
 
-def validate_product(payload, db):
-    if not db.get(Category, payload.category_id) or not db.get(Brand, payload.brand_id):
-        raise HTTPException(422, 'Danh mục hoặc thương hiệu không tồn tại.')
-    check_assets(payload)
-
-def check_assets(payload):
-    """The image exists under app/static, and sizes are distinct and short (no database access)."""
-    from app.config import ROOT
-    path = (ROOT / 'app' / payload.thumbnail.lstrip('/')).resolve()
-    if not path.is_relative_to((ROOT / 'app/static').resolve()) or not path.is_file():
-        raise HTTPException(422, 'Vui lòng tải lên hoặc chọn một ảnh có thật.')
-    if len(set(payload.sizes)) != len(payload.sizes) or any(len(s) > 20 or not s.strip() for s in payload.sizes):
-        raise HTTPException(422, 'Kích thước không hợp lệ hoặc bị trùng.')
+def product_images(thumbnail, extras):
+    """The main photo first (is_primary), then the extra photos in the admin's order, each once."""
+    paths = [thumbnail] + [p for p in dict.fromkeys(extras) if p != thumbnail]
+    return [ProductImage(image_path=path, is_primary=i == 0) for i, path in enumerate(paths)]
 
 @router.post('/products', status_code=201)
 def create_product(payload: ProductIn, db=Depends(get_db)):
     validate_product(payload, db)
-    product = Product(**payload.model_dump(exclude={'stock', 'sizes'}))
+    product = Product(**payload.model_dump(exclude={'stock', 'sizes', 'season', 'images'}), season=payload.season or guess_season(payload.name, payload.material))
     product.variants = [ProductVariant(size=size.strip(), color=payload.color, stock=payload.stock) for size in payload.sizes]
-    product.images = [ProductImage(image_path=payload.thumbnail, is_primary=True)]
+    product.images = product_images(payload.thumbnail, payload.images or [])
     db.add(product); db.commit()
     return serialize_product(product)
 
@@ -115,16 +108,33 @@ def edit_product(product_id: int, payload: ProductIn, db=Depends(get_db)):
     product = db.get(Product, product_id)
     if not product or not product.active: raise HTTPException(404, 'Không tìm thấy sản phẩm.')
     old_price, old_stock = product.price, sum(v.stock for v in product.variants)
-    for key, value in payload.model_dump(exclude={'stock', 'sizes'}).items(): setattr(product, key, value)
+    # A client that does not send a season (older form, script) leaves the stored one alone.
+    old_thumbnail = product.thumbnail
+    # A client that does not send a design code (older form, script) leaves the stored one alone, like the season.
+    keep = ({'season'} if payload.season is None else set()) | ({'design_code'} if 'design_code' not in payload.model_fields_set else set())
+    for key, value in payload.model_dump(exclude={'stock', 'sizes', 'images'} | keep).items(): setattr(product, key, value)
     existing = {v.size: v for v in product.variants}
     for size in payload.sizes:
         if size in existing:
             existing[size].stock = payload.stock
             existing[size].color = payload.color
+            existing[size].hidden = False      # a removed size put back
         else: product.variants.append(ProductVariant(size=size, color=payload.color, stock=payload.stock))
+    # A size taken off the list goes (25/11/2026: it used to stay at stock 0 and still showed), and so do the carts holding
+    # it. A size that is in an order stays, at stock 0, so the order still shows what was bought.
+    from app.models import CartItem, OrderItem
     for size, variant in existing.items():
-        if size not in payload.sizes: variant.stock = 0
-    product.images = [ProductImage(image_path=payload.thumbnail, is_primary=True)]
+        if size in payload.sizes: continue
+        # Either way the size leaves every cart (25/11/2026: a hidden size was still sitting in a cart).
+        db.execute(delete(CartItem).where(CartItem.product_variant_id == variant.id))
+        if db.scalar(select(OrderItem.id).where(OrderItem.product_variant_id == variant.id).limit(1)):
+            variant.stock = 0
+            variant.hidden = True
+        else:
+            product.variants.remove(variant)
+    # No images sent (older form, scripts): keep the extra photos the design already had.
+    extras = payload.images if payload.images is not None else [i.image_path for i in product.images if not i.is_primary and i.image_path != old_thumbnail]
+    product.images = product_images(payload.thumbnail, extras)
     db.flush()
     # Shoppers who saved the product hear about a price drop or a restock (in-app + e-mail).
     notified = notify_product_change(db, product, old_price, old_stock)
@@ -177,7 +187,22 @@ def delete_taxonomy(kind: str, item_id: int, db=Depends(get_db)):
 @router.get('/users')
 def users(db=Depends(get_db)):
     return [{'id': u.id, 'name': u.full_name, 'email': u.email, 'username': u.username, 'phone': u.phone, 'email_verified': u.email_verified,
-             'google_linked': bool(u.google_sub), 'role': u.role, 'simulated': u.simulated, 'created_at': u.created_at.isoformat()} for u in db.scalars(select(User).order_by(User.id))]
+             'google_linked': bool(u.google_sub), 'facebook_linked': bool(u.facebook_id), 'role': u.role,
+             'simulated': u.simulated, 'created_at': u.created_at.isoformat()} for u in db.scalars(select(User).order_by(User.id))]
+
+@router.get('/newsletter')
+def newsletter_subscribers(db=Depends(get_db)):
+    """Addresses signed up from the footer, newest first (the Người dùng section lists them)."""
+    rows = db.scalars(select(NewsletterSubscriber).order_by(NewsletterSubscriber.created_at.desc(), NewsletterSubscriber.id.desc()))
+    return [{'id': s.id, 'email': s.email, 'user_id': s.user_id, 'created_at': s.created_at.isoformat()} for s in rows]
+
+@router.delete('/newsletter/{subscriber_id}')
+def remove_newsletter_subscriber(subscriber_id: int, db=Depends(get_db)):
+    """Removes an address, e.g. when its owner asks to stop receiving the newsletter."""
+    subscriber = db.get(NewsletterSubscriber, subscriber_id)
+    if not subscriber: raise HTTPException(404, 'Không tìm thấy email đăng ký.')
+    db.delete(subscriber); db.commit()
+    return {'ok': True}
 
 @router.get('/orders')
 def orders(db=Depends(get_db)):
@@ -197,7 +222,7 @@ def update_order(order_id: int, payload: OrderStatus, db=Depends(get_db)):
         if payload.status == 'Đã hủy':
             cancel_order(db, order, 'Cửa hàng đã hủy đơn và hoàn lại tồn kho.')
         else:
-            notes = {'Đang giao': 'Đơn hàng đã được bàn giao cho đơn vị vận chuyển.', 'Đã giao': 'Giao hàng thành công. Cảm ơn bạn đã chọn NÉRA!'}
+            notes = {'Đang giao': 'Đơn hàng đã được bàn giao cho đơn vị vận chuyển.', 'Đã giao': 'Giao hàng thành công. Cảm ơn bạn đã chọn HỲ.MA!'}
             order.status = payload.status
             # Cash on delivery is collected by the courier: a delivered COD order counts as paid.
             if payload.status == 'Đã giao' and order.payment_method == 'cod':
@@ -219,10 +244,10 @@ def confirm_payment(order_id: int, payload: PaymentConfirm, db=Depends(get_db)):
         raise HTTPException(409, 'Đơn này không chờ xác nhận chuyển khoản.')
     if payload.paid:
         order.payment_status = 'Đã thanh toán'
-        add_order_event(db, order, 'Đã thanh toán', f'Cửa hàng đã nhận chuyển khoản NERA{order.id:05d}.', notify_customer=True)
+        add_order_event(db, order, 'Đã thanh toán', f'Cửa hàng đã nhận chuyển khoản HYMA{order.id:05d}.', notify_customer=True)
     else:
         order.payment_status = 'Chờ thanh toán'
-        add_order_event(db, order, 'Chưa nhận được chuyển khoản', f'Vui lòng kiểm tra lại giao dịch với nội dung NERA{order.id:05d}.', notify_customer=True)
+        add_order_event(db, order, 'Chưa nhận được chuyển khoản', f'Vui lòng kiểm tra lại giao dịch với nội dung HYMA{order.id:05d}.', notify_customer=True)
     db.commit()
     db.refresh(order)
     return serialize_order(order)
@@ -237,7 +262,7 @@ def report(days: int = Query(30, ge=1, le=365), db=Depends(get_db)):
     from fastapi.responses import Response
     from app.services.analytics import report_xlsx
     return Response(report_xlsx(db, days), media_type='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-                    headers={'Content-Disposition': f'attachment; filename="nera-bao-cao-{days}-ngay-{now():%Y%m%d}.xlsx"'})
+                    headers={'Content-Disposition': f'attachment; filename="hyma-bao-cao-{days}-ngay-{now():%Y%m%d}.xlsx"'})
 
 @router.get('/export/{kind}')
 def export(kind: str, db=Depends(get_db)):
@@ -245,7 +270,7 @@ def export(kind: str, db=Depends(get_db)):
     from app.services.analytics import EXPORTS, export_csv
     if kind not in EXPORTS: raise HTTPException(404, 'Không có loại dữ liệu này.')
     return Response(export_csv(db, kind), media_type='text/csv; charset=utf-8',
-                    headers={'Content-Disposition': f'attachment; filename="nera-{kind}-{now():%Y%m%d}.csv"'})
+                    headers={'Content-Disposition': f'attachment; filename="hyma-{kind}-{now():%Y%m%d}.csv"'})
 
 @router.get('/vouchers')
 def vouchers(db=Depends(get_db)):
@@ -285,6 +310,7 @@ def interactions(db=Depends(get_db)):
 @router.get('/ai/status')
 def ai_status(db=Depends(get_db)):
     from app.config import settings
+    from app.services.methodology import cf_stats
     from app.ai.content_recommender import load_embeddings
     products = active_products(db)
     vectors = load_embeddings(db, products)
@@ -292,22 +318,6 @@ def ai_status(db=Depends(get_db)):
     return {'model': settings.clip_model, 'device': settings.clip_device, 'products': len(products), 'embeddings': len(vectors), 'ready': bool(vectors), 'alpha': get_alpha(db),
             'runs': [serialize_run(r) for r in db.scalars(select(ModelRun).order_by(ModelRun.id.desc()).limit(15))],
             'embedding_health': embedding_health(db, products), 'cf': cf_stats(db, products)}
-
-def cf_stats(db, products):
-    """What the behaviour model is built from right now, and whether the in-memory model matches the current data."""
-    from app.ai.hybrid_recommender import _fitted
-    from app.ai.model_config import get_config
-    from app.services.interactions import WEIGHTS
-    rows = db.execute(select(Interaction.user_id, Interaction.product_id)).all()
-    ids = {p.id for p in products}
-    pairs = {(u, p) for u, p in rows if p in ids}
-    users, items = {u for u, _ in pairs}, {p for _, p in pairs}
-    version = (tuple(db.execute(select(func.count(Interaction.id), func.max(Interaction.id), func.max(Interaction.created_at), func.sum(Interaction.interaction_weight))).one()), tuple(p.id for p in products))
-    last = db.scalars(select(ModelRun).where(ModelRun.kind == 'rebuild-cf').order_by(ModelRun.id.desc()).limit(1)).first()
-    return {'engine': get_config(db)['engine'], 'interactions': len(rows), 'users': len(users), 'items': len(items), 'catalog': len(ids),
-            'sparsity': 1 - len(pairs) / max(1, len(users) * len(ids)), 'weights': WEIGHTS,
-            'cached': _fitted['version'] == version, 'cached_models': len(_fitted['models']),
-            'last_rebuild': {'id': last.id, 'status': last.status, 'at': last.created_at.isoformat()} if last else None}
 
 @router.put('/ai/settings')
 def ai_settings(payload: AISettings, db=Depends(get_db), user=Depends(admin_user)):
@@ -329,7 +339,8 @@ def model_settings(db=Depends(get_db)):
 def save_model_settings(payload: ModelSettings, db=Depends(get_db), user=Depends(admin_user)):
     from app.ai.model_config import get_config, save_config
     before = get_config(db)
-    after = save_config(db, {'image_weight': before['image_weight'] if payload.image_weight is None else payload.image_weight, 'cold_ramp': before['cold_ramp'] if payload.cold_ramp is None else payload.cold_ramp, 'engine': payload.engine, 'gamma': payload.gamma, 'markov_weight': payload.markov_weight, 'text_weight': payload.text_weight,
+    after = save_config(db, {'image_weight': before['image_weight'] if payload.image_weight is None else payload.image_weight, 'cold_ramp': before['cold_ramp'] if payload.cold_ramp is None else payload.cold_ramp,
+                            'mmr_lambda': before['mmr_lambda'] if payload.mmr_lambda is None else payload.mmr_lambda, 'engine': payload.engine, 'gamma': payload.gamma, 'markov_weight': payload.markov_weight, 'text_weight': payload.text_weight,
                             'als': {'factors': payload.als_factors, 'regularization': payload.als_regularization, 'confidence': payload.als_confidence},
                             'ease': {'regularization': payload.ease_regularization},
                             'rp3beta': {'alpha': payload.rp3_alpha, 'beta': payload.rp3_beta}})
@@ -369,10 +380,11 @@ def settings_overview(db=Depends(get_db)):
     from app.config import settings
     from app.services.commerce import ZONES, FREE_SHIPPING_FROM
     return {
-        'appearance': {'frontend': settings.frontend, 'theme': 'NÉRA Modern Atelier (sáng / tối theo hệ thống hoặc nút trên header)'},
+        'appearance': {'frontend': settings.frontend, 'theme': 'HỲ.MA Modern Atelier (sáng / tối theo hệ thống hoặc nút trên header)'},
         'operations': {'free_shipping_from': FREE_SHIPPING_FROM, 'zones': len(ZONES), 'payment_timeout_minutes': settings.payment_timeout_minutes,
                        'vietqr': bool(settings.vietqr_bank and settings.vietqr_account_no), 'payos': bool(settings.payos_client_id and settings.payos_api_key and settings.payos_checksum_key),
-                       'email': bool(settings.smtp_host), 'google_login': bool(settings.google_client_id and settings.google_client_secret)},
+                       'email': bool(settings.smtp_host), 'google_login': bool(settings.google_client_id and settings.google_client_secret),
+                       'facebook_login': bool(settings.facebook_app_id and settings.facebook_app_secret)},
         'security': {'cookie_secure': settings.cookie_secure, 'cookie_samesite': settings.cookie_samesite, 'session_days': settings.session_days,
                      'rate_limit_per_minute': settings.rate_limit_per_minute, 'ai_rate_limit_per_minute': settings.ai_rate_limit_per_minute,
                      'max_upload_mb': settings.max_upload_mb, 'cors_origins': len(settings.cors_origin_list)},
@@ -454,10 +466,6 @@ def evaluations(db=Depends(get_db)):
     runs = list(db.scalars(select(ModelRun).where(ModelRun.kind == 'evaluate', ModelRun.status == 'completed').order_by(ModelRun.id.desc()).limit(10)))
     return [serialize_run(r) for r in runs]
 
-DATASET_SOURCE = ('Catalog gồm ảnh biên tập Unsplash và 240 sản phẩm Fashion Product Images có ảnh gốc riêng. Metadata nguồn lưu trong '
-                  'catalog-manifest.json, nguồn ảnh và giấy phép trong catalog-provenance.json. Giá, chất liệu, đánh giá mẫu, đơn hàng và '
-                  'tương tác seed được gắn nhãn minh họa/mô phỏng.')
-
 @router.get('/methodology')
 def methodology(db=Depends(get_db)):
     """The recommender as it runs now, for the thesis page and its export (app/services/methodology.py). Read-only."""
@@ -468,29 +476,13 @@ def methodology(db=Depends(get_db)):
 def dataset(db=Depends(get_db)):
     products = active_products(db)
     from app.ai.clip_encoder import image_path
+    from app.services.methodology import DATASET_SOURCE, catalog_quality
     return {'products': len(products), 'valid_images': sum(image_path(p) is not None for p in products),
             'simulated_users': db.scalar(select(func.count(User.id)).where(User.simulated.is_(True))),
             'simulated_interactions': db.scalar(select(func.count(Interaction.id)).where(Interaction.simulated.is_(True))),
             'source': DATASET_SOURCE,
-            'csv_columns': ['name', 'description', 'price', 'gender', 'color', 'material', 'style', 'thumbnail', 'category', 'brand', 'clip_text'],
+            'csv_columns': ['name', 'description', 'price', 'gender', 'color', 'material', 'style', 'season', 'thumbnail', 'category', 'brand', 'clip_text'],
             'health': data_health(db, products), 'quality': catalog_quality(db, products)}
-
-def catalog_quality(db, products):
-    """Fields the recommenders read (CLIP uses the photo and the text; filters use colour and size), and how recent the data is."""
-    from sqlalchemy import text
-    from app.ai.clip_encoder import image_path
-    blank = lambda value: not (value or '').strip()
-    try:
-        schema = db.execute(text('SELECT version_num FROM alembic_version')).scalar()
-    except Exception:
-        db.rollback(); schema = None
-    latest = lambda query: (lambda v: v.isoformat() if v else None)(db.scalar(query))
-    return {'missing': {'image': sum(image_path(p) is None for p in products), 'description': sum(blank(p.description) for p in products),
-                        'material': sum(blank(p.material) for p in products), 'clip_text': sum(blank(p.clip_text) for p in products),
-                        'variants_in_stock': sum(not any(v.stock > 0 for v in p.variants) for p in products)},
-            'latest_product': latest(select(func.max(Product.created_at))), 'latest_interaction': latest(select(func.max(Interaction.created_at))),
-            'latest_real_interaction': latest(select(func.max(Interaction.created_at)).where(Interaction.simulated.is_(False))),
-            'latest_embedding': latest(select(func.max(ProductEmbedding.updated_at))), 'schema_version': schema}
 
 MAX_CSV_BYTES = 2 * 1024 * 1024
 

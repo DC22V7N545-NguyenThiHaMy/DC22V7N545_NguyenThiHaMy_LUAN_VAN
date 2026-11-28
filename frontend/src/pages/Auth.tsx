@@ -3,7 +3,7 @@ import { api, ApiError, errorMessage } from '../api';
 import { A, Breadcrumb } from '../components/common';
 import { Img } from '../components/Img';
 import { useApp } from '../context';
-import { GoogleMark, Icon } from '../icons';
+import { FacebookMark, GoogleMark, Icon } from '../icons';
 
 type Mode = 'login' | 'register' | 'verify' | 'forgot' | 'reset';
 
@@ -16,7 +16,7 @@ function Field({ id, name, label, attrs }: FieldProps) {
       <label htmlFor={id}>{label}</label>
       <div className="password-field">
         <input id={id} name={name} {...attrs} type={shown ? 'text' : 'password'} />
-        <button type="button" className="password-toggle" aria-controls={id} aria-pressed={shown} onClick={() => setShown(v => !v)}>{shown ? 'Ẩn' : 'Hiện'}<span className="visually-hidden"> mật khẩu</span></button>
+        <button type="button" className="password-toggle" aria-controls={id} aria-pressed={shown} aria-label={shown ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'} onClick={() => setShown(v => !v)}><Icon name={shown ? 'eye-off' : 'eye'} /></button>
       </div>
     </div>
   );
@@ -92,9 +92,9 @@ export function AuthPanel() {
         throw err;
       }
       const user = await syncUser();
-      toast({ login: 'Chào mừng bạn trở lại.', verify: 'Email đã được xác nhận. Chào mừng bạn đến với NÉRA.', reset: 'Đã đặt mật khẩu mới. Các phiên đăng nhập cũ đã được đăng xuất.' }[mode as 'login' | 'verify' | 'reset']);
-      const back = sessionStorage.getItem('vela_return');
-      sessionStorage.removeItem('vela_return');
+      toast({ login: 'Chào mừng bạn trở lại.', verify: 'Email đã được xác nhận. Chào mừng bạn đến với HỲ.MA.', reset: 'Đã đặt mật khẩu mới. Các phiên đăng nhập cũ đã được đăng xuất.' }[mode as 'login' | 'verify' | 'reset']);
+      const back = sessionStorage.getItem('hyma_return');
+      sessionStorage.removeItem('hyma_return');
       setMode('login');
       go(back?.startsWith('/') && !back.startsWith('//') ? back : user?.role === 'admin' ? '/quan-tri' : '/danh-rieng-cho-ban');
     } catch (err) {
@@ -150,9 +150,15 @@ export function AuthPanel() {
     <section className="container page-space">
       <Breadcrumb label="Tài khoản" />
       <div className="auth-page">
-        <div className="auth-art"><Img src="/static/images/hero-beige.jpg" alt="Phong cách thanh lịch của NÉRA" style={{ objectPosition: '62% center' }} sizes="(max-width: 900px) 100vw, 460px" /><h2>Một tủ đồ.<br />Rất nhiều phiên bản<br />của chính bạn.</h2></div>
+        <div className="auth-art">
+          {/* The owner's winter picture (23/11/2026): a portrait frame cut to the photo, a thin offset line behind it and a
+              small season label, in the black-and-white editorial look. */}
+          <figure className="auth-art-frame">
+            <Img src="/static/images/auth-winter.jpg" alt="Cô gái mặc áo khoác da lộn viền lông màu kem, ngồi trên ghế gỗ phủ tuyết" width={800} height={1200} style={{ objectPosition: 'center 18%' }} sizes="(max-width: 900px) 100vw, 460px" />
+            <figcaption className="auth-art-label"><b>Thu Đông 2026</b> Tuyển chọn mùa đông</figcaption>
+          </figure><div className="auth-art-copy"><span className="auth-art-kicker">HỲ.MA · Tủ đồ của bạn</span><h2>Một tủ đồ.<br /><em>Rất nhiều phiên bản<br />của chính bạn.</em></h2><p>Lưu món yêu thích, theo dõi đơn hàng và nhận gợi ý theo gu riêng.</p></div></div>
         <div className="auth-form">
-          <span className="small-label">CHÀO MỪNG ĐẾN NÉRA</span>
+          <span className="small-label">CHÀO MỪNG ĐẾN HỲ.MA</span>
           <h1>{title}</h1>
           <p>{lead}</p>
           {(mode === 'login' || register) && (
@@ -169,11 +175,16 @@ export function AuthPanel() {
           </form>
           {code && <div className="auth-links"><ResendButton resendAt={resendAt} onResend={resend} /><button type="button" data-auth-mode="login" onClick={() => switchMode('login')}>Quay lại đăng nhập</button></div>}
           {mode === 'forgot' && <div className="auth-links"><button type="button" data-auth-mode="login" onClick={() => switchMode('login')}>Quay lại đăng nhập</button></div>}
-          {mode === 'login' && <div className="auth-links"><button type="button" data-auth-mode="forgot" onClick={() => switchMode('forgot')}>Quên mật khẩu?</button></div>}
-          {(mode === 'login' || register) && providers.google && (
+          {mode === 'login' && <div className="auth-links is-center"><button type="button" data-auth-mode="forgot" onClick={() => switchMode('forgot')}>Quên mật khẩu?</button></div>}
+          {(mode === 'login' || register) && (
             <>
               <div className="auth-divider"><span>hoặc</span></div>
-              <a className="button outline wide google-button" href="/api/auth/google/start"><GoogleMark /> {register ? 'Đăng ký' : 'Đăng nhập'} bằng Google</a>
+              <div className="auth-social">
+                {providers.google && <a className="button outline wide google-button" href="/api/auth/google/start"><GoogleMark /> {register ? 'Đăng ký' : 'Đăng nhập'} bằng Google</a>}
+                {providers.facebook
+                  ? <a className="button outline wide facebook-button" href="/api/auth/facebook/start"><FacebookMark /> {register ? 'Đăng ký' : 'Đăng nhập'} bằng Facebook</a>
+                  : <button type="button" className="button outline wide facebook-button" onClick={() => toast('Đăng nhập bằng Facebook chưa được cấu hình. Thêm FACEBOOK_APP_ID và FACEBOOK_APP_SECRET vào file .env rồi khởi động lại.', true)}><FacebookMark /> {register ? 'Đăng ký' : 'Đăng nhập'} bằng Facebook</button>}
+              </div>
             </>
           )}
           {(mode === 'login' || register) && <p className="form-hint" style={{ marginTop: 17 }}>Khi tiếp tục, bạn đồng ý với <A href="/thong-tin/bao-mat" style={{ textDecoration: 'underline' }}>chính sách quyền riêng tư</A>.</p>}

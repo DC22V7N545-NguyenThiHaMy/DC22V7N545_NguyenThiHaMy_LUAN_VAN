@@ -1,4 +1,4 @@
-"""Generate NERA-UML.mdj (StarUML 7) with one sequence diagram per feature of the NÉRA system.
+"""Generate HYMA-UML.mdj (StarUML 7) with one sequence diagram per feature of the HỲ.MA system.
 
 Run from the repository root:  .venv\\Scripts\\python.exe docs/uml/build_sequence.py
 The diagrams are defined below as plain data (participants + messages), so they stay in step with the code: change the
@@ -11,7 +11,7 @@ import os
 from pathlib import Path
 from xml.sax.saxutils import escape
 
-OUT = Path(__file__).with_name('NERA-UML.mdj')
+OUT = Path(__file__).with_name('HYMA-UML.mdj')
 
 # Participants used across diagrams (short key -> lifeline name), so every diagram names things the same way.
 P = {
@@ -29,27 +29,31 @@ DIAGRAMS = [
             ('auth', 'db', '>', 'tra phiên (SHA-256 token)'), ('db', 'auth', '<', 'user'), ('auth', 'api', '<', 'user | khách'),
             ('api', 'rec', '>', 'gợi ý / tìm kiếm / phối đồ'), ('rec', 'db', '>', 'đọc sản phẩm + tương tác'), ('rec', 'npz', '>', 'đọc vector CLIP'),
             ('rec', 'clip', '>', 'mã hóa câu / ảnh truy vấn'), ('clip', 'rec', '<', 'vector 512 chiều'), ('rec', 'api', '<', 'danh sách + lý do'),
-            ('api', 'com', '>', 'giỏ hàng / đặt hàng / thanh toán'), ('com', 'db', '>', 'ghi đơn, sự kiện, thông báo'), ('com', 'mail', '~', 'email xác nhận / cập nhật'),
-            ('api', 'ui', '<', 'JSON'), ('ui', 'kh', '<', 'hiển thị (rèm 3D, tủ đồ 3D)'),
+            ('api', 'com', '>', 'giỏ hàng / đặt hàng / thanh toán'), ('com', 'db', '>', 'ghi đơn, sự kiện, thông báo'), ('com', 'mail', '>', 'email xác nhận / cập nhật'),
+            ('api', 'ui', '<', 'JSON'), ('ui', 'kh', '<', 'hiển thị (màn che chuyển trang, vòng treo / tủ đồ 3D)'),
         ]),
         ('01 Khởi động máy chủ', ['qt', 'api', 'mig', 'db', 'clip', 'npz'], [
             ('qt', 'api', '>', 'start.ps1 → uvicorn app.main'), ('api', 'mig', '>', 'upgrade_database()'), ('mig', 'db', '>', 'create_all + ALTER cũ'),
-            ('mig', 'db', '>', 'alembic upgrade head (0001→0005)'), ('db', 'mig', '<', 'phiên bản CSDL'), ('mig', 'api', '<', 'sẵn sàng'),
+            ('mig', 'db', '>', 'alembic upgrade head (0001→0008)'), ('db', 'mig', '<', 'phiên bản CSDL'), ('mig', 'api', '<', 'sẵn sàng'),
             ('api', 'db', '>', 'đánh dấu tác vụ dở dang = thất bại'), ('api', 'clip', '~', 'luồng nền: nạp CLIP (CLIP_WARMUP)'),
-            ('clip', 'npz', '>', 'kiểm tra embedding hợp lệ'), ('api', 'qt', '<', 'lắng nghe 127.0.0.1:8010'),
+            ('clip', 'npz', '>', 'kiểm tra embedding hợp lệ'), ('api', 'db', '~', 'luồng nền: mỗi phút hủy đơn online quá hạn, hoàn kho'),
+            ('api', 'qt', '<', 'lắng nghe 127.0.0.1:8010'),
         ]),
-        ('02 Chuyển trang và màn hình loading 3D', ['kh', 'ui', 'gl', 'api'], [
-            ('kh', 'ui', '>', 'mở web'), ('ui', 'kh', '<', 'rèm nhung tĩnh (HTML) phủ màn hình'), ('ui', 'api', '>', 'tải phiên, danh mục'),
-            ('api', 'ui', '<', 'dữ liệu khởi tạo'), ('ui', 'kh', '<', 'kéo rèm mở'), ('ui', 'gl', '~', 'nạp three.js khi rảnh'),
-            ('kh', 'ui', '>', 'bấm link sang trang khác'), ('ui', 'gl', '>', 'curtain.close()'), ('ui', 'api', '>', 'tải dữ liệu trang mới'),
-            ('api', 'ui', '<', 'JSON'), ('ui', '@', '@', 'notifyPageReady()'), ('ui', 'gl', '>', 'curtain.open()'), ('gl', 'kh', '<', 'trang mới hiện ra'),
+        ('02 Mở trang và màn che chuyển trang', ['kh', 'ui', 'gl', 'api'], [
+            ('kh', 'ui', '>', 'mở web'), ('ui', 'kh', '<', 'màn che HTML/CSS (lụa, hoa, chữ HỲ.MA)'), ('ui', 'api', '>', 'tải phiên, danh mục'),
+            ('api', 'ui', '<', 'dữ liệu khởi tạo'), ('ui', '@', '@', 'trang đầu tiên báo sẵn sàng (notifyPageReady)'),
+            ('ui', '@', '@', 'giữ màn che tối thiểu 1,1 giây'), ('ui', 'kh', '<', 'màn che mờ dần, trang hiện lần lượt (playOpening)'),
+            ('ui', 'gl', '~', 'nạp three.js (ruy băng, vòng treo) sau khi trang mở'),
+            ('kh', 'ui', '>', 'bấm logo về trang chủ'), ('ui', '@', '@', 'PageVeil.close() (300 ms)'), ('ui', 'api', '>', 'tải dữ liệu trang chủ'),
+            ('api', 'ui', '<', 'JSON'), ('ui', '@', '@', 'notifyPageReady() (chờ tối đa 2,5 giây)'), ('ui', '@', '@', 'PageVeil.open() + playOpening()'),
+            ('ui', 'kh', '<', 'trang chủ hiện ra; các trang khác chuyển ngay, không có màn che'),
         ]),
     ]),
     ('01 Tài khoản', [
         ('10 Đăng ký và xác nhận email', ['kh', 'ui', 'api', 'auth', 'db', 'mail'], [
             ('kh', 'ui', '>', 'điền tên, username, email, SĐT, mật khẩu'), ('ui', 'api', '>', 'POST /api/auth/register'), ('api', 'db', '>', 'kiểm tra email / username trùng'),
             ('db', 'api', '<', 'chưa tồn tại'), ('api', 'auth', '>', 'băm Argon2, tạo user chưa xác nhận'), ('auth', 'db', '>', 'lưu user + mã 6 số (SHA-256)'),
-            ('api', 'mail', '~', 'gửi mã xác nhận (hết hạn 10 phút)'), ('api', 'ui', '<', '202 chờ xác nhận'), ('kh', 'ui', '>', 'nhập mã 6 số'),
+            ('api', 'mail', '>', 'gửi mã xác nhận (hết hạn 10 phút)'), ('api', 'ui', '<', '202 chờ xác nhận'), ('kh', 'ui', '>', 'nhập mã 6 số'),
             ('ui', 'api', '>', 'POST /api/auth/verify-email'), ('api', 'db', '>', 'so mã, đếm lần sai'), ('api', 'auth', '>', 'tạo phiên'),
             ('auth', 'db', '>', 'lưu hash token'), ('api', 'ui', '<', 'Set-Cookie phiên HttpOnly'), ('ui', 'kh', '<', 'đã đăng nhập'),
         ]),
@@ -65,7 +69,7 @@ DIAGRAMS = [
         ]),
         ('13 Quên và đặt lại mật khẩu', ['kh', 'ui', 'api', 'db', 'mail'], [
             ('kh', 'ui', '>', 'nhập email'), ('ui', 'api', '>', 'POST /api/auth/forgot-password'), ('api', 'db', '>', 'tạo mã đặt lại'),
-            ('api', 'mail', '~', 'gửi mã'), ('api', 'ui', '<', 'cùng một câu trả lời (không lộ email)'), ('kh', 'ui', '>', 'mã + mật khẩu mới'),
+            ('api', 'mail', '>', 'gửi mã'), ('api', 'ui', '<', 'cùng một câu trả lời (không lộ email)'), ('kh', 'ui', '>', 'mã + mật khẩu mới'),
             ('ui', 'api', '>', 'POST /api/auth/reset-password'), ('api', 'db', '>', 'đổi mật khẩu, hủy mọi phiên cũ'), ('api', 'ui', '<', 'phiên mới'),
         ]),
         ('14 Đổi mật khẩu khi đã đăng nhập', ['kh', 'ui', 'api', 'auth', 'db'], [
@@ -81,12 +85,12 @@ DIAGRAMS = [
             ('ui', 'kh', '<', 'lưới thẻ nghiêng 3D, chip bộ lọc'),
         ]),
         ('21 Xem chi tiết sản phẩm', ['kh', 'ui', 'api', 'rec', 'db'], [
-            ('kh', 'ui', '>', 'mở /san-pham/{id}'), ('ui', 'api', '>', 'GET /api/products/{id}'), ('api', 'db', '>', 'ghi view (debounce 30 phút; bỏ qua trình duyệt tự động)'),
+            ('kh', 'ui', '>', 'mở /san-pham/{id}'), ('ui', 'api', '>', 'GET /api/products/{id}'), ('api', 'db', '>', 'đã đăng nhập: ghi view (debounce 30 phút; bỏ qua trình duyệt tự động)'),
             ('ui', 'api', '>', 'GET /recommendations/similar/{id}'), ('api', 'rec', '>', 'cosine CLIP, chỉ món còn hàng (similar_style)'),
             ('ui', 'api', '>', 'GET /recommendations/also/{id}'), ('api', 'rec', '>', 'CF item–item: cosine cột (also_interested)'),
             ('ui', 'api', '>', 'GET /recommendations/outfit/{id}'), ('ui', 'api', '>', 'GET /products/{id}/reviews'),
             ('api', 'ui', '<', 'sản phẩm, gợi ý kèm reason_code, set đồ, đánh giá'), ('ui', '@', '@', 'zoom ảnh theo con trỏ (chuột); chạm để xem ảnh lớn'),
-            ('ui', '@', '@', 'lưu id vào danh sách vừa xem'), ('ui', 'kh', '<', 'tab Phong cách tương tự / Người có sở thích tương tự / Có thể bạn sẽ thích'),
+            ('ui', '@', '@', 'lưu id vào danh sách vừa xem'), ('ui', 'kh', '<', '3 tab gợi ý: tương tự / cùng sở thích / có thể thích'),
         ]),
         ('22 Yêu thích', ['kh', 'ui', 'api', 'db'], [
             ('kh', 'ui', '>', 'bấm trái tim'), ('ui', 'api', '>', 'POST /api/favorites/{id}'), ('api', 'db', '>', 'thêm/bỏ yêu thích + tương tác favorite (×3)'),
@@ -110,25 +114,27 @@ DIAGRAMS = [
         ('26 Thông báo giảm giá và có hàng lại', ['qt', 'ui', 'api', 'com', 'db', 'mail', 'kh'], [
             ('qt', 'ui', '>', 'sửa giá / tồn kho sản phẩm'), ('ui', 'api', '>', 'PUT /api/admin/products/{id}'), ('api', 'db', '>', 'lưu thay đổi'),
             ('api', 'com', '>', 'notify_product_change(giá cũ, tồn cũ)'), ('com', 'db', '>', 'tìm người đã yêu thích'), ('com', 'db', '>', 'tạo thông báo price_drop / back_in_stock'),
-            ('com', 'mail', '~', 'email tới khách thật'), ('kh', 'ui', '>', 'thấy chuông có số, mở /thong-bao'), ('ui', 'api', '>', 'GET /api/notifications'),
+            ('com', 'mail', '>', 'email tới khách thật'), ('kh', 'ui', '>', 'thấy chuông có số, mở /thong-bao'), ('ui', 'api', '>', 'GET /api/notifications'),
             ('api', 'ui', '<', 'danh sách + số chưa đọc'),
         ]),
         ('27 Gửi liên hệ tới cửa hàng', ['kh', 'ui', 'api', 'com', 'db', 'mail'], [
             ('kh', 'ui', '>', 'họ tên, email, chủ đề, nội dung'), ('ui', 'api', '>', 'POST /api/contact'), ('api', '@', '@', 'giới hạn tần suất; ô bẫy bot'),
             ('api', 'db', '>', 'tìm các quản trị viên'), ('api', 'com', '>', 'notify(quản trị viên, contact)'), ('com', 'db', '>', 'thông báo cho từng quản trị viên'),
-            ('com', 'mail', '~', 'email nếu đã cấu hình SMTP'), ('api', 'ui', '<', '202'), ('ui', 'kh', '<', '"Đã gửi tới quản trị viên"'),
+            ('com', 'mail', '>', 'email nếu đã cấu hình SMTP'), ('api', 'ui', '<', '202'), ('ui', 'kh', '<', '"Đã gửi tới quản trị viên"'),
         ]),
     ]),
     ('03 Thanh toán và đơn hàng', [
         ('30 Đặt hàng COD với voucher và phí ship theo tỉnh', ['kh', 'ui', 'api', 'com', 'db', 'mail'], [
-            ('kh', 'ui', '>', 'chọn tỉnh/thành, nhập mã giảm giá'), ('ui', 'api', '>', 'GET /api/cart/voucher?code&province'), ('api', 'com', '>', 'price_with_voucher + shipping_quote'),
-            ('com', 'ui', '<', 'mức giảm, phí ship, tổng'), ('kh', 'ui', '>', 'Xác nhận đặt hàng (COD)'), ('ui', 'api', '>', 'POST /api/orders'),
-            ('api', 'com', '>', 'claim_voucher (UPDATE có điều kiện)'), ('api', 'db', '>', 'trừ kho có điều kiện cho từng món'), ('api', 'db', '>', 'tạo đơn, OrderItem, OrderEvent'),
-            ('api', 'com', '>', 'confirm_order'), ('com', 'mail', '~', 'email xác nhận đơn'), ('api', 'ui', '<', 'mã đơn, tổng tiền'), ('ui', 'kh', '<', 'trang đặt hàng thành công'),
+            ('kh', 'ui', '>', 'chọn tỉnh/thành, nhập mã giảm giá'), ('ui', 'api', '>', 'GET /api/cart/voucher?code&province'), ('api', 'com', '>', 'price_with_voucher + shipping_fee'),
+            ('com', 'api', '<', 'mức giảm, phí ship'), ('api', 'ui', '<', 'mức giảm, phí ship, tổng'), ('kh', 'ui', '>', 'Xác nhận đặt hàng (COD)'), ('ui', 'api', '>', 'POST /api/orders'),
+            ('api', 'db', '>', 'khóa giỏ hàng (chống đặt trùng), tạo đơn'), ('api', 'com', '>', 'claim_voucher (UPDATE có điều kiện)'),
+            ('api', 'db', '>', 'trừ kho có điều kiện cho từng món'), ('api', 'db', '>', 'OrderItem, tương tác purchase, xóa giỏ, OrderEvent'),
+            ('api', 'com', '>', 'confirm_order'), ('com', 'db', '>', 'thông báo trong ứng dụng'), ('com', 'mail', '>', 'email xác nhận đơn'),
+            ('api', 'db', '>', 'commit (một transaction)'), ('api', 'ui', '<', 'mã đơn, tổng tiền'), ('ui', 'kh', '<', 'trang đặt hàng thành công'),
         ]),
         ('31 Thanh toán chuyển khoản VietQR', ['kh', 'ui', 'api', 'db', 'bank', 'qt'], [
             ('kh', 'ui', '>', 'chọn VietQR, đặt hàng'), ('ui', 'api', '>', 'POST /api/orders (payment_method=vietqr)'), ('api', 'db', '>', 'đơn "Chờ thanh toán"'),
-            ('api', 'ui', '<', 'ảnh QR img.vietqr.io (số tiền, nội dung NERAxxxxx)'), ('kh', 'bank', '>', 'quét QR, chuyển khoản'), ('kh', 'ui', '>', 'Tôi đã chuyển khoản'),
+            ('api', 'ui', '<', 'ảnh QR img.vietqr.io (số tiền, nội dung HYMAxxxxx)'), ('kh', 'bank', '>', 'quét QR, chuyển khoản'), ('kh', 'ui', '>', 'Tôi đã chuyển khoản'),
             ('ui', 'api', '>', 'POST /orders/{id}/transferred'), ('api', 'db', '>', '"Chờ xác nhận chuyển khoản" + sự kiện'), ('qt', 'bank', '>', 'kiểm tra tài khoản theo nội dung'),
             ('qt', 'ui', '>', 'Xác nhận đã nhận tiền'), ('ui', 'api', '>', 'PATCH /admin/orders/{id}/payment'), ('api', 'db', '>', '"Đã thanh toán" + thông báo khách'),
         ]),
@@ -154,16 +160,18 @@ DIAGRAMS = [
             ('rec', '@', '@', 'loại đã mua, hết hàng; hòa điểm theo id; reason_code'), ('rec', 'db', '>', 'RecommendationLog (trừ trình duyệt tự động)'),
             ('rec', 'api', '<', 'món + reason_code + because'), ('api', 'ui', '<', 'danh sách + trạng thái + nhóm A/B'), ('ui', 'kh', '<', 'nhãn nguồn, "Vì bạn đã …", nút Không quan tâm'),
         ]),
-        ('41 Gợi ý theo phiên Vì bạn vừa xem', ['kh', 'ui', 'br', 'api', 'rec', 'npz'], [
+        ('41 Gợi ý theo phiên Vì bạn vừa xem', ['kh', 'ui', 'br', 'api', 'rec', 'npz', 'db'], [
             ('kh', 'ui', '>', 'về trang chủ'), ('ui', 'br', '>', 'đọc 10 món vừa xem'), ('ui', 'api', '>', 'GET /recommendations/session?ids'),
-            ('api', 'rec', '>', 'session_recommend'), ('rec', 'npz', '>', 'cosine CLIP với các món vừa xem'), ('rec', '@', '@', 'Σ γ^r·(CF + CLIP), loại món đã xem'),
+            ('api', 'rec', '>', 'session_recommend'), ('rec', 'db', '>', 'tương tác: CF item–item + ma trận xem tiếp'),
+            ('rec', 'npz', '>', 'cosine CLIP với các món vừa xem'),
+            ('rec', '@', '@', 'α·CF + (1−α)·CLIP + w_M·xem tiếp, mỗi món nhân γ^r'), ('rec', '@', '@', 'loại món vừa xem, món hết hàng'),
             ('rec', 'api', '<', 'món + "Vì bạn vừa xem"'), ('api', 'ui', '<', 'JSON'), ('ui', 'kh', '<', 'dải gợi ý (cả khách chưa đăng nhập)'),
         ]),
         ('42 Tìm bằng câu mô tả', ['kh', 'ui', 'api', 'rec', 'clip', 'npz'], [
             ('kh', 'ui', '>', 'bật AI hiểu ý, gõ "váy trắng đi biển"'), ('ui', 'api', '>', 'GET /api/search/semantic?q'), ('api', 'rec', '>', 'interpret: thuật ngữ Việt → Anh'),
             ('rec', 'clip', '>', 'encode "a product photo of dress white beach summer"'), ('clip', 'rec', '<', 'vector văn bản'), ('rec', 'npz', '>', 'vector ảnh + văn bản sản phẩm'),
             ('rec', '@', '@', '0,65·cos(ảnh) + 0,35·cos(mô tả) + điểm thuộc tính'), ('rec', 'api', '<', 'kết quả + cách hiểu'), ('api', 'ui', '<', 'JSON'),
-            ('ui', 'kh', '<', '"NÉRA hiểu là …" + lưới kết quả'),
+            ('ui', 'kh', '<', '"HỲ.MA hiểu là …" + lưới kết quả'),
         ]),
         ('43 Tìm bằng ảnh', ['kh', 'ui', 'api', 'clip', 'npz'], [
             ('kh', 'ui', '>', 'chọn hoặc chụp ảnh'), ('ui', '@', '@', 'kiểm tra loại, dung lượng; xem trước (chưa gửi)'), ('kh', 'ui', '>', 'Tìm thiết kế tương tự'),
@@ -204,7 +212,7 @@ DIAGRAMS = [
         ('51 Cập nhật trạng thái đơn', ['qt', 'ui', 'api', 'com', 'db', 'mail'], [
             ('qt', 'ui', '>', 'đổi trạng thái đơn'), ('ui', 'api', '>', 'PATCH /api/admin/orders/{id}'), ('api', '@', '@', 'kiểm tra chuyển trạng thái hợp lệ'),
             ('api', 'com', '>', 'add_order_event / cancel_order'), ('com', 'db', '>', 'sự kiện + thông báo (COD giao xong = đã thanh toán)'),
-            ('com', 'mail', '~', 'email báo khách'), ('api', 'ui', '<', 'đơn + dòng thời gian'),
+            ('com', 'mail', '>', 'email báo khách'), ('api', 'ui', '<', 'đơn + dòng thời gian'),
         ]),
         ('52 Tạo đặc trưng CLIP', ['qt', 'ui', 'api', 'job', 'clip', 'npz', 'db'], [
             ('qt', 'ui', '>', 'Tạo / cập nhật CLIP'), ('ui', 'api', '>', 'POST /api/admin/ai/generate-embeddings'), ('api', 'job', '~', 'chạy luồng nền (khóa tác vụ)'),
@@ -419,8 +427,8 @@ def build():
     for _, diagrams in DIAGRAMS:
         for title, keys, messages in diagrams:
             (svg_dir / f'{safe_name(title)}.svg').write_text(svg_diagram(title, keys, messages), encoding='utf-8')
-    project = {'_type': 'Project', '_id': new_id(), 'name': 'NÉRA — Sơ đồ tuần tự', 'ownedElements': []}
-    model = {'_type': 'UMLModel', '_id': new_id(), '_parent': ref(project), 'name': 'NÉRA', 'ownedElements': []}
+    project = {'_type': 'Project', '_id': new_id(), 'name': 'HỲ.MA — Sơ đồ tuần tự', 'ownedElements': []}
+    model = {'_type': 'UMLModel', '_id': new_id(), '_parent': ref(project), 'name': 'HỲ.MA', 'ownedElements': []}
     project['ownedElements'].append(model)
     count = 0
     for group, diagrams in DIAGRAMS:

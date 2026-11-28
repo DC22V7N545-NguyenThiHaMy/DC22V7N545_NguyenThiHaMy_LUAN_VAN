@@ -15,6 +15,18 @@ def test_storefront_counts_and_style_filters(client):
     assert data['items']
     assert all(p['style']=='Nữ tính' and p['original_price']>p['price'] for p in data['items'])
 
+def test_season_counts_match_the_season_filter(client):
+    # The home page's season cards show these numbers and open /san-pham?season=…, so both must agree.
+    summary=client.get('/api/storefront').json()
+    assert list(summary['seasons'])==['Xuân','Hạ','Thu','Đông','Quanh năm']
+    assert sum(summary['seasons'].values())==summary['total']
+    for season,count in summary['seasons'].items():
+        data=client.get('/api/products',params={'season':season,'limit':60}).json()
+        assert data['total']==count
+        assert all(p['season']==season for p in data['items'])
+    assert summary['seasons']['Hạ']>0 and summary['seasons']['Thu']>0
+    assert client.get('/api/products',params={'season':'Mùa mưa'}).json()['total']==0
+
 def test_lazy_chunks_share_the_versioned_bundle(client):
     # Chunks import "./app.js" unversioned; unmapped, that starts a second app copy, possibly a stale cached one.
     html=client.get('/don-hang').text
@@ -25,11 +37,9 @@ def test_lazy_chunks_share_the_versioned_bundle(client):
     assert json.loads(import_map.group(1))['imports']['/static/dist/app.js']==entry.group(1)
 
 def test_home_preloads_its_hero_list_and_only_the_admin_waits_for_admin_css(client):
-    # The home hero's list starts downloading with the bundle; the URL must be the one Wardrobe.tsx asks for.
-    preload='<link rel="preload" href="/api/products?sort=popular&limit=24" as="fetch" crossorigin="anonymous">'
-    assert preload in client.get('/').text and client.get('/api/products?sort=popular&limit=24').status_code==200
-    assert 'rel="preload"' not in client.get('/san-pham').text
-    admin_css=lambda path: re.search(r'<link rel="stylesheet" href="/static/css/admin\.css[^>]*>',client.get(path).text).group(0)
+    # 22/11/2026: the home opens on a campaign photo (CampaignHero.tsx), not the popular list, so nothing is preloaded.
+    assert 'rel="preload"' not in client.get('/').text and 'rel="preload"' not in client.get('/san-pham').text
+    admin_css=lambda path: re.search(r'<link rel="stylesheet" href="/static/css/(?:fresh/|editorial/)?admin\.css[^>]*>',client.get(path).text).group(0)
     assert 'media="print"' in admin_css('/san-pham') and 'media=' not in admin_css('/quan-tri/ai')
 
 def test_unknown_address_shows_the_shop_404_page(client):
@@ -41,6 +51,12 @@ def test_unknown_address_shows_the_shop_404_page(client):
     for path,accept in [('/khong-ton-tai','application/json'),('/api/khong-co','text/html'),('/static/khong-co.css','text/html')]:
         result=client.get(path,headers={'accept':accept})
         assert result.status_code==404 and result.json()=={'detail':'Not Found'}
+
+def test_about_and_contact_pages_are_shop_routes(client):
+    # 25/11/2026: the shop's own "Giới thiệu" and "Liên hệ" pages (the old /thong-tin/ addresses still open and redirect in the app).
+    for path in ('/gioi-thieu','/lien-he','/thong-tin/ve-chung-toi','/thong-tin/lien-he'):
+        page=client.get(path,headers={'accept':'text/html'})
+        assert page.status_code==200 and '<div id="root">' in page.text
 
 def test_editorial_pages_have_real_content(client):
     articles=client.get('/api/journal').json()
@@ -75,3 +91,30 @@ def test_sample_reviews_are_marked_in_api(client):
     assert reviews and any(r['simulated'] for r in reviews)
     product=client.get('/api/products/1').json()
     assert product['simulated_review_count']>=1
+
+def test_search_ignores_accents_and_capitals(client):
+    # Shoppers often type without accents: "dam" must find the same designs as "đầm" and "ĐẦM", names first.
+    search=lambda q: client.get('/api/products',params={'q':q,'limit':60}).json()
+    accented,plain,upper=search('đầm'),search('dam'),search('ĐẦM')
+    assert accented['total']>0 and accented['total']==plain['total']==upper['total']
+    assert [p['id'] for p in plain['items']]==[p['id'] for p in accented['items']]
+    assert plain['items'][0]['name'].startswith('Đầm')
+    # Every word must start a word: "ao khoac" finds jackets, and "ao" never matches inside "cao" or "giao".
+    jackets=search('ao khoac')['items']
+    assert jackets and all('áo khoác' in (p['name']+' '+p['description']+' '+p['category']).lower() for p in jackets)
+    assert all(re.search(r'(^|\W)[áa]o',(p['name']+' '+p['description']+' '+p['color']+' '+p['category']).lower()) for p in search('ao')['items'])
+    # Folded words collide ("đỏ" red, "độ" in every description's "nhiệt độ thấp"): the design's own fields win.
+    red=search('vay do')['items']
+    assert red and all(p['color'].startswith('Đỏ') for p in red)
+    # Filters still apply on top, and a query with no words finds nothing.
+    assert all(p['gender']=='Nữ' for p in client.get('/api/products',params={'q':'dam','gender':'Nữ'}).json()['items'])
+    assert search('%')['total']==0 and search('khongcothietkenao')['total']==0
+
+def test_bestselling_sort_orders_by_purchases(client):
+    # The home page's "Bán chạy nhất" block asks for this order; it counts purchase events per design.
+    with SessionLocal() as db:
+        sold=dict(db.execute(select(Interaction.product_id,func.count()).join(Product,Product.id==Interaction.product_id)
+                             .where(Interaction.interaction_type=='purchase',Product.active.is_(True)).group_by(Interaction.product_id)).all())
+    data=client.get('/api/products',params={'sort':'bestselling','limit':24}).json()
+    counts=[sold.get(p['id'],0) for p in data['items']]
+    assert data['items'] and counts==sorted(counts,reverse=True) and counts[0]==max(sold.values())

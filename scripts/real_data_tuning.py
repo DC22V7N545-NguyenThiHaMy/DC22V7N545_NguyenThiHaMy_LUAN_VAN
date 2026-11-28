@@ -1,4 +1,4 @@
-"""Hyperparameter tuning on the Amazon_Fashion subset. Offline; never touches data/velastyle.db.
+"""Hyperparameter tuning on the Amazon_Fashion subset. Offline; never touches data/hyma.db.
 
 Needs subset.json and embeddings.npz from scripts/real_data_experiment.py (prepare -> images -> embed).
 The test split is exactly the one used by real_data_experiment.evaluate (app.ai.evaluation.temporal_split).

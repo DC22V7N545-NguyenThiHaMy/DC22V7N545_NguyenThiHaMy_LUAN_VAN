@@ -4,29 +4,29 @@ Rút từ `app/static/css/*.css` và `base.html` ngày 25/10/2026.
 
 ## Phong cách
 
-Modern Minimalist Luxury (đổi ngày 27/10/2026 theo hướng tham khảo CHANTELUXE: tối giản cao cấp, tạp chí thời trang hiện đại, cửa hàng gọn): kem `#F5F0E8` làm nền, trắng cho bề mặt sản phẩm, đen than `#1C1B1A` cho logo, chữ và nút, be `#D8C8B5` cho chi tiết phụ; nút và huy hiệu hình viên thuốc, ảnh/thẻ/banner/hộp thoại bo tròn, đường kẻ mảnh, ít trang trí. Thanh thông báo và banner dùng gradient từ chính các màu thương hiệu (đen than, taupe, kem, be); huy hiệu "MỚI VỀ" màu bạc hà, giảm giá vàng cam; thẻ sản phẩm nhấc nhẹ và nút phóng nhẹ khi rê chuột (tắt khi bật giảm chuyển động). Logo chữ in hoa giãn rộng, NÉRA nét thường và STYLE nét đậm. Tiêu đề serif lớn và ngắn, nội dung sans-serif. Nhãn và menu in hoa giãn chữ. Nút mua đen than tương phản. Không sao chép giao diện của thương hiệu tham khảo; chỉ lấy tinh thần.
+Modern Minimalist Luxury (đổi ngày 27/10/2026 theo hướng tham khảo CHANTELUXE: tối giản cao cấp, tạp chí thời trang hiện đại, cửa hàng gọn): kem `#F5F0E8` làm nền, trắng cho bề mặt sản phẩm, đen than `#1C1B1A` cho logo, chữ và nút, be `#D8C8B5` cho chi tiết phụ; nút và huy hiệu hình viên thuốc, ảnh/thẻ/banner/hộp thoại bo tròn, đường kẻ mảnh, ít trang trí. Thanh thông báo và banner dùng gradient từ chính các màu thương hiệu (đen than, taupe, kem, be); huy hiệu "MỚI VỀ" màu bạc hà, giảm giá vàng cam; thẻ sản phẩm nhấc nhẹ và nút phóng nhẹ khi rê chuột (tắt khi bật giảm chuyển động). Logo chữ in hoa giãn rộng, HỲ.MA nét thường và STYLE nét đậm. Tiêu đề serif lớn và ngắn, nội dung sans-serif. Nhãn và menu in hoa giãn chữ. Nút mua đen than tương phản. Không sao chép giao diện của thương hiệu tham khảo; chỉ lấy tinh thần.
 Giọng văn tiếng Việt thân mật, xưng "chúng mình" – "bạn" (ví dụ: "Đã cất vào góc yêu thích của bạn.").
 
-**Chủ đề hiện tại (07/11/2026): "NÉRA Modern Atelier"**: cao cấp, tinh giản, biên tập thời trang, lấy sản phẩm làm trung tâm. Bảng màu do chủ dự án đặt. File `app/static/css/brown.css` (giữ tên cũ) được **sinh** bởi `scripts/build_brown_theme.py`. Không sửa tay file này; script báo lỗi nếu một cặp chữ/nền dưới 4,5:1. Bảng màu áp cho cả trang khách lẫn quản trị.
+**Chủ đề hiện tại (07/11/2026): "HỲ.MA Modern Atelier"**: cao cấp, tinh giản, biên tập thời trang, lấy sản phẩm làm trung tâm. Bảng màu do chủ dự án đặt. File `app/static/css/brown.css` (giữ tên cũ) được **sinh** bởi `scripts/build_brown_theme.py`. Không sửa tay file này; script báo lỗi nếu một cặp chữ/nền dưới 4,5:1. Bảng màu áp cho cả trang khách lẫn quản trị.
 
-**Token chính thức** (mục 3 tài liệu thiết kế, 07/11/2026). Mọi biến cũ đều trỏ về các token này: `--bg` → `--nera-bg`, `--white` → `--nera-surface`, `--brand` → `--nera-primary`, `--brand-deep` → `--nera-primary-hover`, `--plum`/`--velvet` → `--nera-deep`, `--ink` → `--nera-text`, `--muted` → `--nera-muted`, `--line` → `--nera-border`, `--blush`, `--champagne`, `--error`, `--success`. UI mới dùng thẳng `--nera-*`.
+**Token chính thức** (mục 3 tài liệu thiết kế, 07/11/2026). Mọi biến cũ đều trỏ về các token này: `--bg` → `--hyma-bg`, `--white` → `--hyma-surface`, `--brand` → `--hyma-primary`, `--brand-deep` → `--hyma-primary-hover`, `--plum`/`--velvet` → `--hyma-deep`, `--ink` → `--hyma-text`, `--muted` → `--hyma-muted`, `--line` → `--hyma-border`, `--blush`, `--champagne`, `--error`, `--success`. UI mới dùng thẳng `--hyma-*`.
 
 | Token | Sáng | Tối | Vai trò |
 | --- | --- | --- | --- |
-| `--nera-bg` | `#FAF8F5` | `#161214` | Nền trang trắng ngà |
-| `--nera-surface` | `#FFFFFF` | `#201A1D` | Card, form, dropdown, modal |
-| `--nera-primary` | `#6B1A2C` (trước 08/11: `#582638`) | `#8E2A40` | CTA, lựa chọn đang chọn, điểm nhấn AI, thao tác quan trọng; radio/checkbox (`accent-color`) |
-| `--nera-primary-hover` | `#8A2A3F` | `#A3354D` | Hover và trạng thái active phù hợp |
-| `--nera-deep` | `#2C0A14` (trước 08/11: `#321D26`) | `#2A0D15` | Footer, thanh khuyến mãi, banner chiến dịch, dải chữ chạy, khung "Dành cho bạn", sidebar quản trị |
-| `--nera-text` | `#292323` | `#F3ECEA` | Chữ chính, giá |
-| `--nera-muted` | `#7B706E` | `#B8ABA8` | Chữ phụ, meta. Mã gốc đạt 4,52:1 trên nền ngà, nên các khối nền nhạt được giữ sáng ngang hoặc hơn màu ngà. Không đặt chữ phụ trên nền blush (3,7:1) |
-| `--nera-border` | `#E8DEDA` | `#33292D` | Đường phân cách, viền ô nhập |
-| `--nera-blush` | `#F0DEDA` | `#3A2630` | Nền nhấn rất nhẹ: mục menu đang xem, nhãn giảm giá, số đếm việc cần làm |
-| `--nera-champagne` | `#B99D7D` | `#B99D7D` | Chi tiết trang trí, nét nhỏ (ngôi sao logo); không dùng làm chữ nhỏ trên nền trắng (2,4:1) |
-| `--nera-error` | `#A0443E` | `#F0A39B` | Lỗi và lỗi nhập liệu. Đây là màu lỗi gốc của design system (`theme.css --c25`), tách khỏi đỏ rượu của hành động. Luôn có dấu "!" trước thông báo; ô bị trình duyệt từ chối (`:user-invalid`) có viền màu lỗi. Toast lỗi: nền `#8D403A`, có icon ✕ |
-| `--nera-success` | `#0B4A3A` | `#8FD8BD` | Thành công (mã giảm giá hợp lệ, "Hoàn tất", đơn đã giao). Màu gốc của design system (`modern.css --mint-ink`). Luôn kèm dấu ✓ và chữ |
+| `--hyma-bg` | `#FAF8F5` | `#161214` | Nền trang trắng ngà |
+| `--hyma-surface` | `#FFFFFF` | `#201A1D` | Card, form, dropdown, modal |
+| `--hyma-primary` | `#6B1A2C` (trước 08/11: `#582638`) | `#8E2A40` | CTA, lựa chọn đang chọn, điểm nhấn AI, thao tác quan trọng; radio/checkbox (`accent-color`) |
+| `--hyma-primary-hover` | `#8A2A3F` | `#A3354D` | Hover và trạng thái active phù hợp |
+| `--hyma-deep` | `#2C0A14` (trước 08/11: `#321D26`) | `#2A0D15` | Footer, thanh khuyến mãi, banner chiến dịch, dải chữ chạy, khung "Dành cho bạn", sidebar quản trị |
+| `--hyma-text` | `#292323` | `#F3ECEA` | Chữ chính, giá |
+| `--hyma-muted` | `#7B706E` | `#B8ABA8` | Chữ phụ, meta. Mã gốc đạt 4,52:1 trên nền ngà, nên các khối nền nhạt được giữ sáng ngang hoặc hơn màu ngà. Không đặt chữ phụ trên nền blush (3,7:1) |
+| `--hyma-border` | `#E8DEDA` | `#33292D` | Đường phân cách, viền ô nhập |
+| `--hyma-blush` | `#F0DEDA` | `#3A2630` | Nền nhấn rất nhẹ: mục menu đang xem, nhãn giảm giá, số đếm việc cần làm |
+| `--hyma-champagne` | `#B99D7D` | `#B99D7D` | Chi tiết trang trí, nét nhỏ (ngôi sao logo); không dùng làm chữ nhỏ trên nền trắng (2,4:1) |
+| `--hyma-error` | `#A0443E` | `#F0A39B` | Lỗi và lỗi nhập liệu. Đây là màu lỗi gốc của design system (`theme.css --c25`), tách khỏi đỏ rượu của hành động. Luôn có dấu "!" trước thông báo; ô bị trình duyệt từ chối (`:user-invalid`) có viền màu lỗi. Toast lỗi: nền `#8D403A`, có icon ✕ |
+| `--hyma-success` | `#0B4A3A` | `#8FD8BD` | Thành công (mã giảm giá hợp lệ, "Hoàn tất", đơn đã giao). Màu gốc của design system (`modern.css --mint-ink`). Luôn kèm dấu ✓ và chữ |
 
-Token bổ sung cho chế độ tối và chữ trên nền màu: `--nera-primary-text` (link, chữ đỏ rượu: sáng `#6B1A2C`, tối `#EDA5B3`, vì nền đỏ rượu quá tối để làm chữ trên nền tối), `--nera-on-primary` (`#FFFFFF`), `--nera-on-deep` (`#FAF8F5`). Chữ phụ trên nền plum dùng `--on-plum-soft` `#E2D4D0`, link trên plum dùng `--on-plum-accent` (blush).
+Token bổ sung cho chế độ tối và chữ trên nền màu: `--hyma-primary-text` (link, chữ đỏ rượu: sáng `#6B1A2C`, tối `#EDA5B3`, vì nền đỏ rượu quá tối để làm chữ trên nền tối), `--hyma-on-primary` (`#FFFFFF`), `--hyma-on-deep` (`#FAF8F5`). Chữ phụ trên nền plum dùng `--on-plum-soft` `#E2D4D0`, link trên plum dùng `--on-plum-accent` (blush).
 
 - Tỷ lệ mong muốn: 70% ngà/trắng, 20% graphite (chữ) và ảnh, 8% đỏ rượu, 2% champagne/blush. Đỏ rượu là vai trò chính thay cho màu nâu; không phủ đỏ lên các khối lớn.
 - Khối nền nhạt (`--beige`, `--stone`, các `--cN` sáng) nằm giữa màu ngà và trắng (`#FCF8F5`–`#FDFAF6`). Lớp nổi chủ yếu là card trắng trên nền ngà.
@@ -39,11 +39,11 @@ Token bổ sung cho chế độ tối và chữ trên nền màu: `--nera-primar
 - Tiêu đề hero tối đa khoảng 88 px trên máy tính, 48–56 px trên điện thoại. Tiêu đề trang (danh mục) 52–60 px trên máy tính, 34 px trên điện thoại.
 - Chữ đọc 15 px (14,5 px trên điện thoại), line-height 1,65. Chữ giao diện (nút, nhãn form, bộ lọc, tab) 13,5–15 px; ô nhập 16 px để điện thoại không tự phóng to. Gợi ý và metadata 12,5–13,5 px; nhãn in hoa, breadcrumb, huy hiệu tối thiểu 12 px.
 - Các file CSS gốc đặt hầu hết chữ ở 11–12 px; lớp "Typography" nâng lên. Thêm thành phần mới thì dùng các cỡ trên, không dùng 11 px cho chữ đọc.
-- Màu 3D (thanh treo, vòng xoay) đọc từ biến CSS `--velvet*`, `--brand`, `--bg` trên `<body>`. Lớp nền mở trang dùng `--nera-bg`, `--nera-text`, `--nera-primary`, nên tự theo nền sáng/tối.
+- Màu 3D (thanh treo, vòng xoay) đọc từ biến CSS `--velvet*`, `--brand`, `--bg` trên `<body>`. Lớp nền mở trang dùng `--hyma-bg`, `--hyma-text`, `--hyma-primary`, nên tự theo nền sáng/tối.
 
 **Không để nền vỡ màu**: màn hình 8-bit không vẽ mịn được thay đổi màu rất nhạt trên diện tích lớn, nên sẽ thành dải và ô vuông. Vì vậy mặt nền lớn dùng màu phẳng (không gradient nhạt), bóng đổ nhỏ và gọn (`--studio-shadow`, không vầng mờ lớn), không `backdrop-filter`, shader WebGL có dither, và ảnh catalog được lọc `brightness(1.03) contrast(1.04)` để nhiễu JPEG gần trắng không lộ trên thẻ trắng. Gradient chỉ dùng phủ lên ảnh để chữ dễ đọc.
 
-**Trang quản trị** (`app/static/css/admin.css`, chỉ áp cho `body.route-admin`): cỡ chữ 28 / 16 / 14 / 13 / 12 px, ô nhập và nút cao 40 px (34 px trong bảng), khoảng cách 20 px, số canh phải bằng chữ số đều. Không có thanh thông báo và chân trang của shop. Menu nằm trên sidebar dark plum, chia nhóm Bán hàng, Khách hàng, Gợi ý AI; mục đang xem là viên ngà chữ đỏ rượu. Bảng dài phân trang 20 dòng (`Table` trong `adminUi.tsx`), truyền `search` để bật ô tìm kiếm. Tiêu đề trang nói thẳng tên chức năng, không dùng câu văn hoa. Bố cục ưu tiên xem mục "NÉRA Modern Atelier" bên dưới.
+**Trang quản trị** (`app/static/css/admin.css`, chỉ áp cho `body.route-admin`): cỡ chữ 28 / 16 / 14 / 13 / 12 px, ô nhập và nút cao 40 px (34 px trong bảng), khoảng cách 20 px, số canh phải bằng chữ số đều. Không có thanh thông báo và chân trang của shop. Menu nằm trên sidebar dark plum, chia nhóm Bán hàng, Khách hàng, Gợi ý AI; mục đang xem là viên ngà chữ đỏ rượu. Bảng dài phân trang 20 dòng (`Table` trong `adminUi.tsx`), truyền `search` để bật ô tìm kiếm. Bảng danh sách bản ghi (sản phẩm, đơn hàng, người dùng, mã giảm giá, tương tác, tác vụ AI) truyền `cards`: trên điện thoại (≤ 700 px) mỗi dòng thành một thẻ, ô đầu làm tiêu đề, các ô khác có nhãn cột, nút thao tác luôn trong màn hình (20/11/2026). Bảng số liệu cần so theo cột (đánh giá, A/B, phương pháp) vẫn cuộn ngang trong khung. Cột câu chữ ("Mô tả", "Điều kiện") xuống dòng để cột Thao tác không bị đẩy khỏi màn hình 1440 px. Bảng "Tác vụ & lịch sử" ở trang Mô hình gợi ý nằm trong khối nửa trang nên chỉ có 4 cột (người chạy ghi dưới tên tác vụ, thời lượng ghi dưới ngày bắt đầu), ô được xuống dòng, không cần cuộn ngang. Tiêu đề trang nói thẳng tên chức năng, không dùng câu văn hoa. Bố cục ưu tiên xem mục "HỲ.MA Modern Atelier" bên dưới.
 
 ## Chữ, tương phản, giao diện tối, ảnh (cập nhật 26/10/2026)
 
@@ -55,7 +55,8 @@ Token bổ sung cho chế độ tối và chữ trên nền màu: `--nera-primar
   - số đếm trên thẻ lọc quản trị ở giao diện tối;
   - ảnh trong khối gợi ý và lịch sử gợi ý là link trùng tên sản phẩm, nay được ẩn khỏi Tab và trình đọc màn hình.
 - Tương phản WCAG AA: kiểm bằng axe-core trên 19 trang. Vi phạm `color-contrast` giảm từ 698 xuống 1 ở giao diện sáng và còn 1 ở giao diện tối; điểm còn lại là chữ "V." trang trí khổng lồ ở banner trang chủ (cố ý rất mờ, thuộc nhóm trang trí được miễn).
-- Giao diện tối theo `prefers-color-scheme` và nút trên header (lưu `vela_theme` trong localStorage). Màu sáng/tối là các biến `--cN` trong `theme.css`; giá trị tối giữ nguyên tỉ lệ tương phản của giá trị sáng.
+- Giao diện tối theo `prefers-color-scheme` và nút trên header (lưu `hyma_theme` trong localStorage). Màu sáng/tối là các biến `--cN` trong `theme.css`; giá trị tối giữ nguyên tỉ lệ tương phản của giá trị sáng.
+- Ảnh catalog nền trắng (`catalog-*.jpg`) được hòa vào khung bằng `mix-blend-mode: multiply`. Ở giao diện tối, khung của chúng là ô Sand `#E9DCCF` (`studio.css`), vì trên khung espresso phần nền trắng thành gần đen và món đồ tối màu biến mất (20/11/2026).
 - Chuyển trang dùng View Transitions API (chỉ khi đổi trang, không áp dụng cho đổi bộ lọc) và tắt khi người dùng bật giảm chuyển động.
 - Ảnh sản phẩm/biên tập dùng `<Img>`: `<picture>` AVIF → WebP → JPG, nhiều kích thước (480/960/1440 px). Dung lượng ảnh trang chủ giảm khoảng 80%, danh mục 90% (đo ngày 26/10/2026).
 
@@ -118,12 +119,12 @@ Một motif duy nhất: **vải trên thanh treo**. 3D chỉ có ở nơi giúp 
 - **Dự phòng**: với `prefers-reduced-motion` hoặc máy không có WebGL, không tải three.js. Trang chủ hiện ba ảnh tĩnh bằng HTML; với giảm chuyển động, trang hiện ngay, không có lớp nền mở trang.
 - **Màu**: shader tự viết nhận màu sRGB thô (không đi qua `THREE.Color`, vì lớp này chuyển sang tuyến tính). Thanh treo lấy màu từ `--brand`, lớp sương phía xa lấy từ `--bg`; cảnh được dựng lại (giữ nguyên món đang ở giữa) khi đổi theme.
 
-### Bản làm lại toàn bộ trang khách (NÉRA Studio, 29/10/2026)
+### Bản làm lại toàn bộ trang khách (HỲ.MA Studio, 29/10/2026)
 
 Giữ nguyên bảng màu và logo. `app/static/css/studio.css` (chỉ có trong `react.html`, nạp sau `modern.css`) dựng lại phần trình bày của mọi trang khách. Mọi quy tắc đều bọc trong `body.studio`: Layout gắn class này cho mọi route trừ `/quan-tri`, nên **admin giữ nguyên**.
 
 - **Header capsule** nổi trên trang, nền trắng phẳng; trang đang xem được đánh dấu bằng nền dạng viên thuốc.
-- ~~Dải lụa 3D sau tiêu đề trang phụ, tiêu đề tối đa 112px~~: bỏ ngày 07/11/2026, xem mục "NÉRA Modern Atelier".
+- ~~Dải lụa 3D sau tiêu đề trang phụ, tiêu đề tối đa 112px~~: bỏ ngày 07/11/2026, xem mục "HỲ.MA Modern Atelier".
 - **Thẻ sản phẩm** nghiêng 3D theo chuột, có vệt sáng đi theo (chỉ với chuột, chỉ khi cho phép chuyển động). Lưới danh mục so le: cứ mỗi 3 thẻ, thẻ thứ 2 hạ xuống.
 - **Trang chi tiết**: ảnh chính thành tấm vải 3D (`three/garment.ts`); rê chuột để nghiêng, kéo để xoay, bấm để phóng to. Thẻ `<img>` vẫn nằm bên dưới và chỉ ẩn đi khi texture đã sẵn sàng.
 - **"Dành cho bạn"**: vòng xoay 3D chứa tối đa 9 món gợi ý (`three/ring.ts`).
@@ -131,7 +132,7 @@ Giữ nguyên bảng màu và logo. `app/static/css/studio.css` (chỉ có trong
 - **Footer**: dải dark plum, chữ ngà, ngôi sao champagne (trước 07/11/2026 là dải nhung nâu, rồi dải đá nhạt).
 - `three/stage.ts` gom phần dùng chung của các cảnh nhỏ: renderer, đổi kích thước, tạm dừng khi khuất, `clothMaterial`.
 
-### NÉRA Modern Atelier (07/11/2026)
+### HỲ.MA Modern Atelier (07/11/2026)
 
 Làm theo nhận xét: dải sóng be lặp ở mọi trang, đầu trang phụ quá cao, danh mục/thanh toán/điện thoại phải cuộn nhiều, trạng thái trống không cho thấy giá trị, quản trị khó thấy việc ưu tiên, nâu phủ khắp nơi nên không có điểm nhấn. Quy tắc chung: **nội dung chính của trang phải nằm trong màn hình đầu tiên**.
 
@@ -173,7 +174,7 @@ Mục tiêu: người dùng hiểu gợi ý cá nhân là tính năng riêng, kh
   - Khung trạng thái (`.rec-status`) cho biết danh sách đã cá nhân hóa hay chưa và vì sao. Với Hybrid, khung ghi tỉ trọng hành vi/hình ảnh đang dùng (α hiệu dụng, giảm khi lịch sử còn ít).
   - Phần "Vì bạn đã…" ghi CF hay CLIP kèm độ liên quan. Tỉ lệ Hành vi/Nội dung luôn cộng đúng 100%.
   - Cuối trang có **Lịch sử gợi ý** (gập sẵn): 12 thiết kế gần nhất đã được gợi ý, kèm phương pháp và ngày.
-- **Trang chủ:** chỉ người đã đăng nhập và có đủ lịch sử mới thấy "Gợi ý cá nhân · Hybrid / Những lựa chọn dành cho bạn". Khách thấy "Tuyển chọn bởi NÉRA / Những lựa chọn nổi bật", người thiếu lịch sử thấy "Đang được quan tâm · chưa cá nhân hóa". Khối "Vì bạn vừa xem" mang nhãn "Theo phiên xem".
+- **Trang chủ:** chỉ người đã đăng nhập và có đủ lịch sử mới thấy "Gợi ý cá nhân · Hybrid / Những lựa chọn dành cho bạn". Khách thấy "Tuyển chọn bởi HỲ.MA / Những lựa chọn nổi bật", người thiếu lịch sử thấy "Đang được quan tâm · chưa cá nhân hóa". Khối "Vì bạn vừa xem" mang nhãn "Theo phiên xem".
 - **Trang chi tiết:** khối tương tự ghi "Tương tự về hình ảnh · CLIP" (hoặc "Cùng danh mục" khi CLIP chưa sẵn) và nói rõ danh sách giống nhau với mọi người.
 
 **Quản trị AI, đánh giá, dữ liệu:**
@@ -216,7 +217,7 @@ Nhỏ và không bao giờ cản đường. Mọi hiệu ứng nằm trong `@med
 ### Tài liệu chỉnh sửa mục 4–8 (07/11/2026)
 
 **Quy chuẩn chung (mục 4–5):**
-- Nội dung rộng tối đa 1320 px. Khoảng cách theo `--nera-space-1…8` (4/8/12/16/24/32/48/64 px); bo góc `--nera-radius-sm/-/-lg` (8/12/16 px) thay cho 22–28 px trước đây.
+- Nội dung rộng tối đa 1320 px. Khoảng cách theo `--hyma-space-1…8` (4/8/12/16/24/32/48/64 px); bo góc `--hyma-radius-sm/-/-lg` (8/12/16 px) thay cho 22–28 px trước đây.
 - Nút bị khóa hoặc đang tải (`aria-busy`) có trạng thái rõ; nút đặt hàng hiện “Đang đặt hàng…”.
 - “Xem nhanh” hiện khi thẻ được focus và luôn hiện trên màn hình cảm ứng.
 - Trên màn hình cảm ứng, vùng chạm các hành động chính ≥ 44×44 px (nút tim và giỏ nới bằng `::after`); icon header 40×44 px để 5 icon vừa một hàng với logo.
@@ -225,7 +226,7 @@ Nhỏ và không bao giờ cản đường. Mọi hiệu ứng nằm trong `@med
 **Trang khách hàng:**
 - **Trang chủ:**
   - Một hero duy nhất là vòng treo 3D (bỏ slider 3 trang chiếu).
-  - Ngay sau dải lợi ích là khối “Dành riêng cho bạn · Gợi ý từ NÉRA AI” (Hybrid). Khi chưa đủ lịch sử, khối đổi thành “Gợi ý khám phá · chưa cá nhân hóa”.
+  - Ngay sau dải lợi ích là khối “Dành riêng cho bạn · Gợi ý từ HỲ.MA AI” (Hybrid). Khi chưa đủ lịch sử, khối đổi thành “Gợi ý khám phá · chưa cá nhân hóa”.
   - Các khối chung ghi cơ sở xếp hạng (`SectionHeading basis`): “Theo danh mục”, “Mới nhất trước”, “Được quan tâm nhiều nhất · giống nhau với mọi người”…
 - **Thẻ gợi ý:**
   - Lý do bằng lời, không còn % độ liên quan hay tỉ lệ Hành vi/Nội dung (các số này chỉ ở trang quản trị).
@@ -301,7 +302,7 @@ Nhỏ và không bao giờ cản đường. Mọi hiệu ứng nằm trong `@med
 
 ### Hệ gợi ý đúng trọng tâm luận văn (mục 9–11, 07/11/2026)
 
-- **Định nghĩa dùng chung** ở `frontend/src/recGlossary.ts`: CF, CLIP, Hybrid, Dự phòng. Hộp “NÉRA chọn cho bạn thế nào?” và trang quản trị dùng cùng một bộ chữ. Không viết lại định nghĩa ở chỗ khác.
+- **Định nghĩa dùng chung** ở `frontend/src/recGlossary.ts`: CF, CLIP, Hybrid, Dự phòng. Hộp “HỲ.MA chọn cho bạn thế nào?” và trang quản trị dùng cùng một bộ chữ. Không viết lại định nghĩa ở chỗ khác.
 - **Mã lý do:**
   - Mỗi thẻ gợi ý có `reason_code` từ server, khớp phần điểm đã xếp hạng món đó.
   - Câu hiển thị không bao giờ nhắc lịch sử khi danh sách không dựa trên lịch sử.
@@ -377,7 +378,7 @@ Nhỏ và không bao giờ cản đường. Mọi hiệu ứng nằm trong `@med
 
 ## Khi thêm UI mới
 
-- Màu lấy từ token `--nera-*` (bảng ở mục "Phong cách"), không viết mã HEX mới. Lỗi và thành công dùng `--nera-error` và `--nera-success`, luôn kèm icon và chữ.
+- Màu lấy từ token `--hyma-*` (bảng ở mục "Phong cách"), không viết mã HEX mới. Lỗi và thành công dùng `--hyma-error` và `--hyma-success`, luôn kèm icon và chữ.
 
 - Dùng icon qua `<Icon name="..." />` (bảng `paths` trong `frontend/src/icons.tsx`).
 - React tự escape dữ liệu; định dạng tiền bằng `money()` trong `frontend/src/format.ts`.
@@ -389,7 +390,7 @@ Thay cho rèm phòng thử (nhung tối + rèm WebGL). Mục tiêu: sang, sạch
 
 **Thông số chuyển động** (yêu cầu 08/11/2026):
 - mỗi chuyển động mở trang dài 700–1200 ms;
-- easing `cubic-bezier(0.22, 1, 0.36, 1)` (biến `--nera-ease-open` trong `modern.css`);
+- easing `cubic-bezier(0.22, 1, 0.36, 1)` (biến `--hyma-ease-open` trong `modern.css`);
 - các khối cách nhau 80–140 ms;
 - parallax nhẹ, trần 8 px;
 - điện thoại chỉ có fade + trượt nhẹ.
@@ -398,7 +399,7 @@ Thay cho rèm phòng thử (nhung tối + rèm WebGL). Mục tiêu: sang, sạch
 
 | Bước | Phần tử | Hiệu ứng | Bắt đầu | Thời lượng |
 |---|---|---|---|---|
-| 1 | Lớp nền sáng (màu nền của trang, có logo NÉRA và một sợi chỉ chạy) | mờ dần; logo mờ nhanh hơn (300 ms) và nhích lên 6 px | 0 ms | 700 ms |
+| 1 | Lớp nền sáng (màu nền của trang, có logo HỲ.MA và một sợi chỉ chạy) | mờ dần; logo mờ nhanh hơn (300 ms) và nhích lên 6 px | 0 ms | 700 ms |
 | 2 | Ảnh hero: ba ảnh ở trang chủ, ảnh chính ở trang chi tiết, ảnh bìa bài viết | hiện dần, thu từ 104% về 100% | 100 / 180 / 260 ms (cách 80 ms) | 1000 ms |
 | 3 | Khối tiêu đề (mọi phần tử cùng khối với `h1`: nhãn, tiêu đề, đoạn dẫn, nút) | trượt lên 16 px và hiện dần, từng dòng | 300 / 400 / 500 / 600 / 700 ms (cách 100 ms) | 800 ms mỗi dòng |
 | 4 | Thẻ sản phẩm và các khối `scroll-reveal` trong màn hình | hiện dần, trượt lên, theo từng khối | từ 700 ms, cách 100 ms | 700 ms mỗi khối |
@@ -423,7 +424,7 @@ Phần thấy được trong màn hình đầu xong sau khoảng 1,1–1,2 s; d�
 - `components/Opening.tsx`:
   - `openPreloader()`: lớp nền lần tải đầu;
   - `PageVeil`: lớp nền khi về trang chủ;
-  - `playOpening()`: gắn class `nera-opening` lên `<html>` trong 2,8 s, để ảnh đến muộn vẫn hiện bằng hiệu ứng.
+  - `playOpening()`: gắn class `hyma-opening` lên `<html>` trong 2,8 s, để ảnh đến muộn vẫn hiện bằng hiệu ứng.
 - `app/static/css/modern.css`, khối “Page opening”:
   - toàn bộ hiệu ứng là CSS;
   - dùng thuộc tính `scale`/`translate` riêng, không ghi đè `transform` của độ lệch theo chuột;
@@ -447,17 +448,17 @@ Học **cách bố trí** của Style+, không chép phong cách đỏ đen stre
 
 **Đợt 1** gồm: nền tảng dùng chung và trang chủ. Các trang còn lại làm sau khi người dùng duyệt hướng đi.
 
-**Bảng màu** (giữ nhận diện NÉRA):
+**Bảng màu** (giữ nhận diện HỲ.MA):
 
 | Vai trò | Token | Màu |
 |---|---|---|
-| Nền chính | `--nera-bg` | `#FAF8F5` |
-| Màu chủ đạo: nút mua, mục menu đang chọn, thông tin quan trọng | `--nera-primary` | `#6B1A2C` (từ 08/11; trước `#582638`) |
-| Chữ | `--nera-text` | `#292323` |
-| Nền phụ (mới): dải, ô danh mục, thẻ AI trong menu | `--nera-bg-2` | `#F0E8E0` (tối: `#1E181B`) |
-| Điểm nhấn vàng đồng: chỉ viền và chi tiết nhỏ | `--nera-champagne` | `#B99D7D` |
+| Nền chính | `--hyma-bg` | `#FAF8F5` |
+| Màu chủ đạo: nút mua, mục menu đang chọn, thông tin quan trọng | `--hyma-primary` | `#6B1A2C` (từ 08/11; trước `#582638`) |
+| Chữ | `--hyma-text` | `#292323` |
+| Nền phụ (mới): dải, ô danh mục, thẻ AI trong menu | `--hyma-bg-2` | `#F0E8E0` (tối: `#1E181B`) |
+| Điểm nhấn vàng đồng: chỉ viền và chi tiết nhỏ | `--hyma-champagne` | `#B99D7D` |
 
-- Chữ nhỏ trên `--nera-bg-2` dùng `--nera-text` hoặc `--nera-primary`, không dùng `--nera-muted` (dưới 4,5:1).
+- Chữ nhỏ trên `--hyma-bg-2` dùng `--hyma-text` hoặc `--hyma-primary`, không dùng `--hyma-muted` (dưới 4,5:1).
 - `scripts/build_brown_theme.py` kiểm tra các cặp màu này.
 
 **Header:**
@@ -468,12 +469,12 @@ Học **cách bố trí** của Style+, không chép phong cách đỏ đen stre
   - Danh mục: lấy từ API, có “Tất cả sản phẩm”;
   - Dành cho: nữ / nam / unisex / phụ kiện;
   - Khám phá: hàng mới, được yêu thích nhất, đang ưu đãi, tìm bằng hình ảnh (CLIP), so sánh;
-  - Thẻ “✧ NÉRA AI — Dành riêng cho bạn”: nói rõ gợi ý kết hợp lọc cộng tác và CLIP, và cách xử lý khi chưa có lịch sử.
+  - Thẻ “✧ HỲ.MA AI — Dành riêng cho bạn”: nói rõ gợi ý kết hợp lọc cộng tác và CLIP, và cách xử lý khi chưa có lịch sử.
 - Cách mở mega menu:
   - rê chuột thật: mở sau 90 ms, đóng sau 160 ms;
   - bấm, Enter hoặc Space: mở / đóng;
   - Escape: đóng và trả focus về nút.
-- Menu điện thoại chia nhóm: Mua sắm, Danh mục, Dành cho, NÉRA AI.
+- Menu điện thoại chia nhóm: Mua sắm, Danh mục, Dành cho, HỲ.MA AI.
 
 **Trang chủ:**
 - Hero:
@@ -522,7 +523,7 @@ Học **cách bố trí** của Style+, không chép phong cách đỏ đen stre
 - **Tài khoản**:
   - hàng tổng quan: số đơn hàng, số thiết kế yêu thích, số món đã xem;
   - form “Thông tin & sở thích” gọn hơn;
-  - mục mới **Địa chỉ nhận hàng** (`/tai-khoan#dia-chi`, có trong menu bên trái): NÉRA không có sổ địa chỉ (không đổi database vì thiết kế lại), nên mục này liệt kê các địa chỉ khác nhau trong đơn trước và ghi rõ điều đó.
+  - mục mới **Địa chỉ nhận hàng** (`/tai-khoan#dia-chi`, có trong menu bên trái): HỲ.MA không có sổ địa chỉ (không đổi database vì thiết kế lại), nên mục này liệt kê các địa chỉ khác nhau trong đơn trước và ghi rõ điều đó.
 - **Đăng nhập**: giữ nguyên, vì form vốn đã gọn.
 
 **Đợt 4: phần AI**
@@ -550,9 +551,9 @@ Học **cách bố trí** của Style+, không chép phong cách đỏ đen stre
   - Giữ nguyên trạng thái embedding, phiên bản CLIP, cấu hình CF, trọng số Hybrid, lịch sử chạy. Không thay bằng dashboard doanh thu.
 - **Không** hiển thị thông điệp “Hybrid tốt hơn”. Trang Đánh giá vẫn ghi “Hybrid không vượt CF ở chỉ số nào” theo lần chạy #10.
 
-### Dấu hoa NÉRA (08/11/2026)
+### Dấu hoa HỲ.MA (08/11/2026)
 
-Dấu ✳ cạnh chữ NÉRA được thay bằng bông hoa theo hình logo người dùng gửi.
+Dấu ✳ cạnh chữ HỲ.MA được thay bằng bông hoa theo hình logo người dùng gửi.
 - **Hình:** năm cánh nhọn hai đầu xếp như chong chóng. Cánh dưới phải ngắn và nhạt nhất. Màu đỏ rượu, mỗi cánh có một nửa sáng và một vệt bóng.
 - **Code:**
   - `frontend/src/components/BrandFlower.tsx`, dùng cho header, footer, lớp mở trang, khung chờ tải.
@@ -560,9 +561,9 @@ Dấu ✳ cạnh chữ NÉRA được thay bằng bông hoa theo hình logo ngư
 - **Kiểu màu:**
   - `tone="brand"`: logo, có gradient.
   - `tone="plain"`: cùng hình nhưng dùng `currentColor`, cho trang trí như dải chữ chạy và hình chìm ở “Câu chuyện của mùa”.
-- **Màu:** biến `--nera-flower-edge/-body/-light/-rim` trong `studio.css`. Ở chế độ tối và trên footer nền mận, dùng bộ sáng hơn để cánh không chìm vào nền.
+- **Màu:** biến `--hyma-flower-edge/-body/-light/-rim` trong `studio.css`. Ở chế độ tối và trên footer nền mận, dùng bộ sáng hơn để cánh không chìm vào nền.
 - **Kích thước:** cạnh wordmark, hoa cao 1,15em và đặt giữa chiều cao chữ hoa. Khung giữ chỗ chỉ cao bằng chữ hoa, nên header không đổi chiều cao (88 px / 68 px).
-- **Lưu ý:** luật `svg { stroke: currentColor; stroke-width: 1.5 }` trong `style.css` sẽ bị phóng to theo từng cánh. Vì vậy `.nera-flower` luôn có `stroke: none`.
+- **Lưu ý:** luật `svg { stroke: currentColor; stroke-width: 1.5 }` trong `style.css` sẽ bị phóng to theo từng cánh. Vì vậy `.hyma-flower` luôn có `stroke: none`.
 - **Chưa đổi:** các tệp logo trong `docs/brand/` và giao diện cũ (`base.html`, chỉ dùng khi không có bản build React).
 
 ### Màu lụa đỏ rượu và dải lụa (08/11/2026)
@@ -570,8 +571,8 @@ Dấu ✳ cạnh chữ NÉRA được thay bằng bông hoa theo hình logo ngư
 Theo ảnh dải lụa người dùng chọn, màu chủ đạo chuyển sang **đỏ rượu của lụa**.
 
 **Bảng màu:**
-- `--nera-primary` `#6B1A2C`, hover `#8A2A3F`. Trước đó là `#582638` / `#78384B`.
-- `--nera-deep` `#2C0A14`, thay plum `#321D26`. Dùng cho thanh thông báo, footer, dải chữ chạy, sidebar quản trị.
+- `--hyma-primary` `#6B1A2C`, hover `#8A2A3F`. Trước đó là `#582638` / `#78384B`.
+- `--hyma-deep` `#2C0A14`, thay plum `#321D26`. Dùng cho thanh thông báo, footer, dải chữ chạy, sidebar quản trị.
 - Chế độ tối: `#8E2A40` / `#A3354D`, chữ hồng `#EDA5B3`, nền đậm `#2A0D15`.
 - Đổi trong `scripts/build_brown_theme.py`, rồi chạy lại script để sinh `brown.css`. Mọi cặp chữ/nền đều qua kiểm tra tương phản AA, thấp nhất 4,60.
 - Tỉ lệ dùng màu giữ nguyên: 70% ngà/trắng, 8% đỏ rượu.
@@ -597,15 +598,15 @@ Theo ảnh dải lụa người dùng chọn, màu chủ đạo chuyển sang **
 
 ### Bố cục Style+: đợt 1 (08/11/2026)
 
-Người dùng gửi ảnh bộ giao diện Style+ và yêu cầu: giữ nhận diện NÉRA, đổi bố cục, màu và kích thước theo ảnh, nâng cấp hiệu ứng, làm nổi bật hệ thống gợi ý AI. Đợt 1 làm bảng màu, kiểu chữ, header, thẻ sản phẩm và trang chủ; các trang còn lại chờ duyệt.
+Người dùng gửi ảnh bộ giao diện Style+ và yêu cầu: giữ nhận diện HỲ.MA, đổi bố cục, màu và kích thước theo ảnh, nâng cấp hiệu ứng, làm nổi bật hệ thống gợi ý AI. Đợt 1 làm bảng màu, kiểu chữ, header, thẻ sản phẩm và trang chủ; các trang còn lại chờ duyệt.
 
 **Bảng màu** (đúng 5 màu của ảnh; đổi trong `scripts/build_brown_theme.py`, mọi cặp chữ/nền đạt AA):
-- `--nera-primary` `#7A0D2E` (hover `#93143A`);
-- `--nera-text` và `--nera-deep` `#171717`;
-- `--nera-bg` `#F8F4F4`, `--nera-border` `#E6E2DB`, `--nera-champagne` (vàng nhấn) `#D4AF37`;
+- `--hyma-primary` `#7A0D2E` (hover `#93143A`);
+- `--hyma-text` và `--hyma-deep` `#171717`;
+- `--hyma-bg` `#F8F4F4`, `--hyma-border` `#E6E2DB`, `--hyma-champagne` (vàng nhấn) `#D4AF37`;
 - chữ xám `#6B6464`;
 - chế độ tối: `#A3163F`, chữ hồng `#F29AB0`.
-- Chữ đỏ luôn dùng `--nera-primary-text`, không dùng `--nera-primary`, để chế độ tối đủ tương phản.
+- Chữ đỏ luôn dùng `--hyma-primary-text`, không dùng `--hyma-primary`, để chế độ tối đủ tương phản.
 
 **Kiểu chữ** (`app/static/css/plus.css`, nạp sau cùng):
 - Tiêu đề dùng sans đậm (Be Vietnam Pro 700). `<em>` trong tiêu đề không nghiêng, tô đỏ.
@@ -624,13 +625,13 @@ Người dùng gửi ảnh bộ giao diện Style+ và yêu cầu: giữ nhận 
 - Khi rê chuột: thẻ nâng 6 px, ảnh phóng 6%, bóng đỏ.
 
 **Trang chủ** (`pages/Home.tsx`, `components/HomeHero.tsx`):
-- **Hero:** slider 3 trang (bộ sưu tập mới, NÉRA AI Hybrid, tìm bằng ảnh CLIP).
+- **Hero:** slider 3 trang (bộ sưu tập mới, HỲ.MA AI Hybrid, tìm bằng ảnh CLIP).
   - Ảnh biên tập có **vòng sáng** quay quanh: CSS thuần, nửa sau nằm dưới ảnh, nửa trước nằm trên.
-  - Có chữ chìm “NÉRA”, thẻ kính, mũi tên và chấm chỉ trang.
+  - Có chữ chìm “HỲ.MA”, thẻ kính, mũi tên và chấm chỉ trang.
   - Tự chuyển mỗi 7 s, dừng khi rê chuột hoặc focus, không tự chuyển khi bật giảm chuyển động. Ảnh dịch nhẹ theo chuột.
 - **Dải cam kết** nằm đè lên đáy hero.
 - **Danh mục nổi bật:** băng chuyền 5 ô có mũi tên.
-- **NÉRA AI:** khối tối giải thích CF → CLIP → Hybrid, có nút đi tới “Dành cho bạn”, trắc nghiệm gu và tìm bằng ảnh. Bên dưới là danh sách Hybrid thật, kèm trạng thái “Đã cá nhân hóa / Theo sở thích / Chưa cá nhân hóa”.
+- **HỲ.MA AI:** khối tối giải thích CF → CLIP → Hybrid, có nút đi tới “Dành cho bạn”, trắc nghiệm gu và tìm bằng ảnh. Bên dưới là danh sách Hybrid thật, kèm trạng thái “Đã cá nhân hóa / Theo sở thích / Chưa cá nhân hóa”.
   - Không hiện tỉ lệ điểm CF/CLIP cho người mua; con số đó vẫn chỉ ở trang quản trị.
 - **Ưu đãi đặc biệt:** giảm tối đa, số thiết kế và mức giảm trung bình, tính từ `/products?sale=true`. Ảnh là món giảm nhiều nhất.
   - **Không có đồng hồ đếm ngược**: cửa hàng không công bố ngày kết thúc ưu đãi; thêm endpoint cho việc đó cần duyệt (mục 14).
@@ -675,7 +676,7 @@ Người dùng gửi ảnh bộ giao diện Style+ và yêu cầu: giữ nhận 
   - giá đỏ lớn và huy hiệu “−X%” đỏ; sao đánh giá màu vàng;
   - size dạng chip (đang chọn: đen) và nhãn “Số lượng:”;
   - “Thêm vào giỏ hàng” đỏ, nút tim và so sánh vuông cạnh nhau; “Mua ngay” xám tràn ngang ở dưới.
-- **Khối gợi ý:** tiêu đề “NÉRA AI · GỢI Ý CHO THIẾT KẾ NÀY”. Mỗi tab có nhãn phương pháp: CLIP (hoặc “Danh mục” khi CLIP chưa sẵn sàng), CF, Hybrid.
+- **Khối gợi ý:** tiêu đề “HỲ.MA AI · GỢI Ý CHO THIẾT KẾ NÀY”. Mỗi tab có nhãn phương pháp: CLIP (hoặc “Danh mục” khi CLIP chưa sẵn sàng), CF, Hybrid.
 - **Ảnh phụ:** dải ảnh phụ dọc như trong ảnh mẫu vẫn chỉ hiện khi sản phẩm có từ 2 ảnh trở lên; hiện mỗi sản phẩm có 1 ảnh.
 
 **Đo:**
@@ -704,10 +705,10 @@ Người dùng gửi ảnh bộ giao diện Style+ và yêu cầu: giữ nhận 
   - Gồm 4 ảnh quảng cáo trong `app/static/images/`: `banner-blazer-kem.jpg`, `banner-so-mi-trang.jpg`, `banner-vay-dam-be.jpg`, `banner-tui-da-be.jpg`. Bản WebP/AVIF tạo bằng `scripts/optimize_images.py`.
   - Các ảnh thay nhau hiện trong khung, mỗi ảnh 4 s (CSS); khi bật giảm chuyển động chỉ hiện ảnh đầu.
   - Đây không phải sản phẩm trong catalog, nên khung có nhãn “Ảnh minh họa” và dẫn tới `/san-pham?sale=true`, không dẫn tới một sản phẩm cụ thể. Số liệu trên banner vẫn lấy từ các thiết kế đang giảm giá thật.
-  - Ảnh túi có in chữ “ELARÉ” (không phải tên NÉRA).
+  - Ảnh túi có in chữ “ELARÉ” (không phải tên HỲ.MA).
 
 **Banner đầu trang chủ (08/11/2026, theo ảnh mẫu người dùng gửi; thay hero tối có vòng sáng):**
-- 4 ảnh quảng cáo do chủ dự án cung cấp (`banner-*.jpg`, ở trên) làm 4 trang của banner: bộ sưu tập mới, NÉRA AI (Hybrid), tìm bằng ảnh (CLIP), phụ kiện. Banner ưu đãi trở về ảnh thiết kế giảm nhiều nhất (ảnh thật).
+- 4 ảnh quảng cáo do chủ dự án cung cấp (`banner-*.jpg`, ở trên) làm 4 trang của banner: bộ sưu tập mới, HỲ.MA AI (Hybrid), tìm bằng ảnh (CLIP), phụ kiện. Banner ưu đãi trở về ảnh thiết kế giảm nhiều nhất (ảnh thật).
 - Bố cục như ảnh mẫu:
   - header trắng phía trên;
   - ảnh chiếm khoảng 60% bên phải, mép trái hoà vào **màu phông của chính ảnh**, màu phông này phủ phần trái làm nền cho chữ;
@@ -723,16 +724,16 @@ Người dùng gửi ảnh bộ giao diện Style+ và yêu cầu: giữ nhận 
 - Header không còn chế độ trong suốt trên trang chủ.
 - **Header trở lại kiểu thẻ trắng bo góc nổi (như trước đợt Style+), theo yêu cầu người dùng.** Giữ menu mới (Trang chủ · Sản phẩm ▾ · Bộ sưu tập · Ưu đãi · Cảm hứng · ✦ Gợi ý AI), số đếm yêu thích và giỏ, avatar tròn. Trong `plus.css` chỉ còn kiểu cho số đếm và avatar. Thanh thông báo trên cùng vẫn bỏ.
 
-**Trở lại phong cách 06/11 (08/11/2026, theo yêu cầu người dùng; mốc so sánh: ảnh trong `artifacts/screens-2026-11-06`, chụp 22:20 06/11, trước commit f35a183).** Giữ nguyên bảng màu hiện tại (token `--nera-*`) và banner 4 ảnh của trang chủ (`HomeHero.tsx` không đổi).
+**Trở lại phong cách 06/11 (08/11/2026, theo yêu cầu người dùng; mốc so sánh: ảnh trong `artifacts/screens-2026-11-06`, chụp 22:20 06/11, trước commit f35a183).** Giữ nguyên bảng màu hiện tại (token `--hyma-*`) và banner 4 ảnh của trang chủ (`HomeHero.tsx` không đổi).
 - **Chữ:** tiêu đề trang 46–112 px, tiêu đề mục 36–64 px, tên sản phẩm 38–64 px (chữ có chân, như 06/11). Các luật thu nhỏ của đợt 08/11 (vòng 1–4) và kiểu chữ đậm không chân của Style+ đã bỏ.
-- **Thanh thông báo:** bản đầy đủ (TUYỂN CHỌN NÉRA · dòng chạy có nhãn · liên kết đổi trả/bộ sưu tập · đếm 01/06 · nút tạm dừng), nền tối của bảng màu, bông hoa NÉRA thay ✳.
+- **Thanh thông báo:** bản đầy đủ (TUYỂN CHỌN HỲ.MA · dòng chạy có nhãn · liên kết đổi trả/bộ sưu tập · đếm 01/06 · nút tạm dừng), nền tối của bảng màu, bông hoa HỲ.MA thay ✳.
 - **Header:** giữ thẻ trắng bo góc với menu mới, số đếm yêu thích/giỏ và avatar.
 - **Trang chủ:** banner 4 ảnh → bìa biên tập 3 trang của 06/11 (tiêu đề là h2, vì trang chỉ có một h1) → dải lợi ích → danh mục theo giới tính → tuyển chọn → banner ưu đãi → gợi ý theo phiên → câu chuyện mùa → mới về → phong cách → quiz → phổ biến → dải 3D → cảm hứng → FAQ.
 - **Danh mục:** đầu trang lớn và ô “Chọn có chủ đích. Mặc có phong cách.”; 3 cột.
 - **Trang sản phẩm:** thứ tự cũ (tên lớn, giá, mô tả, màu, size, số lượng + gợi ý). Giữ tính năng mới: Mua ngay, tồn kho theo size, % giảm, xem nổi 3D.
 - **Dành riêng cho bạn:** hero tối 06/11 (gu, ba ảnh xòe, con dấu “Được chọn bằng gu”), thẻ phong cách, tiêu đề “Một góc riêng, đúng gu bạn.”. Bên dưới giữ nguyên trạng thái minh bạch (cá nhân hóa hay chưa), chọn Hybrid/CF/CLIP, lọc màu/size/giá, gợi ý theo phiên.
 - **Giỏ/thanh toán, so sánh, tìm bằng ảnh, tài khoản:** đầu trang và lời văn 06/11 (“Tủ đồ sắp có thêm niềm vui.”, “Một bước nữa thôi.”, bước 01–03, “Đặt cạnh nhau, chọn dễ hơn.”, “Cảm hứng đến từ một tấm ảnh.”, “Gu của bạn. Cảm hứng của chúng mình.”). Tính năng thêm sau vẫn giữ: ô tìm để thêm vào bảng so sánh, các bước CLIP và ảnh mẫu, địa chỉ nhận hàng, ba phần của form thanh toán.
-- **Footer:** dải tối bo góc trên 36 px, chữ NÉRA lớn.
+- **Footer:** dải tối bo góc trên 36 px, chữ HỲ.MA lớn.
 
 **Bảng màu Espresso (08/11/2026, tối, theo thẻ màu người dùng gửi; thay bảng đỏ rượu của Style+):**
 - Ivory `#FAF7F2` làm nền trang; Sand `#E9DCCF` cho viền, dải và nền phụ; Mocha `#8B5A3C` cho nút và lựa chọn hiện tại (hover `#744A30`); Espresso `#332016` cho chữ, thanh thông báo và footer; Champagne `#BA9878` làm điểm nhấn.
@@ -742,14 +743,14 @@ Người dùng gửi ảnh bộ giao diện Style+ và yêu cầu: giữ nhận 
   - banner ưu đãi chuyển sang nền Espresso gần như phẳng;
   - vòng sáng chuyển từ hồng neon sang một đường Champagne với quầng sáng rất nhẹ (ánh sáng chạy quanh vòng vẫn giữ, nhưng mờ hơn);
   - dải lụa trở lại màu Sand/Champagne như bản 29/10;
-  - bông hoa NÉRA đổi sang cánh Mocha/Champagne.
-- **Logo:** chữ NÉRA trên header lớn hơn (38 px trên máy tính, 29 px trên điện thoại); ở footer tới 84 px.
+  - bông hoa HỲ.MA đổi sang cánh Mocha/Champagne.
+- **Logo:** chữ HỲ.MA trên header lớn hơn (38 px trên máy tính, 29 px trên điện thoại); ở footer tới 84 px.
 - **Footer:** thêm cột "Showroom & liên hệ" (hai địa chỉ TP.HCM và Hà Nội, hotline, email, giờ mở cửa), hàng phương thức thanh toán có thật trong web (COD, VietQR, payOS), và liên kết Quyền riêng tư · Đổi trả · Hỗ trợ.
   - Địa chỉ và số điện thoại là minh họa cho đồ án; dòng cuối footer ghi rõ điều đó.
   - Số điện thoại và email để dạng chữ, không phải liên kết gọi hoặc gửi thư.
 - **Hero trang chủ:** chữ của hero 06/11 ("Tủ đồ của bạn, mở ra.") nằm trên nền trang ở cột trái.
   - Bốn ảnh quảng cáo nằm trong khung riêng ở cột phải, rộng khoảng 92% cột (nhỏ hơn 5–10%), giữa hai bên có khoảng trống rõ (40–128 px).
-  - Mỗi ảnh có thẻ nhỏ ghi tên trang (bộ sưu tập mới, NÉRA AI, tìm bằng ảnh CLIP, phụ kiện) và liên kết riêng.
+  - Mỗi ảnh có thẻ nhỏ ghi tên trang (bộ sưu tập mới, HỲ.MA AI, tìm bằng ảnh CLIP, phụ kiện) và liên kết riêng.
   - Ảnh vẫn phóng chậm, chuyển mờ dần và có mũi tên, chấm chuyển trang.
 
 **Hero 06/11 có vòng treo trở lại đầu trang chủ (08/11/2026, khuya, theo lựa chọn của người dùng):**
@@ -765,7 +766,7 @@ Người dùng gửi ảnh bộ giao diện Style+ và yêu cầu: giữ nhận 
 
 **Hero trang chủ: Center Focus Carousel 3D (08/11/2026, khuya, theo ảnh mẫu người dùng; thay vòng treo WebGL ở hero):**
 - **Bên trái:**
-  - dòng nhỏ "NÉRA / TUYỂN TẬP MỚI";
+  - dòng nhỏ "HỲ.MA / TUYỂN TẬP MỚI";
   - tiêu đề "Tủ đồ / của bạn, / mở ra." 52–104 px;
   - đoạn mô tả;
   - nút "Xem toàn bộ bộ sưu tập" (nền Espresso) và "Tìm gu của tôi";
@@ -796,7 +797,7 @@ Kết quả: trang còn 10,5 màn hình. LCP trang chủ 0,68 s trên máy tính
 
 **Hero vòng treo theo đúng ảnh mẫu (08/11/2026, khuya):**
 - **5 thiết kế, đúng thứ tự trong ảnh:** Áo khoác Bordeaux · Giày cao gót Fleur · **Áo blazer Linen** (ở giữa) · Bộ suit Gentleman · Áo bomber Terra. Tìm theo tên; nếu thiếu món nào thì lấy thêm từ thiết kế được quan tâm nhiều, để vòng luôn đủ 5 thẻ.
-- **"Áo blazer Linen" là sản phẩm thật mới thêm** (người dùng chọn): ID 259 trong CSDL nera, 1.590.000đ, Kem, Nữ, Linen, Thanh lịch, Áo khoác / NÉRA Studio, size S–XL, mỗi size 20.
+- **"Áo blazer Linen" là sản phẩm thật mới thêm** (người dùng chọn): ID 259 trong CSDL hyma, 1.590.000đ, Kem, Nữ, Linen, Thanh lịch, Áo khoác / HỲ.MA Studio, size S–XL, mỗi size 20.
   - Thêm qua API quản trị trên 8011.
   - Ảnh `blazer-linen.jpg` cắt dọc 3:4 từ ảnh quảng cáo `banner-blazer-kem.jpg` của chủ dự án.
   - Đã tạo vector CLIP bằng tác vụ quản trị "Tạo / cập nhật CLIP" (cập nhật 1/259).
@@ -831,8 +832,8 @@ Kết quả: trang còn 10,5 màn hình. LCP trang chủ 0,68 s trên máy tính
   - Lụa hiện cùng lúc với trang: không còn chờ 1,6 s và lúc trình duyệt rảnh; code lụa được tải sẵn ngay khi trang đầu tiên mở xong (kể cả trang chủ); lụa hiện dần trong 0,5 s.
   - Đo khi bấm từ trang chủ sang trang khác: lụa có mặt 40–150 ms sau nội dung trang.
   - Chữ nhỏ nằm trên lụa dùng màu chữ chính và có quầng sáng nhẹ.
-- **Màn mở trang** (`#preloader`, và `.page-veil` khi quay về trang chủ): nền lụa nâu espresso có hai vệt sáng champagne trôi chậm; bông hoa NÉRA ở trên, chữ NÉRA ở dưới, màu ngà.
-  - Màn được giữ ít nhất 1,1 s để kịp thấy logo; trong lúc giữ, các khối hiện dần chờ ẩn (`html.nera-veiled`) để vẫn hiện nối tiếp sau khi màn nhấc lên.
+- **Màn mở trang** (`#preloader`, và `.page-veil` khi quay về trang chủ): nền lụa nâu espresso có hai vệt sáng champagne trôi chậm; bông hoa HỲ.MA ở trên, chữ HỲ.MA ở dưới, màu ngà.
+  - Màn được giữ ít nhất 1,1 s để kịp thấy logo; trong lúc giữ, các khối hiện dần chờ ẩn (`html.hyma-veiled`) để vẫn hiện nối tiếp sau khi màn nhấc lên.
   - Không có hiệu ứng parallax lệch tầng của lần làm trước (đã bị người dùng hủy).
 
 ### Màu chủ đạo dạng gradient và ảnh hero "Dành riêng cho bạn" (09/11/2026)
@@ -846,3 +847,9 @@ Kết quả: trang còn 10,5 màn hình. LCP trang chủ 0,68 s trên máy tính
 - **Ba ảnh hero `/danh-rieng-cho-ban`**: ảnh biên tập do chủ dự án cung cấp (`muse-edit-dress/coat/bag.jpg`, cắt 4:5, có biến thể AVIF/WebP), không còn lấy 3 sản phẩm đầu danh sách. Vì không phải sản phẩm nên nhãn là "0x / CẢM HỨNG", không có giá; bấm vào thì cuộn xuống danh sách gợi ý thật.
   - Từ 1201 px, cột chữ/ảnh của hero là 44/56 (47/53 ở 1201–1439 px) để nhóm ảnh nằm giữa khoảng trống, cách mép phải ≥ 50 px, không dồn sát mép như bản đầu. Khung tính theo % bề rộng cột ảnh (30% / 25,5% / 24%; ≤ 1200 px: 33% / 27,5% / 27%), ảnh `aspect-ratio: 4/5`; các khung chỉ chồng nhau ở góc ảnh, không đè nhãn, chú thích, dòng chữ "Một chút cảm hứng" hay con dấu. Chú thích xuống dòng thay vì bị cắt.
   - Đã chụp kiểm tra ở 1536 (DPR 1,25), 1280, 1024 và 390 px trên server cô lập.
+
+### Mùa của sản phẩm (20/11/2026)
+
+- **Trang chủ, “Bốn mùa của tủ đồ”**: bốn thẻ Xuân/Hạ/Thu/Đông lọc theo trường `season` của sản phẩm (không còn ánh xạ sang danh mục). Dòng cuối thẻ là số thiết kế đang bán của mùa đó, lấy từ `seasons` trong `/api/storefront`; mùa chưa có thiết kế ghi “Đang cập nhật · xem toàn bộ” và mở toàn bộ danh mục. Nhãn căn cứ: “Theo mùa của sản phẩm · không phải gợi ý AI”. Thẻ “MÙA NÀY” vẫn theo tháng trên máy người xem. Dòng meta giữ các `<span>` ngắn vì `.season-meta > span` không xuống dòng.
+- **Trang Sản phẩm**: nhóm lọc «Mùa» (select) ngay sau «Danh mục»: Tất cả mùa, Mùa Xuân, Mùa Hạ, Mùa Thu, Mùa Đông, Quanh năm. Chip ghi “Mùa Hạ” / “Quanh năm”; tiêu đề trang “Tủ đồ mùa hạ”, “Mặc đẹp quanh năm”.
+- **Quản trị → Sản phẩm**: ô chọn «Mùa» trong biểu mẫu (mặc định Quanh năm cho thiết kế mới; máy chủ đoán theo tên và chất liệu nếu không gửi), cột “Mùa” trong bảng, ô tìm khớp cả mùa.

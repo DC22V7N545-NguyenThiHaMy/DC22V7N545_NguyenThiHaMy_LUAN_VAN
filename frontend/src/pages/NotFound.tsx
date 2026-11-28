@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { useLocation } from 'react-router';
 import { api } from '../api';
-import { A, Breadcrumb, LoadError, ProductGrid } from '../components/common';
+import { A, Breadcrumb, MonoTitle, LoadError, ProductGrid } from '../components/common';
 import { useQuickView } from '../components/ProductDetail';
 import { useApp } from '../context';
 import { useAsync } from '../hooks/useAsync';
@@ -10,7 +10,7 @@ import { Icon } from '../icons';
 import type { ProductPage } from '../types';
 
 const SHORTCUTS: [string, string][] = [
-  ['/san-pham?sort=newest', 'Hàng mới'], ['/san-pham?gender=Nữ', 'Nữ'], ['/san-pham?gender=Nam', 'Nam'],
+  ['/san-pham?sort=newest', 'Hàng mới'], ['/san-pham?gender=Nữ', 'Quần áo'],
   ['/san-pham?gender=Phụ kiện', 'Phụ kiện'], ['/danh-rieng-cho-ban', 'Dành cho bạn'], ['/tim-bang-anh', 'Tìm bằng ảnh'],
 ];
 
@@ -39,8 +39,8 @@ export default function NotFound() {
       <Breadcrumb label="Không tìm thấy trang" />
       <div className="page-intro">
         <span className="small-label">KHÔNG TÌM THẤY TRANG · 404</span>
-        <h1>Hình như bạn đang lạc vào một trang mới.</h1>
-        <p>Địa chỉ <code>{readable(pathname)}</code> không có ở NÉRA. Có thể đường dẫn đã cũ hoặc gõ nhầm một chữ. Thử tìm thiết kế bạn cần, hoặc đi tiếp từ đây.</p>
+        <h1 className="page-mono-title"><MonoTitle title="Hình như bạn đang lạc vào một trang mới." /></h1>
+        <p>Địa chỉ <code>{readable(pathname)}</code> không có ở HỲ.MA. Có thể đường dẫn đã cũ hoặc gõ nhầm một chữ. Thử tìm thiết kế bạn cần, hoặc đi tiếp từ đây.</p>
       </div>
       <form className="catalog-search lost-search" role="search" onSubmit={submit}>
         <Icon name="search" />

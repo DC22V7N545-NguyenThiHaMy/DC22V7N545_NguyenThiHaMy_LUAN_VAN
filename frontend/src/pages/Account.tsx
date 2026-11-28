@@ -3,10 +3,10 @@ import { useLocation } from 'react-router';
 import { api, errorMessage } from '../api';
 import { AvatarDialog } from '../components/AvatarDialog';
 import { Img } from '../components/Img';
-import { A, Breadcrumb, EmptyState, ErrorState, LoadError, PageLoading, ProductGrid, SectionLoading } from '../components/common';
+import { A, Breadcrumb, EmptyState, ErrorState, MonoTitle, LoadError, PageLoading, ProductGrid, SectionLoading } from '../components/common';
 import { useQuickView } from '../components/ProductDetail';
 import { useApp } from '../context';
-import { colorHex, formatDate, formatTime, GENDERS, money, orderCode, STYLES } from '../format';
+import { COLOR_CHOICES, formatDate, formatTime, GENDERS, genderLabel, money, orderCode, STYLES } from '../format';
 import { useAsync } from '../hooks/useAsync';
 import { usePending } from '../hooks/usePending';
 import { usePageReady } from '../hooks/usePageReady';
@@ -67,6 +67,8 @@ export function AccountSidebar() {
         </div>
         <p className="account-email">{emailName}<wbr />@{emailDomain}</p>
       </div>
+      {/* Phones: the menu below is a sideways strip, so the admin door sits above it, in view (the strip's own copy is hidden there). */}
+      {user.role === 'admin' && <A href="/quan-tri" className="account-admin-switch admin-switch account-admin-switch-phone" aria-hidden="true" tabIndex={-1}><Icon name="grid" /><span><small>Dành cho quản trị viên</small>Quản trị cửa hàng</span><Icon name="arrow" /></A>}
       <nav aria-label="Menu tài khoản" ref={menu}>
         {ACCOUNT_MENU.map(group => (
           <div key={group.label} className="account-group">
@@ -77,7 +79,8 @@ export function AccountSidebar() {
           </div>
         ))}
         <div className="account-group account-group-end">
-          {user.role === 'admin' && <A href="/quan-tri"><Icon name="grid" /> Quản trị cửa hàng</A>}
+          {/* Set apart from the shopper's links: a solid button with an ADMIN tag (owner, 26/11/2026). */}
+          {user.role === 'admin' && <A href="/quan-tri" className="account-admin-switch admin-switch"><Icon name="grid" /><span><small>Dành cho quản trị viên</small>Quản trị cửa hàng</span><Icon name="arrow" /></A>}
           <button data-action="logout" onClick={() => void logout()}><Icon name="logout" /> Đăng xuất</button>
         </div>
       </nav>
@@ -114,7 +117,7 @@ function PasswordForm() {
     <form id="mat-khau" ref={section} className="profile-form password-form" onSubmit={submit}>
       <span className="small-label">BẢO MẬT</span>
       <h2>Đổi mật khẩu</h2>
-      <p className="form-hint">Sau khi đổi, các phiên đăng nhập trên thiết bị khác sẽ bị đăng xuất. Đăng nhập bằng Google? Dùng “Quên mật khẩu” ở trang đăng nhập để đặt mật khẩu.</p>
+      <p className="form-hint">Sau khi đổi, các phiên đăng nhập trên thiết bị khác sẽ bị đăng xuất. Đăng nhập bằng Google hoặc Facebook? Dùng “Quên mật khẩu” ở trang đăng nhập để đặt mật khẩu.</p>
       <div className="field"><label htmlFor="current-password">Mật khẩu hiện tại</label><input id="current-password" name="current_password" type="password" required maxLength={128} autoComplete="current-password" /></div>
       <div className="field-row">
         <div className="field"><label htmlFor="new-password">Mật khẩu mới</label><input id="new-password" name="new_password" type="password" required minLength={8} maxLength={128} autoComplete="new-password" placeholder="Ít nhất 8 ký tự" /></div>
@@ -155,13 +158,13 @@ function ProfileForm({ user, onSaved }: { user: User; onSaved: () => void }) {
       <div className="field"><label htmlFor="profile-name">Họ và tên</label><input id="profile-name" name="full_name" defaultValue={user.full_name} required minLength={2} maxLength={100} autoComplete="name" /></div>
       <div className="field-row">
         <div className="field"><label htmlFor="profile-gender">Bạn quan tâm</label>
-          <select id="profile-gender" name="gender" defaultValue={p.gender || ''}><option value="">Tất cả</option>{GENDERS.map(v => <option key={v}>{v}</option>)}</select></div>
+          <select id="profile-gender" name="gender" defaultValue={p.gender || ''}><option value="">Tất cả</option>{GENDERS.map(v => <option key={v} value={v}>{genderLabel(v)}</option>)}</select></div>
         <div className="field"><label htmlFor="profile-style">Phong cách yêu thích</label>
           <select id="profile-style" name="style" defaultValue={p.style || ''}><option value="">Tự do khám phá</option>{STYLES.map(v => <option key={v}>{v}</option>)}</select></div>
       </div>
       <div className="field-row">
         <div className="field"><label htmlFor="profile-color">Màu sắc yêu thích</label>
-          <select id="profile-color" name="color" defaultValue={p.color || ''}><option value="">Mọi màu sắc</option>{Object.keys(colorHex).map(v => <option key={v}>{v}</option>)}</select></div>
+          <select id="profile-color" name="color" defaultValue={p.color || ''}><option value="">Mọi màu sắc</option>{COLOR_CHOICES.map(v => <option key={v}>{v}</option>)}</select></div>
         <div className="field"><label htmlFor="profile-budget">Ngân sách mỗi thiết kế (đ)</label>
           <input id="profile-budget" type="number" name="budget" min={0} max={100000000} defaultValue={p.budget || 2000000} required /></div>
       </div>
@@ -172,7 +175,7 @@ function ProfileForm({ user, onSaved }: { user: User; onSaved: () => void }) {
 }
 
 /**
- * Delivery addresses (redesign 08/11/2026). NÉRA keeps no address book: these are the distinct addresses of the
+ * Delivery addresses (redesign 08/11/2026). HỲ.MA keeps no address book: these are the distinct addresses of the
  * shopper's own orders, newest first, and the page says so.
  */
 function AddressBook({ orders }: { orders: Order[] }) {
@@ -189,7 +192,7 @@ function AddressBook({ orders }: { orders: Order[] }) {
   return (
     <section id="dia-chi" ref={ref} className="account-card address-book" aria-labelledby="address-title">
       <h2 id="address-title">Địa chỉ nhận hàng</h2>
-      <p className="form-hint">NÉRA chưa có sổ địa chỉ riêng. Đây là các địa chỉ trong đơn hàng trước của bạn; khi đặt hàng, bạn nhập địa chỉ ở bước thanh toán.</p>
+      <p className="form-hint">HỲ.MA chưa có sổ địa chỉ riêng. Đây là các địa chỉ trong đơn hàng trước của bạn; khi đặt hàng, bạn nhập địa chỉ ở bước thanh toán.</p>
       {addresses.length ? (
         <ul className="address-list">
           {addresses.map(o => (
@@ -262,7 +265,7 @@ export function FavoritesPage() {
       <Breadcrumb label="Yêu thích" />
       <div className="page-intro">
         <span className="small-label">MỘT GÓC NHỎ ĐỂ YÊU</span>
-        <h1>Những điều khiến bạn <em>rung động.</em></h1>
+        <h1 className="page-mono-title"><MonoTitle title="Những điều khiến bạn rung động." /></h1>
         <p>Một góc nhỏ lưu lại những thiết kế bạn yêu, để cảm hứng luôn ở đây khi bạn cần.</p>
       </div>
       {items.length
@@ -319,7 +322,7 @@ export function OrdersPage() {
           reported.current.add(order.id);
           try {
             await api(`/orders/${order.id}/transferred`, { method: 'POST' });
-            toast('Cảm ơn bạn! NÉRA sẽ xác nhận ngay khi nhận được chuyển khoản.');
+            toast('Cảm ơn bạn! HỲ.MA sẽ xác nhận ngay khi nhận được chuyển khoản.');
             closeModal();
             reload();
           } catch (err) {
@@ -408,7 +411,7 @@ function NotificationsEmpty() {
     <div className="showcase-empty">
       <div>
         <span className="small-label">CHƯA CÓ THÔNG BÁO</span>
-        <h2>NÉRA sẽ báo bạn những điều đáng biết.</h2>
+        <h2>HỲ.MA sẽ báo bạn những điều đáng biết.</h2>
         <p>{saved ? `Bạn đang theo dõi ${saved} thiết kế yêu thích. Khi chúng giảm giá hay có hàng lại, thông báo sẽ hiện ở đây và gửi qua email.` : 'Lưu một thiết kế bằng nút trái tim để nhận tin khi nó giảm giá hoặc có hàng lại. Thông báo cũng được gửi qua email.'}</p>
         <div className="showcase-actions">
           <A className="button primary" href={saved ? '/yeu-thich' : '/san-pham'}>{saved ? 'Xem thiết kế yêu thích' : 'Tìm thiết kế để lưu'} <Icon name="arrow" /></A>

@@ -1,5 +1,5 @@
 from datetime import datetime, timezone
-from sqlalchemy import String, Text, Integer, Float, ForeignKey, DateTime, UniqueConstraint, CheckConstraint, Boolean
+from sqlalchemy import String, Text, Integer, Float, ForeignKey, DateTime, UniqueConstraint, CheckConstraint, Boolean, false
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from app.database import Base
 
@@ -16,7 +16,8 @@ class User(Base):
     avatar_path: Mapped[str | None] = mapped_column(String(200), nullable=True)
     email_verified: Mapped[bool] = mapped_column(Boolean, default=True)
     google_sub: Mapped[str | None] = mapped_column(String(64), unique=True, index=True, nullable=True)
-    # Empty for accounts created through Google until the owner sets a password via reset.
+    facebook_id: Mapped[str | None] = mapped_column(String(64), unique=True, index=True, nullable=True)
+    # Empty for accounts created through Google or Facebook until the owner sets a password via reset.
     password_hash: Mapped[str] = mapped_column(Text)
     role: Mapped[str] = mapped_column(String(20), default='user')
     preferences: Mapped[str] = mapped_column(Text, default='{}')
@@ -67,13 +68,18 @@ class Product(Base):
     color: Mapped[str] = mapped_column(String(50), default='Be')
     material: Mapped[str] = mapped_column(String(100), default='Cotton')
     style: Mapped[str] = mapped_column(String(100), default='Tối giản')
+    # Xuân, Hạ, Thu, Đông or Quanh năm (app/services/seasons.py); revision 0009.
+    season: Mapped[str] = mapped_column(String(20), default='Quanh năm', server_default='Quanh năm', index=True)
+    # The colours of one design are separate products sharing this code (revision 0013); empty = a design of its own.
+    design_code: Mapped[str | None] = mapped_column(String(40), nullable=True, index=True)
     thumbnail: Mapped[str] = mapped_column(Text)
     active: Mapped[bool] = mapped_column(Boolean, default=True, index=True)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=now)
     category: Mapped[Category] = relationship()
     brand: Mapped[Brand] = relationship()
     variants: Mapped[list['ProductVariant']] = relationship(cascade='all, delete-orphan')
-    images: Mapped[list['ProductImage']] = relationship(cascade='all, delete-orphan')
+    # In the order they were added; the main photo (is_primary) is the product's thumbnail.
+    images: Mapped[list['ProductImage']] = relationship(cascade='all, delete-orphan', order_by='ProductImage.id')
 
 class ProductImage(Base):
     __tablename__ = 'product_images'
@@ -90,6 +96,8 @@ class ProductVariant(Base):
     size: Mapped[str] = mapped_column(String(20))
     color: Mapped[str] = mapped_column(String(50))
     stock: Mapped[int] = mapped_column(Integer, default=20)
+    # A size taken off the product that an order still holds: kept for the order, shown nowhere else (revision 0012).
+    hidden: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
     product: Mapped[Product] = relationship(back_populates='variants')
 
 class Interaction(Base):
@@ -268,3 +276,11 @@ class Setting(Base):
     __tablename__ = 'settings'
     key: Mapped[str] = mapped_column(String(50), primary_key=True)
     value: Mapped[str] = mapped_column(Text)
+
+class NewsletterSubscriber(Base):
+    """An e-mail address signed up from the footer for the shop's newsletter (revision 0010). Stored in lower case, once."""
+    __tablename__ = 'newsletter_subscribers'
+    id: Mapped[int] = mapped_column(primary_key=True)
+    email: Mapped[str] = mapped_column(String(200), unique=True, index=True)
+    user_id: Mapped[int | None] = mapped_column(ForeignKey('users.id', ondelete='SET NULL'), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=now)

@@ -2,7 +2,7 @@
 
 .py -> compile() (no .pyc written), .js -> node --check (skipped if node is missing), .json -> json parse.
 Exit 2 with the error on stderr so Claude sees it and fixes it; never formats or rewrites files.
-Standard library only. Disable with VELA_HOOKS_OFF=1.
+Standard library only. Disable with HYMA_HOOKS_OFF=1.
 """
 import json
 import os
@@ -29,7 +29,7 @@ def check(path):
 
 
 def main():
-    if os.environ.get('VELA_HOOKS_OFF') == '1':
+    if os.environ.get('HYMA_HOOKS_OFF') == '1':
         return 0
     sys.stderr.reconfigure(encoding='utf-8')
     try:
@@ -45,7 +45,7 @@ def main():
     try:
         check(path)
     except (SyntaxError, ValueError, UnicodeDecodeError, subprocess.TimeoutExpired) as exc:
-        print(f'[VELASTYLE syntax] {path.name}: {exc}', file=sys.stderr)
+        print(f'[HYMA syntax] {path.name}: {exc}', file=sys.stderr)
         return 2
     return 0
 

@@ -19,7 +19,7 @@ Thêm endpoint mới phải: chọn đúng dependency phân quyền, validate in
 ## Bí mật & môi trường
 
 - `.env` bị deny trong `.claude/settings.json`. Cấu hình mới → thêm vào `Settings` (`app/config.py`) và `.env.example` với giá trị an toàn.
-- Tài khoản mẫu `Vela@12345` chỉ dùng local; không thêm credential thật vào code, test, docs.
+- Tài khoản mẫu `Hyma@12345` chỉ dùng local; không thêm credential thật vào code, test, docs.
 - Không commit `.env`, `data/*.db*`, `data/embeddings/*`, `app/static/uploads/*` (đã có trong `.gitignore`).
 
 ## Thao tác nguy hiểm

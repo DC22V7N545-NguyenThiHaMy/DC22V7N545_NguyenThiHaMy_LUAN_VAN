@@ -6,7 +6,7 @@ import hashlib
 import json
 from sqlalchemy import func, select
 from app.config import settings
-from app.models import Interaction, ModelRun, Product, User
+from app.models import Interaction, ModelRun, Product, ProductEmbedding, User
 from app.repositories.catalog import active_products
 from app.ai.content_recommender import embedding_health
 from app.ai.evaluation import ALPHAS, BOOT, COLD, GLOBAL_CUT, KS, SHORT
@@ -67,8 +67,42 @@ def simulation_check(db):
     uniform = sum(share[assigned[uid]] for uid, _ in rows) / len(rows)
     return {'users': len(assigned), 'interactions': len(rows), 'same_style': match, 'uniform': uniform}
 
+DATASET_SOURCE = ('Catalog gồm ảnh biên tập Unsplash và 240 sản phẩm Fashion Product Images có ảnh gốc riêng. Metadata nguồn lưu trong '
+                  'catalog-manifest.json, nguồn ảnh và giấy phép trong catalog-provenance.json. Giá, chất liệu, đánh giá mẫu, đơn hàng và '
+                  'tương tác seed được gắn nhãn minh họa/mô phỏng.')
+
+def cf_stats(db, products):
+    """What the behaviour model is built from right now, and whether the in-memory model matches the current data."""
+    from app.ai.hybrid_recommender import _fitted
+    rows = db.execute(select(Interaction.user_id, Interaction.product_id)).all()
+    ids = {p.id for p in products}
+    pairs = {(u, p) for u, p in rows if p in ids}
+    users, items = {u for u, _ in pairs}, {p for _, p in pairs}
+    version = (tuple(db.execute(select(func.count(Interaction.id), func.max(Interaction.id), func.max(Interaction.created_at), func.sum(Interaction.interaction_weight))).one()), tuple(p.id for p in products))
+    last = db.scalars(select(ModelRun).where(ModelRun.kind == 'rebuild-cf').order_by(ModelRun.id.desc()).limit(1)).first()
+    return {'engine': get_config(db)['engine'], 'interactions': len(rows), 'users': len(users), 'items': len(items), 'catalog': len(ids),
+            'sparsity': 1 - len(pairs) / max(1, len(users) * len(ids)), 'weights': WEIGHTS,
+            'cached': _fitted['version'] == version, 'cached_models': len(_fitted['models']),
+            'last_rebuild': {'id': last.id, 'status': last.status, 'at': last.created_at.isoformat()} if last else None}
+
+def catalog_quality(db, products):
+    """Fields the recommenders read (CLIP uses the photo and the text; filters use colour and size), and how recent the data is."""
+    from sqlalchemy import text
+    from app.ai.clip_encoder import image_path
+    blank = lambda value: not (value or '').strip()
+    try:
+        schema = db.execute(text('SELECT version_num FROM alembic_version')).scalar()
+    except Exception:
+        db.rollback(); schema = None
+    latest = lambda query: (lambda v: v.isoformat() if v else None)(db.scalar(query))
+    return {'missing': {'image': sum(image_path(p) is None for p in products), 'description': sum(blank(p.description) for p in products),
+                        'material': sum(blank(p.material) for p in products), 'clip_text': sum(blank(p.clip_text) for p in products),
+                        'variants_in_stock': sum(not any(v.stock > 0 for v in p.variants) for p in products)},
+            'latest_product': latest(select(func.max(Product.created_at))), 'latest_interaction': latest(select(func.max(Interaction.created_at))),
+            'latest_real_interaction': latest(select(func.max(Interaction.created_at)).where(Interaction.simulated.is_(False))),
+            'latest_embedding': latest(select(func.max(ProductEmbedding.updated_at))), 'schema_version': schema}
+
 def describe(db):
-    from app.routes.admin import DATASET_SOURCE, catalog_quality, cf_stats
     products = active_products(db)
     config, alpha = get_config(db), get_alpha(db)
     clip = embedding_health(db, products)

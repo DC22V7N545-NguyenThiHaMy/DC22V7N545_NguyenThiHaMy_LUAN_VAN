@@ -58,7 +58,7 @@ def warm_up_clip():
     except Exception:
         logging.getLogger(__name__).exception('CLIP warm-up failed')
 
-app = FastAPI(title='NÉRA • API thời trang & gợi ý', version='1.0.0', lifespan=lifespan)
+app = FastAPI(title='HỲ.MA • API thời trang & gợi ý', version='1.0.0', lifespan=lifespan)
 
 # The Windows registry often lacks these (webp can even come back empty): static files would go out as octet-stream.
 for kind, ext in [('font/woff2', '.woff2'), ('font/woff', '.woff'), ('image/webp', '.webp'), ('image/avif', '.avif')]:
@@ -93,6 +93,10 @@ async def security_headers(request: Request, call_next):
     response.headers['Referrer-Policy'] = 'strict-origin-when-cross-origin'
     if request.url.path.startswith('/api/'):
         response.headers['Cache-Control'] = 'no-store'
+    elif request.url.path.startswith('/static/uploads/'):
+        # Product photos can be replaced in place (same file name). Without a header the browser caches them
+        # heuristically for hours; no-cache makes it revalidate by ETag (a cheap 304 when unchanged).
+        response.headers['Cache-Control'] = 'no-cache'
     return response
 
 # Registered after security_headers so it is outermost and answers preflights first. Off unless CORS_ORIGINS is set.
@@ -118,10 +122,13 @@ templates = Jinja2Templates(directory=ROOT / 'app/templates')
 @app.get('/don-hang')
 @app.get('/thong-bao')
 @app.get('/so-sanh')
+@app.get('/phoi-do')
 @app.get('/tim-bang-anh')
 @app.get('/quan-tri')
 @app.get('/quan-tri/{section}')
 @app.get('/thong-tin/{slug}')
+@app.get('/gioi-thieu')
+@app.get('/lien-he')
 @app.get('/cam-hung')
 @app.get('/cam-hung/{slug}')
 def page(request: Request, status_code: int = 200):
@@ -130,7 +137,7 @@ def page(request: Request, status_code: int = 200):
     if settings.frontend == 'react' and bundle.is_file():
         # One version for the bundle and the stylesheets, from the newest of them: a changed file gets a new URL, so the
         # browser never pairs a new bundle with a cached old stylesheet.
-        version = int(max(path.stat().st_mtime for path in [bundle, *(ROOT / 'app/static/css').glob('*.css')]))
+        version = int(max(path.stat().st_mtime for path in [bundle, *(ROOT / 'app/static/css').rglob('*.css')]))
         return templates.TemplateResponse(request=request, name='react.html', context={'version': version}, status_code=status_code)
     return templates.TemplateResponse(request=request, name='base.html', context={}, status_code=status_code)
 

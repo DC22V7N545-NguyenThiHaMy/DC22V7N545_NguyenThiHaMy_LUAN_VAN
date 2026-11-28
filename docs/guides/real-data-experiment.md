@@ -1,7 +1,7 @@
 # Thí nghiệm trên dữ liệu tương tác thật (Amazon Fashion)
 
 Mục đích: bổ sung bằng chứng cho chương 5 của luận văn, vì toàn bộ tương tác trong DB demo là dữ liệu mô phỏng.
-Thí nghiệm chạy **offline**, không ghi vào `data/velastyle.db`, và dùng lại đúng mã thuật toán của ứng dụng
+Thí nghiệm chạy **offline**, không ghi vào `data/hyma.db`, và dùng lại đúng mã thuật toán của ứng dụng
 (`CollaborativeFiltering`, `content_scores`, `combine_scores`, `temporal_split`, `ranking_metrics`).
 
 ## Nguồn dữ liệu
@@ -42,8 +42,8 @@ $py = '.\.venv\Scripts\python.exe'
 
 ## Hạn chế cần nêu
 
-- Đánh giá sản phẩm trên Amazon là hành vi đã mua và đánh giá, không phải mọi lượt xem; không tương đương nhật ký duyệt web của cửa hàng NÉRA.
-- Sản phẩm thời trang Amazon đa dạng người bán và chất lượng ảnh, khác catalog biên tập của NÉRA.
+- Đánh giá sản phẩm trên Amazon là hành vi đã mua và đánh giá, không phải mọi lượt xem; không tương đương nhật ký duyệt web của cửa hàng HỲ.MA.
+- Sản phẩm thời trang Amazon đa dạng người bán và chất lượng ảnh, khác catalog biên tập của HỲ.MA.
 - Chỉ gồm người dùng có từ 3 đánh giá trở lên (rất nhỏ so với 2,0 triệu người dùng ban đầu) và catalog 2.245 sản phẩm; mật độ 0,25%.
 - α tốt nhất được chọn trên chính tập kiểm tra nên chỉ mang tính khảo sát; kết quả chính dùng α = 0,5 đặt trước.
 - Văn bản CLIP là tiêu đề, danh mục, đặc điểm đầu tiên; phần lớn bằng tiếng Anh, phù hợp mô hình.
@@ -201,7 +201,7 @@ Nhận xét:
 - Trong Quản lý mô hình có hai cấu hình chọn sẵn (`PRESETS` trong `app/ai/model_config.py`):
   - **Cấu hình gốc** (mặc định): CF + CLIP, γ = 0,7.
   - **Tối ưu cho dữ liệu thật (Amazon)**: RP3β (α = 0,5, β = 0), γ = 0,7, Markov 0,2, TF-IDF 0,2.
-- **Phát hiện khi chuyển sang dữ liệu demo.** Trên tương tác mô phỏng của cửa hàng, cấu hình Amazon cho NDCG@10 offline 0,079, thấp hơn cấu hình gốc (0,126). Lý do: thứ tự tương tác và mô tả sản phẩm trong dữ liệu mô phỏng không mang tín hiệu, mà hai thành phần mới lại dựa đúng vào hai tín hiệu đó. *Cập nhật 09/11/2026:* sau khi thêm 600 khách mô phỏng hành vi theo phiên (README, mục "Dữ liệu hành vi theo phiên"), cấu hình Amazon cũng tốt trên dữ liệu cửa hàng: 0,152 trên tập kiểm định, so với 0,104 của cấu hình gốc. Tuy vậy database `nera` dùng preset `shop` (ALS + CLIP, 0,152 trên tập kiểm định), vì đề tài là lọc cộng tác + CLIP; Markov và TF-IDF được giữ như phần mở rộng.
+- **Phát hiện khi chuyển sang dữ liệu demo.** Trên tương tác mô phỏng của cửa hàng, cấu hình Amazon cho NDCG@10 offline 0,079, thấp hơn cấu hình gốc (0,126). Lý do: thứ tự tương tác và mô tả sản phẩm trong dữ liệu mô phỏng không mang tín hiệu, mà hai thành phần mới lại dựa đúng vào hai tín hiệu đó. *Cập nhật 09/11/2026:* sau khi thêm 600 khách mô phỏng hành vi theo phiên (README, mục "Dữ liệu hành vi theo phiên"), cấu hình Amazon cũng tốt trên dữ liệu cửa hàng: 0,152 trên tập kiểm định, so với 0,104 của cấu hình gốc. Tuy vậy database `hyma` dùng preset `shop` (ALS + CLIP, 0,152 trên tập kiểm định), vì đề tài là lọc cộng tác + CLIP; Markov và TF-IDF được giữ như phần mở rộng.
 - Kết luận: **cấu hình phải được chọn trên dữ liệu của chính hệ thống.** Vì vậy mặc định là cấu hình gốc, và cấu hình Amazon được đưa ra để dùng khi có dữ liệu thật.
 - Độ trễ Hybrid tăng từ khoảng 360 ms lên khoảng 390 ms.
 

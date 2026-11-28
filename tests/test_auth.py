@@ -101,14 +101,42 @@ def test_forgot_and_reset_password(client):
     assert client.post('/api/auth/reset-password', json=reset).status_code == 400, 'reset code is single-use'
 
 def test_legacy_login_field_still_works(client):
-    assert client.post('/api/auth/login', json={'email': 'linh@velastyle.vn', 'password': 'Vela@12345'}).status_code == 200
+    assert client.post('/api/auth/login', json={'email': 'myy@hyma.vn', 'password': 'Hyma@12345'}).status_code == 200
+
+def test_facebook_disabled_without_configuration(client):
+    assert client.get('/api/auth/providers').json()['facebook'] is False
+    assert client.get('/api/auth/facebook/start', follow_redirects=False).status_code == 503
+
+def test_facebook_callback_rejects_bad_state(client):
+    client.cookies.set('hyma_oauth_state', 'expected', path='/api/auth/facebook')
+    result = client.get('/api/auth/facebook/callback?code=x&state=forged', follow_redirects=False)
+    assert result.status_code == 302 and result.headers['location'].endswith('facebook=state')
+    assert client.get('/api/auth/me').json() is None
+
+def test_facebook_callback_creates_account(client, monkeypatch):
+    from app.services import facebook_oauth
+    email = f'facebook-{uuid.uuid4().hex[:8]}@example.com'
+    monkeypatch.setattr(facebook_oauth, 'fetch_userinfo', lambda code: {'id': 'fb-' + email, 'email': email, 'name': 'Facebook User'})
+    client.cookies.set('hyma_oauth_state', 'ok-state', path='/api/auth/facebook')
+    result = client.get('/api/auth/facebook/callback?code=abc&state=ok-state', follow_redirects=False)
+    assert result.status_code == 302 and result.headers['location'].endswith('facebook=ok')
+    me = client.get('/api/auth/me').json()
+    assert me['email'] == email and me['facebook_linked'] and not me['has_password']
+
+def test_facebook_callback_requires_email(client, monkeypatch):
+    from app.services import facebook_oauth
+    monkeypatch.setattr(facebook_oauth, 'fetch_userinfo', lambda code: {'id': 'fb-no-email', 'name': 'Không email'})
+    client.cookies.set('hyma_oauth_state', 'ok-state', path='/api/auth/facebook')
+    result = client.get('/api/auth/facebook/callback?code=abc&state=ok-state', follow_redirects=False)
+    assert result.headers['location'].endswith('facebook=noemail')
+    assert client.get('/api/auth/me').json() is None
 
 def test_google_disabled_without_configuration(client):
     assert client.get('/api/auth/providers').json()['google'] is False
     assert client.get('/api/auth/google/start', follow_redirects=False).status_code == 503
 
 def test_google_callback_rejects_bad_state(client):
-    client.cookies.set('vela_oauth_state', 'expected', path='/api/auth/google')
+    client.cookies.set('hyma_oauth_state', 'expected', path='/api/auth/google')
     result = client.get('/api/auth/google/callback?code=x&state=forged', follow_redirects=False)
     assert result.status_code == 302 and result.headers['location'].endswith('google=state')
     assert client.get('/api/auth/me').json() is None
@@ -117,7 +145,7 @@ def test_google_callback_creates_and_links_account(client, monkeypatch):
     from app.services import google_oauth
     email = f'google-{uuid.uuid4().hex[:8]}@example.com'
     monkeypatch.setattr(google_oauth, 'fetch_userinfo', lambda code: {'sub': 'sub-' + email, 'email': email, 'email_verified': True, 'name': 'Google User'})
-    client.cookies.set('vela_oauth_state', 'ok-state', path='/api/auth/google')
+    client.cookies.set('hyma_oauth_state', 'ok-state', path='/api/auth/google')
     result = client.get('/api/auth/google/callback?code=abc&state=ok-state', follow_redirects=False)
     assert result.status_code == 302 and result.headers['location'].endswith('google=ok')
     me = client.get('/api/auth/me').json()
@@ -130,7 +158,7 @@ def test_google_takeover_of_pending_signup_is_prevented(client, monkeypatch):
     payload = new_payload()
     client.post('/api/auth/register', json=payload)  # someone else squats this email with their password
     monkeypatch.setattr(google_oauth, 'fetch_userinfo', lambda code: {'sub': 'sub-' + payload['email'], 'email': payload['email'], 'email_verified': True})
-    client.cookies.set('vela_oauth_state', 's', path='/api/auth/google')
+    client.cookies.set('hyma_oauth_state', 's', path='/api/auth/google')
     client.get('/api/auth/google/callback?code=abc&state=s', follow_redirects=False)
     client.post('/api/auth/logout')
     assert client.post('/api/auth/login', json={'identifier': payload['email'], 'password': payload['password']}).status_code == 401

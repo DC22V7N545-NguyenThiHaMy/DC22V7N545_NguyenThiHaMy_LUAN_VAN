@@ -13,8 +13,8 @@ COPY db_migrations ./db_migrations
 COPY app ./app
 COPY scripts ./scripts
 RUN mkdir -p data/embeddings app/static/uploads \
-    && useradd --create-home vela && chown -R vela:vela /app
-USER vela
+    && useradd --create-home hyma && chown -R hyma:hyma /app
+USER hyma
 
 EXPOSE 8010
 HEALTHCHECK --interval=30s --timeout=5s --start-period=60s \

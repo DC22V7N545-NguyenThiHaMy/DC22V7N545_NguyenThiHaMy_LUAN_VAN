@@ -18,7 +18,7 @@ branch_labels = None
 depends_on = None
 
 DEMO_VOUCHERS = [
-    ('NERA10', 'Giảm 10% (tối đa 100.000đ) cho đơn từ 500.000đ. Mã minh họa.', 'percent', 10, 500000, 100000),
+    ('HYMA10', 'Giảm 10% (tối đa 100.000đ) cho đơn từ 500.000đ. Mã minh họa.', 'percent', 10, 500000, 100000),
     ('CHAOBAN', 'Giảm 50.000đ cho đơn từ 300.000đ. Mã minh họa.', 'fixed', 50000, 300000, None),
     ('FREESHIP', 'Miễn phí vận chuyển (tối đa 30.000đ). Mã minh họa.', 'shipping', 30000, 0, None),
 ]

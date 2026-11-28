@@ -1,4 +1,4 @@
-# Hướng dẫn làm việc với AI trong repo NÉRA
+# Hướng dẫn làm việc với AI trong repo HỲ.MA
 
 Dành cho người phát triển dùng Claude Code hoặc Codex/ChatGPT trên repo này.
 
@@ -40,7 +40,7 @@ Guard dựa trên regex nên **không phải ranh giới bảo mật tuyệt đ�
 
 ### Tắt / khôi phục
 
-- Tạm thời: `$env:VELA_HOOKS_OFF='1'` trước khi chạy `claude` (cả hai hook thoát ngay).
+- Tạm thời: `$env:HYMA_HOOKS_OFF='1'` trước khi chạy `claude` (cả hai hook thoát ngay).
 - Theo máy: tạo `.claude/settings.local.json` (đã gitignore) với `{"disableAllHooks": true}`.
 - Khôi phục: xóa biến / file trên. Cấu hình gốc nằm trong `.claude/settings.json` (có trong git).
 
@@ -57,7 +57,7 @@ echo '{"tool_input":{"file_path":"app/main.py"}}' | python .claude/hooks/check_s
 
 **Thêm skill**: tạo `.claude/skills/<tên>/SKILL.md` với frontmatter `name`, `description` (nói rõ *làm gì* và *khi nào dùng*), tùy chọn `allowed-tools`, `argument-hint`, `disable-model-invocation: true` (chỉ gọi tay). Tránh trùng tên lệnh built-in (`/plan`, `/review`, `/init`, `/code-review`…). Thêm vào bảng skill trong `CLAUDE.md`.
 
-**Thêm hook**: script stdlib trong `.claude/hooks/`, khai báo trong `.claude/settings.json`. Nguyên tắc: nhanh (< vài giây), không sửa file, không chạy toàn bộ test, không deploy, không xóa dữ liệu, có `VELA_HOOKS_OFF`, thử bằng payload mẫu trước khi bật. Workflow nhiều bước → viết skill điều phối (như `feature-workflow`), không nhồi vào hook.
+**Thêm hook**: script stdlib trong `.claude/hooks/`, khai báo trong `.claude/settings.json`. Nguyên tắc: nhanh (< vài giây), không sửa file, không chạy toàn bộ test, không deploy, không xóa dữ liệu, có `HYMA_HOOKS_OFF`, thử bằng payload mẫu trước khi bật. Workflow nhiều bước → viết skill điều phối (như `feature-workflow`), không nhồi vào hook.
 
 **Bắt buộc thực thi thật sự** (không chỉ hướng dẫn AI): dùng `permissions.deny` trong settings, hook, hoặc CI. Repo hiện chưa có CI — gợi ý: GitHub Actions chạy `pytest -q` và `node --check` trên mỗi push.
 

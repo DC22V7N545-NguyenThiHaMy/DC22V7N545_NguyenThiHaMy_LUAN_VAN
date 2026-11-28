@@ -1,7 +1,9 @@
 """Robustness of the offline comparison on the shop's simulated behaviour data. Read-only: writes nothing to the database.
 
-For each generator seed, the 600 behaviour shoppers are re-simulated IN MEMORY (demo_data.simulate_shoppers, same fixed
+For each generator seed, as many behaviour shoppers as the live database has (the 'users' of the expand_behaviour summary
+in settings, 1,500 since 2026-11-28; 600 before) are re-simulated IN MEMORY (demo_data.simulate_shoppers, same fixed
 parameters) next to the seed accounts already in the database; the live behaviour shoppers (mophong*) are left out.
+Hybrid and its ablations use the live alpha setting (0.75 since 2026-11-28; 0.5 before); 'hybrid_thesis' keeps 0.5.
 Every method is scored with the same leave-last-item-out split as app/ai/evaluation.py:
 - 'hybrid': the configuration chosen on validation for the thesis topic, CF + CLIP only (PRESETS['shop']);
 - its ablations: no CLIP, image-only CLIP, text-only CLIP, a 0.3 / 0.7 fusion, a fixed alpha (no cold-start ramp);
@@ -24,17 +26,20 @@ from app.config import ROOT
 from app.database import SessionLocal
 from app.models import Interaction, User, now
 from app.repositories.catalog import active_products
-from app.services.demo_data import BEHAVIOUR_SEED, catalog_attributes, simulate_shoppers
+from app.models import Setting
+from app.services.demo_data import BEHAVIOUR_KEY, BEHAVIOUR_SEED, catalog_attributes, simulate_shoppers
 from app.services.interactions import WEIGHTS
 from app.ai.content_recommender import content_scores, fused_embeddings
 from app.ai.evaluation import BOOT, BOOT_SEED, hybrid_scores, rank, ranking_metrics, temporal_split
+from app.ai.hybrid_recommender import get_alpha
 from app.ai.model_config import PRESETS, behaviour_model
 from app.ai.preprocessing import scale_scores
 from app.ai.sequence import TransitionModel
 from app.ai.text_similarity import similarity as text_similarity
 
 SEEDS = [BEHAVIOUR_SEED, 1, 2, 3, 4]
-K, ALPHA = 10, 0.5
+K = 10
+THESIS_ALPHA = 0.5     # alpha of the thesis formula as written ('hybrid_thesis')
 Row = namedtuple('Row', 'id user_id product_id interaction_type interaction_weight created_at simulated')
 
 def paired(a, b):
@@ -44,11 +49,11 @@ def paired(a, b):
     low, high = float(np.percentile(samples, 2.5)), float(np.percentile(samples, 97.5))
     return {'diff': float(diff.mean()), 'ci': [low, high], 'significant': low > 0 or high < 0}
 
-def run(seed, base_rows, products, ids, fusions, text_S):
+def run(seed, base_rows, products, ids, fusions, text_S, shoppers, alpha):
     items = catalog_attributes(products)
     start = now() - timedelta(days=90)
     rows, next_id = list(base_rows), max(r.id for r in base_rows) + 1
-    for n, (_, events) in enumerate(simulate_shoppers(items, 600, random.Random(seed))):
+    for n, (_, events) in enumerate(simulate_shoppers(items, shoppers, random.Random(seed))):
         for minute, index, action in events:
             rows.append(Row(next_id, -1 - n, items[index]['id'], action, WEIGHTS[action], start + timedelta(minutes=minute), True)); next_id += 1
     train, tests = temporal_split(rows)
@@ -76,7 +81,8 @@ def run(seed, base_rows, products, ids, fusions, text_S):
         scored['cf_thesis'] = scale_scores(thesis_cf.scores(uid))   # the thesis CF branch alone: what CLIP adds to it
         for name, (config, vecs) in variants.items():
             engine = thesis_cf if name == 'hybrid_thesis' else models[config['engine']]
-            scored[name] = hybrid_scores(engine, vecs, ids, mine[uid], uid, seen, ALPHA, config, sequence, text_S)
+            # The thesis formula keeps the alpha written in the thesis; every other variant uses the live setting.
+            scored[name] = hybrid_scores(engine, vecs, ids, mine[uid], uid, seen, THESIS_ALPHA if name == 'hybrid_thesis' else alpha, config, sequence, text_S)
         for name, scores in scored.items():
             m = ranking_metrics(rank(scores, ids, seen, K, fallback), {target}, K)
             ndcg[name].append(m['ndcg_at_k']); hits[name].append(m['hit_rate_at_k'])
@@ -97,10 +103,14 @@ if __name__ == '__main__':
         base_rows = [Row(r.id, r.user_id, r.product_id, r.interaction_type, r.interaction_weight, r.created_at, r.simulated)
                      for r in db.scalars(select(Interaction).order_by(Interaction.created_at, Interaction.id)) if r.user_id not in behaviour]
         text_S = text_similarity(products)
+        summary_row = db.get(Setting, BEHAVIOUR_KEY)
+        shoppers = json.loads(summary_row.value).get('users', 600) if summary_row else 600
+        alpha = get_alpha(db)
+        print(f'{shoppers} khách hành vi mỗi seed, α = {alpha}, hybrid = {PRESETS["shop"]["engine"]}', flush=True)
         results = []
         for seed in SEEDS:
             t = time.time()
-            results.append(run(seed, base_rows, products, ids, fusions, text_S))
+            results.append(run(seed, base_rows, products, ids, fusions, text_S, shoppers, alpha))
             r = results[-1]
             print(f'seed {seed}: {r["users"]} users, {time.time() - t:.0f}s ·', ' · '.join(f'{m} {v:.3f}' for m, v in sorted(r['ndcg_at_10'].items(), key=lambda x: -x[1])), flush=True)
     methods = results[0]['ndcg_at_10']
@@ -113,6 +123,6 @@ if __name__ == '__main__':
     for p in wins:
         print(f'{p:24s} hybrid hơn có ý nghĩa: {wins[p]}/{len(SEEDS)} seed, kém có ý nghĩa: {losses[p]}/{len(SEEDS)}')
     out = ROOT / f'artifacts/robustness-{datetime.now().date().isoformat()}.json'  # local date, like the other artifacts
-    out.write_text(json.dumps({'protocol': __doc__, 'k': K, 'alpha': ALPHA, 'seeds': SEEDS, 'summary': summary,
+    out.write_text(json.dumps({'protocol': __doc__, 'k': K, 'alpha': alpha, 'shoppers': shoppers, 'preset': PRESETS['shop'], 'seeds': SEEDS, 'summary': summary,
                                'significant_wins': wins, 'significant_losses': losses, 'runs': results}, ensure_ascii=False, indent=1), encoding='utf-8')
     print(out)

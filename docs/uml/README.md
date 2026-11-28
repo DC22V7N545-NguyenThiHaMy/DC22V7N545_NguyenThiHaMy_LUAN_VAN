@@ -1,16 +1,16 @@
-# Sơ đồ UML của NÉRA
+# Sơ đồ UML của HỲ.MA
 
 Thư mục riêng cho sơ đồ tuần tự của toàn bộ chức năng. Tất cả được sinh từ một nguồn dữ liệu duy nhất, nên tệp StarUML và ảnh SVG luôn khớp nhau.
 
 | Tệp | Nội dung |
 | --- | --- |
-| `NERA-UML.mdj` | Dự án StarUML 7: mô hình **NÉRA**, mỗi nhóm chức năng là một Collaboration, mỗi chức năng là một Interaction có một sơ đồ tuần tự |
+| `HYMA-UML.mdj` | Dự án StarUML 7: mô hình **HỲ.MA**, mỗi nhóm chức năng là một Collaboration, mỗi chức năng là một Interaction có một sơ đồ tuần tự |
 | `svg/` | Các sơ đồ dạng ảnh SVG, để chèn vào báo cáo hoặc xem mà không cần StarUML |
 | `build_sequence.py` | Nơi định nghĩa đối tượng tham gia và thông điệp; chạy lại để cập nhật cả hai |
 
-Cập nhật sau khi luồng trong code thay đổi: chạy `.venv\Scripts\python.exe docs/uml/build_sequence.py`, rồi mở lại `NERA-UML.mdj` trong StarUML (File → Open).
+Cập nhật sau khi luồng trong code thay đổi: chạy `.venv\Scripts\python.exe docs/uml/build_sequence.py`, rồi mở lại `HYMA-UML.mdj` trong StarUML (File → Open).
 
-Ký hiệu: mũi tên đặc là lời gọi đồng bộ; mũi tên mở là gửi bất đồng bộ (email, webhook, luồng nền); nét đứt là giá trị trả về; vòng lặp là xử lý nội bộ.
+Ký hiệu: mũi tên đặc là lời gọi đồng bộ; mũi tên mở là gửi bất đồng bộ (webhook, luồng nền, sự kiện gửi kèm keepalive); email gửi đồng bộ qua SMTP nên dùng mũi tên đặc; nét đứt là giá trị trả về; vòng lặp là xử lý nội bộ.
 
 ## Sơ đồ tuần tự theo luồng
 
@@ -28,13 +28,13 @@ Ký hiệu: mũi tên đặc là lời gọi đồng bộ; mũi tên mở là g�
 | Luồng 8 Quản trị cửa hàng | Quản lý sản phẩm; Nhập sản phẩm từ CSV; Cập nhật trạng thái đơn; Quản lý mã giảm giá; Thống kê và xuất báo cáo Excel |
 | Luồng 9 Quản trị mô hình gợi ý | Tạo đặc trưng CLIP; Đánh giá mô hình offline; Phương pháp và bằng chứng; Cấu hình mô hình; Nhật ký và hoàn tác cấu hình; Thí nghiệm A/B và chỉ số online; Thí nghiệm dữ liệu thật Amazon Fashion |
 
-Cập nhật: chạy `.venv\Scripts\python.exe docs/uml/build_flows.py`. Thông điệp lấy từ `build_sequence.py`; cách nhóm và các chỉnh sửa theo hiện trạng (tên CSDL PostgreSQL, hiệu ứng chỉ chạy khi về trang chủ) nằm trong `build_flows.py`.
+Cập nhật: chạy `.venv\Scripts\python.exe docs/uml/build_flows.py`. Thông điệp lấy từ `build_sequence.py`; cách nhóm nằm trong `build_flows.py`.
 
 ## Sơ đồ Use Case
 
 | Tệp | Nội dung |
 | --- | --- |
-| `NERA-UseCase.mdj` | Dự án StarUML 7: 1 sơ đồ tổng quát và 6 sơ đồ chi tiết, 7 tác nhân, 58 use case chức năng (cộng 7 nhóm ở sơ đồ tổng quát) |
+| `HYMA-UseCase.mdj` | Dự án StarUML 7: 1 sơ đồ tổng quát và 6 sơ đồ chi tiết, 8 tác nhân, 59 use case chức năng (cộng 7 nhóm ở sơ đồ tổng quát) |
 | `usecase/` | Ảnh PNG để chèn vào báo cáo (độ phân giải gấp đôi, đủ nét khi in) |
 | `build_usecase.py` | Nơi định nghĩa tác nhân, use case và quan hệ; chạy lại để cập nhật tệp `.mdj`. Mỗi tác nhân được đặt ngang giữa các use case nó dùng |
 | `render_usecase.py` | Vẽ ảnh PNG trong `usecase/` từ chính tệp `.mdj`, không cần StarUML; báo lỗi nếu một đường nối cắt qua use case khác |
@@ -49,13 +49,58 @@ Nếu muốn xuất bằng StarUML: **đóng hẳn tệp đang mở rồi File �
 
 Script ghi đè tệp `.mdj`, nên chỉnh sửa tay trong StarUML sẽ mất nếu chạy lại script.
 
+## Lưu đồ (Flowchart)
+
+| Tệp | Nội dung |
+| --- | --- |
+| `HYMA-Flowchart.mdj` | Dự án StarUML 7: 8 sơ đồ Flowchart (Terminator, Process, Decision, Database, Flow) dùng trong báo cáo, LĐ01–LĐ08 = Hình 1.8, 1.9, 3.4–3.9 |
+| `flowchart/` | Ảnh PNG để chèn vào báo cáo, vẽ theo đúng cách StarUML vẽ các hình Flowchart (độ phân giải gấp đôi) |
+| `build_flowchart.py` | Nơi định nghĩa các bước, nhánh và vị trí (cột, hàng); chạy lại để cập nhật tệp `.mdj` |
+| `render_flowchart.py` | Vẽ ảnh PNG trong `flowchart/` từ chính tệp `.mdj`, không cần StarUML; in cỡ chữ ước tính khi ảnh được thu vào khổ chữ của báo cáo |
+
+Cập nhật:
+1. Chạy `.venv\Scripts\python.exe docs/uml/build_flowchart.py`.
+2. Chạy `.venv\Scripts\python.exe docs/uml/render_flowchart.py`.
+
+Muốn xuất bằng chính StarUML: đóng StarUML rồi chạy `"C:\Program Files\StarUML\StarUML.exe" image docs/uml/HYMA-Flowchart.mdj -f png`. Lệnh này gửi tới mọi cửa sổ StarUML đang mở rồi thoát, nên không chạy khi đang làm việc trong StarUML.
+
+## Sơ đồ kiến trúc
+
+| Tệp | Nội dung |
+| --- | --- |
+| `HYMA-Architecture.mdj` | Dự án StarUML 7: KT01 sơ đồ thành phần (Hình 3.1) và KT02 sơ đồ triển khai (Hình 3.2) |
+| `architecture/` | Ảnh PNG để chèn vào báo cáo, vẽ theo kiểu StarUML (node hình hộp 3D, component, artifact, dependency nét đứt) |
+| `build_architecture.py` | Nơi định nghĩa thành phần, node và vị trí (đặt tay để không đường nào cắt nhau); chạy lại để cập nhật tệp `.mdj` |
+| `render_architecture.py` | Vẽ ảnh PNG trong `architecture/` từ chính tệp `.mdj`, không cần StarUML |
+
+Cập nhật: chạy `.venv\Scripts\python.exe docs/uml/build_architecture.py`, rồi `.venv\Scripts\python.exe docs/uml/render_architecture.py`.
+
+Từ 12/11/2026, hai ảnh trong `architecture/` (Hình 3.1, 3.2 của báo cáo) do **chính StarUML vẽ**, không phải `render_architecture.py`; script đó chỉ còn dùng để xem trước. Cách xuất lại:
+
+1. Đóng hẳn StarUML (lệnh xuất tự thoát StarUML khi xong).
+2. Xuất SVG: `"C:\Program Files\StarUML\StarUML.exe" image docs/uml/HYMA-Architecture.mdj -f svg -o "<thư mục>/<%= element.name.slice(0,4) %>.svg"`. Nếu chạy từ terminal của VS Code, xóa biến `ELECTRON_RUN_AS_NODE` trước, nếu không StarUML chạy như Node.js và báo `Cannot find module …\image`.
+3. Đổi SVG sang PNG gấp 3 lần (StarUML chỉ xuất PNG ở 1x, in ra bị mờ), ví dụ mở SVG bằng Chrome và chụp với device scale factor 3.
+
+Muốn sửa bố cục bằng tay: mở `HYMA-Architecture.mdj` trong StarUML, kéo chỉnh, lưu, rồi xuất như trên. Lưu ý chạy lại `build_architecture.py` sẽ ghi đè phần chỉnh tay.
+
+## Sơ đồ quan hệ thực thể (ERD)
+
+| Tệp | Nội dung |
+| --- | --- |
+| `HYMA-ERD.mdj` | Dự án StarUML 7, ER Diagram ký hiệu chân chim: 22 trong 24 bảng của `app/models` (bỏ `email_codes`, `settings` vì không có khóa ngoại), các cột chính, 27 quan hệ (Hình 3.3) |
+| `erd/` | Ảnh PNG để chèn vào báo cáo, vẽ theo cách StarUML vẽ ER Diagram. `CSDL02 …` là ảnh chụp lược đồ bảng từ pgAdmin ngày 03/11/2026 (chụp tay, không được `render_erd.py` cập nhật; các bảng thêm sau ngày đó không có trong ảnh) |
+| `build_erd.py` | Danh sách bảng, cột (PK, FK, N = được rỗng, U = duy nhất), số lượng ở hai đầu quan hệ và vị trí; chạy lại để cập nhật tệp `.mdj` |
+| `render_erd.py` | Vẽ ảnh PNG trong `erd/` từ chính tệp `.mdj`, không cần StarUML |
+
+Quan hệ nét đứt là quan hệ không định danh (khóa ngoại không thuộc khóa chính); chỉ `products – product_embeddings` là nét liền. Cập nhật sau khi đổi schema: chạy `.venv\Scripts\python.exe docs/uml/build_erd.py`, rồi `.venv\Scripts\python.exe docs/uml/render_erd.py`.
+
 ## Danh sách sơ đồ tuần tự
 
 ### 00 Hệ thống
 
 - **00 Tổng quan luồng toàn hệ thống**: 10 đối tượng, 17 thông điệp (Khách hàng, Giao diện React, FastAPI (routes), Dịch vụ xác thực, Bộ gợi ý Hybrid, CLIP encoder, Dịch vụ thương mại, CSDL PostgreSQL, Kho embedding .npz, Mailer SMTP)
-- **01 Khởi động máy chủ**: 6 đối tượng, 10 thông điệp (Quản trị viên, FastAPI (routes), Alembic migrations, CSDL PostgreSQL, CLIP encoder, Kho embedding .npz)
-- **02 Chuyển trang và màn hình loading 3D**: 4 đối tượng, 13 thông điệp (Khách hàng, Giao diện React, WebGL (three.js), FastAPI (routes))
+- **01 Khởi động máy chủ**: 6 đối tượng, 11 thông điệp (Quản trị viên, FastAPI (routes), Alembic migrations, CSDL PostgreSQL, CLIP encoder, Kho embedding .npz)
+- **02 Mở trang và màn che chuyển trang**: 4 đối tượng, 15 thông điệp (Khách hàng, Giao diện React, WebGL (three.js), FastAPI (routes))
 
 ### 01 Tài khoản
 
@@ -78,7 +123,7 @@ Script ghi đè tệp `.mdj`, nên chỉnh sửa tay trong StarUML sẽ mất n�
 
 ### 03 Thanh toán và đơn hàng
 
-- **30 Đặt hàng COD với voucher và phí ship theo tỉnh**: 6 đối tượng, 13 thông điệp (Khách hàng, Giao diện React, FastAPI (routes), Dịch vụ thương mại, CSDL PostgreSQL, Mailer SMTP)
+- **30 Đặt hàng COD với voucher và phí ship theo tỉnh**: 6 đối tượng, 17 thông điệp (Khách hàng, Giao diện React, FastAPI (routes), Dịch vụ thương mại, CSDL PostgreSQL, Mailer SMTP)
 - **31 Thanh toán chuyển khoản VietQR**: 6 đối tượng, 12 thông điệp (Khách hàng, Giao diện React, FastAPI (routes), CSDL PostgreSQL, Ngân hàng (VietQR), Quản trị viên)
 - **32 Thanh toán payOS**: 5 đối tượng, 14 thông điệp (Khách hàng, Giao diện React, FastAPI (routes), payOS, CSDL PostgreSQL)
 - **33 Theo dõi và hủy đơn**: 5 đối tượng, 9 thông điệp (Khách hàng, Giao diện React, FastAPI (routes), Dịch vụ thương mại, CSDL PostgreSQL)
@@ -86,7 +131,7 @@ Script ghi đè tệp `.mdj`, nên chỉnh sửa tay trong StarUML sẽ mất n�
 ### 04 AI gợi ý
 
 - **40 Gợi ý Dành riêng cho bạn (Hybrid, A/B)**: 8 đối tượng, 15 thông điệp (Khách hàng, Giao diện React, FastAPI (routes), Dịch vụ A/B, Bộ gợi ý Hybrid, Mô hình hành vi (CF/ALS/EASE/RP3β), Kho embedding .npz, CSDL PostgreSQL)
-- **41 Gợi ý theo phiên Vì bạn vừa xem**: 6 đối tượng, 9 thông điệp (Khách hàng, Giao diện React, Trình duyệt (localStorage), FastAPI (routes), Bộ gợi ý Hybrid, Kho embedding .npz)
+- **41 Gợi ý theo phiên Vì bạn vừa xem**: 7 đối tượng, 11 thông điệp (Khách hàng, Giao diện React, Trình duyệt (localStorage), FastAPI (routes), Bộ gợi ý Hybrid, Kho embedding .npz, CSDL PostgreSQL)
 - **42 Tìm bằng câu mô tả**: 6 đối tượng, 10 thông điệp (Khách hàng, Giao diện React, FastAPI (routes), Bộ gợi ý Hybrid, CLIP encoder, Kho embedding .npz)
 - **43 Tìm bằng ảnh**: 5 đối tượng, 10 thông điệp (Khách hàng, Giao diện React, FastAPI (routes), CLIP encoder, Kho embedding .npz)
 - **44 Phối đồ Hoàn thiện set đồ**: 6 đối tượng, 10 thông điệp (Khách hàng, Giao diện React, FastAPI (routes), Bộ gợi ý Hybrid, Kho embedding .npz, CSDL PostgreSQL)

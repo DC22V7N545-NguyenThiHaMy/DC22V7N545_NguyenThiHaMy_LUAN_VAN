@@ -1,13 +1,13 @@
-import { useEffect, useRef, useState, type FormEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
-import { flushSync } from 'react-dom';
+import { useEffect, useRef, useState, type CSSProperties, type FormEvent, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
 import { useLocation } from 'react-router';
-import { api } from '../api';
+import { api, errorMessage } from '../api';
 import { useApp } from '../context';
-import { money, motionAllowed } from '../format';
+import { SEASONS, STYLES, calmRoute, categoryGroup, money, seasonLabel, type CategoryGroup } from '../format';
 import { Icon } from '../icons';
 import type { ProductPage } from '../types';
 import { A } from './common';
-import { BrandFlower } from './BrandFlower';
+import { CartDrawer } from './CartDrawer';
+import { DropStrip } from './DropStrip';
 import { PageVeil, openPreloader } from './Opening';
 import { RibbonBackdrop } from './RibbonBackdrop';
 import { onFirstPageReady } from '../hooks/transition';
@@ -17,106 +17,109 @@ import { PaymentLogo } from './PaymentLogo';
 import { useParallax } from '../hooks/useParallax';
 import { useTheme } from '../hooks/useTheme';
 
-const MESSAGES = [
-  { label: 'QUYỀN LỢI CỦA BẠN', text: 'Miễn phí vận chuyển từ 999.000đ', detail: 'Thêm niềm vui trong tủ đồ', cta: 'Xem chính sách', href: '/thong-tin/giao-hang' },
-  { label: 'MUA SẮM THẢNH THƠI', text: 'An tâm đổi trả trong vòng 30 ngày', detail: 'Thoải mái chọn điều bạn yêu', cta: 'Tìm hiểu thêm', href: '/thong-tin/giao-hang' },
-  { label: 'CẢM HỨNG MỚI', text: 'Chào một mùa phong cách rất riêng', detail: 'Khám phá tuyển chọn thu–đông của NÉRA', cta: 'Xem bộ sưu tập', href: '/san-pham?sort=newest' },
-  { label: 'DÀNH RIÊNG CHO BẠN', text: 'Một tủ đồ ngày càng hiểu gu của bạn', detail: 'Gợi ý từ những điều bạn quan tâm', cta: 'Tìm gu của tôi', href: '/danh-rieng-cho-ban' },
-  { label: 'TÌM BẰNG HÌNH ẢNH', text: 'Thấy một thiết kế khiến bạn rung động?', detail: 'Tìm những lựa chọn đồng điệu từ một tấm ảnh', cta: 'Thử khám phá', href: '/tim-bang-anh' },
-  { label: 'GÓC NHỎ PHONG CÁCH', text: 'Giữ những món đồ bạn yêu ở lại lâu hơn', detail: 'Cẩm nang phối đồ & chăm sóc tủ đồ', cta: 'Đọc cảm hứng', href: '/cam-hung' },
+// Running strip at the very top (owner, 26/11/2026, from a sample: black bar, lime words, pink stars). Only what the shop
+// really offers; each phrase opens its page. Replaces the one-message-at-a-time grey bar of 22/11/2026.
+const TICKER: [label: string, href: string][] = [
+  ['Miễn phí vận chuyển đơn từ 999.000đ', '/thong-tin/giao-hang'],
+  ['Thu Đông 2026 — Hàng mới về', '/san-pham?sort=newest'],
+  ['Đổi trả trong 30 ngày', '/thong-tin/giao-hang'],
+  ['Đang ưu đãi', '/san-pham?sale=true'],
+  ['Mua trọn bộ phối', '/phoi-do'],
+  ['Gợi ý AI dành riêng cho bạn', '/danh-rieng-cho-ban'],
+  ['Mặc điều bạn yêu. Yêu điều bạn mặc.', '/gioi-thieu'],
 ];
 
-/** One message at a time, rotating upward without moving the header. */
+/** The strip moves on its own (three copies, so a wide screen never sees its end); it stops under the pointer, on focus
+ *  (owner, 26/11/2026: no pause button, it just runs), and stands still with reduced motion. Only the first copy is read or reached by Tab. */
 function Announcement() {
-  const [index, setIndex] = useState(0);
-  const [paused, setPaused] = useState(false);
-  const [hovered, setHovered] = useState(false);
-  const [focused, setFocused] = useState(false);
-  const [reduced, setReduced] = useState(!motionAllowed());
-  const line = useRef<HTMLSpanElement>(null);
-  const busy = useRef(false);
-  const bar = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    const query = matchMedia('(prefers-reduced-motion: reduce)');
-    const onChange = () => setReduced(query.matches);
-    query.addEventListener('change', onChange);
-    return () => query.removeEventListener('change', onChange);
-  }, []);
-
-  useEffect(() => {
-    if (paused || hovered || focused || reduced) return;
-    const tick = async () => {
-      const el = line.current;
-      if (busy.current || document.hidden || !el) return;
-      busy.current = true;
-      try {
-        await el.animate([{ transform: 'translateY(0)', opacity: 1 }, { transform: 'translateY(-22px)', opacity: 0 }], { duration: 300, easing: 'ease-in', fill: 'forwards' }).finished;
-        flushSync(() => setIndex(i => (i + 1) % MESSAGES.length));
-        el.getAnimations().forEach(animation => animation.cancel());
-        await el.animate([{ transform: 'translateY(22px)', opacity: 0 }, { transform: 'translateY(0)', opacity: 1 }], { duration: 380, easing: 'cubic-bezier(.16,1,.3,1)' }).finished;
-      } catch {
-        // an animation cancelled by navigation or unmount is not an error
-      } finally {
-        busy.current = false;
-      }
-    };
-    const timer = setInterval(tick, 4000);
-    return () => clearInterval(timer);
-  }, [paused, hovered, focused, reduced]);
-
-  const message = MESSAGES[index];
+  const row = (copy: number) => (
+    <ul className="ticker-row" key={copy} aria-hidden={copy > 0 || undefined}>
+      {TICKER.map(([label, href]) => (
+        <li key={label}><A href={href} tabIndex={copy > 0 ? -1 : undefined}>{label}</A><span className="ticker-star" aria-hidden="true">✦</span></li>
+      ))}
+    </ul>
+  );
   return (
-    <div className="announcement announcement-vertical" ref={bar}
-      onMouseEnter={() => setHovered(true)} onMouseLeave={() => setHovered(false)}
-      onFocus={() => setFocused(true)} onBlur={() => setFocused(!!bar.current?.contains(document.activeElement))}>
-      <A className="announcement-brand" href="/"><span className="announcement-emblem" aria-hidden="true"><BrandFlower tone="plain" /></span><span><b>TUYỂN CHỌN NÉRA</b><i>Mặc điều bạn yêu. Yêu điều bạn mặc.</i></span></A>
-      <A className="announcement-ticker" id="announcement-ticker" href={message.href}>
-        <span className="announcement-viewport">
-          <span className="announcement-line" ref={line}>
-            <span className="announcement-message-label">{message.label}</span>
-            <span className="announcement-copy">{message.text}</span>
-            <span className="announcement-detail">{message.detail}</span>
-            <span className="announcement-message-cta">{message.cta}</span>
-            <span className="announcement-arrow" aria-hidden="true">↗</span>
-          </span>
-        </span>
-      </A>
-      <div className="announcement-links">
-        <A href="/thong-tin/giao-hang"><span aria-hidden="true">↶</span> Đổi trả trong 30 ngày</A>
-        <span className="announcement-divider" aria-hidden="true" />
-        <A href="/san-pham?sort=newest">Khám phá bộ sưu tập <span aria-hidden="true">↗</span></A>
-      </div>
-      <div className="announcement-playback">
-        <span className="announcement-counter" aria-hidden="true"><b>{String(index + 1).padStart(2, '0')}</b><i>/</i>06</span>
-        <button className="announcement-toggle" type="button" aria-pressed={paused} aria-label={paused ? 'Tiếp tục dòng thông báo' : 'Tạm dừng dòng thông báo'} onClick={() => setPaused(p => !p)}>{paused ? '▷' : 'Ⅱ'}</button>
-      </div>
+    <div className="announcement announcement-marquee" role="region" aria-label="Thông báo của HỲ.MA">
+      <div className="ticker-viewport"><div className="ticker-track">{[0, 1, 2].map(row)}</div></div>
     </div>
   );
 }
 
-const GENDERS: [string, string][] = [['Nữ', 'Thời trang nữ'], ['Nam', 'Thời trang nam'], ['Unisex', 'Unisex'], ['Phụ kiện', 'Phụ kiện']];
+// Women's fashion only (owner, 25/11/2026): no men's or unisex entries.
+const GENDERS: [string, string][] = [['Nữ', 'Thời trang nữ'], ['Phụ kiện', 'Giày, túi & phụ kiện']];
+// New / most loved / on sale live in the "Bộ sưu tập" menu only (owner, 25/11/2026).
 const DISCOVER: [string, string, string?][] = [
-  ['/san-pham?sort=newest', 'Hàng mới về'],
-  ['/san-pham?sort=popular', 'Được yêu thích nhất'],
-  ['/san-pham?sale=true', 'Đang ưu đãi'],
+  ['/phoi-do', 'Phối đồ · Mua trọn bộ'],
   ['/tim-bang-anh', 'Tìm bằng hình ảnh', 'CLIP'],
   ['/so-sanh', 'So sánh thiết kế'],
 ];
+// "Sản phẩm" mega menu (owner, 25/11/2026: columns with a heading and arrow, two picture cards, a style band at the
+// bottom). Categories fall into a column by name (categoryGroup), so a new category lands in the right one by itself.
+// Each clothing column opens with its "Tất cả …" page (owner, 25/11/2026: "Áo", "Quần" without "nữ").
+const MEGA_GROUPS: [title: string, groups: CategoryGroup[], href: string, all?: string][] = [
+  ['Áo', ['top', 'outer'], '/san-pham?group=top,outer', 'Tất cả áo'],
+  ['Quần', ['bottom'], '/san-pham?group=bottom', 'Tất cả quần'],
+  ['Đầm & váy', ['dress', 'skirt', 'set'], '/san-pham?group=dress,skirt,set', 'Tất cả đầm & váy'],
+  ['Giày, túi & phụ kiện', ['shoes', 'accessory'], `/san-pham?gender=${encodeURIComponent('Phụ kiện')}`],
+];
+type MegaId = '' | 'products' | 'collection';
+type MegaCard = [href: string, img: string, kicker: string, title: string];
+const MEGA_CARDS: MegaCard[] = [
+  ['/danh-rieng-cho-ban', '/static/images/hero-editorial.jpg', 'HỲ.MA AI', 'Dành riêng cho bạn'],
+  ['/phoi-do', '/static/images/hero-rail-atelier.jpg', 'Mua trọn bộ', 'Phối đồ trọn bộ'],
+];
+// "Bộ sưu tập" mega menu (owner, 25/11/2026): new, best sellers, most loved, and the collection of each season.
+const COLLECTION_PICKS: [string, string][] = [
+  ['/san-pham?sort=newest', 'Sản phẩm mới'],
+  ['/san-pham?sort=bestselling', 'Bán chạy nhất'],
+  ['/san-pham?sort=popular', 'Được yêu thích nhất'],
+  ['/san-pham?sale=true', 'Đang ưu đãi'],
+];
+/** The season of today (Xuân 2–4, Hạ 5–7, Thu 8–10, Đông 11–1). */
+const seasonNow = () => (['Đông', 'Xuân', 'Xuân', 'Xuân', 'Hạ', 'Hạ', 'Hạ', 'Thu', 'Thu', 'Thu', 'Đông', 'Đông'] as const)[new Date().getMonth()];
+const seasonHref = (season: string) => `/san-pham?season=${encodeURIComponent(season)}`;
+const collectionCards = (season: string): MegaCard[] => [
+  [seasonHref(season), season === 'Thu' || season === 'Đông' ? '/static/images/hero-rail-bordeaux.jpg' : '/static/images/hero-rail-ruby.jpg', 'Mùa này', `Tủ đồ mùa ${season.toLowerCase()}`],
+  ['/san-pham?sort=newest', '/static/images/hero-rail-elise.jpg', 'Vừa cập bến', 'Hàng mới về'],
+];
+function MegaCards({ cards }: { cards: MegaCard[] }) {
+  return (
+    <div className="mega-board-cards">
+      {cards.map(([href, img, kicker, title]) => (
+        <A key={href} href={href} className="mega-card">
+          <Img src={img} alt="" sizes="260px" />
+          <span className="mega-card-copy"><small>{kicker}</small><b>{title}</b><span className="mega-card-cta">Khám phá <Icon name="arrow" /></span></span>
+        </A>
+      ))}
+    </div>
+  );
+}
 
+// The menu (owner's request, 22/11/2026: "phần menu của thanh header lại như cũ"): the original Vietnamese menu, kept
+// on the black header. The nine-category menu of the header spec 2.1 was undone at the owner's request.
 function activeNav(pathname: string, params: URLSearchParams) {
   if (pathname === '/') return 'home';
   if (pathname === '/danh-rieng-cho-ban') return 'foryou';
+  if (pathname.startsWith('/phoi-do')) return 'looks';
   if (pathname.startsWith('/cam-hung')) return 'journal';
+  if (pathname === '/gioi-thieu') return 'about';
+  if (pathname === '/lien-he') return 'contact';
   if (pathname !== '/san-pham' && !pathname.startsWith('/san-pham/')) return '';
   if (params.get('sale') === 'true') return 'sale';
-  if (params.get('sort') === 'newest') return 'new';
+  if (params.get('season') || ['newest', 'bestselling', 'popular'].includes(params.get('sort') || '')) return 'new';
   return 'products';
 }
 
 function Header({ scrolled }: { scrolled: boolean }) {
-  const { cart, favorites, go, user } = useApp();
+  const { cart, favorites, go, user, openCart } = useApp();
   const location = useLocation();
+  // The bag opens the cart drawer over the page; on the cart and checkout pages it is a plain link to the cart.
+  const openBag = (event: ReactMouseEvent<HTMLAnchorElement>) => {
+    if (event.ctrlKey || event.metaKey || event.shiftKey || event.button !== 0 || /^\/(gio-hang|thanh-toan)/.test(location.pathname)) return;
+    event.preventDefault();
+    openCart();
+  };
   // Unread notifications, refreshed on every navigation while signed in.
   const [unread, setUnread] = useState(0);
   useEffect(() => {
@@ -127,17 +130,30 @@ function Header({ scrolled }: { scrolled: boolean }) {
   }, [user?.id, location.pathname]); // eslint-disable-line react-hooks/exhaustive-deps
   const [searchOpen, setSearchOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
-  // "Sản phẩm" mega menu: opens on hover with a real mouse (short delays so passing over it does nothing), and on
-  // click / Enter / Space for everyone; Escape closes it and returns focus to the button.
-  const [megaOpen, setMegaOpen] = useState(false);
+  // "Sản phẩm" and "Bộ sưu tập" mega menus, one open at a time: open on hover with a real mouse (short delays so passing
+  // over does nothing), and on click / Enter / Space for everyone; Escape closes and returns focus to the button.
+  const [mega, setMega] = useState<MegaId>('');
   const megaTimer = useRef(0);
-  const megaButton = useRef<HTMLButtonElement>(null);
-  const hoverMega = (open: boolean) => (event: ReactPointerEvent) => {
+  const megaButtons = useRef<Partial<Record<MegaId, HTMLButtonElement | null>>>({});
+  const hoverMega = (id: MegaId, open: boolean) => (event: ReactPointerEvent) => {
     if (event.pointerType !== 'mouse') return;
     window.clearTimeout(megaTimer.current);
-    megaTimer.current = window.setTimeout(() => setMegaOpen(open), open ? 90 : 160);
+    megaTimer.current = window.setTimeout(() => setMega(current => (open ? id : current === id ? '' : current)), open ? 90 : 160);
   };
+  const megaButton = (id: MegaId, label: string, active: boolean) => (
+    <button ref={el => { megaButtons.current[id] = el; }} type="button" className={`nav-mega-button ${active ? 'active' : ''}`.trim()} aria-expanded={mega === id}
+      aria-controls={`mega-${id}`} onClick={() => { window.clearTimeout(megaTimer.current); setMega(current => (current === id ? '' : id)); }}>
+      {label} <Icon name="chevron-down" />
+    </button>
+  );
+  const season = seasonNow();
   const { categories } = useApp();
+  // Only categories with designs on sale (count from /api/categories); one the owner just created stays hidden until it is filled.
+  const shopCategories = categories.filter(c => c.count !== 0);
+  const megaColumns = MEGA_GROUPS.map(([title, groups, href, all]) => ({ title, href, all, items: shopCategories.filter(c => groups.includes(categoryGroup(c.name) as CategoryGroup))
+      // Tops before jackets, trousers before skirts before dresses before sets; within one kind, the owner's order (id).
+      .sort((a, b) => groups.indexOf(categoryGroup(a.name) as CategoryGroup) - groups.indexOf(categoryGroup(b.name) as CategoryGroup)) }))
+    .filter(col => col.items.length);
   const [query, setQuery] = useState('');
   const [suggestions, setSuggestions] = useState<ProductPage['items'] | null>(null);
   const input = useRef<HTMLInputElement>(null);
@@ -147,14 +163,14 @@ function Header({ scrolled }: { scrolled: boolean }) {
   const nav = activeNav(location.pathname, new URLSearchParams(location.search));
 
   // Panels close whenever the route changes, like the old go().
-  useEffect(() => { setSearchOpen(false); setMenuOpen(false); setMegaOpen(false); }, [location.pathname, location.search]);
+  useEffect(() => { setSearchOpen(false); setMenuOpen(false); setMega(''); }, [location.pathname, location.search]);
   useEffect(() => { if (searchOpen) input.current?.focus(); }, [searchOpen]);
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (event.key !== 'Escape') return;
       setSearchOpen(false);
       setMenuOpen(false);
-      setMegaOpen(open => { if (open) megaButton.current?.focus(); return false; });
+      setMega(current => { if (current) megaButtons.current[current]?.focus(); return ''; });
     };
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
@@ -188,40 +204,60 @@ function Header({ scrolled }: { scrolled: boolean }) {
   return (
     <header className={`header ${scrolled ? 'header-scrolled' : ''}`.trim()}>
       <div className="header-inner">
-        <A href="/" className="wordmark" aria-label="NÉRA — Trang chủ"><span className="logo-thin">NÉ</span><span className="logo-bold">RA</span><span className="brand-star"><BrandFlower /></span></A>
+        <A href="/" className="wordmark" aria-label="HỲ.MA — Trang chủ"><span className="logo-thin">HỲ.</span><span className="logo-bold">MA</span></A>
         <nav className="desktop-nav" aria-label="Menu chính">
           {link('home', '/', 'Trang chủ')}
-          <div className="nav-mega" onPointerEnter={hoverMega(true)} onPointerLeave={hoverMega(false)}>
-            <button ref={megaButton} type="button" className={`nav-mega-button ${nav === 'products' ? 'active' : ''}`.trim()} aria-expanded={megaOpen} aria-controls="mega-products"
-              onClick={() => { window.clearTimeout(megaTimer.current); setMegaOpen(open => !open); }}>
-              Sản phẩm <Icon name="chevron-down" />
-            </button>
-            <div className="mega-panel" id="mega-products" hidden={!megaOpen}>
-              <div className="mega-column">
-                <span className="mega-label">Danh mục</span>
-                <A href="/san-pham" className="mega-all">Tất cả sản phẩm <Icon name="arrow" /></A>
-                {categories.map(c => <A key={c.id} href={`/san-pham?category=${c.id}`}>{c.name}</A>)}
+          <div className="nav-mega" onPointerEnter={hoverMega('products', true)} onPointerLeave={hoverMega('products', false)}>
+            {megaButton('products', 'Sản phẩm', nav === 'products')}
+            <div className="mega-panel mega-board" id="mega-products" hidden={mega !== 'products'}>
+              <div className="mega-board-columns" style={{ '--mb-cols': megaColumns.length + 1 } as CSSProperties}>
+                <div className="mega-column">
+                  <A href={`/san-pham?gender=${encodeURIComponent('Nữ')}`} className="mega-head">Tất cả đồ nữ <Icon name="arrow" /></A>
+                  {DISCOVER.map(([href, label, tag]) => <A key={href} href={href}>{label}{tag && <small className="mega-tag">{tag}</small>}</A>)}
+                </div>
+                {megaColumns.map(col => (
+                  <div className="mega-column" key={col.title}>
+                    <A href={col.href} className="mega-head">{col.title} <Icon name="arrow" /></A>
+                    {col.all && <A href={col.href} className="mega-all-link">{col.all}</A>}
+                    {col.items.map(c => <A key={c.id} href={`/san-pham?category=${c.id}`}>{c.name}</A>)}
+                  </div>
+                ))}
               </div>
-              <div className="mega-column">
-                <span className="mega-label">Dành cho</span>
-                {GENDERS.map(([g, label]) => <A key={g} href={`/san-pham?gender=${encodeURIComponent(g)}`}>{label}</A>)}
+              <MegaCards cards={MEGA_CARDS} />
+              <div className="mega-band">
+                <span className="mega-band-label">Theo phong cách</span>
+                <div className="mega-band-links">
+                  {STYLES.map(style => <A key={style} href={`/san-pham?style=${encodeURIComponent(style)}`}>{style}</A>)}
+                </div>
               </div>
-              <div className="mega-column">
-                <span className="mega-label">Khám phá</span>
-                {DISCOVER.map(([href, label, tag]) => <A key={href} href={href}>{label}{tag && <small className="mega-tag">{tag}</small>}</A>)}
-              </div>
-              <A className="mega-feature" href="/danh-rieng-cho-ban">
-                <span className="mega-label">NÉRA AI</span>
-                <b>Dành riêng cho bạn</b>
-                <span>Gợi ý kết hợp hành vi của bạn (lọc cộng tác) và hình ảnh sản phẩm (CLIP). Chưa có lịch sử, NÉRA ghi rõ và bắt đầu từ sở thích bạn chọn.</span>
-                <span className="mega-feature-cta">Xem gợi ý <Icon name="arrow" /></span>
-              </A>
             </div>
           </div>
-          {link('new', '/san-pham?sort=newest', 'Bộ sưu tập')}
-          {link('sale', '/san-pham?sale=true', 'Ưu đãi')}
+          <div className="nav-mega" onPointerEnter={hoverMega('collection', true)} onPointerLeave={hoverMega('collection', false)}>
+            {megaButton('collection', 'Bộ sưu tập', nav === 'new')}
+            <div className="mega-panel mega-board" id="mega-collection" hidden={mega !== 'collection'}>
+              <div className="mega-board-columns" style={{ '--mb-cols': 3 } as CSSProperties}>
+                <div className="mega-column">
+                  <A href="/san-pham?sort=newest" className="mega-head">Nổi bật <Icon name="arrow" /></A>
+                  {COLLECTION_PICKS.map(([href, label]) => <A key={href} href={href}>{label}</A>)}
+                </div>
+                <div className="mega-column">
+                  <span className="mega-head">Theo mùa</span>
+                  {SEASONS.map(s => <A key={s} href={seasonHref(s)}>{seasonLabel(s)}{s === season && <small className="mega-tag">Mùa này</small>}</A>)}
+                </div>
+                <div className="mega-column">
+                  <span className="mega-head">Theo phong cách</span>
+                  {STYLES.map(style => <A key={style} href={`/san-pham?style=${encodeURIComponent(style)}`}>{style}</A>)}
+                </div>
+              </div>
+              <MegaCards cards={collectionCards(season)} />
+            </div>
+          </div>
+          {link('sale', '/san-pham?sale=true', 'SALE')}
+          {link('looks', '/phoi-do', 'Phối đồ')}
           {link('journal', '/cam-hung', 'Cảm hứng')}
           {link('foryou', '/danh-rieng-cho-ban', 'Gợi ý AI', 'for-you-nav')}
+          {link('about', '/gioi-thieu', 'Giới thiệu')}
+          {link('contact', '/lien-he', 'Liên hệ')}
         </nav>
         <div className="header-actions">
           <button className="icon-btn" data-action="search" aria-label="Tìm kiếm" title="Tìm kiếm" onClick={() => setSearchOpen(open => !open)}><Icon name="search" /></button>
@@ -232,8 +268,8 @@ function Header({ scrolled }: { scrolled: boolean }) {
             </A>
           )}
           <A className="icon-btn favorite-nav" href="/yeu-thich" aria-label={favorites.size ? `Yêu thích, ${favorites.size} thiết kế` : 'Yêu thích'} title="Yêu thích"><Icon name="heart" />{favorites.size > 0 && <span className="cart-count favorite-count" id="favorite-count">{favorites.size > 99 ? '99+' : favorites.size}</span>}</A>
-          <A className="icon-btn bag-nav" href="/gio-hang" aria-label={cart.count ? `Giỏ hàng, ${cart.count} món` : 'Giỏ hàng'} title="Giỏ hàng"><Icon name="bag" /><span className="cart-count" id="cart-count" key={cart.count}>{cart.count}</span></A>
-          <A className="header-account" href="/tai-khoan" aria-label={user ? `Tài khoản của ${user.full_name}` : 'Đăng nhập hoặc tạo tài khoản'} title="Tài khoản">
+          <A className="icon-btn bag-nav" href="/gio-hang" onClick={openBag} aria-haspopup="dialog" aria-label={cart.count ? `Giỏ hàng, ${cart.count} món` : 'Giỏ hàng'} title="Giỏ hàng"><Icon name="bag" /><span className="cart-count" id="cart-count" key={cart.count}>{cart.count}</span></A>
+          <A className="header-account" href="/tai-khoan" aria-label={user ? `Tài khoản của ${user.full_name}` : 'Đăng nhập hoặc đăng ký tài khoản'} title="Tài khoản">
             {user?.avatar ? <img className="header-avatar" src={user.avatar} alt="" width={36} height={36} /> : user ? <span className="header-initial" aria-hidden="true">{initial || <Icon name="user" />}</span> : <Icon name="user" />}
           </A>
           <button className="icon-btn mobile-menu-button" data-action="mobile-menu" aria-label="Mở menu" onClick={() => setMenuOpen(open => !open)}><Icon name="menu" /></button>
@@ -266,19 +302,31 @@ function Header({ scrolled }: { scrolled: boolean }) {
       <nav className="mobile-nav" id="mobile-nav" hidden={!menuOpen} aria-label="Menu di động">
         <div className="mobile-nav-group">
           <span className="mega-label">Mua sắm</span>
-          <A href="/san-pham">Tất cả sản phẩm</A><A href="/san-pham?sort=newest">Bộ sưu tập mới</A><A href="/san-pham?sale=true">Đang ưu đãi</A><A href="/cam-hung">Cảm hứng</A>
+          <A href="/san-pham">Tất cả sản phẩm</A><A href="/san-pham?sort=newest">Bộ sưu tập mới</A><A href="/san-pham?sale=true">Đang ưu đãi</A><A href="/phoi-do">Phối đồ · Mua trọn bộ</A><A href="/cam-hung">Cảm hứng</A>
         </div>
         <div className="mobile-nav-group">
-          <span className="mega-label">Danh mục</span>
-          {categories.map(c => <A key={c.id} href={`/san-pham?category=${c.id}`}>{c.name}</A>)}
+          <span className="mega-label">Bộ sưu tập</span>
+          {COLLECTION_PICKS.slice(1, 3).map(([href, label]) => <A key={href} href={href}>{label}</A>)}
+          {SEASONS.map(s => <A key={s} href={seasonHref(s)}>{s === 'Quanh năm' ? 'Mặc quanh năm' : `Bộ sưu tập ${seasonLabel(s).toLowerCase()}`}</A>)}
         </div>
+        {megaColumns.map(col => (
+          <div className="mobile-nav-group" key={col.title}>
+            <span className="mega-label">{col.title}</span>
+            {col.all && <A href={col.href}>{col.all}</A>}
+            {col.items.map(c => <A key={c.id} href={`/san-pham?category=${c.id}`}>{c.name}</A>)}
+          </div>
+        ))}
         <div className="mobile-nav-group">
-          <span className="mega-label">Dành cho</span>
+          <span className="mega-label">Loại sản phẩm</span>
           {GENDERS.map(([g, label]) => <A key={g} href={`/san-pham?gender=${encodeURIComponent(g)}`}>{label}</A>)}
         </div>
         <div className="mobile-nav-group">
-          <span className="mega-label">NÉRA AI</span>
+          <span className="mega-label">HỲ.MA AI</span>
           <A href="/danh-rieng-cho-ban">Gợi ý AI dành cho bạn</A><A href="/tim-bang-anh">Tìm bằng hình ảnh</A><A href="/so-sanh">So sánh thiết kế</A>
+        </div>
+        <div className="mobile-nav-group">
+          <span className="mega-label">HỲ.MA</span>
+          <A href="/gioi-thieu">Giới thiệu</A><A href="/lien-he">Liên hệ</A>
         </div>
         <button className="theme-toggle-row" onClick={toggle}><Icon name={theme === 'dark' ? 'sun' : 'moon'} /> {theme === 'dark' ? 'Giao diện sáng' : 'Giao diện tối'}</button>
       </nav>
@@ -286,33 +334,115 @@ function Header({ scrolled }: { scrolled: boolean }) {
   );
 }
 
+/** Footer social links. The shop has no social accounts yet, so each opens the network's own home page and the row says
+ *  the links are illustrative (as the showroom addresses are). */
+const SOCIAL: [icon: string, label: string, href: string][] = [
+  ['facebook', 'Facebook', 'https://www.facebook.com/'], ['instagram', 'Instagram', 'https://www.instagram.com/'],
+  ['tiktok', 'TikTok', 'https://www.tiktok.com/'], ['youtube', 'YouTube', 'https://www.youtube.com/'],
+];
+
+/**
+ * Newsletter sign-up (POST /api/newsletter): the address is really stored, once, and listed for the admin under
+ * Người dùng. Success is shown only after the server accepts it; a hidden field catches bots and the server rate-limits.
+ * No newsletter is sent yet, and the copy does not promise a schedule.
+ */
+function FooterNewsletter() {
+  const [state, setState] = useState<'idle' | 'sending' | 'done'>('idle');
+  const [done, setDone] = useState('');
+  const [error, setError] = useState('');
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const form = event.currentTarget;
+    setError(''); setState('sending');
+    try {
+      const result = await api<{ ok: boolean; already: boolean }>('/newsletter', { method: 'POST', body: Object.fromEntries(new FormData(form)) });
+      form.reset();
+      setDone(result.already ? 'Email này đã đăng ký nhận tin từ trước.' : 'Cảm ơn bạn! Email đã được lưu để nhận tin mới từ HỲ.MA.');
+      setState('done');
+    } catch (err) {
+      setError(errorMessage(err)); setState('idle');
+    }
+  }
+  return (
+    <div className="footer-newsletter">
+      <h3>Nhận tin</h3>
+      <p>Hàng mới về và ưu đãi, gửi tới email của bạn. Muốn ngừng nhận, hãy báo qua trang Liên hệ.</p>
+      {state === 'done'
+        ? <p className="footer-newsletter-ok" role="status"><Icon name="check" /> {done} <button type="button" className="text-button" onClick={() => setState('idle')}>Đăng ký email khác</button></p>
+        : (
+          <form className="footer-newsletter-form" onSubmit={submit}>
+            <label className="visually-hidden" htmlFor="newsletter-email">Email của bạn</label>
+            <input id="newsletter-email" name="email" type="email" required maxLength={200} placeholder="Email của bạn" autoComplete="email" />
+            <div className="contact-trap" aria-hidden="true"><label htmlFor="newsletter-website">Website</label><input id="newsletter-website" name="website" tabIndex={-1} autoComplete="off" /></div>
+            <button type="submit" className="button" disabled={state === 'sending'}>{state === 'sending' ? 'Đang gửi…' : 'Đăng ký'} <Icon name="arrow" /></button>
+          </form>
+        )}
+      {error && <p className="form-error" role="alert">{error}</p>}
+    </div>
+  );
+}
+
+// Footer (owner's homepage spec 2.6, 22/11/2026): grouped so a shopper finds what they need without it crowding the
+// shopping above: the HỲ.MA stores, the policies (buying, delivery, returns), the payment methods, contact and social,
+// and the newsletter. Kept from the 21/11 layout: brand line on top, rules, capital headings, © line at the bottom.
+const FOOTER_POLICIES: [label: string, href: string][] = [
+  ['Mua hàng & thanh toán', '/thong-tin/mua-hang'], ['Giao hàng & vận chuyển', '/thong-tin/giao-hang'], ['Đổi trả trong 30 ngày', '/thong-tin/giao-hang'],
+  ['Hướng dẫn kích thước', '/thong-tin/kich-thuoc'], ['Quyền riêng tư', '/thong-tin/bao-mat'], ['Câu hỏi thường gặp', '/lien-he#cau-hoi'],
+];
+
 function Footer() {
   return (
-    <footer className="footer">
-      <div className="footer-main container">
-        <div className="footer-brand"><A href="/" className="wordmark"><span className="logo-thin">NÉ</span><span className="logo-bold">RA</span><span className="brand-star"><BrandFlower /></span></A><p>Thời trang có thể thay đổi.<br />Khác biệt từ chính bạn.</p><span className="footer-signature">Được chọn bằng gu. Được hiểu bằng công nghệ.</span></div>
-        <div><h3>Khám phá</h3><A href="/san-pham?sort=newest">Thiết kế mới</A><A href="/san-pham?gender=Nữ">Thời trang nữ</A><A href="/san-pham?gender=Nam">Thời trang nam</A><A href="/danh-rieng-cho-ban">Dành riêng cho bạn</A></div>
-        <div><h3>Chúng mình ở đây</h3><A href="/thong-tin/ve-chung-toi">Về NÉRA</A><A href="/thong-tin/giao-hang">Giao hàng & đổi trả</A><A href="/thong-tin/kich-thuoc">Hướng dẫn kích thước</A><A href="/thong-tin/lien-he">Liên hệ & hỗ trợ</A></div>
-        {/* Showrooms and contact (08/11/2026, owner's request for a complete footer). The site is a thesis demo: the
-            addresses and numbers are illustrative, said so in the bottom line, and not dialable links. */}
-        <div className="footer-contact">
-          <h3>Showroom & liên hệ</h3>
-          <address>
-            <p><Icon name="pin" /><span><b>NÉRA Sài Gòn</b>Tầng 2, 125 Hai Bà Trưng, Phường Bến Nghé, Quận 1, TP. Hồ Chí Minh</span></p>
-            <p><Icon name="pin" /><span><b>NÉRA Hà Nội</b>45 Tràng Tiền, Phường Tràng Tiền, Quận Hoàn Kiếm, Hà Nội</span></p>
-            <p><Icon name="headset" /><span><b>Hotline</b>028 3910 2026 (TP.HCM)<br />024 3936 2026 (Hà Nội)</span></p>
-            <p><Icon name="mail" /><span><b>Email</b>hotro@nera.vn</span></p>
-            <p><Icon name="clock" /><span><b>Giờ mở cửa</b>9:00 – 21:30, thứ Hai đến Chủ nhật</span></p>
-          </address>
+    <footer className="footer footer-pro">
+      <div className="container">
+        <div className="footer-pro-brand">
+          <A href="/" className="wordmark" aria-label="HỲ.MA, về trang chủ"><span className="logo-thin">HỲ.</span><span className="logo-bold">MA</span></A>
+          <p>Khác biệt từ chính bạn. Mặc điều bạn yêu, yêu điều bạn mặc.</p>
+          {/* The thesis' AI recommendations stay one click away from every page (the header lists shop categories only). */}
+          <A href="/danh-rieng-cho-ban" className="footer-pro-more footer-pro-ai">Gợi ý AI · Dành riêng cho bạn <Icon name="arrow" /></A>
         </div>
-        <div className="footer-note"><span className="small-label">MỘT CHÚT CẢM HỨNG MỖI NGÀY</span><p>Mặc điều bạn yêu.<br />Yêu điều bạn mặc.</p><A href="/san-pham" className="underlined">Tìm cảm hứng của bạn <span>↗</span></A>
-          <div className="footer-pay"><small>Thanh toán</small><span><PaymentLogo method="cod" small /><PaymentLogo method="vietqr" small /><PaymentLogo method="payos" small /></span></div>
+        <div className="footer-pro-columns">
+          {/* The stores and contact details are illustrative (a thesis demo), said so in the bottom line, and not dialable links. */}
+          <div className="footer-pro-contact">
+            <h3>Hệ thống cửa hàng</h3>
+            <address>
+              <p><b>HỲ.MA Sài Gòn</b>Tầng 2, 125 Hai Bà Trưng, Quận 1, TP. Hồ Chí Minh</p>
+              <p><b>HỲ.MA Hà Nội</b>45 Tràng Tiền, Quận Hoàn Kiếm, Hà Nội</p>
+              <p><b>Giờ mở cửa</b>9:00 – 21:30, mỗi ngày</p>
+            </address>
+            <A href="/gioi-thieu" className="footer-pro-more">Về HỲ.MA <Icon name="arrow" /></A>
+          </div>
+          <nav aria-labelledby="footer-policies"><h3 id="footer-policies">Chính sách</h3>{FOOTER_POLICIES.map(([label, href]) => <A key={label} href={href}>{label}</A>)}</nav>
+          <div className="footer-pro-payments">
+            <h3>Thanh toán</h3>
+            <ul>
+              <li><PaymentLogo method="cod" small /><span>Thanh toán khi nhận hàng</span></li>
+              <li><PaymentLogo method="vietqr" small /><span>Chuyển khoản VietQR</span></li>
+              <li><PaymentLogo method="payos" small /><span>Cổng thanh toán payOS</span></li>
+            </ul>
+            <A href="/thong-tin/mua-hang" className="footer-pro-more">Cách mua hàng <Icon name="arrow" /></A>
+          </div>
+          <div className="footer-pro-connect">
+            <h3>Liên hệ</h3>
+            <address className="footer-pro-reach">
+              <p><b>Hotline</b>028 3910 2026 · 024 3936 2026</p>
+              <p><b>Email</b>hotro@hyma.vn</p>
+            </address>
+            <A href="/lien-he" className="footer-pro-more">Gửi tin nhắn cho HỲ.MA <Icon name="arrow" /></A>
+            <div className="footer-social">
+              <div className="footer-social-links">
+                {SOCIAL.map(([icon, label, href]) => (
+                  <a key={icon} href={href} target="_blank" rel="noopener noreferrer" aria-label={`${label} (liên kết minh họa, mở trong thẻ mới)`} title={label}><Icon name={icon} /></a>
+                ))}
+              </div>
+              <small>Liên kết mạng xã hội mang tính minh họa; HỲ.MA chưa có trang chính thức.</small>
+            </div>
+            <FooterNewsletter />
+          </div>
         </div>
-      </div>
-      <div className="footer-bottom container">
-        <span>© 2026 NÉRA. Dự án thời trang & gợi ý cá nhân hóa. Địa chỉ và số điện thoại mang tính minh họa cho đồ án.</span>
-        <span className="footer-bottom-links"><A href="/thong-tin/bao-mat">Quyền riêng tư</A><A href="/thong-tin/giao-hang">Đổi trả</A><A href="/thong-tin/lien-he">Hỗ trợ</A></span>
-        <span>Tiếng Việt · VND ₫</span>
+        <div className="footer-pro-bottom">
+          <span>© 2026 HỲ.MA. Bảo lưu mọi quyền. Đồ án thời trang & gợi ý cá nhân hóa; địa chỉ và số điện thoại mang tính minh họa.</span>
+          <span>Tiếng Việt · VND ₫</span>
+        </div>
       </div>
     </footer>
   );
@@ -322,12 +452,15 @@ function Footer() {
 const FIRST_PAGE_WAIT_MS = 900;
 
 export function Layout({ children }: { children: ReactNode }) {
-  const { ready, bootError } = useApp();
+  const { ready, bootError, user } = useApp();
   const { pathname } = useLocation();
   useParallax();
   const [scrollY, setScrollY] = useState(0);
   // Admin keeps its own look; shopper pages get the studio layer.
   const admin = pathname.startsWith('/quan-tri');
+  // The running strip above the footer: every shopper page, home and the sign-in / sign-up page (/tai-khoan as a guest)
+  // included (owner, 23/11/2026); not on the pages where people pay or manage their account.
+  const footerStrip = !admin && (!calmRoute(pathname) || (pathname === '/tai-khoan' && !user));
   // Satin ribbons behind the top of every shopper page except the home page (owner's request, 09/11/2026), the product,
   // for-you, cart, checkout, account, orders and notifications included. Not in the admin, which is a work tool.
   const ribbons = !admin && pathname !== '/';
@@ -376,10 +509,13 @@ export function Layout({ children }: { children: ReactNode }) {
       ) : ready ? (
         <main id="main" tabIndex={-1}>{ribbons && <RibbonBackdrop />}{children}</main>
       ) : (
-        <main id="main" tabIndex={-1}><div className="initial-loading"><span className="loading-star"><BrandFlower /></span><p>Đang mở tủ đồ của bạn…</p></div></main>
+        <main id="main" tabIndex={-1}><div className="initial-loading"><p>Đang mở tủ đồ của bạn…</p></div></main>
       )}
+      {/* The same running strip as under the home banner (owner, 22–23/11/2026); where it shows: footerStrip above. */}
+      {footerStrip && <DropStrip className="drop-strip-footer" />}
       <Footer />
       <PageVeil />
+      {!admin && <CartDrawer />}
       <button className={`back-top icon-btn ${scrollY > 400 ? 'back-top-visible' : ''}`.trim()} data-action="back-top" aria-label="Lên đầu trang" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}><Icon name="arrow-up" /></button>
     </>
   );

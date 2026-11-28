@@ -4,6 +4,7 @@ from datetime import timedelta
 from sqlalchemy import select
 from app.models import User, Category, Brand, Product, ProductVariant, ProductImage, Interaction, Favorite, now
 from app.services.auth import hasher
+from app.services.seasons import guess_season
 
 # Small curated catalog: do not fabricate hundreds of different products from the same photo.
 CATALOG = [
@@ -34,28 +35,28 @@ def seed(db):
         item = Category(name=name, description=f'Tuyển chọn {name.lower()} cho phong cách của bạn.')
         db.add(item); db.flush(); categories[name] = item.id
     brands = []
-    for name in ['NÉRA Studio', 'Maison Néra', 'Everyday Stories']:
-        brand = Brand(name=name, description='Nhãn hàng mô phỏng phục vụ đồ án NÉRA.')
+    for name in ['HỲ.MA Studio', 'Maison HỲ.MA', 'Everyday Stories']:
+        brand = Brand(name=name, description='Nhãn hàng mô phỏng phục vụ đồ án HỲ.MA.')
         db.add(brand); db.flush(); brands.append(brand.id)
     products = []
     for i, (name, image, price, category, gender, color, material, style, english) in enumerate(CATALOG):
         product = Product(name=name, description=f'{name} với phom dáng chỉn chu, chất liệu {material.lower()} mềm mại và gam màu {color.lower()} dễ kết hợp. Thiết kế dành cho những khoảnh khắc thường ngày trở nên đặc biệt. Giặt nhẹ ở nhiệt độ thấp, phơi trong bóng râm. Sản phẩm và giá là dữ liệu minh họa của dự án.',
                           price=price, original_price=price + 200000 if i in [1, 3, 8, 15] else None,
                           category_id=categories[category], brand_id=brands[i % 3], gender=gender, color=color, material=material, style=style,
-                          thumbnail=f'/static/images/{image}', clip_text=english + f'. {material}. {style}.', created_at=now() - timedelta(days=len(CATALOG) - i))
+                          season=guess_season(name, material), thumbnail=f'/static/images/{image}', clip_text=english + f'. {material}. {style}.', created_at=now() - timedelta(days=len(CATALOG) - i))
         sizes = ['35', '36', '37', '38', '39'] if category == 'Giày' else ['Freesize'] if category == 'Túi & phụ kiện' else ['S', 'M', 'L', 'XL']
         product.variants = [ProductVariant(size=size, color=color, stock=15 + i % 10) for size in sizes]
         product.images = [ProductImage(image_path=product.thumbnail, is_primary=True)]
         db.add(product); db.flush(); products.append(product)
     # These public passwords are exclusively local sample accounts, never runtime secrets.
-    password = hasher.hash('Vela@12345')
-    admin = User(full_name='Quản trị NÉRA', email='admin@velastyle.vn', password_hash=password, role='admin', simulated=True)
-    demo = User(full_name='Linh Nguyễn', email='linh@velastyle.vn', password_hash=password, preferences=json.dumps({'gender': 'Nữ', 'style': 'Nữ tính', 'budget': 2000000}), simulated=True)
+    password = hasher.hash('Hyma@12345')
+    admin = User(full_name='Quản trị HỲ.MA', email='admin@hyma.vn', password_hash=password, role='admin', simulated=True)
+    demo = User(full_name='Myy Nguyễn', email='myy@hyma.vn', password_hash=password, preferences=json.dumps({'gender': 'Nữ', 'style': 'Nữ tính', 'budget': 2000000}), simulated=True)
     db.add_all([admin, demo]); db.flush()
     users = [demo]
     for i in range(50):
         style = ['Nữ tính', 'Thanh lịch', 'Năng động', 'Tối giản'][i % 4]
-        user = User(full_name=f'Khách mô phỏng {i+1:02}', email=f'demo{i+1:02}@velastyle.vn', password_hash=password, simulated=True,
+        user = User(full_name=f'Khách mô phỏng {i+1:02}', email=f'demo{i+1:02}@hyma.vn', password_hash=password, simulated=True,
                     preferences=json.dumps({'style': style, 'gender': 'Nam' if i % 5 == 0 else 'Nữ'}))
         db.add(user); db.flush(); users.append(user)
     rng = random.Random(2026)

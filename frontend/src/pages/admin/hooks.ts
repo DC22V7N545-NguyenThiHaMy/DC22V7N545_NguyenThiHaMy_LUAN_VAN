@@ -1,0 +1,44 @@
+import { useEffect, useState } from 'react';
+import { api, errorMessage } from '../../api';
+import { useApp } from '../../context';
+import { useAsync } from '../../hooks/useAsync';
+import { usePageReady } from '../../hooks/usePageReady';
+import type { AIStatus, ModelRun } from '../../types';
+import { markFetched, sectionTitle } from './adminUi';
+
+/* Data loading and run polling shared by the admin sections. */
+/** Loads a section's data and applies the shared page polish once it has arrived. */
+export function useSection<T>(section: string, loader: () => Promise<T>) {
+  const result = useAsync(loader, [section]);
+  usePageReady(!!result.data, '/quan-tri/' + section, sectionTitle(section));
+  useEffect(() => { if (result.data) markFetched(section); }, [result.data, section]);
+  return result;
+}
+
+/** Polls the AI task list every 2.5 s until nothing is running, then reports and refreshes the section. */
+export function useRunPolling(onSettled: () => void) {
+  const { toast } = useApp();
+  const [active, setActive] = useState(false);
+  const [tick, setTick] = useState(0);
+  const [runs, setRuns] = useState<ModelRun[] | null>(null);
+  useEffect(() => {
+    if (!active) return;
+    const timer = setTimeout(async () => {
+      try {
+        const data = await api<AIStatus>('/admin/ai/status');
+        setRuns(data.runs);
+        if (data.runs.some(r => r.status === 'running')) { setTick(t => t + 1); return; }
+        setActive(false);
+        const failed = data.runs[0]?.status === 'failed';
+        toast(failed ? 'Tác vụ AI có lỗi. Xem nhật ký để biết chi tiết.' : 'Đã hoàn tất tác vụ AI.', failed);
+        onSettled();
+      } catch (err) {
+        toast(errorMessage(err), true);
+        setActive(false);
+      }
+    }, 2500);
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [active, tick]);
+  return { runs, start: () => { setActive(true); setTick(t => t + 1); } };
+}

@@ -1,4 +1,4 @@
-# Hệ gợi ý NÉRA: kiến trúc, luồng dữ liệu và bằng chứng
+# Hệ gợi ý HỲ.MA: kiến trúc, luồng dữ liệu và bằng chứng
 
 Tài liệu này mô tả hệ gợi ý **đúng như code đang chạy**, để trích dẫn trong luận văn. Các con số luôn thay đổi theo dữ liệu, nên
 nguồn sự thật cho số liệu là trang **Quản trị → Phương pháp & bằng chứng** (`GET /api/admin/methodology`). Trang này đọc mọi giá trị
@@ -7,7 +7,7 @@ một lần chạy, có ghi mã lần chạy.
 
 ## 1. Định nghĩa dùng thống nhất
 
-Nguồn: `frontend/src/recGlossary.ts`. Hộp “NÉRA chọn cho bạn thế nào?” ở cửa hàng, trang quản trị và bản xuất đều dùng đúng các định
+Nguồn: `frontend/src/recGlossary.ts`. Hộp “HỲ.MA chọn cho bạn thế nào?” ở cửa hàng, trang quản trị và bản xuất đều dùng đúng các định
 nghĩa này.
 
 | Khái niệm | Đầu vào | Đầu ra / ý nghĩa | Hiển thị ở |

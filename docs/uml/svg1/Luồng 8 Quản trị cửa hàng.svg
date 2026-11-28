@@ -94,7 +94,7 @@
 <line x1="698" y1="1396" x2="1264" y2="1396" stroke="#000000" marker-end="url(#solid)"/>
 <text x="984.5" y="1390" text-anchor="middle">25: sự kiện + thông báo (COD giao xong = đã thanh toán)</text>
 <rect x="1455" y="1442" width="14" height="26" fill="#ffffff" stroke="#000000"/>
-<line x1="698" y1="1442" x2="1455" y2="1442" stroke="#000000" marker-end="url(#open)"/>
+<line x1="698" y1="1442" x2="1455" y2="1442" stroke="#000000" marker-end="url(#solid)"/>
 <text x="1080.0" y="1436" text-anchor="middle">26: email báo khách</text>
 <line x1="505" y1="1488" x2="321" y2="1488" stroke="#000000" stroke-dasharray="6 4" marker-end="url(#open)"/>
 <text x="409.5" y="1482" text-anchor="middle">27: đơn + dòng thời gian</text>

@@ -20,6 +20,18 @@ const DARK: [RibbonPalette, RibbonPalette] = [
 ];
 
 
+/**
+ * The page's stylesheet may set the ribbon colours (fresh.css, 21/11/2026): `--ribbon-light` / `--ribbon-dark` hold two
+ * ribbons as "shadow base light / shadow base light". Without them the palettes above are used.
+ */
+function cssPalette(dark: boolean): [RibbonPalette, RibbonPalette] | null {
+  const raw = getComputedStyle(document.body).getPropertyValue(dark ? '--ribbon-dark' : '--ribbon-light').trim();
+  const ribbons = raw.split('/').map(part => part.trim().split(/\s+/));
+  if (ribbons.length !== 2 || ribbons.some(r => r.length !== 3 || r.some(c => !/^#[0-9a-f]{6}$/i.test(c)))) return null;
+  const [a, b] = ribbons.map(([shadow, base, light]) => ({ shadow, base, light }));
+  return [a, b];
+}
+
 const isDark = () => {
   const forced = document.documentElement.dataset.theme;
   return forced ? forced === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
@@ -42,7 +54,7 @@ export function RibbonBackdrop() {
     const build = () => code.then(({ Ribbons }) => {
       if (disposed || !host.current) return;
       ribbons?.dispose();
-      ribbons = new Ribbons(host.current, isDark() ? DARK : LIGHT);
+      ribbons = new Ribbons(host.current, cssPalette(isDark()) ?? (isDark() ? DARK : LIGHT));
     }).catch(() => undefined);
     const unsubscribe = onFirstPageReady(() => void build());
     const theme = new MutationObserver(() => { if (ribbons) void build(); });

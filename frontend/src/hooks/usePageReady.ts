@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 import { motionAllowed } from '../format';
 import { notifyPageReady, transitionRunning } from './transition';
 
-const REVEAL = '.benefit-strip>div,.category-card,.product-card,.journal-card,.section-heading,.style-tile,.story-copy,.faq-section>div,.quiz-copy';
+const REVEAL = '.benefit-strip>div,.category-card,.drop-card,.product-card,.journal-card,.section-heading,.style-tile,.story-copy,.faq-section>div,.quiz-copy';
 /** Large editorial photos open from the bottom edge instead of fading (`.image-reveal` in studio.css). */
 const REVEAL_IMAGE = '.story-image,.article-hero-frame';
 
@@ -15,12 +15,12 @@ export function usePageReady(ready: boolean, key: string, title?: string) {
     if (!ready) return;
     const main = document.getElementById('main');
     const heading = main?.querySelector('h1')?.textContent;
-    document.title = (title ?? (location.pathname === '/' ? 'Khác biệt từ chính bạn' : heading || 'Khám phá phong cách')) + ' — NÉRA';
+    document.title = (title ?? (location.pathname === '/' ? 'Khác biệt từ chính bạn' : heading || 'Khám phá phong cách')) + ' — HỲ.MA';
     notifyPageReady();
     if (!motionAllowed() || !main) return;
     // A running view transition already cross-fades the page, and the page opening (Opening.tsx) reveals it piece by
     // piece; the manual fade-in covers other moves.
-    const opening = document.documentElement.classList.contains('nera-opening');
+    const opening = document.documentElement.classList.contains('hyma-opening');
     if (!transitionRunning() && !opening) main.animate([{ opacity: 0.3, transform: 'translateY(10px)' }, { opacity: 1, transform: 'translateY(0)' }], { duration: 400, easing: 'cubic-bezier(.16,1,.3,1)' });
     const observer = new IntersectionObserver(entries => entries.forEach(entry => {
       if (entry.isIntersecting) { entry.target.classList.add('is-revealed'); observer.unobserve(entry.target); }

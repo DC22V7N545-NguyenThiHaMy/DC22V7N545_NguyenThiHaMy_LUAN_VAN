@@ -11,6 +11,12 @@ data/embeddings/*
 app/static/uploads/*
 !app/static/uploads/.gitkeep
 *.log
+
+# Báo cáo luận văn (Word) và file khóa tạm của Office: để cạnh mã nguồn nhưng không đưa vào git
+*.docx
+~$*
+# Bản sao lưu tạm khi sửa giao diện: đặt ở thư mục cha, không để trong repo
+_backup_*/
 .claude/settings.local.json
 .python/
 

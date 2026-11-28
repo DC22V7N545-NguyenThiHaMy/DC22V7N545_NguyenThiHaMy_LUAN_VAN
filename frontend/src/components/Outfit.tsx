@@ -1,10 +1,12 @@
 import { useState } from 'react';
+import { useApp } from '../context';
 import { money } from '../format';
 import { Icon } from '../icons';
 import type { Tracking } from '../track';
 import type { Outfit, OutfitSlot } from '../types';
 import { A, useTracking } from './common';
 import { Img } from './Img';
+import { LookBag } from './Looks';
 
 const TRACKING: Tracking = { slot: 'outfit', method: 'outfit' };
 
@@ -33,6 +35,7 @@ function Piece({ slot, choice, position, onSwap, onQuick }: { slot: OutfitSlot; 
 }
 
 export function OutfitBuilder({ outfit, onQuick }: { outfit: Outfit; onQuick: (id: number) => void }) {
+  const { showModal } = useApp();
   const [choices, setChoices] = useState<number[]>(() => outfit.slots.map(() => 0));
   if (!outfit.slots.length) return null;
   const total = outfit.anchor.price + outfit.slots.reduce((sum, slot, i) => sum + slot.options[choices[i]].price, 0);
@@ -40,7 +43,7 @@ export function OutfitBuilder({ outfit, onQuick }: { outfit: Outfit; onQuick: (i
     <section className="outfit-section" aria-labelledby="outfit-title">
       <div className="section-heading">
         <div>
-          <span className="small-label">HOÀN THIỆN SET ĐỒ · AI PHỐI ĐỒ</span>
+          <span className="small-label">MUA TRỌN BỘ · AI PHỐI ĐỒ</span>
           <h2 id="outfit-title">Mặc cùng <em>thế nào?</em></h2>
           <p>{outfit.message}</p>
         </div>
@@ -61,6 +64,12 @@ export function OutfitBuilder({ outfit, onQuick }: { outfit: Outfit; onQuick: (i
         <span>Trọn set {outfit.slots.length + 1} món</span>
         <b>{money(total)}</b>
         <small>Điểm phối = 55% tương đồng thẩm mỹ CLIP + 30% hài hòa màu + 15% cùng phong cách</small>
+        {/* Shop the look: the pieces as chosen right now (after any "Đổi món"), each with a size, into the bag at once. */}
+        <button type="button" className="button outfit-buy" onClick={() => showModal(
+          <LookBag items={[{ ...outfit.anchor, slot: 'Món bạn đang xem' }, ...outfit.slots.map((slot, i) => ({ ...slot.options[choices[i]], slot: slot.slot }))]} />,
+          false, 'Mua trọn bộ')}>
+          <Icon name="bag" /> Thêm cả bộ vào giỏ
+        </button>
       </div>
     </section>
   );

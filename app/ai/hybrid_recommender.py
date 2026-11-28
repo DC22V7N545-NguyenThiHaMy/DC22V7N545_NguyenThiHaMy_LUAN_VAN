@@ -7,6 +7,7 @@ from app.config import settings
 from app.repositories.catalog import active_products, serialize_product
 from .als import ALSRecommender
 from .content_recommender import fused_embeddings, content_scores
+from .diversity import POOL, mmr
 from .model_config import ENGINES, behaviour_model, get_config
 from .preprocessing import normalize, scale_scores
 from .sequence import TransitionModel
@@ -247,13 +248,20 @@ def recommend(db, user=None, method='hybrid', k=12, gender=None, max_price=None,
     behaviour_part, visual_part = effective * scale_scores(cf_scores), (1 - effective) * scale_scores(clip_scores)
     last_product = db.get(Product, sequence.last_product(user_id)) if sequence and sequence.last_product(user_id) else None
     ranked = sorted(range(len(products)), key=lambda i: (-float(scores[i]), products[i].id))
+    eligible = [i for i in ranked if not (products[i].id in purchased or products[i].id in exclude or (gender and products[i].gender != gender)
+                or (max_price and products[i].price > max_price) or (color and products[i].color != color)
+                or not sum(v.stock for v in products[i].variants) or (size and not any(v.size == size and v.stock > 0 for v in products[i].variants)))]
+    mmr_lambda = float(config.get('mmr_lambda', 1.0))
+    if mmr_lambda < 1 and len(eligible) > 1:
+        # Diversify only the head of the already filtered list; the rest keeps its order (app/ai/diversity.py).
+        pool = eligible[:max(POOL, 4 * k)]
+        vectors = embeddings or fused_embeddings(db, [products[i] for i in pool], config['image_weight'])
+        picked = mmr([products[i].id for i in pool], {products[i].id: float(scores[i]) for i in pool}, vectors, k, mmr_lambda)
+        position = {products[i].id: i for i in pool}
+        eligible = [position[pid] for pid in picked]
     results = []
-    for i in ranked:
+    for i in eligible:
         product = products[i]
-        if product.id in purchased or product.id in exclude or (gender and product.gender != gender) or (max_price and product.price > max_price) \
-                or (color and product.color != color) or not sum(v.stock for v in product.variants) \
-                or (size and not any(v.size == size and v.stock > 0 for v in product.variants)):
-            continue
         data = serialize_product(product)
         # The reason code names the part of the score that ranked this design (app/ai/reasons.py).
         code, reason = 'popular_fallback', 'Được quan tâm nhiều trong bộ sưu tập'
@@ -301,5 +309,5 @@ def recommend(db, user=None, method='hybrid', k=12, gender=None, max_price=None,
         if len(results) >= k:
             break
     db.commit()
-    return {'items': results, 'method': method, 'status': status, 'clip_ready': bool(embeddings), 'alpha': alpha, 'effective_alpha': effective,
+    return {'items': results, 'method': method, 'status': status, 'clip_ready': bool(embeddings), 'alpha': alpha, 'effective_alpha': effective, 'mmr_lambda': mmr_lambda,
             'message': MESSAGES['guest_preferences' if status == 'preferences' and not user else status]}

@@ -4,7 +4,7 @@ The source is opened read-only. Everything is copied in one transaction and comm
 so a failure leaves the target empty and the copy can simply be run again.
 
     python scripts/migrate_sqlite_to_postgres.py                  (into DATABASE_URL)
-    python scripts/migrate_sqlite_to_postgres.py --target postgresql+psycopg://nera@127.0.0.1:5432/nera_trial
+    python scripts/migrate_sqlite_to_postgres.py --target postgresql+psycopg://hyma@127.0.0.1:5432/hyma_trial
 """
 import argparse
 import sys
@@ -62,7 +62,7 @@ def copy_database(source_engine, target_engine):
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument('--source', default=str(ROOT / 'data/velastyle.db'))
+    parser.add_argument('--source', default=str(ROOT / 'data/hyma.db'))
     parser.add_argument('--target', default=settings.database_url, help='postgresql+psycopg://user@host:port/database (default: DATABASE_URL)')
     args = parser.parse_args()
     if not args.target.startswith('postgresql'):

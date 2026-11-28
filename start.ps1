@@ -48,6 +48,7 @@ $cfg = @{}
 foreach ($line in $status) { $k, $v = $line -split '=', 2; $cfg[$k] = $v }
 Write-Host ('==> Gửi email (SMTP): ' + $(if ($cfg.SMTP -eq 'OK') { 'đã cấu hình' } else { 'CHƯA cấu hình - mã xác nhận chỉ được ghi trong cửa sổ này' }))
 Write-Host ('==> Đăng nhập Google: ' + $(if ($cfg.GOOGLE -eq 'OK') { 'đã cấu hình' } else { 'CHƯA cấu hình - nút Google sẽ ẩn' }))
+Write-Host ('==> Đăng nhập Facebook: ' + $(if ($cfg.FACEBOOK -eq 'OK') { 'đã cấu hình' } else { 'CHƯA cấu hình - nút Facebook báo chưa cấu hình' }))
 $redirect = $null
 if ($cfg.REDIRECT -match '^https?://') { $redirect = [uri]$cfg.REDIRECT }
 if ($cfg.GOOGLE -eq 'OK') {

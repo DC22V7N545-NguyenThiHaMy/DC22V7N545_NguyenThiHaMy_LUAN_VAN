@@ -5,6 +5,7 @@ fresh one for each run: it changes linh's password).
 
     .venv\Scripts\python.exe scripts/browser_checks/e2e_flows.py"""
 import json
+import os
 import sys
 from pathlib import Path
 from playwright.sync_api import sync_playwright
@@ -31,7 +32,7 @@ def wait_for(pg, condition, timeout=8000):
 def api(pg, path):
     return pg.request.get(BASE + '/api' + path).json()
 
-def sign_in(pg, email, password='Vela@12345'):
+def sign_in(pg, email, password='Hyma@12345'):
     pg.goto(BASE + '/tai-khoan'); pg.wait_for_timeout(1200)
     pg.fill('#identifier', email); pg.fill('#password', password); pg.locator('#auth-form button[type=submit]').click()
     return wait_for(pg, lambda: (api(pg, '/auth/me') or {}).get('email') == email)
@@ -47,7 +48,7 @@ def add_first_size(pg, product_id):
 
 def checkout(pg, double=False):
     pg.goto(BASE + '/thanh-toan'); pg.wait_for_timeout(1500)
-    pg.fill('#checkout-name', 'Linh Nguyễn'); pg.fill('#checkout-phone', '0901234567')
+    pg.fill('#checkout-name', 'Myy Nguyễn'); pg.fill('#checkout-phone', '0901234567')
     pg.select_option('#checkout-province', index=1); pg.fill('#checkout-address', '12 Đường Thử Nghiệm, Phường Bến Nghé')
     submit = pg.locator('button[type=submit][form=checkout-form]').first
     if double:
@@ -57,13 +58,13 @@ def checkout(pg, double=False):
     return wait_for(pg, lambda: pg.locator('.success-state').count() == 1)
 
 with sync_playwright() as p:
-    b = p.chromium.launch(channel='chrome', headless=True)
+    b = p.chromium.launch(channel=os.environ.get('E2E_BROWSER_CHANNEL', 'chrome') or None, headless=True)
 
     # ---------------------------------------------------------------- shopper
     c = b.new_context(viewport={'width': 1440, 'height': 900}); pg = c.new_page(); pg.set_default_timeout(10000)
     pg.on('dialog', lambda d: d.accept())
     errors = []; pg.on('pageerror', lambda e: errors.append(str(e)[:120]))
-    check('đăng nhập linh qua form', sign_in(pg, 'linh@velastyle.vn'))
+    check('đăng nhập linh qua form', sign_in(pg, 'myy@hyma.vn'))
     orders_before = len(api(pg, '/orders'))
     stock = lambda variant: next(v['stock'] for v in api(pg, '/products/1')['variants'] if v['id'] == variant)
     variant = add_first_size(pg, 1)
@@ -111,10 +112,10 @@ with sync_playwright() as p:
 
     # change password, then the new one signs in and the old one does not
     pg.goto(BASE + '/tai-khoan#mat-khau'); pg.wait_for_timeout(1500)
-    pg.fill('#current-password', 'Vela@12345'); pg.fill('#new-password', 'MatKhauMoi@2026'); pg.fill('#confirm-new-password', 'MatKhauMoi@2026')
+    pg.fill('#current-password', 'Hyma@12345'); pg.fill('#new-password', 'MatKhauMoi@2026'); pg.fill('#confirm-new-password', 'MatKhauMoi@2026')
     pg.locator('.password-form button[type=submit]').click(); pg.wait_for_timeout(1500)
-    old = pg.request.post(BASE + '/api/auth/login', data=json.dumps({'identifier': 'linh@velastyle.vn', 'password': 'Vela@12345'}), headers={'content-type': 'application/json'})
-    new = pg.request.post(BASE + '/api/auth/login', data=json.dumps({'identifier': 'linh@velastyle.vn', 'password': 'MatKhauMoi@2026'}), headers={'content-type': 'application/json'})
+    old = pg.request.post(BASE + '/api/auth/login', data=json.dumps({'identifier': 'myy@hyma.vn', 'password': 'Hyma@12345'}), headers={'content-type': 'application/json'})
+    new = pg.request.post(BASE + '/api/auth/login', data=json.dumps({'identifier': 'myy@hyma.vn', 'password': 'MatKhauMoi@2026'}), headers={'content-type': 'application/json'})
     check('đổi mật khẩu: mật khẩu mới đăng nhập được, cũ thì không', new.status == 200 and old.status == 401, f'mới {new.status}, cũ {old.status}')
     check('trang khách hàng không lỗi JS', not errors, str(errors))
     c.close()
@@ -127,7 +128,7 @@ with sync_playwright() as p:
     pg.locator('.contact-form button[type=submit]').click()
     check('gửi liên hệ: báo “đã gửi” sau khi máy chủ nhận', wait_for(pg, lambda: pg.locator('.contact-sent').count() == 1))
     pg.goto(BASE + '/danh-rieng-cho-ban'); pg.wait_for_timeout(2000)
-    pg.locator('.rec-status button', has_text='Kể NÉRA').click(); pg.wait_for_timeout(500)
+    pg.locator('.rec-status button', has_text='Kể HỲ.MA').click(); pg.wait_for_timeout(500)
     for answer in ['Nữ', 'Tối giản', '', '1500000']:
         pg.locator(f'.quiz-option[data-quiz-value="{answer}"]').click(); pg.locator('[data-quiz-next]').click(); pg.wait_for_timeout(300)
     check('khách chọn sở thích: danh sách xếp lại theo sở thích', wait_for(pg, lambda: pg.locator('.rec-status b').inner_text() == 'Dựa trên sở thích bạn chọn'))
@@ -137,7 +138,7 @@ with sync_playwright() as p:
     c = b.new_context(viewport={'width': 1440, 'height': 900}); pg = c.new_page(); pg.set_default_timeout(10000)
     pg.on('dialog', lambda d: d.accept())
     errors = []; pg.on('pageerror', lambda e: errors.append(str(e)[:120]))
-    check('đăng nhập quản trị', sign_in(pg, 'admin@velastyle.vn'))
+    check('đăng nhập quản trị', sign_in(pg, 'admin@hyma.vn'))
     check('quản trị nhận tin liên hệ', any(n['kind'] == 'contact' for n in api(pg, '/notifications')['items']))
 
     pg.goto(BASE + '/quan-tri/ai'); pg.wait_for_timeout(2000)
@@ -164,8 +165,8 @@ with sync_playwright() as p:
 
     csv = OUT / 'nhap.csv'
     csv.write_text('name,description,price,thumbnail,category,brand,sizes\n'
-                   'Áo sơ mi thử nghiệm E2E,Mô tả đủ dài cho sản phẩm thử nghiệm.,520000,/static/images/dress-linen.jpg,Đầm & váy,NÉRA Studio,S|M\n'
-                   'Đầm midi sơ mi Élise,Trùng tên với catalog nên phải bị bỏ qua.,890000,/static/images/dress-linen.jpg,Đầm & váy,NÉRA Studio,S\n', encoding='utf-8')
+                   'Áo sơ mi thử nghiệm E2E,Mô tả đủ dài cho sản phẩm thử nghiệm.,520000,/static/images/dress-linen.jpg,Đầm & váy,HỲ.MA Studio,S|M\n'
+                   'Đầm midi sơ mi Élise,Trùng tên với catalog nên phải bị bỏ qua.,890000,/static/images/dress-linen.jpg,Đầm & váy,HỲ.MA Studio,S\n', encoding='utf-8')
     pg.goto(BASE + '/quan-tri/dataset'); pg.wait_for_timeout(2000)
     pg.set_input_files('.csv-import input[type=file]', str(csv))
     pg.locator('.csv-import button', has_text='Kiểm tra').click()

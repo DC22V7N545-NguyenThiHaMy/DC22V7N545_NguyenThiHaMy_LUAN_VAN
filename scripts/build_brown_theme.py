@@ -1,10 +1,10 @@
-"""Build app/static/css/brown.css: the "NÉRA Modern Atelier" palette for the whole site, shop and admin.
+"""Build app/static/css/brown.css: the "HỲ.MA Modern Atelier" palette for the whole site, shop and admin.
 
 The palette (the owner's colour card of 08/11/2026, evening): Ivory #FAF7F2 page, Sand #E9DCCF for borders, bands and
 secondary fills, Mocha #8B5A3C for buttons and the current choice, Espresso #332016 for text and deep bands, Champagne
 #BA9878 as the accent; "hạn chế gradient quá mạnh và hiệu ứng phát sáng kiểu gaming". Before that the same day: burgundy
 #7A0D2E on #F8F4F4 with #171717 (Style+); earlier still: burgundy #6B1A2C on ivory #FAF8F5; before 08/11: wine #582638 and
-plum #321D26 ("NÉRA Modern Atelier", 07/11/2026).
+plum #321D26 ("HỲ.MA Modern Atelier", 07/11/2026).
 
 theme.css holds the original neutrals (--c0 … --c143, light and dark). Every one moves to a warm graphite family with a
 breath of rose (the hue of the border colour) in OKLCH. Light panels are kept close to ivory, so muted text stays readable
@@ -109,9 +109,9 @@ def block(selector):
 light = {k: remap(v, light_surface=True) for k, v in block(':root').items() if re.fullmatch(r'--c\d+', k)}
 dark = {k: remap(v) for k, v in block(':root[data-theme="dark"]').items()}  # dark also lists --bg, --white, --ink … as literals
 
-# The official palette: "NÉRA Modern Atelier", section 3 of the owner's design document (07/11/2026). These are the
-# --nera-* tokens; every older name (--bg, --brand, --plum …) now points at one of them.
-NERA = {
+# The official palette: "HỲ.MA Modern Atelier", section 3 of the owner's design document (07/11/2026). These are the
+# --hyma-* tokens; every older name (--bg, --brand, --plum …) now points at one of them.
+HYMA = {
     'light': {'bg': '#faf7f2', 'surface': '#ffffff', 'primary': '#8b5a3c', 'primary-hover': '#744a30', 'deep': '#332016',
               'text': '#332016', 'muted': '#6b5546', 'border': '#e9dccf', 'blush': '#efe3d6', 'champagne': '#ba9878',
               # "theo design system hiện có": the error red of the original theme (theme.css --c25) and its success green (modern.css --mint-ink).
@@ -119,7 +119,7 @@ NERA = {
               # Added for dark mode and text on fills (the document asks dark mode to define its own tokens):
               'primary-text': '#8b5a3c', 'on-primary': '#ffffff', 'on-deep': '#faf7f2',
               # Redesign 08/11/2026: a warm secondary background for bands and tiles (category strip, benefits, filters).
-              # Small text on it uses --nera-text or --nera-primary: --nera-muted is under 4.5:1 there.
+              # Small text on it uses --hyma-text or --hyma-primary: --hyma-muted is under 4.5:1 there.
               'bg-2': '#f3ebe1'},
     'dark': {'bg': '#17120e', 'surface': '#211a15', 'primary': '#8b5a3c', 'primary-hover': '#9b6545', 'deep': '#0f0b08',
              'text': '#f3ebe1', 'muted': '#c2b1a2', 'border': '#3a2e25', 'blush': '#3a2a1f', 'champagne': '#ba9878',
@@ -129,19 +129,19 @@ NERA = {
              'bg-2': '#1f1813'},
 }
 # Section 4 of the design document: one spacing scale (4/8/12/16/24/32/48/64 px) and light, consistent corners.
-SCALE = {**{f'--nera-space-{i}': f'{v}px' for i, v in enumerate([4, 8, 12, 16, 24, 32, 48, 64], 1)},
-         '--nera-radius-sm': '8px', '--nera-radius': '12px', '--nera-radius-lg': '16px', '--nera-radius-pill': '999px', '--nera-content': '1320px'}
+SCALE = {**{f'--hyma-space-{i}': f'{v}px' for i, v in enumerate([4, 8, 12, 16, 24, 32, 48, 64], 1)},
+         '--hyma-radius-sm': '8px', '--hyma-radius': '12px', '--hyma-radius-lg': '16px', '--hyma-radius-pill': '999px', '--hyma-content': '1320px'}
 # The older names that now resolve to an official token (the rest of the stylesheets keep using them).
 ALIASES = {'--bg': 'bg', '--white': 'surface', '--ink': 'text', '--muted': 'muted', '--line': 'border', '--brand': 'primary',
            '--brand-deep': 'primary-hover', '--accent-text': 'primary-text', '--on-brand': 'on-primary', '--plum': 'deep', '--velvet': 'deep',
            '--on-plum': 'on-deep', '--blush': 'blush', '--champagne': 'champagne', '--error': 'error', '--success': 'success'}
-N = NERA['light']
+N = HYMA['light']
 PAGE, INK, BORDER, MUTED = N['surface'], N['text'], N['border'], N['muted']
 WINE, WINE_HOVER, PLUM = N['primary'], N['primary-hover'], N['deep']
 BLUSH, CHAMPAGNE = N['blush'], N['champagne']
 STONE = remap('#e9e2d5', True)                       # a light panel (showcase previews, empty slots), between ivory and white
 light.update({'--c0': IVORY, '--c1': INK, '--c2': MUTED, '--c3': BORDER, '--c5': PAGE})
-DARK_BG, DARK_CARD, DARK_INK, DARK_MUTED = (NERA['dark'][k] for k in ['bg', 'surface', 'text', 'muted'])
+DARK_BG, DARK_CARD, DARK_INK, DARK_MUTED = (HYMA['dark'][k] for k in ['bg', 'surface', 'text', 'muted'])
 dark.update({'--c0': DARK_BG, '--c1': DARK_INK, '--c2': DARK_MUTED, '--c5': DARK_CARD, '--bg': DARK_BG, '--white': DARK_CARD, '--ink': DARK_INK, '--muted': DARK_MUTED})
 
 HERO_TEXT, HERO_SOFT_TEXT = '#faf7f2', '#e4d6c8'    # on dark plum (for-you hero, announcement bar, footer), in both modes
@@ -156,7 +156,7 @@ ACCENT = {
               '--hero-gradient': STONE,
               '--foryou-gradient': PLUM},
     'dark': {'--brand': '#8b5a3c', '--brand-deep': '#9b6545', '--on-brand': '#ffffff', '--caramel': CHAMPAGNE, '--accent-text': '#dcae88', '--oxblood': '#dcae88',
-             '--error': NERA['dark']['error'], '--success': NERA['dark']['success'],
+             '--error': HYMA['dark']['error'], '--success': HYMA['dark']['success'],
              '--selection': '#4a3324', '--mint': '#2a221c', '--mint-ink': DARK_INK, '--amber': '#3d2a1d', '--amber-ink': '#f3e3d3',
              '--blush': '#3a2a1f', '--champagne': CHAMPAGNE, '--plum': '#0f0b08', '--on-plum': HERO_TEXT, '--on-plum-soft': HERO_SOFT_TEXT, '--on-plum-accent': BLUSH,
              '--velvet': '#0f0b08', '--velvet-light': '#1e1712', '--velvet-deep': '#080604', '--velvet-sheen': CHAMPAGNE, '--photo-ground': 'var(--beige)',
@@ -168,14 +168,14 @@ ACCENT = {
 SHADOW = '0 1px 2px rgb(51 32 22 / 0.05), 0 6px 16px -10px rgb(51 32 22 / 0.16)'
 
 def tokens(mode, resolved=False):
-    """All custom properties of a mode. Official --nera-* first; with `resolved`, aliases keep their hex (for the contrast check)."""
+    """All custom properties of a mode. Official --hyma-* first; with `resolved`, aliases keep their hex (for the contrast check)."""
     values = palette(mode)
     if resolved:
         return values
-    official = {f'--nera-{k}': v for k, v in NERA[mode].items()}
+    official = {f'--hyma-{k}': v for k, v in HYMA[mode].items()}
     if mode == 'light':  # spacing and radius are the same in both modes, so they are declared once
         official.update(SCALE)
-    return {**official, **values, **{k: f'var(--nera-{v})' for k, v in ALIASES.items() if k in values}}
+    return {**official, **values, **{k: f'var(--hyma-{v})' for k, v in ALIASES.items() if k in values}}
 
 def palette(mode):
     if mode == 'light':
@@ -226,17 +226,17 @@ RULES = f"""
 {S} .product-photo {{ border: 1px solid var(--line); }}
 {S}.route-admin .admin-wrapper {{ background: var(--bg); }}
 /* Radios, checkboxes and sliders: the chosen state is the primary colour, not the browser's blue. */
-{S} {{ accent-color: var(--nera-primary); }}
+{S} {{ accent-color: var(--hyma-primary); }}
 
 /* Errors and successes have their own colours, never the wine of actions, and always come with a mark and words:
    a "!" before an error message, a red edge on a field the browser rejected, a check beside a success. */
-{S} :is(.error-text, .form-error) {{ color: var(--nera-error); }}
+{S} :is(.error-text, .form-error) {{ color: var(--hyma-error); }}
 {S} .form-error:not(:empty)::before {{ content: '!'; display: inline-grid; place-items: center; width: 16px; height: 16px; margin-right: 6px; border-radius: 50%;
-  background: var(--nera-error); color: var(--nera-surface); font: 700 11px/1 var(--sans); vertical-align: 1px; }}
-{S} :is(input, select, textarea):user-invalid {{ border-color: var(--nera-error); box-shadow: 0 0 0 1px var(--nera-error); }}
-{S} .voucher-ok {{ color: var(--nera-success); }}
-{S} .status-pill.completed {{ background: color-mix(in oklab, var(--nera-success) 12%, var(--nera-surface)); color: var(--nera-success); }}
-{S} .status-pill.failed {{ background: color-mix(in oklab, var(--nera-error) 12%, var(--nera-surface)); color: var(--nera-error); }}
+  background: var(--hyma-error); color: var(--hyma-surface); font: 700 11px/1 var(--sans); vertical-align: 1px; }}
+{S} :is(input, select, textarea):user-invalid {{ border-color: var(--hyma-error); box-shadow: 0 0 0 1px var(--hyma-error); }}
+{S} .voucher-ok {{ color: var(--hyma-success); }}
+{S} .status-pill.completed {{ background: color-mix(in oklab, var(--hyma-success) 12%, var(--hyma-surface)); color: var(--hyma-success); }}
+{S} .status-pill.failed {{ background: color-mix(in oklab, var(--hyma-error) 12%, var(--hyma-surface)); color: var(--hyma-error); }}
 
 /* Prices are graphite sans; a sale price takes the wine. */
 {S} .product-price {{ color: var(--ink); font-family: var(--sans); }}
@@ -254,7 +254,7 @@ RULES = f"""
 """
 
 def build():
-    lines = ['/* Generated by scripts/build_brown_theme.py: the "NÉRA Modern Atelier" palette, shop and admin. Do not edit by hand. */',
+    lines = ['/* Generated by scripts/build_brown_theme.py: the "HỲ.MA Modern Atelier" palette, shop and admin. Do not edit by hand. */',
              f'body {{ {declarations(tokens("light"))} }}',
              dark_rule('body', declarations(tokens('dark'))).rstrip(),
              RULES.strip()]
@@ -266,7 +266,7 @@ def check():
     pairs = [
         ('light ink / ivory', INK, IVORY), ('light muted / ivory', MUTED, IVORY), ('light muted / white', MUTED, PAGE), ('light muted / deep panel', MUTED, light['--c6']),
         ('light error / white', N['error'], PAGE), ('light error / ivory', N['error'], IVORY), ('light success / white', N['success'], PAGE), ('light success / ivory', N['success'], IVORY),
-        ('dark error / bg', NERA['dark']['error'], DARK_BG), ('dark error / card', NERA['dark']['error'], DARK_CARD), ('dark success / bg', NERA['dark']['success'], DARK_BG),
+        ('dark error / bg', HYMA['dark']['error'], DARK_BG), ('dark error / card', HYMA['dark']['error'], DARK_CARD), ('dark success / bg', HYMA['dark']['success'], DARK_BG),
         ('error toast', '#ffffff', '#8d403a'),
         ('light accent / ivory', L['--accent-text'], IVORY), ('light accent / panel', L['--accent-text'], light['--c4']), ('light accent / blush', L['--accent-text'], BLUSH),
         ('light sale / white', L['--oxblood'], PAGE),
@@ -279,9 +279,9 @@ def check():
         ('dark accent fill', '#ffffff', D['--accent']), ('dark "new" badge', D['--mint-ink'], D['--mint']), ('dark sale badge', D['--amber-ink'], D['--amber']),
         ('dark hero small', HERO_SOFT_TEXT, D['--foryou-gradient']), ('dark muted / panel', DARK_MUTED, D['--stone']),
         ('dark accent / blush', D['--accent-text'], D['--blush']), ('dark button hover', D['--on-brand'], D['--brand-deep']),
-        ('light ink / bg-2', NERA['light']['text'], NERA['light']['bg-2']), ('light wine / bg-2', NERA['light']['primary'], NERA['light']['bg-2']),
-        ('dark ink / bg-2', NERA['dark']['text'], NERA['dark']['bg-2']), ('dark muted / bg-2', NERA['dark']['muted'], NERA['dark']['bg-2']),
-        ('dark rose / bg-2', NERA['dark']['primary-text'], NERA['dark']['bg-2']),
+        ('light ink / bg-2', HYMA['light']['text'], HYMA['light']['bg-2']), ('light wine / bg-2', HYMA['light']['primary'], HYMA['light']['bg-2']),
+        ('dark ink / bg-2', HYMA['dark']['text'], HYMA['dark']['bg-2']), ('dark muted / bg-2', HYMA['dark']['muted'], HYMA['dark']['bg-2']),
+        ('dark rose / bg-2', HYMA['dark']['primary-text'], HYMA['dark']['bg-2']),
     ]
     failed = False
     for name, fg, bg in pairs:

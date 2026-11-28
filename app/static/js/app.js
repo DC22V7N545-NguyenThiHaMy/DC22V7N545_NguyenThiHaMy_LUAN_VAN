@@ -5,7 +5,7 @@ const $$ = (s, root = document) => [...root.querySelectorAll(s)];
 const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const money = n => new Intl.NumberFormat('vi-VN').format(n || 0) + '₫';
 const date = value => new Date(value.endsWith('Z') ? value : value + 'Z').toLocaleDateString('vi-VN', {timeZone:'Asia/Ho_Chi_Minh'});
-const state = {user:null, favorites:new Set(), cart:{items:[],count:0,total:0,shipping:0}, categories:[],brands:[], homeTab:'Tất cả',authMode:'login',authEmail:'',resendAt:0,resendTimer:null,providers:{google:false,email_delivery:true},method:'hybrid', pageToken:0, modalProduct:null, selectedVariant:null, file:null, adminProducts:[], pollTimer:null};
+const state = {user:null, favorites:new Set(), cart:{items:[],count:0,total:0,shipping:0}, categories:[],brands:[], homeTab:'Tất cả',authMode:'login',authEmail:'',resendAt:0,resendTimer:null,providers:{google:false,facebook:false,email_delivery:true},method:'hybrid', pageToken:0, modalProduct:null, selectedVariant:null, file:null, adminProducts:[], pollTimer:null};
 const paths = {
   search:'<circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4.5 4.5"/>',
   user:'<circle cx="12" cy="7.5" r="3.5"/><path d="M5 21v-2a7 7 0 0 1 14 0v2"/>',
@@ -24,6 +24,7 @@ const paths = {
   shield:'<path d="m12 2 9 4v6c0 5-9 10-9 10S3 17 3 12V6l9-4Z"/><path d="m8 12 3 3 5-6"/>',
   sparkles:'<path d="m12 3 2.5 6.5L21 12l-6.5 2.5L12 21l-2.5-6.5L3 12l6.5-2.5L12 3ZM20 2v4m-2-2h4"/>',
   eye:'<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>',
+  'eye-off':'<path d="M3 3 21 21"/><path d="M10.6 10.6a3 3 0 0 0 4.2 4.2"/><path d="M9.9 5.1A11 11 0 0 1 12 5c6.5 0 10 7 10 7a18 18 0 0 1-2.1 3.1M6.1 6.1C3.8 7.8 2 12 2 12s3.5 7 10 7c1.5 0 2.9-.3 4.1-.9"/>',
   filter:'<path d="M4 7h16M7 12h10M10 17h4"/><circle cx="8" cy="7" r="2" fill="currentColor" stroke="none"/><circle cx="15" cy="12" r="2" fill="currentColor" stroke="none"/>',
   plus:'<path d="M12 4v16M4 12h16"/>',
   logout:'<path d="M9 4H4v16h5m5-13 5 5-5 5M8 12h13"/>',
@@ -59,7 +60,7 @@ async function syncUser() {
   badges();
 }
 function badges() {$('#cart-count').textContent=state.cart.count;$('#favorite-count').style.display=state.favorites.size?'block':'none';$$('[data-favorite]').forEach(el=>{const saved=state.favorites.has(+el.dataset.favorite);el.classList.toggle('saved',saved);el.setAttribute('aria-pressed',String(saved));el.setAttribute('aria-label',saved?'Bỏ yêu thích':'Yêu thích sản phẩm');});}
-function requireLogin() {if(state.user)return true;toast('Đăng nhập để lưu phong cách và tiếp tục mua sắm.');sessionStorage.setItem('vela_return',location.pathname+location.search);go('/tai-khoan');return false;}
+function requireLogin() {if(state.user)return true;toast('Đăng nhập để lưu phong cách và tiếp tục mua sắm.');sessionStorage.setItem('hyma_return',location.pathname+location.search);go('/tai-khoan');return false;}
 function go(url,{replace=false,scroll=true}={}) {closeModal();(replace?history.replaceState:history.pushState).call(history,{},'',url);$('#search-panel').hidden=true;$('#mobile-nav').hidden=true;render();if(scroll)window.scrollTo(0,0);}
 function breadcrumb(label,previous='') {return `<div class="breadcrumb"><a href="/" data-link>Trang chủ</a><span>/</span>${previous?`<a href="/san-pham" data-link>Sản phẩm</a><span>/</span>`:''}<span>${esc(label)}</span></div>`;}
 function empty(title,description,button='Khám phá thiết kế',href='/san-pham',name='bag') {return `<div class="empty-state">${icon(name)}<h2>${esc(title)}</h2><p>${esc(description)}</p>${button?`<a class="button primary" href="${href}" data-link>${esc(button)} ${icon('arrow')}</a>`:''}</div>`;}
@@ -96,7 +97,9 @@ async function forYouPage() {
   const data=await api(`/recommendations/${method}?k=18&gender=${encodeURIComponent(gender)}${max?'&max_price='+max:''}`);
   return atelierForYou(data,{method,gender,max});
 }
-const authField=(id,name,label,attrs)=>`<div class="field"><label for="${id}">${label}</label><input id="${id}" name="${name}" ${attrs}></div>`;
+const authField=(id,name,label,attrs)=>attrs.includes('type="password"')
+  ?`<div class="field"><label for="${id}">${label}</label><div class="password-field"><input id="${id}" name="${name}" ${attrs}><button type="button" class="password-toggle" data-action="toggle-password" aria-controls="${id}" aria-pressed="false" aria-label="Hiện mật khẩu">${icon('eye')}</button></div></div>`
+  :`<div class="field"><label for="${id}">${label}</label><input id="${id}" name="${name}" ${attrs}></div>`;
 const googleIcon='<svg class="google-mark" viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" stroke="none" d="M22.5 12.3c0-.8-.1-1.5-.2-2.2H12v4.2h5.9a5 5 0 0 1-2.2 3.3v2.7h3.5c2.1-1.9 3.3-4.7 3.3-8Z"/><path fill="#34A853" stroke="none" d="M12 23c3 0 5.5-1 7.2-2.7l-3.5-2.7c-1 .7-2.2 1-3.7 1-2.9 0-5.3-1.9-6.2-4.5H2.2v2.8A11 11 0 0 0 12 23Z"/><path fill="#FBBC05" stroke="none" d="M5.8 14.1a6.6 6.6 0 0 1 0-4.2V7.1H2.2a11 11 0 0 0 0 9.8l3.6-2.8Z"/><path fill="#EA4335" stroke="none" d="M12 5.4c1.6 0 3.1.6 4.2 1.7l3.1-3.1A11 11 0 0 0 2.2 7.1l3.6 2.8C6.7 7.3 9.1 5.4 12 5.4Z"/></svg>';
 function authMarkup() {
   const mode=state.authMode,register=mode==='register',code=mode==='verify'||mode==='reset';
@@ -117,13 +120,17 @@ function authMarkup() {
     reset:authField('code','code','Mã đặt lại','required pattern="[0-9]{6}" maxlength="6" inputmode="numeric" placeholder="6 chữ số" autocomplete="one-time-code"')
       +password('password','password','Mật khẩu mới')+password('confirm-password','confirm_password','Nhập lại mật khẩu mới')}[mode];
   const tabs=mode==='login'||register?`<div class="auth-tabs"><button class="${!register?'active':''}" data-auth-mode="login">Đăng nhập</button><button class="${register?'active':''}" data-auth-mode="register">Đăng ký</button></div>`:'';
-  const google=(mode==='login'||register)&&state.providers.google?`<div class="auth-divider"><span>hoặc</span></div><a class="button outline wide google-button" href="/api/auth/google/start">${googleIcon} ${register?'Đăng ký':'Đăng nhập'} bằng Google</a>`:'';
+  const facebookIcon='<svg class="facebook-mark" viewBox="0 0 24 24" aria-hidden="true"><path fill="#1877F2" stroke="none" d="M24 12.07C24 5.4 18.63 0 12 0S0 5.4 0 12.07C0 18.1 4.39 23.09 10.13 24v-8.44H7.08v-3.49h3.05V9.41c0-3.02 1.79-4.7 4.53-4.7 1.31 0 2.68.24 2.68.24v2.96h-1.51c-1.49 0-1.96.93-1.96 1.89v2.27h3.32l-.53 3.49h-2.79V24C19.61 23.09 24 18.1 24 12.07Z"/><path fill="#fff" stroke="none" d="M16.67 15.56l.53-3.49h-3.32V9.8c0-.96.47-1.89 1.96-1.89h1.51V4.95s-1.37-.24-2.68-.24c-2.74 0-4.53 1.67-4.53 4.7v2.66H7.08v3.49h3.05V24a12.1 12.1 0 0 0 3.74 0v-8.44h2.8Z"/></svg>';
+  const verb=register?'Đăng ký':'Đăng nhập';
+  const google=state.providers.google?`<a class="button outline wide google-button" href="/api/auth/google/start">${googleIcon} ${verb} bằng Google</a>`:'';
+  const facebook=state.providers.facebook?`<a class="button outline wide facebook-button" href="/api/auth/facebook/start">${facebookIcon} ${verb} bằng Facebook</a>`:`<button type="button" class="button outline wide facebook-button" data-action="facebook-unconfigured">${facebookIcon} ${verb} bằng Facebook</button>`;
+  const social=(mode==='login'||register)?`<div class="auth-divider"><span>hoặc</span></div><div class="auth-social">${google}${facebook}</div>`:'';
   const devNote=code&&!state.providers.email_delivery?'<p class="auth-note">Máy chủ chưa cấu hình SMTP (chế độ phát triển): mã được ghi trong cửa sổ đang chạy server thay vì gửi email.</p>':'';
   const links=code?'<div class="auth-links"><button type="button" id="resend-code" data-action="resend-code">Gửi lại mã</button><button type="button" data-auth-mode="login">Quay lại đăng nhập</button></div>'
     :mode==='forgot'?'<div class="auth-links"><button type="button" data-auth-mode="login">Quay lại đăng nhập</button></div>'
-    :mode==='login'?'<div class="auth-links"><button type="button" data-auth-mode="forgot">Quên mật khẩu?</button></div>':'';
+    :mode==='login'?'<div class="auth-links is-center"><button type="button" data-auth-mode="forgot">Quên mật khẩu?</button></div>':'';
   if(code)setTimeout(()=>{updateResend();if(!state.resendTimer)state.resendTimer=setInterval(updateResend,1000);});
-  return `<section class="container page-space">${breadcrumb('Tài khoản')}<div class="auth-page"><div class="auth-art"><img src="/static/images/hero-beige.jpg" alt="Phong cách thanh lịch của NÉRA" style="object-position:62% center"><h2>Một tủ đồ.<br>Rất nhiều phiên bản<br>của chính bạn.</h2></div><div class="auth-form"><span class="small-label">CHÀO MỪNG ĐẾN NÉRA</span><h1>${copy[0]}</h1><p>${copy[1]}</p>${tabs}${devNote}<form id="auth-form">${fields}<div class="form-error"></div><div class="form-actions"><button type="submit" class="button primary wide">${copy[2]} ${icon('arrow')}</button></div></form>${links}${google}${mode==='login'||register?'<p class="form-hint" style="margin-top:17px">Khi tiếp tục, bạn đồng ý với <a href="/thong-tin/bao-mat" data-link style="text-decoration:underline">chính sách quyền riêng tư</a>.</p>':''}</div></div></section>`;
+  return `<section class="container page-space">${breadcrumb('Tài khoản')}<div class="auth-page"><div class="auth-art"><img src="/static/images/auth-runway.jpg" alt="Người mẫu trên sàn diễn thời trang" style="object-position:center 22%"><h2>Một tủ đồ.<br>Rất nhiều phiên bản<br>của chính bạn.</h2></div><div class="auth-form"><span class="small-label">CHÀO MỪNG ĐẾN NÉRA</span><h1>${copy[0]}</h1><p>${copy[1]}</p>${tabs}${devNote}<form id="auth-form">${fields}<div class="form-error"></div><div class="form-actions"><button type="submit" class="button primary wide">${copy[2]} ${icon('arrow')}</button></div></form>${links}${social}${mode==='login'||register?'<p class="form-hint" style="margin-top:17px">Khi tiếp tục, bạn đồng ý với <a href="/thong-tin/bao-mat" data-link style="text-decoration:underline">chính sách quyền riêng tư</a>.</p>':''}</div></div></section>`;
 }
 function updateResend() {
   const button=$('#resend-code');if(!button){clearInterval(state.resendTimer);state.resendTimer=null;return;}
@@ -146,12 +153,15 @@ async function submitAuth(values) {
   }
   await syncUser();state.authMode='login';
   toast({login:'Chào mừng bạn trở lại.',verify:'Email đã được xác nhận. Chào mừng bạn đến với NÉRA.',reset:'Đã đặt mật khẩu mới. Các phiên đăng nhập cũ đã được đăng xuất.'}[mode]);
-  const back=sessionStorage.getItem('vela_return');sessionStorage.removeItem('vela_return');go(back?.startsWith('/')&&!back.startsWith('//')?back:state.user.role==='admin'?'/quan-tri':'/danh-rieng-cho-ban');
+  const back=sessionStorage.getItem('hyma_return');sessionStorage.removeItem('hyma_return');go(back?.startsWith('/')&&!back.startsWith('//')?back:state.user.role==='admin'?'/quan-tri':'/danh-rieng-cho-ban');
 }
 function oauthNotice() {
-  const params=new URLSearchParams(location.search),result=params.get('google');if(!result)return;
-  params.delete('google');history.replaceState(null,'',location.pathname+(params.size?'?'+params:''));
-  const messages={ok:'Đã đăng nhập bằng Google.',cancelled:'Bạn đã hủy đăng nhập bằng Google.',state:'Phiên đăng nhập Google đã hết hạn hoặc không hợp lệ. Vui lòng thử lại.',unverified:'Tài khoản Google này chưa xác minh email.',error:'Chưa kết nối được Google. Vui lòng thử lại sau.'};
+  const params=new URLSearchParams(location.search);
+  const provider=params.has('facebook')?'Facebook':params.has('google')?'Google':'';
+  if(!provider)return;
+  const key=provider==='Facebook'?'facebook':'google',result=params.get(key);
+  params.delete(key);history.replaceState(null,'',location.pathname+(params.size?'?'+params:''));
+  const messages={ok:`Đã đăng nhập bằng ${provider}.`,cancelled:`Bạn đã hủy đăng nhập bằng ${provider}.`,state:`Phiên đăng nhập ${provider} đã hết hạn hoặc không hợp lệ. Vui lòng thử lại.`,unverified:`Tài khoản ${provider} này chưa xác minh email.`,noemail:`Tài khoản ${provider} chưa chia sẻ email. Hãy cho phép quyền email rồi thử lại.`,error:`Chưa kết nối được ${provider}. Vui lòng thử lại sau.`};
   toast(messages[result]||messages.error,result!=='ok');
 }
 function accountSidebar() {return `<aside class="account-side"><div class="avatar">${esc(state.user.full_name[0])}</div><h3>${esc(state.user.full_name)}</h3><p>${esc(state.user.email)}</p>${state.user.username?`<p>@${esc(state.user.username)}</p>`:''}<nav><a href="/tai-khoan" data-link>${icon('user')} Hồ sơ & sở thích</a><a href="/don-hang" data-link>${icon('box')} Đơn hàng của tôi</a><a href="/yeu-thich" data-link>${icon('heart')} Thiết kế yêu thích</a><a href="/danh-rieng-cho-ban" data-link>${icon('sparkles')} Dành riêng cho bạn</a>${state.user.role==='admin'?`<a href="/quan-tri" data-link>${icon('grid')} Quản trị cửa hàng</a>`:''}<button data-action="logout">${icon('logout')} Đăng xuất</button></nav></aside>`;}
@@ -279,7 +289,9 @@ document.addEventListener('click',async e=>{
   const el=e.target.closest('button,[data-filter-color]');if(!el||el.disabled)return;
   try{
     const action=el.dataset.action;
-    if(action==='search'){const panel=$('#search-panel');panel.hidden=!panel.hidden;if(!panel.hidden)$('#search-input').focus();}
+    if(action==='toggle-password'){const input=document.getElementById(el.getAttribute('aria-controls'));if(!input)return;const show=input.type==='password';input.type=show?'text':'password';el.setAttribute('aria-pressed',String(show));el.setAttribute('aria-label',show?'Ẩn mật khẩu':'Hiện mật khẩu');el.innerHTML=icon(show?'eye-off':'eye');}
+    else if(action==='facebook-unconfigured')toast('Đăng nhập bằng Facebook chưa được cấu hình. Thêm FACEBOOK_APP_ID và FACEBOOK_APP_SECRET vào file .env rồi khởi động lại.',true);
+    else if(action==='search'){const panel=$('#search-panel');panel.hidden=!panel.hidden;if(!panel.hidden)$('#search-input').focus();}
     else if(action==='close-search')$('#search-panel').hidden=true;
     else if(action==='mobile-menu')$('#mobile-nav').hidden=!$('#mobile-nav').hidden;
     else if(action==='image-search')go('/tim-bang-anh');

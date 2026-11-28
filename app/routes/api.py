@@ -1,17 +1,18 @@
 import io
 import json
-from fastapi import APIRouter, Depends, HTTPException, UploadFile, File, Query, Request
+from fastapi import APIRouter, Depends, HTTPException, UploadFile, File, Form, Query, Request
 from PIL import Image, ImageOps, UnidentifiedImageError
-from sqlalchemy import select, func, update, or_
+from sqlalchemy import case, false, select, func, update
 from sqlalchemy.orm import Session
 from app.database import get_db
 from app.models import (Product, ProductVariant, Category, Brand,
                         Review, Interaction, Favorite, Cart, CartItem, Order, OrderItem)
-from app.schemas import CartAdd, Checkout, ContactIn, InteractionIn, Profile, Quantity, RecEventBatch, ReviewIn
+from app.schemas import CartAdd, Checkout, ContactIn, InteractionIn, NewsletterIn, Profile, Quantity, RecEventBatch, ReviewIn
 from app.services.auth import ai_throttle, current_user, optional_user, admin_user, public_user
 from app.services.interactions import automated, record
+from app.services.search import match as search_match
 from app.services.commerce import GATEWAYS, settle_payment
-from app.repositories.catalog import serialize_product, active_products
+from app.repositories.catalog import CATEGORY_GROUPS, category_group, serialize_product, active_products
 from app.config import ROOT, settings
 
 router = APIRouter(prefix='/api')
@@ -56,7 +57,9 @@ def delete_avatar(user=Depends(current_user), db: Session = Depends(get_db)):
 
 @router.get('/categories')
 def categories(db: Session = Depends(get_db)):
-    return [{'id': x.id, 'name': x.name, 'description': x.description} for x in db.scalars(select(Category))]
+    # `count`: designs on sale, so the shop menu can hide an empty category (the admin still lists every one).
+    counts = dict(db.execute(select(Product.category_id, func.count()).where(Product.active.is_(True)).group_by(Product.category_id)).all())
+    return [{'id': x.id, 'name': x.name, 'description': x.description, 'count': counts.get(x.id, 0)} for x in db.scalars(select(Category).order_by(Category.id))]
 
 @router.get('/brands')
 def brands(db: Session = Depends(get_db)):
@@ -64,18 +67,31 @@ def brands(db: Session = Depends(get_db)):
 
 @router.get('/products')
 def products(q: str = Query(default='', max_length=150), gender: str = '', category: int | None = None, brand: int | None = None,
-             color: str = '', size: str = '', style: str = '', sale: bool = False, min_price: int = 0, max_price: int = 100000000,
+             color: str = '', size: str = '', style: str = '', season: str = '', sale: bool = False, min_price: int = 0, max_price: int = 100000000,
+             group: str = Query(default='', max_length=80),
              sort: str = 'featured', page: int = Query(1, ge=1), limit: int = Query(12, ge=1, le=60), db: Session = Depends(get_db)):
     statement = select(Product).where(Product.active.is_(True), Product.price >= min_price, Product.price <= max_price)
+    by_name: set[int] = set()
     if q:
-        # Escape SQL LIKE wildcards; users search literal text.
-        query = q.replace('\\', '\\\\').replace('%', '\\%').replace('_', '\\_')
-        statement = statement.where(or_(Product.name.ilike(f'%{query}%', escape='\\'), Product.description.ilike(f'%{query}%', escape='\\')))
+        # Accents and capitals do not matter ("dam" finds "Đầm"); see app/services/search.py. A query with no words
+        # at all ("%", "!!") finds nothing.
+        hits = search_match(db, q)
+        if hits is None: statement = statement.where(false())
+        else:
+            found, by_name = hits
+            statement = statement.where(Product.id.in_(found)) if found else statement.where(false())
     if gender: statement = statement.where(Product.gender == gender)
     if category: statement = statement.where(Product.category_id == category)
+    # `group`: kinds of category by name (repositories.catalog.category_group), comma-separated, e.g. 'top,outer' = every
+    # top and jacket category: the menu's "Tất cả áo" (25/11/2026). Unknown kinds match nothing.
+    if group:
+        kinds = {kind.strip() for kind in group.split(',')} & {kind for kind, _ in CATEGORY_GROUPS}
+        ids = [c.id for c in db.scalars(select(Category).order_by(Category.id)) if category_group(c.name) in kinds]
+        statement = statement.where(Product.category_id.in_(ids)) if ids else statement.where(false())
     if brand: statement = statement.where(Product.brand_id == brand)
     if color: statement = statement.where(Product.color == color)
     if style: statement = statement.where(Product.style == style)
+    if season: statement = statement.where(Product.season == season)
     if sale: statement = statement.where(Product.original_price > Product.price)
     if size: statement = statement.where(Product.variants.any((ProductVariant.size == size) & (ProductVariant.stock > 0)))
     total = db.scalar(select(func.count()).select_from(statement.subquery()))
@@ -85,6 +101,13 @@ def products(q: str = Query(default='', max_length=150), gender: str = '', categ
     elif sort == 'popular':
         popularity = select(Interaction.product_id, func.sum(Interaction.interaction_weight).label('score')).group_by(Interaction.product_id).subquery()
         statement = statement.outerjoin(popularity, Product.id == popularity.c.product_id).order_by(func.coalesce(popularity.c.score, 0).desc(), Product.id)
+    elif sort == 'bestselling':
+        # Best sellers (home page): how many times a design was bought, from the purchase events; not an AI ranking.
+        sold = (select(Interaction.product_id, func.count(Interaction.id).label('sold')).where(Interaction.interaction_type == 'purchase')
+                .group_by(Interaction.product_id).subquery())
+        statement = statement.outerjoin(sold, Product.id == sold.c.product_id).order_by(func.coalesce(sold.c.sold, 0).desc(), Product.id)
+    # A search in the default order lists the designs whose name matches before those found by colour or description.
+    elif by_name: statement = statement.order_by(case((Product.id.in_(by_name), 0), else_=1), Product.id)
     else: statement = statement.order_by(Product.id)
     items = db.scalars(statement.offset((page - 1) * limit).limit(limit)).all()
     return {'items': [serialize_product(p) for p in items], 'total': total, 'page': page, 'pages': (total + limit - 1) // limit}
@@ -384,7 +407,7 @@ def report_transfer(order_id: int, user=Depends(current_user), db: Session = Dep
     if order.payment_method != 'vietqr' or order.status == 'Đã hủy' or order.payment_status != 'Chờ thanh toán':
         raise HTTPException(409, 'Đơn hàng không ở trạng thái chờ chuyển khoản.')
     order.payment_status = 'Chờ xác nhận chuyển khoản'
-    add_order_event(db, order, 'Đã báo chuyển khoản', f'Nội dung chuyển khoản NERA{order.id:05d}; cửa hàng sẽ xác nhận khi nhận được tiền.')
+    add_order_event(db, order, 'Đã báo chuyển khoản', f'Nội dung chuyển khoản HYMA{order.id:05d}; cửa hàng sẽ xác nhận khi nhận được tiền.')
     db.commit()
     db.refresh(order)
     return serialize_order(order)
@@ -472,6 +495,13 @@ def outfit(product_id: int, db: Session = Depends(get_db)):
     from app.ai.outfit import complete_look
     return complete_look(db, get_product(db, product_id))
 
+@router.get('/looks')
+def looks(gender: str | None = Query(None, pattern='^(Nữ|Nam)$'), limit: int = Query(8, ge=1, le=12), stage: bool = False, db: Session = Depends(get_db)):
+    """Shop the Look: ready outfits (a main piece + the best piece per slot), same scoring as /recommendations/outfit.
+    `stage=true`: only looks whose main piece has a cut-out model photo (the home page's line-up)."""
+    from app.ai.outfit import shop_the_look
+    return shop_the_look(db, gender, limit, stage)
+
 @router.get('/search/semantic', dependencies=[Depends(ai_throttle)])
 async def semantic(q: str = Query(min_length=2, max_length=150), k: int = Query(24, ge=1, le=48), db: Session = Depends(get_db)):
     from app.ai.semantic_search import semantic_search
@@ -544,32 +574,48 @@ async def read_image(file):
         if image.width * image.height > 25000000: raise HTTPException(413, 'Độ phân giải ảnh quá lớn (tối đa 25 megapixel).')
         if image.format not in ['JPEG', 'PNG', 'WEBP']: raise HTTPException(415, 'Định dạng ảnh không hợp lệ.')
         image.load()
+        # A cut-out PNG/WebP keeps arbitrary colours under its transparent pixels (often green or black); a plain
+        # convert('RGB') drops the alpha and shows them, with hard jagged edges. Composite onto white instead.
+        if image.mode in ('RGBA', 'LA', 'PA') or (image.mode == 'P' and 'transparency' in image.info):
+            rgba = image.convert('RGBA')
+            background = Image.new('RGB', rgba.size, (255, 255, 255))
+            background.paste(rgba, mask=rgba.getchannel('A'))
+            return background
         return image.convert('RGB')
     except (UnidentifiedImageError, OSError, Image.DecompressionBombError):
         raise HTTPException(422, 'Không thể đọc ảnh. Vui lòng chọn ảnh khác.')
 
 @router.post('/recommendations/image-search', dependencies=[Depends(ai_throttle)])
-async def search_image(file: UploadFile = File(...), user=Depends(current_user), db: Session = Depends(get_db)):
+async def search_image(file: UploadFile = File(...), gender: str = Form('', max_length=20), category: int | None = Form(None, ge=1),
+                       color: str = Form('', max_length=50), style: str = Form('', max_length=100),
+                       max_price: int | None = Form(None, ge=0, le=100000000), user=Depends(current_user), db: Session = Depends(get_db)):
     from app.ai.image_search import image_search
     from starlette.concurrency import run_in_threadpool
+    # Optional filters, same meaning as the catalogue's; empty ones are dropped so "no filter" is the plain search.
+    filters = {key: value for key, value in {'gender': gender.strip(), 'category': category, 'color': color.strip(), 'style': style.strip(),
+                                             'max_price': max_price}.items() if value}
     image = await read_image(file)
     # CLIP sees a 224 × 224 crop: a much smaller photo is upscaled and blurs, so the shopper is told to try a clearer one.
     notes = [f'Ảnh khá nhỏ ({image.width} × {image.height} px), kết quả có thể kém chính xác. Thử ảnh rõ hơn, chụp gần món đồ.'] if min(image.size) < 224 else []
     try:
-        result = await run_in_threadpool(image_search, db, image)
+        result = await run_in_threadpool(image_search, db, image, 12, filters)
     except Exception:
         import logging
         logging.exception('CLIP image search failed')
         raise HTTPException(503, 'CLIP chưa sẵn sàng. Quản trị viên có thể kiểm tra mô hình trong khu vực AI.')
     if result is None: raise HTTPException(503, 'Chưa có embedding CLIP. Vui lòng tạo đặc trưng trong trang quản trị AI trước.')
-    return {'items': result, 'method': 'CLIP image cosine similarity', 'model': settings.clip_model, 'notes': notes}
+    if not result and filters:
+        notes.append('Không có thiết kế còn hàng nào khớp bộ lọc. Bỏ bớt điều kiện để xem thêm kết quả.')
+    return {'items': result, 'method': 'CLIP image cosine similarity', 'model': settings.clip_model, 'notes': notes, 'filters': filters}
 
 @router.post('/admin/uploads')
 async def upload_image(file: UploadFile = File(...), user=Depends(admin_user)):
     import secrets
     image = await read_image(file)
     image.thumbnail((1800, 2400))
-    filename = secrets.token_hex(16) + '.jpg'
+    # 12 random hex characters: short to read, still unguessable and collision-free at this scale.
+    # Hex never starts with 's', so it cannot clash with the renamed sp<id>-<n>.jpg photos.
+    filename = secrets.token_hex(6) + '.jpg'
     image.save(ROOT / 'app/static/uploads' / filename, 'JPEG', quality=88)
     return {'path': '/static/uploads/' + filename}
 
@@ -592,12 +638,34 @@ def contact(payload: ContactIn, request: Request, user=Depends(optional_user), d
     db.commit()
     return {'ok': True, 'delivered_to': len(admins)}
 
+@router.post('/newsletter', status_code=201)
+def newsletter(payload: NewsletterIn, request: Request, user=Depends(optional_user), db: Session = Depends(get_db)):
+    """Footer sign-up for the newsletter: the address is stored once (lower case); signing up again is not an error.
+    Nothing is stored when the hidden "website" field is filled, which only bots do. The shop sends no newsletter yet."""
+    from sqlalchemy.exc import IntegrityError
+    from app.models import NewsletterSubscriber
+    from app.services.auth import throttle
+    throttle(request)
+    if payload.website:
+        return {'ok': True, 'already': False}
+    email = payload.email.strip().lower()
+    if db.scalar(select(NewsletterSubscriber.id).where(NewsletterSubscriber.email == email)):
+        return {'ok': True, 'already': True}
+    db.add(NewsletterSubscriber(email=email, user_id=user.id if user else None))
+    try:
+        db.commit()
+    except IntegrityError:   # the same address sent twice at once
+        db.rollback()
+        return {'ok': True, 'already': True}
+    return {'ok': True, 'already': False}
+
 @router.get('/info/{slug}')
 def info(slug: str):
     pages = {
-        've-chung-toi': ('Chúng mình là NÉRA', 'Thời trang đẹp bắt đầu từ cảm giác được là chính mình. NÉRA là nền tảng khám phá phong cách cá nhân, kết hợp tuyển chọn thiết kế và công nghệ gợi ý. Đây là dự án học thuật; toàn bộ đơn hàng và thanh toán được mô phỏng.'),
+        've-chung-toi': ('Chúng mình là HỲ.MA', 'Thời trang đẹp bắt đầu từ cảm giác được là chính mình. HỲ.MA là nền tảng khám phá phong cách cá nhân, kết hợp tuyển chọn thiết kế và công nghệ gợi ý. Đây là dự án học thuật; toàn bộ đơn hàng và thanh toán được mô phỏng.'),
+        'mua-hang': ('Mua hàng & thanh toán', 'Chọn kích thước cho từng thiết kế, thêm vào giỏ (hoặc thêm cả một bộ phối ở mục Phối đồ), rồi điền địa chỉ ở bước thanh toán. Phương thức: thanh toán khi nhận hàng (COD); chuyển khoản qua mã VietQR và cổng payOS khi cửa hàng đã cấu hình. Đơn hàng được xác nhận qua email và theo dõi ở mục Đơn hàng của tôi. Trong bản mô phỏng, giá và thanh toán là dữ liệu minh họa của dự án, không phát sinh giao dịch thật.'),
         'giao-hang': ('Giao hàng & đổi trả', 'Trong bản mô phỏng: miễn phí giao hàng cho đơn từ 999.000đ; đơn nhỏ hơn có phí theo khu vực, từ 20.000đ (TP.HCM) đến 40.000đ (miền Bắc). Thời gian dự kiến 1–5 ngày tùy khu vực. Hỗ trợ đổi sản phẩm trong 30 ngày nếu còn nguyên tem và chưa sử dụng. Dự án không phát sinh vận chuyển hoặc thanh toán thật.'),
-        'bao-mat': ('Quyền riêng tư', 'Lịch sử xem, yêu thích, giỏ hàng và mua hàng được lưu trong cơ sở dữ liệu để cá nhân hóa gợi ý. Mật khẩu được bảo vệ bằng Argon2, phiên đăng nhập dùng cookie HttpOnly. Ảnh tìm kiếm chỉ được xử lý trong bộ nhớ và không lưu. Ảnh đại diện bạn tải lên được lưu trên máy chủ cho đến khi bạn đổi hoặc xóa. Dữ liệu thử nghiệm có nhãn mô phỏng.'),
+        'bao-mat': ('Quyền riêng tư', 'Lịch sử xem, yêu thích, giỏ hàng và mua hàng được lưu trong cơ sở dữ liệu để cá nhân hóa gợi ý. Mật khẩu được bảo vệ bằng Argon2, phiên đăng nhập dùng cookie HttpOnly. Ảnh tìm kiếm chỉ được xử lý trong bộ nhớ và không lưu. Ảnh đại diện bạn tải lên được lưu trên máy chủ cho đến khi bạn đổi hoặc xóa. Email đăng ký nhận tin ở chân trang chỉ được lưu để gửi bản tin và có thể được xóa theo yêu cầu qua trang Liên hệ. Dữ liệu thử nghiệm có nhãn mô phỏng.'),
         'lien-he': ('Luôn ở đây cùng bạn', 'Nếu cần hỗ trợ sử dụng, hãy xem hướng dẫn README đi kèm dự án hoặc liên hệ người quản trị bản cài đặt của bạn. Đây là website đồ án, chưa có bộ phận chăm sóc khách hàng thương mại.'),
         'kich-thuoc': ('Tìm kích thước vừa vặn', 'S: ngực 82–86 cm, eo 64–68 cm. M: ngực 86–90 cm, eo 68–72 cm. L: ngực 90–94 cm, eo 72–76 cm. XL: ngực 94–98 cm, eo 76–80 cm. Số đo mang tính tham khảo; ưu tiên so sánh với món đồ bạn đang mặc thoải mái.')}
     if slug not in pages: raise HTTPException(404, 'Không tìm thấy trang.')

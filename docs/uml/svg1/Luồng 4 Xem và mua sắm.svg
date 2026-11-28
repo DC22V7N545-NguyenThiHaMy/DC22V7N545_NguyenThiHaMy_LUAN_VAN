@@ -45,7 +45,7 @@
 <text x="855.5" y="558" text-anchor="middle">8: GET /api/products/{id}</text>
 <rect x="1520" y="610" width="14" height="26" fill="#ffffff" stroke="#000000"/>
 <line x1="951" y1="610" x2="1520" y2="610" stroke="#000000" marker-end="url(#solid)"/>
-<text x="1239.0" y="604" text-anchor="middle">9: ghi view (debounce 30 phút; bỏ qua trình duyệt tự động)</text>
+<text x="1239.0" y="604" text-anchor="middle">9: đã đăng nhập: ghi view (debounce 30 phút; bỏ qua trình duyệt tự động)</text>
 <rect x="944" y="656" width="14" height="26" fill="#ffffff" stroke="#000000"/>
 <line x1="760" y1="656" x2="944" y2="656" stroke="#000000" marker-end="url(#solid)"/>
 <text x="855.5" y="650" text-anchor="middle">10: GET /recommendations/similar/{id}</text>
@@ -73,7 +73,7 @@
 <path d="M767,1024 H800 V1042 H767" fill="none" stroke="#000000" marker-end="url(#solid)"/>
 <text x="806" y="1037">18: lưu id vào danh sách vừa xem</text>
 <line x1="760" y1="1070" x2="132" y2="1070" stroke="#000000" stroke-dasharray="6 4" marker-end="url(#open)"/>
-<text x="442.5" y="1064" text-anchor="middle">19: tab Phong cách tương tự / Người có sở thích tương tự / Có thể bạn sẽ thích</text>
+<text x="442.5" y="1064" text-anchor="middle">19: 3 tab gợi ý: tương tự / cùng sở thích / có thể thích</text>
 <rect x="753" y="1166" width="14" height="26" fill="#ffffff" stroke="#000000"/>
 <line x1="125" y1="1166" x2="753" y2="1166" stroke="#000000" marker-end="url(#solid)"/>
 <text x="442.5" y="1160" text-anchor="middle">20: bấm trái tim</text>
@@ -172,7 +172,7 @@
 <line x1="1144" y1="2930" x2="1520" y2="2930" stroke="#000000" marker-end="url(#solid)"/>
 <text x="1335.5" y="2924" text-anchor="middle">54: tạo thông báo price_drop / back_in_stock</text>
 <rect x="1711" y="2976" width="14" height="26" fill="#ffffff" stroke="#000000"/>
-<line x1="1144" y1="2976" x2="1711" y2="2976" stroke="#000000" marker-end="url(#open)"/>
+<line x1="1144" y1="2976" x2="1711" y2="2976" stroke="#000000" marker-end="url(#solid)"/>
 <text x="1431.0" y="2970" text-anchor="middle">55: email tới khách thật</text>
 <rect x="753" y="3022" width="14" height="26" fill="#ffffff" stroke="#000000"/>
 <line x1="125" y1="3022" x2="753" y2="3022" stroke="#000000" marker-end="url(#solid)"/>
@@ -201,7 +201,7 @@
 <line x1="1144" y1="3440" x2="1520" y2="3440" stroke="#000000" marker-end="url(#solid)"/>
 <text x="1335.5" y="3434" text-anchor="middle">64: thông báo cho từng quản trị viên</text>
 <rect x="1711" y="3486" width="14" height="26" fill="#ffffff" stroke="#000000"/>
-<line x1="1144" y1="3486" x2="1711" y2="3486" stroke="#000000" marker-end="url(#open)"/>
+<line x1="1144" y1="3486" x2="1711" y2="3486" stroke="#000000" marker-end="url(#solid)"/>
 <text x="1431.0" y="3480" text-anchor="middle">65: email nếu đã cấu hình SMTP</text>
 <line x1="951" y1="3532" x2="767" y2="3532" stroke="#000000" stroke-dasharray="6 4" marker-end="url(#open)"/>
 <text x="855.5" y="3526" text-anchor="middle">66: 202</text>

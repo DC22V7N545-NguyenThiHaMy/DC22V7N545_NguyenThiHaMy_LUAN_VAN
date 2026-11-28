@@ -19,7 +19,7 @@ const PAGE_SIZE = 20;
 // Columns holding numbers: right-aligned so digits line up.
 const NUMERIC = new Set(['Giá bán', 'Giá', 'Tồn kho', 'Tổng tiền', 'Điểm tương tác', 'Đã bán', 'Doanh thu', 'Đơn tối thiểu', 'Đã dùng', 'Trọng số', 'K', 'Precision', 'Recall', 'NDCG', 'Hit Rate', 'Coverage', 'Thời gian', 'Người xem', 'Hiển thị', 'Nhấp', 'CTR', 'Chuyển đổi']);
 /** Search ignores case and Vietnamese accents. */
-const plain = (text: string) => text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/gi, 'd').toLowerCase();
+export const plain = (text: string) => text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/gi, 'd').toLowerCase();
 
 export const methodLabels: Record<string, string> = {
   collaborative: 'Lọc cộng tác', als: 'ALS (phân rã ma trận)', ease: 'EASE (hồi quy item)', rp3beta: 'RP3β (bước đi ngẫu nhiên)', clip: 'CLIP', hybrid: 'Hybrid',
@@ -57,7 +57,8 @@ export function AdminShell({ section, children }: { section: string; children: R
             </div>
           ))}
         </nav>
-        <A href="/" className="admin-back">Về cửa hàng</A>
+        {/* A real button, seen at a glance (owner, 26/11/2026); it was white on white in the light theme and hidden on phones. */}
+        <A href="/" className="admin-back admin-switch"><Icon name="bag" /><span><small>Rời quản trị</small>Về cửa hàng</span><Icon name="arrow" /></A>
       </aside>
       <section className="admin-main"><DataStamp section={section} />{children}</section>
     </div>
@@ -98,8 +99,10 @@ export function AdminHead({ title, description, action }: { title: string; descr
   return <div className="admin-head"><div><h1>{title}</h1><p>{description}</p></div>{action}</div>;
 }
 
-/** `search` holds the searchable text of each row and turns the search box on; long tables are paged. */
-export function Table({ headers, rows, search, searchLabel = 'Tìm trong bảng' }: { headers: string[]; rows: ReactNode[][]; search?: string[]; searchLabel?: string }) {
+/** `search` holds the searchable text of each row and turns the search box on; long tables are paged. `cards` (lists of
+ * records whose first column names the row) turns each row into a card on phones, every other cell labelled with its
+ * column, so nothing hides off to the side; tables of figures to compare across rows keep scrolling sideways instead. */
+export function Table({ headers, rows, search, searchLabel = 'Tìm trong bảng', cards = false, empty = 'Chưa có dữ liệu.' }: { headers: string[]; rows: ReactNode[][]; search?: string[]; searchLabel?: string; cards?: boolean; empty?: string }) {
   const [query, setQuery] = useState('');
   const [page, setPage] = useState(0);
   const wanted = plain(query.trim());
@@ -108,7 +111,8 @@ export function Table({ headers, rows, search, searchLabel = 'Tìm trong bảng'
   const pages = Math.max(1, Math.ceil(matches.length / PAGE_SIZE));
   const current = Math.min(page, pages - 1);
   const shown = matches.slice(current * PAGE_SIZE, (current + 1) * PAGE_SIZE);
-  const numeric = (j: number) => (NUMERIC.has(headers[j]) ? 'num' : headers[j] === 'Mô tả' ? 'wrap' : undefined);
+  // Sentences (a description, a voucher's condition) wrap; kept on one line they pushed the actions off a 1440px screen.
+  const numeric = (j: number) => (NUMERIC.has(headers[j]) ? 'num' : headers[j] === 'Mô tả' || headers[j] === 'Điều kiện' ? 'wrap' : undefined);
   return (
     <>
       {search && (
@@ -119,12 +123,12 @@ export function Table({ headers, rows, search, searchLabel = 'Tìm trong bảng'
       )}
       {/* A table wider than its box scrolls; keyboard users reach the scroll box with Tab (WCAG 2.1.1). */}
       <div className="admin-table-wrap" tabIndex={0} role="region" aria-label={`Bảng ${headers.slice(0, 3).join(", ").toLowerCase()}`}>
-        <table className="admin-table">
+        <table className={cards ? 'admin-table is-cards' : 'admin-table'}>
           <thead><tr>{headers.map((h, j) => <th key={h} className={numeric(j)}>{h}</th>)}</tr></thead>
           <tbody>
             {shown.length
-              ? shown.map(({ row, index }) => <tr key={index}>{row.map((cell, j) => <td key={j} className={numeric(j)}>{cell}</td>)}</tr>)
-              : <tr><td colSpan={headers.length} className="table-empty">{wanted ? 'Không có dòng nào khớp. Thử từ khóa khác.' : 'Chưa có dữ liệu.'}</td></tr>}
+              ? shown.map(({ row, index }) => <tr key={index}>{row.map((cell, j) => <td key={j} className={numeric(j)} data-label={cards ? headers[j] : undefined}>{cell}</td>)}</tr>)
+              : <tr><td colSpan={headers.length} className="table-empty">{wanted ? 'Không có dòng nào khớp. Thử từ khóa khác.' : empty}</td></tr>}
           </tbody>
         </table>
       </div>
@@ -188,7 +192,9 @@ export function ColumnChart({ items, format, label }: { items: { label: string; 
       <div className="column-chart-axis"><span>{items[0].label}</span><span>{items[items.length - 1].label}</span></div>
       <details className="column-chart-table">
         <summary>Xem từng ngày</summary>
-        <table><tbody>{items.map(i => <tr key={i.label}><th scope="row">{i.label}</th><td>{format(i.value)}</td></tr>)}</tbody></table>
+        {/* A head row like every other table of the site (25/11/2026): "Ngày" and what is counted ("Tương tác", "Doanh thu"). */}
+        <table><thead><tr><th scope="col">Ngày</th><th scope="col" className="num">{label.split(' theo ngày')[0]}</th></tr></thead>
+          <tbody>{items.map(i => <tr key={i.label}><th scope="row">{i.label}</th><td className="num">{format(i.value)}</td></tr>)}</tbody></table>
       </details>
     </figure>
   );

@@ -1,8 +1,8 @@
 import { useId } from 'react';
 
-// The NÉRA flower, the mark beside the wordmark (08/11/2026, in place of the ✳ glyph): five pointed petals in a loose
+// The HỲ.MA flower, the mark beside the wordmark (08/11/2026, in place of the ✳ glyph): five pointed petals in a loose
 // pinwheel, wine red with a light side and a sheen. The preloader in app/templates/react.html draws the same flower in
-// plain SVG; keep the two in step. Colours come from --nera-flower-* (studio.css), lighter in dark mode and on the footer.
+// plain SVG; keep the two in step. Colours come from --hyma-flower-* (studio.css), lighter in dark mode and on the footer.
 
 /** Petals as [direction in degrees, clockwise from pointing right; length], in a 100-unit box around the centre. */
 const PETALS: ReadonlyArray<readonly [number, number]> = [[-95, 45.5], [-29.5, 44], [36, 38.5], [95, 44], [180, 44.5]];
@@ -15,7 +15,7 @@ const BASE = 2.5;
 /** The short lower-right petal is the palest, as in the drawn logo. */
 const PALE = 2;
 
-const color = (name: string, opacity?: number) => ({ stopColor: `var(--nera-flower-${name})`, ...(opacity === undefined ? {} : { stopOpacity: opacity }) });
+const color = (name: string, opacity?: number) => ({ stopColor: `var(--hyma-flower-${name})`, ...(opacity === undefined ? {} : { stopOpacity: opacity }) });
 
 /**
  * `tone="brand"` is the logo flower in its colours; `tone="plain"` is the same shape in currentColor, for ornaments such
@@ -23,9 +23,9 @@ const color = (name: string, opacity?: number) => ({ stopColor: `var(--nera-flow
  */
 export function BrandFlower({ tone = 'brand', className = '' }: { tone?: 'brand' | 'plain'; className?: string }) {
   // Each flower has its own gradients; ids from useId may hold characters that do not belong in url(#…).
-  const id = `nera-flower-${useId().replace(/[^\w-]/g, '')}`;
+  const id = `hyma-flower-${useId().replace(/[^\w-]/g, '')}`;
   return (
-    <svg className={`nera-flower ${className}`.trim()} viewBox="-50 -50 100 100" aria-hidden="true" focusable="false">
+    <svg className={`hyma-flower ${className}`.trim()} viewBox="-50 -50 100 100" aria-hidden="true" focusable="false">
       {tone === 'brand' && (
         <defs>
           <linearGradient id={`${id}-body`} x1="0" y1="0" x2="0" y2="1">

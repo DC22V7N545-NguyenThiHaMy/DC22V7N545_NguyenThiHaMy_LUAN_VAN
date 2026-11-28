@@ -58,7 +58,7 @@ describe('useTheme', () => {
     act(() => result.current.toggle());
     expect(result.current.theme).toBe('dark');
     expect(document.documentElement.dataset.theme).toBe('dark');
-    expect(localStorage.getItem('vela_theme')).toBe('dark');
+    expect(localStorage.getItem('hyma_theme')).toBe('dark');
     act(() => result.current.toggle());
     expect(document.documentElement.dataset.theme).toBe('light');
   });

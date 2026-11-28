@@ -24,7 +24,7 @@ export function useTheme() {
     const root = document.documentElement;
     root.classList.add('theme-fade');
     root.dataset.theme = next;
-    try { localStorage.setItem('vela_theme', next); } catch { /* private mode: the choice just lasts for this visit */ }
+    try { localStorage.setItem('hyma_theme', next); } catch { /* private mode: the choice just lasts for this visit */ }
     setTheme(next);
     setTimeout(() => root.classList.remove('theme-fade'), 400);
   }, []);

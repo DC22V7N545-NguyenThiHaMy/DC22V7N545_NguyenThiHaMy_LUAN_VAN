@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
 
 // Two to four products to compare (redesign 08/11/2026), kept in this browser and shared between components through a window event.
-const KEY = 'nera_compare';
-const EVENT = 'nera-compare';
+const KEY = 'hyma_compare';
+const EVENT = 'hyma-compare';
 export const COMPARE_LIMIT = 4;
 
 export function compareIds(): number[] {

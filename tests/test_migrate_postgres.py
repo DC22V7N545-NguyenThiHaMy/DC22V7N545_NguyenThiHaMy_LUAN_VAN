@@ -75,7 +75,7 @@ def test_two_shoppers_cannot_both_buy_the_last_one(admin):
     results = []
     try:
         with TestClient(app) as other:
-            assert other.post('/api/auth/login', json={'email': 'linh@velastyle.vn', 'password': 'Vela@12345'}).status_code == 200
+            assert other.post('/api/auth/login', json={'email': 'myy@hyma.vn', 'password': 'Hyma@12345'}).status_code == 200
             for shopper in (admin, other):
                 for item in shopper.get('/api/cart').json()['items']:
                     shopper.delete(f"/api/cart/{item['id']}")

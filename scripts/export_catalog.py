@@ -8,7 +8,7 @@ from app.config import ROOT
 
 if __name__=='__main__':
     target=Path(sys.argv[1]) if len(sys.argv)>1 else ROOT/'data/raw/products.csv'
-    columns=['name','description','price','gender','color','material','style','thumbnail','category','brand','clip_text']
+    columns=['name','description','price','gender','color','material','style','season','thumbnail','category','brand','clip_text']
     with SessionLocal() as db, target.open('w',encoding='utf-8-sig',newline='') as output:
         writer=csv.DictWriter(output,fieldnames=columns)
         writer.writeheader()

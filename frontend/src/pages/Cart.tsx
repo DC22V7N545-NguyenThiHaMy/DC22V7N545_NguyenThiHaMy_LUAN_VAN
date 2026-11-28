@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useLocation } from 'react-router';
 import { api, errorMessage } from '../api';
-import { A, Breadcrumb, EmptyState, ErrorState, LoadError, PageLoading, ProductGrid, SectionHeading, Skeletons } from '../components/common';
+import { A, Breadcrumb, EmptyState, ErrorState, MonoTitle, LoadError, PageLoading, ProductGrid, SectionHeading, Skeletons } from '../components/common';
 import { useQuickView } from '../components/ProductDetail';
 import { Img } from '../components/Img';
 import { useApp } from '../context';
-import { money, orderCode } from '../format';
+import { callName, money, orderCode } from '../format';
 import { useAsync } from '../hooks/useAsync';
 import { usePending } from '../hooks/usePending';
 import { usePageReady } from '../hooks/usePageReady';
@@ -62,10 +62,10 @@ function CheckoutSteps({ pathname }: { pathname: string }) {
 }
 
 /** Cart and checkout open as on 06/11: an eyebrow, a large title and what is in the bag, then the steps. */
-function CheckoutHead({ label, title, note, pathname, steps = true }: { label: string; title: string; note: string; pathname: string; steps?: boolean }) {
+function CheckoutHead({ label, title, note, pathname, steps = true, mono = false }: { label: string; title: string; note: string; pathname: string; steps?: boolean; mono?: boolean }) {
   return (
     <>
-      <div className="page-intro"><span className="small-label">{label}</span><h1>{title}</h1><p>{note}</p></div>
+      <div className="page-intro"><span className="small-label">{label}</span>{mono ? <h1 className="page-mono-title"><MonoTitle title={title} /></h1> : <h1>{title}</h1>}<p>{note}</p></div>
       {steps && <CheckoutSteps pathname={pathname} />}
     </>
   );
@@ -117,7 +117,7 @@ export function CartPage() {
   return (
     <section className="container page-space">
       <Breadcrumb label="Giỏ hàng" />
-      <CheckoutHead label="NIỀM VUI TRONG TỦ ĐỒ" title="Tủ đồ sắp có thêm niềm vui." pathname={pathname} steps={c.items.length > 0}
+      <CheckoutHead label="NIỀM VUI TRONG TỦ ĐỒ" title="Tủ đồ sắp có thêm niềm vui." mono pathname={pathname} steps={c.items.length > 0}
         note={c.count ? `${c.count} thiết kế đã được bạn lựa chọn · tạm tính ${money(c.total)}.` : 'Mỗi món đồ đẹp đều bắt đầu từ một lần khám phá.'} />
       {c.items.length ? (
         <div className="cart-layout">
@@ -201,7 +201,7 @@ export function CheckoutPage() {
     try {
       await api(`/orders/${id}/transferred`, { method: 'POST' });
       setReported(true);
-      toast('Cảm ơn bạn! NÉRA sẽ xác nhận ngay khi nhận được chuyển khoản.');
+      toast('Cảm ơn bạn! HỲ.MA sẽ xác nhận ngay khi nhận được chuyển khoản.');
     } catch (err) {
       setTransferError(errorMessage(err));
     }
@@ -216,8 +216,8 @@ export function CheckoutPage() {
       <section className="container page-space">
         <div className="success-state">
           <div className="success-icon">✓</div>
-          <span className="small-label">CẢM ƠN BẠN ĐÃ CHỌN NÉRA</span>
-          <h1>Một lựa chọn thật đẹp, {user.full_name.split(' ').at(-1)}.</h1>
+          <span className="small-label">CẢM ƠN BẠN ĐÃ CHỌN HỲ.MA</span>
+          <h1>Một lựa chọn thật đẹp, {callName(user) || 'bạn'}.</h1>
           <p>Đơn hàng #{orderCode(placed.id)} đã được lưu thành công.<br />Tổng cộng: {money(placed.total)}{placed.vietqr ? ' · Vui lòng chuyển khoản để hoàn tất.' : ' · Giao hàng mô phỏng.'}</p>
           {placed.vietqr && (reported
             ? <p className="voucher-ok"><Icon name="check" /> Đã ghi nhận. Đơn sẽ chuyển sang “Đã thanh toán” khi cửa hàng nhận được tiền.</p>
@@ -301,14 +301,14 @@ export function CheckoutPage() {
           <section className="checkout-card" aria-labelledby="checkout-voucher-title">
           <h2 className="checkout-section-title" id="checkout-voucher-title">Mã giảm giá</h2>
           <div className="voucher-field">
-            <input aria-label="Mã giảm giá" placeholder="Nhập mã, ví dụ NERA10" value={code} maxLength={30} onChange={event => setCode(event.target.value.toUpperCase())}
+            <input aria-label="Mã giảm giá" placeholder="Nhập mã, ví dụ HYMA10" value={code} maxLength={30} onChange={event => setCode(event.target.value.toUpperCase())}
               onKeyDown={event => { if (event.key === 'Enter') { event.preventDefault(); void applyVoucher(); } }} />
             <button type="button" className="button outline small" onClick={() => void applyVoucher()}>{voucher ? 'Đổi mã' : 'Áp dụng'}</button>
             {voucher && <button type="button" className="underlined" onClick={() => { setVoucher(null); setCode(''); }}>Bỏ mã</button>}
           </div>
           {voucher && <p className="voucher-ok"><Icon name="check" /> {voucher.description}</p>}
           {voucherError && <p className="form-error" role="alert">{voucherError}</p>}
-          <p className="form-hint">Mã minh họa: NERA10 · CHAOBAN · FREESHIP</p>
+          <p className="form-hint">Mã minh họa: HYMA10 · CHAOBAN · FREESHIP</p>
           </section>
           <div className="form-error">{formError}</div>
         </form>

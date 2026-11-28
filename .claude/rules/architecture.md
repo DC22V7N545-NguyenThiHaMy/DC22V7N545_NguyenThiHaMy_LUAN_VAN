@@ -14,7 +14,7 @@ models/ (SQLAlchemy)  ←  database.py  ←  config.py
 
 - Route mỏng vừa phải: validate bằng `app/schemas`, phân quyền bằng `Depends(current_user | admin_user | optional_user)`.
 - Logic dùng lại ở ≥ 2 nơi → đưa vào `services/`, `repositories/` hoặc `ai/`, không copy giữa các route.
-- `app/ai/*` không import từ `app/routes/*`. `models` không import `services`/`routes`. Không tạo vòng import.
+- `services`, `repositories`, `ai`, `models`, `schemas` không import từ `app/routes/*` (kể cả import trong hàm); `tests/test_architecture.py` kiểm tra điều này. `models` không import `services`. Không tạo vòng import.
 - Serialize sản phẩm luôn qua `repositories.catalog.serialize_product`; lấy catalog đang bán qua `active_products`.
 - Ghi tương tác luôn qua `services.interactions.record` (giữ trọng số `WEIGHTS` và debounce 30 phút).
 - Tác vụ AI nặng (embedding, CF, evaluation) chạy qua `ModelRun` + background thread + `_job_lock` trong `admin.py`; không chạy CLIP cho cả catalog trong request thường.
@@ -37,4 +37,4 @@ models/ (SQLAlchemy)  ←  database.py  ←  config.py
 ## Dependencies & contracts
 
 - Không thêm package vào `requirements.txt` khi chưa được đồng ý; ưu tiên thư viện đã có (numpy, scipy, sklearn, pandas, Pillow).
-- Contract công khai = đường dẫn `/api/...`, tên field JSON, status code, cookie `vela_session`. Đổi phải có plan + cập nhật `frontend/src` (và `app.js` dự phòng) và test.
+- Contract công khai = đường dẫn `/api/...`, tên field JSON, status code, cookie `hyma_session`. Đổi phải có plan + cập nhật `frontend/src` (và `app.js` dự phòng) và test.

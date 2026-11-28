@@ -27,9 +27,9 @@ if __name__ == '__main__':
         assert page.locator('.product-card').count()==1
         page.screenshot(path=str(OUTPUT/'catalog-search.png'),full_page=True)
         page.goto('http://127.0.0.1:8010/tai-khoan',wait_until='networkidle')
-        page.fill('#identifier','linh@velastyle.vn');page.fill('#password','Vela@12345')
+        page.fill('#identifier','myy@hyma.vn');page.fill('#password','Hyma@12345')
         page.locator('#auth-form button[type=submit]').click()
-        page.get_by_role('heading',name='Một chút cảm hứng cho Linh.').wait_for()
+        page.get_by_role('heading',name='Một chút cảm hứng cho Myy.').wait_for()
         page.screenshot(path=str(OUTPUT/'recommendations.png'),full_page=True)
         page.goto('http://127.0.0.1:8010/san-pham/1',wait_until='networkidle')
         page.get_by_role('button',name='M',exact=True).click()

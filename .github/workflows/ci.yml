@@ -11,13 +11,13 @@ jobs:
       postgres:
         image: postgres:17
         env:
-          POSTGRES_USER: nera
+          POSTGRES_USER: hyma
           POSTGRES_PASSWORD: ci-only
-          POSTGRES_DB: nera_test
+          POSTGRES_DB: hyma_test
         ports:
           - 5432:5432
         options: >-
-          --health-cmd "pg_isready -U nera"
+          --health-cmd "pg_isready -U hyma"
           --health-interval 5s
           --health-timeout 5s
           --health-retries 10
@@ -38,7 +38,7 @@ jobs:
         run: python -m pytest -q
       - name: Unit and API tests on PostgreSQL
         env:
-          TEST_DATABASE_URL: postgresql+psycopg://nera:ci-only@127.0.0.1:5432/nera_test
+          TEST_DATABASE_URL: postgresql+psycopg://hyma:ci-only@127.0.0.1:5432/hyma_test
         run: python -m pytest -q
       - name: Migrations match the models
         env:
@@ -49,9 +49,9 @@ jobs:
       - name: Migrations match the models on PostgreSQL
         env:
           PGPASSWORD: ci-only
-          DATABASE_URL: postgresql+psycopg://nera:ci-only@127.0.0.1:5432/nera_ci
+          DATABASE_URL: postgresql+psycopg://hyma:ci-only@127.0.0.1:5432/hyma_ci
         run: |
-          psql -h 127.0.0.1 -U nera -d nera_test -c 'CREATE DATABASE nera_ci'
+          psql -h 127.0.0.1 -U hyma -d hyma_test -c 'CREATE DATABASE hyma_ci'
           python scripts/init_db.py
           python -m alembic check
       - uses: actions/setup-node@v4
@@ -67,5 +67,10 @@ jobs:
           npm run lint
           npm test
           npm run build
+      - name: Browser end-to-end on an isolated server (site structure, shopping and admin flows)
+        env:
+          RUN_E2E: '1'
+          E2E_BROWSER_CHANNEL: chrome
+        run: python -m pytest -q tests/test_browser_e2e.py
       - name: Legacy JavaScript syntax (fallback UI)
         run: for f in app/static/js/*.js; do node --check "$f"; done

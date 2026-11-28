@@ -29,7 +29,7 @@ def shipping_quote(subtotal, province=None):
     label, fee, days = (ZONES[zone][:3] if zone else ('Ước tính', SHIPPING_FEE, '2–5 ngày'))
     return (0 if subtotal >= FREE_SHIPPING_FROM or subtotal == 0 else fee), label, days
 DEMO_VOUCHERS = [
-    ('NERA10', 'Giảm 10% (tối đa 100.000đ) cho đơn từ 500.000đ. Mã minh họa.', 'percent', 10, 500000, 100000),
+    ('HYMA10', 'Giảm 10% (tối đa 100.000đ) cho đơn từ 500.000đ. Mã minh họa.', 'percent', 10, 500000, 100000),
     ('CHAOBAN', 'Giảm 50.000đ cho đơn từ 300.000đ. Mã minh họa.', 'fixed', 50000, 300000, None),
     ('FREESHIP', 'Miễn phí vận chuyển (tối đa 30.000đ). Mã minh họa.', 'shipping', 30000, 0, None),
 ]
@@ -75,7 +75,7 @@ def notify(db, user, kind, title, body, product_id=None, order_id=None, email=Tr
     db.add(Notification(user_id=user.id, kind=kind, title=title, body=body, product_id=product_id, order_id=order_id))
     if email and not user.simulated:
         try:
-            send_mail(user.email, f'NÉRA · {title}', body)
+            send_mail(user.email, f'HỲ.MA · {title}', body)
         except Exception:
             # The in-app notification is the record; a mail outage must not block the change that triggered it.
             log.exception('Notification e-mail to user %s failed', user.id)
@@ -84,7 +84,7 @@ def add_order_event(db, order, status, note='', notify_customer=False):
     db.add(OrderEvent(order_id=order.id, status=status, note=note))
     if notify_customer:
         user = db.get(User, order.user_id)
-        code = f'NERA{order.id:05d}'
+        code = f'HYMA{order.id:05d}'
         notify(db, user, 'order', f'Đơn {code}: {status}', f'Đơn hàng {code} của bạn vừa chuyển sang trạng thái “{status}”. {note}'.strip(), order_id=order.id)
 
 def close_payos_link(order, reason):
@@ -102,7 +102,9 @@ def cancel_order(db, order, note, notify_customer=True):
     """Cancel an order: return its stock, give the voucher use back, close its payOS link and record the change on the timeline."""
     close_payos_link(order, 'Đơn hàng đã hủy')
     for item in order.items:
-        db.execute(update(ProductVariant).where(ProductVariant.id == item.product_variant_id).values(stock=ProductVariant.stock + item.quantity))
+        # A size no longer sold (hidden, revision 0012) keeps stock 0: the pieces of a cancelled order do not go back to it.
+        db.execute(update(ProductVariant).where(ProductVariant.id == item.product_variant_id, ProductVariant.hidden.is_(False))
+                   .values(stock=ProductVariant.stock + item.quantity))
     if order.voucher_code:
         db.execute(update(Voucher).where(Voucher.code == order.voucher_code, Voucher.used_count > 0).values(used_count=Voucher.used_count - 1))
     order.status = 'Đã hủy'
@@ -165,9 +167,9 @@ def expire_unpaid_orders(db):
 
 def confirm_order(db, user, order, lines):
     """In-app notice plus a confirmation e-mail listing what was ordered."""
-    code = f'NERA{order.id:05d}'
+    code = f'HYMA{order.id:05d}'
     money = lambda v: f'{v:,}đ'.replace(',', '.')
-    body = '\n'.join([f'Cảm ơn bạn đã chọn NÉRA! Đơn {code} đã được ghi nhận.', '',
+    body = '\n'.join([f'Cảm ơn bạn đã chọn HỲ.MA! Đơn {code} đã được ghi nhận.', '',
                       *[f'• {name} · size {size} × {quantity}: {money(price * quantity)}' for name, size, quantity, price in lines], '',
                       f'Phí vận chuyển: {money(order.shipping_fee or 0)}', *([f'Giảm giá ({order.voucher_code}): −{money(order.discount_amount)}'] if order.discount_amount else []),
                       f'Tổng thanh toán: {money(order.total_amount)} · {order.payment_status}', f'Giao đến: {order.full_name}, {order.address}'])

@@ -9,13 +9,92 @@ export const num = (n: number | null | undefined) => new Intl.NumberFormat('vi-V
 /** 2026-09-24 -> 24/09/2026 (the dashboard returns ISO dates). */
 export const formatDay = (iso: string) => iso.split('-').reverse().join('/');
 
-export const orderCode = (id: number) => 'NERA' + String(id).padStart(5, '0');
+export const orderCode = (id: number) => 'HYMA' + String(id).padStart(5, '0');
 
-export const colorHex: Record<string, string> = {'Đỏ rượu':'#823944','Đỏ':'#b5493d','Trắng':'#eeede6','Xanh':'#71828f','Kem':'#e2d9ba','Vàng':'#d8b747','Be':'#c7b8a0','Đen':'#353633','Nâu':'#a67655','Hồng':'#d8a7af','Bạc':'#b5b8ba','Xám than':'#505252','Xanh dương':'#668aa9','Xám':'#a0a4a3','Vàng ánh kim':'#c1a361','Tím':'#9581ae','Xanh navy':'#333d60','Hồng tím':'#b577a1','Xanh lá':'#82966d','Đồng':'#b3825c','Xám thép':'#78858a','Khaki':'#a4a07c','Đa sắc':'#bd9b8c','Cam':'#cc8a54'};
+export const colorHex: Record<string, string> = {'Đỏ rượu':'#823944','Đỏ':'#b5493d','Trắng':'#eeede6','Xanh':'#71828f','Kem':'#e2d9ba','Vàng':'#d8b747','Be':'#c7b8a0','Đen':'#1c1c1c','Nâu':'#a67655','Hồng':'#d8a7af','Bạc':'#b5b8ba','Xám than':'#505252','Xanh dương':'#668aa9','Xám':'#a0a4a3','Vàng ánh kim':'#c1a361','Tím':'#9581ae','Xanh navy':'#333d60','Hồng tím':'#b577a1','Xanh lá':'#82966d','Xanh bạc hà':'#8cc7bb','Đồng':'#b3825c','Xám thép':'#78858a','Khaki':'#a4a07c','Đa sắc':'conic-gradient(#b5493d, #d8b747, #82966d, #668aa9, #9581ae, #b5493d)','Cam':'#cc8a54',
+  // 28/11/2026 (owner): shades the product photos show that the list lacked.
+  'Xanh ngọc':'#3aa6a0','Xanh rêu':'#5f6b45','Xanh da trời':'#9cc3df','Xanh cốm':'#a9bf5a','Vàng mù tạt':'#c49a2c','Nâu bò':'#b0814f','Nâu socola':'#4f3326','Hồng đào':'#eaa98f','Hồng phấn':'#efc7cf','Hồng đất':'#b97b6e','Đỏ gạch':'#a9523f','Đỏ cam':'#d65a37','Tím nhạt':'#c3b3dc','Tím than':'#3e3556','Tím mận':'#6d3459','Xám nâu':'#8a7f75',
+  // Houndstooth / check in black and white (owner, 28/11/2026): drawn half black, half white, not as one grey.
+  'Đen trắng':'linear-gradient(135deg, #1c1c1c 50%, #eeede6 50%)'};
+// The colours offered when choosing (admin form, filters, profile). "Xanh" alone is ambiguous in Vietnamese (blue or
+// green): products now say Xanh dương, Xanh lá or Xanh navy; the key above only keeps older data drawn (owner, 25/11/2026).
+// The swatch of "Đen" was a dark grey too close to "Xám than"; "Đa sắc" (multicolour) is a colour wheel, not one colour.
+export const COLOR_CHOICES = Object.keys(colorHex).filter(name => name !== 'Xanh');
 
-export const GENDERS = ['Nữ', 'Nam', 'Unisex', 'Phụ kiện'];
-export const STYLES = ['Nữ tính', 'Thanh lịch', 'Tối giản', 'Năng động'];
-export const motionAllowed = () => !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+// Women's fashion only (owner, 25/11/2026): clothes are 'Nữ', shoes, bags and accessories 'Phụ kiện'. Men's and unisex
+// pieces were switched off, so the "who is it for" choice became "what kind of piece", shown with these labels.
+/** Percent off, 0 when there is no real sale (no original price, or one not above the price). */
+export const saleOff = (p: { price: number; original_price?: number | null }) =>
+  p.original_price && p.original_price > p.price ? Math.round((1 - p.price / p.original_price) * 100) : 0;
+
+export const GENDERS = ['Nữ', 'Phụ kiện'];
+const GENDER_LABELS: Record<string, string> = { 'Nữ': 'Quần áo', 'Phụ kiện': 'Giày, túi & phụ kiện' };
+export const genderLabel = (gender: string) => GENDER_LABELS[gender] ?? gender;
+
+export type CategoryGroup = 'top' | 'bottom' | 'skirt' | 'dress' | 'outer' | 'set' | 'shoes' | 'accessory';
+// The kind of garment a category holds, from its name: the same rules as category_group in app/repositories/catalog.py,
+// so the owner's categories (Áo thun, Quần jeans, Chân váy ngắn, Váy ngắn…) and the original ones are read alike.
+const CATEGORY_GROUPS: [CategoryGroup, string[]][] = [
+  ['shoes', ['giày', 'dép', 'sandal', 'bốt', 'boots']],
+  ['accessory', ['túi', 'balo', 'ba lô', 'phụ kiện', 'mũ', 'nón', 'kính', 'thắt lưng', 'trang sức', 'ví', 'khăn', 'tất', 'đồng hồ']],
+  ['skirt', ['chân váy']],
+  ['bottom', ['quần']],
+  ['outer', ['áo khoác', 'áo blazer', 'blazer', 'áo vest', 'áo măng tô']],
+  ['set', ['bộ', 'set', 'jumpsuit']],
+  ['dress', ['đầm', 'váy', 'áo dài']],
+  ['top', ['áo', 'sơ mi', 'blouse']],
+];
+export const categoryGroup = (name: string | null | undefined): CategoryGroup | null => {
+  const clean = (name || '').toLowerCase().split(/\s+/).filter(Boolean).join(' ');
+  return CATEGORY_GROUPS.find(([, starts]) => starts.some(start => clean.startsWith(start)))?.[0] ?? null;
+};
+/** Pages of a whole kind of clothing (`/san-pham?group=…`, owner 25/11/2026): the menu's "Tất cả áo", "Tất cả quần"… */
+export const GROUP_PAGES: [group: string, label: string][] = [
+  ['top,outer', 'Tất cả áo'],
+  ['bottom', 'Tất cả quần'],
+  ['dress,skirt,set', 'Tất cả đầm & váy'],
+  ['accessory', 'Túi & phụ kiện'],
+];
+/** Small linking words that take the italic serif in a catalogue title, as "by" in "Shop *by* Category". */
+const TITLE_LINKS = new Set(['&', 'cho', 'của', 'mọi', 'cả', 'đang', 'mùa', 'nhiều', 'làm', 'quanh', 'theo', 'và', 'từ', 'ở']);
+/**
+ * A catalogue title as the owner's "Shop *by* Category" sample (26/11/2026): mono words around one italic serif word.
+ * The italic one is the first linking word after the first word ("Túi *&* phụ kiện", "Kết quả *cho* “…”", "Tất *cả* áo"),
+ * else the second word ("Áo *thun*"). One word has no italic.
+ */
+export const titleParts = (title: string): [before: string, italic: string, after: string] => {
+  const words = title.split(' ');
+  if (words.length < 2) return [title, '', ''];
+  let at = words.findIndex((word, i) => i > 0 && TITLE_LINKS.has(word.toLowerCase()));
+  if (at < 0) at = 1;
+  return [words.slice(0, at).join(' '), words[at], words.slice(at + 1).join(' ')];
+};
+export const groupPageLabel = (group: string) => GROUP_PAGES.find(([g]) => g === group)?.[1];
+// 25/11/2026: + Đường phố (streetwear: graphic tees, baggy denim, camo) and Cổ điển (vintage / retro), which the catalog
+// needed; "Năng động" stays for sporty, casual pieces.
+export const STYLES = ['Nữ tính', 'Thanh lịch', 'Tối giản', 'Năng động', 'Đường phố', 'Cổ điển'];
+/** Product seasons, same values and order as app/services/seasons.py; 'Quanh năm' is the all-year value. */
+export const SEASONS = ['Xuân', 'Hạ', 'Thu', 'Đông', 'Quanh năm'];
+export const seasonLabel = (season: string) => (season === 'Quanh năm' ? season : 'Mùa ' + season);
+/** Common Vietnamese family names (only ones rarely used as given names), to tell "Nguyễn Văn An" from "Linh Nguyễn". */
+const FAMILY_NAMES = new Set(['nguyễn', 'trần', 'lê', 'phạm', 'hoàng', 'huỳnh', 'phan', 'vũ', 'võ', 'đặng', 'bùi', 'đỗ', 'hồ', 'ngô', 'dương', 'lý', 'đinh', 'trương', 'trịnh', 'đoàn', 'lưu', 'tạ', 'quách', 'kiều']);
+/**
+ * The name to greet someone by, or '' when there is none worth using (callers then say "bạn"):
+ * admin accounts ("Quản trị HỲ.MA" is a role, not a name) and generated names with digits ("Khách mô phỏng 01").
+ * Vietnamese order "Nguyễn Văn An" → "An"; "Linh Nguyễn" → "Linh"; any other two-word name is kept whole.
+ */
+export const callName = (user: { full_name: string; role?: string } | null | undefined) => {
+  if (!user || user.role === 'admin') return '';
+  const words = user.full_name.normalize('NFC').trim().split(/\s+/).filter(Boolean);
+  if (!words.length || words.some(w => /\d/.test(w))) return '';
+  if (words.length === 1) return words[0];
+  const family = (w: string) => FAMILY_NAMES.has(w.toLocaleLowerCase('vi'));
+  if (family(words[0])) return words[words.length - 1];
+  if (family(words[words.length - 1])) return words[0];
+  return words.length === 2 ? words.join(' ') : words[words.length - 1];
+};
+
+export const motionAllowed = () =>!window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /**
  * Pages where people decide or pay: cart, checkout, account and sign-in, orders, notifications and the admin.

@@ -8,7 +8,7 @@ import re
 import unicodedata
 import numpy as np
 from app.config import settings
-from app.repositories.catalog import active_products, audience, serialize_product
+from app.repositories.catalog import active_products, audience, category_group, serialize_product
 from .content_recommender import load_embeddings
 
 # phrase -> (English, attribute, value). Attribute values match the catalog's stored labels.
@@ -19,9 +19,13 @@ GLOSSARY = {
     'đỏ': ('red', 'color', 'Đỏ'), 'đỏ rượu': ('burgundy', 'color', 'Đỏ rượu'), 'đỏ đô': ('burgundy', 'color', 'Đỏ rượu'), 'đỏ mận': ('burgundy', 'color', 'Đỏ rượu'),
     'hồng': ('pink', 'color', 'Hồng'), 'tím': ('purple', 'color', 'Tím'), 'vàng': ('yellow', 'color', 'Vàng'), 'vàng kim': ('gold', 'color', 'Vàng ánh kim'),
     'vàng ánh kim': ('gold', 'color', 'Vàng ánh kim'), 'cam': ('orange', 'color', 'Cam'), 'xanh': ('blue', 'color', 'Xanh'),
-    'xanh dương': ('blue', 'color', 'Xanh dương'), 'xanh da trời': ('light blue', 'color', 'Xanh dương'), 'xanh navy': ('navy blue', 'color', 'Xanh navy'),
-    'xanh than': ('navy blue', 'color', 'Xanh navy'), 'navy': ('navy blue', 'color', 'Xanh navy'), 'xanh lá': ('green', 'color', 'Xanh lá'),
-    'xanh rêu': ('olive green', 'color', 'Xanh lá'), 'bạc': ('silver', 'color', 'Bạc'), 'khaki': ('khaki', 'color', 'Khaki'), 'đồng': ('bronze', 'color', 'Đồng'),
+    'xanh dương': ('blue', 'color', 'Xanh dương'), 'xanh da trời': ('light blue', 'color', 'Xanh da trời'), 'xanh navy': ('navy blue', 'color', 'Xanh navy'),
+    'xanh than': ('navy blue', 'color', 'Xanh navy'), 'navy': ('navy blue', 'color', 'Xanh navy'), 'xanh lá': ('green', 'color', 'Xanh lá'), 'xanh bạc hà': ('mint green', 'color', 'Xanh bạc hà'), 'bạc hà': ('mint green', 'color', 'Xanh bạc hà'), 'xanh mint': ('mint green', 'color', 'Xanh bạc hà'),
+    'xanh rêu': ('olive green', 'color', 'Xanh rêu'), 'xanh ngọc': ('teal', 'color', 'Xanh ngọc'), 'xanh cốm': ('lime green', 'color', 'Xanh cốm'),
+    'vàng mù tạt': ('mustard yellow', 'color', 'Vàng mù tạt'), 'nâu bò': ('camel brown', 'color', 'Nâu bò'), 'nâu socola': ('dark chocolate brown', 'color', 'Nâu socola'),
+    'hồng đào': ('peach', 'color', 'Hồng đào'), 'hồng phấn': ('powder pink', 'color', 'Hồng phấn'), 'hồng đất': ('dusty rose', 'color', 'Hồng đất'),
+    'đỏ gạch': ('brick red', 'color', 'Đỏ gạch'), 'đỏ cam': ('red orange', 'color', 'Đỏ cam'), 'tím nhạt': ('lavender', 'color', 'Tím nhạt'),
+    'lavender': ('lavender', 'color', 'Tím nhạt'), 'tím than': ('dark navy purple', 'color', 'Tím than'), 'tím mận': ('plum', 'color', 'Tím mận'), 'xám nâu': ('taupe', 'color', 'Xám nâu'), 'bạc': ('silver', 'color', 'Bạc'), 'khaki': ('khaki', 'color', 'Khaki'), 'đồng': ('bronze', 'color', 'Đồng'),
     'nhiều màu': ('multicolor', 'color', 'Đa sắc'), 'đa sắc': ('multicolor', 'color', 'Đa sắc'),
     # garments -> category
     'đầm': ('dress', 'category', 'Đầm & váy'), 'váy': ('dress', 'category', 'Đầm & váy'), 'váy liền': ('dress', 'category', 'Đầm & váy'),
@@ -35,13 +39,13 @@ GLOSSARY = {
     'quần short': ('shorts', 'category', 'Quần'), 'quần đùi': ('shorts', 'category', 'Quần'), 'quần tây': ('tailored trousers', 'category', 'Quần'),
     'quần ống rộng': ('wide leg trousers', 'category', 'Quần'), 'giày': ('shoes', 'category', 'Giày'), 'giày thể thao': ('sneakers', 'category', 'Giày'),
     'giày cao gót': ('high heels', 'category', 'Giày'), 'giày tây': ('formal leather shoes', 'category', 'Giày'), 'sandal': ('sandals', 'category', 'Giày'),
-    'dép': ('sandals', 'category', 'Giày'), 'dép xỏ ngón': ('flip flops', 'category', 'Giày'), 'túi': ('bag', 'category', 'Túi & phụ kiện'),
-    'túi xách': ('handbag', 'category', 'Túi & phụ kiện'), 'balo': ('backpack', 'category', 'Túi & phụ kiện'), 'ví': ('wallet', 'category', 'Túi & phụ kiện'),
-    'đồng hồ': ('wrist watch', 'category', 'Túi & phụ kiện'), 'kính': ('sunglasses', 'category', 'Túi & phụ kiện'), 'kính mát': ('sunglasses', 'category', 'Túi & phụ kiện'),
-    'thắt lưng': ('belt', 'category', 'Túi & phụ kiện'), 'mũ': ('cap', 'category', 'Túi & phụ kiện'), 'nón': ('cap', 'category', 'Túi & phụ kiện'),
-    'hoa tai': ('earrings', 'category', 'Túi & phụ kiện'), 'bông tai': ('earrings', 'category', 'Túi & phụ kiện'), 'dây chuyền': ('necklace', 'category', 'Túi & phụ kiện'),
-    'vòng tay': ('bracelet', 'category', 'Túi & phụ kiện'), 'tất': ('socks', 'category', 'Túi & phụ kiện'), 'phụ kiện': ('accessory', 'category', 'Túi & phụ kiện'),
-    'bộ': ('matching outfit set', 'category', 'Bộ trang phục'), 'set': ('matching outfit set', 'category', 'Bộ trang phục'),
+    'dép': ('sandals', 'category', 'Giày'), 'dép xỏ ngón': ('flip flops', 'category', 'Giày'), 'túi': ('bag', 'category', 'Túi'),
+    'túi xách': ('handbag', 'category', 'Túi'), 'balo': ('backpack', 'category', 'Túi'), 'ví': ('wallet', 'category', 'Túi'),
+    'đồng hồ': ('wrist watch', 'category', 'Phụ kiện'), 'kính': ('sunglasses', 'category', 'Phụ kiện'), 'kính mát': ('sunglasses', 'category', 'Phụ kiện'),
+    'thắt lưng': ('belt', 'category', 'Phụ kiện'), 'mũ': ('cap', 'category', 'Phụ kiện'), 'nón': ('cap', 'category', 'Phụ kiện'),
+    'hoa tai': ('earrings', 'category', 'Phụ kiện'), 'bông tai': ('earrings', 'category', 'Phụ kiện'), 'dây chuyền': ('necklace', 'category', 'Phụ kiện'),
+    'vòng tay': ('bracelet', 'category', 'Phụ kiện'), 'tất': ('socks', 'category', 'Phụ kiện'), 'phụ kiện': ('accessory', 'category', 'Phụ kiện'),
+    'bộ': ('matching outfit set', 'category', 'Set đồ & Áo dài'), 'set': ('matching outfit set', 'category', 'Set đồ & Áo dài'),
     # audience
     'nữ': ('women', 'audience', 'Nữ'), 'cho nữ': ('for women', 'audience', 'Nữ'), 'nam': ('men', 'audience', 'Nam'), 'cho nam': ('for men', 'audience', 'Nam'),
     'unisex': ('unisex', 'audience', 'Unisex'),
@@ -51,15 +55,15 @@ GLOSSARY = {
     'nhung': ('velvet', None, None), 'ren': ('lace', None, None),
     # styles and occasions
     'tối giản': ('minimalist', 'style', 'Tối giản'), 'thanh lịch': ('elegant', 'style', 'Thanh lịch'), 'nữ tính': ('feminine', 'style', 'Nữ tính'),
-    'năng động': ('sporty', 'style', 'Năng động'), 'thể thao': ('sporty', 'style', 'Năng động'), 'công sở': ('office formal', 'style', 'Thanh lịch'),
+    'năng động': ('sporty', 'style', 'Năng động'), 'đường phố': ('streetwear', 'style', 'Đường phố'), 'streetwear': ('streetwear', 'style', 'Đường phố'), 'thể thao': ('sporty', 'style', 'Năng động'), 'công sở': ('office formal', 'style', 'Thanh lịch'),
     'đi làm': ('office formal', 'style', 'Thanh lịch'), 'dạo phố': ('casual street', None, None), 'đi chơi': ('casual', None, None), 'đi biển': ('beach summer', None, None),
     'dự tiệc': ('party evening', None, None), 'tiệc': ('party evening', None, None), 'mùa hè': ('summer', None, None), 'mùa đông': ('warm winter', None, None),
-    'cổ điển': ('vintage', None, None), 'sang trọng': ('luxury', None, None), 'dễ thương': ('cute', None, None), 'hoa': ('floral print', None, None),
+    'cổ điển': ('vintage', 'style', 'Cổ điển'), 'vintage': ('vintage', 'style', 'Cổ điển'), 'retro': ('retro vintage', 'style', 'Cổ điển'), 'sang trọng': ('luxury', None, None), 'dễ thương': ('cute', None, None), 'hoa': ('floral print', None, None),
     'họa tiết': ('patterned', None, None), 'hoạ tiết': ('patterned', None, None), 'kẻ sọc': ('striped', None, None), 'sọc': ('striped', None, None),
     'trơn': ('plain', None, None), 'dài': ('long', None, None), 'ngắn': ('short', None, None), 'rộng': ('loose', None, None), 'ôm': ('fitted', None, None),
     'nhẹ nhàng': ('soft', None, None), 'cá tính': ('bold', None, None), 'basic': ('basic', None, None),
 }
-# Categories such as "Túi & phụ kiện" are broad (watches, rings, bags…), so a garment word also boosts products whose name has it.
+# Categories such as "Phụ kiện" are broad (since 26/11/2026 bags are their own "Túi") (watches, rings, bags…), so a garment word also boosts products whose name has it.
 NAME_HINTS = {
     'đồng hồ': ['đồng hồ'], 'kính': ['kính'], 'kính mát': ['kính'], 'ví': ['ví'], 'túi': ['túi'], 'túi xách': ['túi'], 'balo': ['balo'],
     'thắt lưng': ['thắt lưng'], 'mũ': ['mũ', 'nón'], 'nón': ['mũ', 'nón'], 'hoa tai': ['hoa tai', 'bông tai'], 'bông tai': ['hoa tai', 'bông tai'],
@@ -114,9 +118,19 @@ def interpret(query):
     prompt = 'a product photo of ' + ' '.join(dict.fromkeys(english)) if english else ''
     return {'prompt': prompt, 'terms': terms, 'filters': filters}
 
+# The glossary names the original categories; a product matches when its own category holds the same kind of garment
+# (category_group), so "áo thun" also finds the owner's "Áo thun" / "Áo sweater" and "váy" finds "Váy ngắn" and skirts.
+FILTER_GROUPS = {'Đầm & váy': ('dress', 'skirt')}
+
+def category_matches(wanted, product):
+    if wanted == product.category.name:
+        return True
+    groups = FILTER_GROUPS.get(wanted) or (category_group(wanted),)
+    return groups[0] is not None and category_group(product.category.name) in groups
+
 def attribute_matches(product, filters):
     matched = []
-    if filters.get('category') == product.category.name: matched.append('category')
+    if filters.get('category') and category_matches(filters['category'], product): matched.append('category')
     if filters.get('kind') and any(hint in product.name.lower() for hint in filters['kind']): matched.append('kind')
     color = filters.get('color')
     if color and (product.color == color or (color == 'Xanh' and product.color.startswith('Xanh'))): matched.append('color')

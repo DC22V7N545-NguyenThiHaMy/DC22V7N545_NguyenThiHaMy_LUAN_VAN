@@ -1,11 +1,11 @@
-# AGENTS.md — NÉRA
+# AGENTS.md — HỲ.MA
 
 Hướng dẫn chung cho mọi AI coding agent (Claude Code, Codex, ChatGPT có quyền đọc repo).
 Đây là **nguồn sự thật duy nhất** về quy tắc dự án. `CLAUDE.md` import file này; đừng chép lại nội dung sang nơi khác.
 
 ## 1. Dự án là gì
 
-NÉRA là **đồ án / luận văn**: website thời trang giao diện tiếng Việt kèm hệ gợi ý cá nhân hóa
+HỲ.MA là **đồ án / luận văn**: website thời trang giao diện tiếng Việt kèm hệ gợi ý cá nhân hóa
 (Collaborative Filtering + CLIP + Hybrid) và tìm kiếm bằng ảnh. Chạy local trên Windows, một tiến trình.
 
 Mục tiêu nghiệp vụ (theo README): trình diễn luồng mua sắm hoàn chỉnh (catalog → giỏ → đặt hàng **mô phỏng**),
@@ -17,8 +17,8 @@ Dữ liệu seed, đơn hàng, thanh toán là mô phỏng và phải luôn đư
 | Lớp | Công nghệ |
 | --- | --- |
 | Backend | Python 3.11–3.13 (khuyến nghị 3.13; test đã chạy trên 3.11 và 3.13), FastAPI, Uvicorn, Pydantic v2 + pydantic-settings |
-| Database | PostgreSQL 17 (database `nera`, driver `psycopg`) qua SQLAlchemy 2.0 (`Mapped`/`mapped_column`); SQLite (WAL, foreign keys ON) vẫn được hỗ trợ, là mặc định khi chạy test |
-| Auth | Argon2 (argon2-cffi), session token ngẫu nhiên lưu SHA-256 trong DB, cookie `vela_session` HttpOnly |
+| Database | PostgreSQL 17 (database `hyma`, driver `psycopg`) qua SQLAlchemy 2.0 (`Mapped`/`mapped_column`); SQLite (WAL, foreign keys ON) vẫn được hỗ trợ, là mặc định khi chạy test |
+| Auth | Argon2 (argon2-cffi), session token ngẫu nhiên lưu SHA-256 trong DB, cookie `hyma_session` HttpOnly |
 | AI | NumPy, SciPy CSR, scikit-learn cosine; item-CF, ALS (`app/ai/als.py`, NumPy thuần), CLIP `openai/clip-vit-base-patch32` (mặc định) hoặc SigLIP/SigLIP 2 qua `CLIP_MODEL`, PyTorch + transformers trên CPU |
 | Frontend | React 19 + TypeScript + Vite + react-router trong `frontend/`, build ra `app/static/dist/` (đã commit) và phục vụ qua `app/templates/react.html`; CSS thuần dùng chung ở `app/static/css`. JS thuần cũ (`base.html` + `app/static/js/`) là **phương án dự phòng**: tự dùng khi chưa có build hoặc đặt `FRONTEND=legacy` |
 | Test | pytest + FastAPI TestClient; Playwright (tùy chọn, dev) cho QA trình duyệt |
@@ -47,7 +47,7 @@ frontend/              Mã nguồn React/TypeScript: src/pages, src/components, 
 db_migrations/         Alembic (env.py, versions/)
 scripts/               CLI dữ liệu/AI và QA trình duyệt (xem §5)
 tests/                 pytest, DB tạm riêng (conftest.py)
-data/                  velastyle*.db (SQLite cũ, bản sao lưu), nera.sql, embeddings/*.npz (không commit), raw/products.csv
+data/                  hyma.db (SQLite dự phòng), hyma-backup-*.db (bản sao lưu SQLite cũ), hyma.sql, embeddings/*.npz (không commit), raw/products.csv
 artifacts/             ảnh chụp QA + verification.md (có commit)
 ```
 
@@ -66,7 +66,7 @@ cd frontend; npm run lint                               # lint React/TS (oxlint)
 node --check app/static/js/app.js                     # chỉ cho giao diện JS cũ (dự phòng)
 ```
 
-Lint chỉ bắt lỗi, không đổi style. Không có formatter: **không chạy `ruff format`, black hay prettier lên repo**, và không dùng `--fix` với luật style — sẽ viết lại toàn bộ style hiện có. Kiểm tra trên trình duyệt có ghi dữ liệu thì dùng `scripts/browser_checks/` (server cô lập, không đụng database `nera`).
+Lint chỉ bắt lỗi, không đổi style. Không có formatter: **không chạy `ruff format`, black hay prettier lên repo**, và không dùng `--fix` với luật style — sẽ viết lại toàn bộ style hiện có. Kiểm tra trên trình duyệt có ghi dữ liệu thì dùng `scripts/browser_checks/` (server cô lập, không đụng database `hyma`).
 
 ## 5. Script có tác dụng phụ — hỏi trước khi chạy
 
@@ -78,6 +78,7 @@ Lint chỉ bắt lỗi, không đổi style. Không có formatter: **không ch�
 | `robustness_check.py` | Chỉ đọc DB; ghi (đè nếu cùng ngày) `artifacts/robustness-<ngày>.json` |
 | `prepare_fashion_dataset.py`, `download_images.py` | Tải từ Internet, ghi đè ảnh trong `app/static/images/` |
 | `*_qa.py`, `final_snapshots.py` | Cần server đang chạy + Chrome; ghi đè ảnh trong `artifacts/` (có commit) |
+| `assign_seasons.py` | Mặc định chỉ đọc, ghi `data/seasons-<ngày>.csv`; `--apply <csv>` ghi cột `products.season` vào database đang dùng |
 | `init_db.py`, `export_catalog.py`, `preprocess.py` | Ít rủi ro (create_all / xuất CSV) |
 
 ## 6. Quy tắc bắt buộc (tóm tắt — chi tiết trong `.claude/rules/`)
@@ -121,7 +122,7 @@ Một việc chỉ được báo "xong" khi:
 
 ## 9. AI không được tự ý
 
-- Xóa/ghi đè database `nera`, `data/velastyle*.db*`, `data/nera.sql`, `data/embeddings/`, `app/static/images/`, `app/static/uploads/`, `artifacts/`.
+- Xóa/ghi đè database `hyma`, `data/*.db*` (hyma.db và các bản sao lưu), `data/hyma.sql`, `data/embeddings/`, `app/static/images/`, `app/static/uploads/`, `artifacts/`.
 - Sửa `.env` hoặc in giá trị bí mật; commit `.env`, DB, embeddings, uploads.
 - `git push`, `git push --force`, `git reset --hard`, `git clean`, viết lại lịch sử; commit khi chưa được yêu cầu.
 - Deploy lên bất kỳ môi trường nào; thêm thanh toán/vận chuyển thật.

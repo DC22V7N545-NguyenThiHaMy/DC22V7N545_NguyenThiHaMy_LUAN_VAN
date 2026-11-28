@@ -4,7 +4,7 @@
  */
 export interface Preferences { gender?: string; style?: string; color?: string; budget?: number }
 
-const KEY = 'nera-preferences';
+const KEY = 'hyma-preferences';
 
 export function guestPreferences(): Preferences {
   try {
