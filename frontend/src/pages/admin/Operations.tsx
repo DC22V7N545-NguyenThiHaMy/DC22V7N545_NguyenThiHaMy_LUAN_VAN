@@ -49,7 +49,7 @@ export function StockMovementsSection() {
         ['Xuất kho', signed(total('issue')), 'Hàng lỗi, mẫu, quà tặng'],
         ['Thay đổi ròng', signed(net), `Gồm trả kho khi hủy (${signed(total('return'))}) và kiểm kê (${signed(total('stocktake'))})`],
       ]} />
-      <p className="admin-note">Sửa số tồn trực tiếp trong form sản phẩm không được ghi lại nên không có ở đây; muốn chỉnh tồn có dấu vết, hãy dùng <A href="/quan-tri/kiem-ke">Kiểm kê</A>. Đơn mô phỏng tạo sẵn không có mốc hủy, nên phần trả kho của chúng không hiện.</p>
+      <p className="admin-note">Sửa số tồn trực tiếp trong form sản phẩm (từ 05/12/2026) được ghi thành một phiếu kiểm kê có ghi chú “Sửa tồn trực tiếp trong form sản phẩm”; các lần sửa trước đó không có ở đây. Đơn mô phỏng tạo sẵn không có mốc hủy, nên phần trả kho của chúng không hiện.</p>
       {m.truncated && <p className="admin-note">Khoảng này có hơn {num(m.limit)} dòng; chỉ hiện {num(m.limit)} dòng mới nhất. Chọn khoảng ngày ngắn hơn để xem đủ.</p>}
       <FilterTabs label="Lọc theo loại" current={tab} tabs={[{ key: 'tat-ca', label: 'Tất cả', count: m.rows.length },
         ...(Object.keys(MOVE_KINDS) as Movement['kind'][]).map(k => ({ key: MOVE_KINDS[k][1], label: MOVE_KINDS[k][0], count: m.rows.filter(r => r.kind === k).length }))]} />

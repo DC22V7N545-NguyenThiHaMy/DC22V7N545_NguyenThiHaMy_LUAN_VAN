@@ -81,6 +81,21 @@ def test_stock_clerk_manages_suppliers_and_sees_their_log(client):
         cleanup('kho-ncc@hyma.vn')
 
 
+def test_a_supplier_name_taken_meanwhile_is_a_conflict_not_an_error(admin, monkeypatch):
+    """Two admins saving the same name at once: the second passes the name check, then the unique name refuses it."""
+    import app.services.suppliers as suppliers
+    monkeypatch.setattr(suppliers, 'check_name', lambda *args, **kwargs: None)
+    first = admin.post('/api/admin/suppliers', json={'name': 'Lưu cùng lúc'})
+    assert first.status_code == 201
+    try:
+        assert admin.post('/api/admin/suppliers', json={'name': 'Lưu cùng lúc'}).status_code == 409
+        other = admin.post('/api/admin/suppliers', json={'name': 'Lưu cùng lúc 2'}).json()
+        assert admin.put(f'/api/admin/suppliers/{other["id"]}', json={**other, 'name': 'Lưu cùng lúc'}).status_code == 409
+        assert admin.delete(f'/api/admin/suppliers/{other["id"]}').status_code == 200
+    finally:
+        assert admin.delete(f'/api/admin/suppliers/{first.json()["id"]}').status_code == 200
+
+
 def test_menu_is_saved_kept_when_left_out_and_reset(admin):
     content = admin.get('/api/site-content').json()
     assert [l['href'] for l in content['menu']['links']] == MENU_DEFAULT_HREFS and len(content['menu']['cards']) == 2
@@ -166,3 +181,20 @@ def test_revision_0027_adds_tables_and_columns_to_an_existing_database(tmp_path)
     upgrade_database(old)  # idempotent
     assert {'suppliers', 'static_pages'} <= set(inspect(old).get_table_names())
     assert {'supplier_id', 'supplier_name'} <= {c['name'] for c in inspect(old).get_columns('stock_receipts')}
+
+def test_stock_set_on_the_product_form_shows_in_the_stock_history(admin):
+    """A size's stock typed on the product form is kept as an adjustment (before → after) in the stock history."""
+    body = {'name': 'Thiết kế sửa tồn tay', 'description': 'Đầm kiểm thử lịch sử biến động kho khi sửa tồn trong form.', 'price': 450000,
+            'category_id': 1, 'brand_id': 1, 'thumbnail': '/static/images/dress-linen.jpg', 'stocks': {'S': 3, 'M': 3}, 'sizes': ['S', 'M']}
+    pid = admin.post('/api/admin/products', json=body).json()['id']
+    try:
+        saved = admin.put(f'/api/admin/products/{pid}', json={**body, 'stocks': {'S': 7, 'M': 3, 'L': 2}, 'sizes': ['S', 'M', 'L']})
+        assert saved.status_code == 200, saved.text
+        rows = [r for r in admin.get('/api/admin/stock-movements').json()['rows'] if r['product_id'] == pid and r['kind'] == 'stocktake']
+        assert sorted((r['size'], r['change']) for r in rows) == [('L', 2), ('S', 4)]
+        assert all('Sửa tồn trực tiếp' in r['note'] and r['by'] for r in rows)
+        # Saving again with the same numbers adds nothing.
+        admin.put(f'/api/admin/products/{pid}', json={**body, 'stocks': {'S': 7, 'M': 3, 'L': 2}, 'sizes': ['S', 'M', 'L']})
+        assert len([r for r in admin.get('/api/admin/stock-movements').json()['rows'] if r['product_id'] == pid and r['kind'] == 'stocktake']) == 2
+    finally:
+        admin.delete(f'/api/admin/products/{pid}')

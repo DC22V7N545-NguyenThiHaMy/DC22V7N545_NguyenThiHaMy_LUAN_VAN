@@ -192,7 +192,7 @@ def stats(start: date | None = None, end: date | None = None, low: int = Query(5
     return sales_stats(db, start, end, low, limit)
 
 @router.put('/products/{product_id}', dependencies=allow('san-pham'))
-def edit_product(product_id: int, payload: ProductIn, db=Depends(get_db)):
+def edit_product(product_id: int, payload: ProductIn, db=Depends(get_db), user=Depends(staff_user)):
     from app.services.commerce import notify_product_change
     validate_product(payload, db)
     product = db.get(Product, product_id)
@@ -204,12 +204,18 @@ def edit_product(product_id: int, payload: ProductIn, db=Depends(get_db)):
     keep = ({'season'} if payload.season is None else set()) | ({'design_code'} if 'design_code' not in payload.model_fields_set else set())
     for key, value in payload.model_dump(exclude={'stock', 'stocks', 'sizes', 'images', 'cost_price'} | keep).items(): setattr(product, key, value)
     existing = {v.size: v for v in product.variants}
+    # (variant, size, stock before, stock after) of every size, for the stock history (inventory.record_direct_edit).
+    stock_changes = []
     for size in payload.sizes:
         if size in existing:
+            stock_changes.append((existing[size], size, existing[size].stock, payload.stock_for(size)))
             existing[size].stock = payload.stock_for(size)
             existing[size].color = payload.color
             existing[size].hidden = False      # a removed size put back
-        else: product.variants.append(ProductVariant(size=size, color=payload.color, stock=payload.stock_for(size)))
+        else:
+            added = ProductVariant(size=size, color=payload.color, stock=payload.stock_for(size))
+            product.variants.append(added)
+            stock_changes.append((added, size, 0, added.stock))
     # A size taken off the list goes (25/11/2026: it used to stay at stock 0 and still showed), and so do the carts holding
     # it. A size that is in an order stays, at stock 0, so the order still shows what was bought.
     from app.models import CartItem, OrderItem
@@ -218,14 +224,17 @@ def edit_product(product_id: int, payload: ProductIn, db=Depends(get_db)):
         # Either way the size leaves every cart (25/11/2026: a hidden size was still sitting in a cart).
         db.execute(delete(CartItem).where(CartItem.product_variant_id == variant.id))
         if db.scalar(select(OrderItem.id).where(OrderItem.product_variant_id == variant.id).limit(1)):
+            stock_changes.append((variant, size, variant.stock, 0))
             variant.stock = 0
             variant.hidden = True
         else:
+            stock_changes.append((None, size, variant.stock, 0))
             product.variants.remove(variant)
     # No images sent (older form, scripts): keep the extra photos the design already had.
     extras = payload.images if payload.images is not None else [i.image_path for i in product.images if not i.is_primary and i.image_path != old_thumbnail]
     product.images = product_images(payload.thumbnail, extras)
     db.flush()
+    inventory.record_direct_edit(db, product, user, stock_changes)
     # Shoppers who saved the product hear about a price drop or a restock (in-app + e-mail).
     notified = notify_product_change(db, product, old_price, old_stock)
     db.commit()
@@ -1430,7 +1439,11 @@ def create_supplier(payload: SupplierIn, db=Depends(get_db), user=Depends(staff_
     from app.services.suppliers import check_name, serialize
     check_name(db, payload.name)
     supplier = Supplier(**payload.model_dump())
-    db.add(supplier); db.flush()
+    db.add(supplier)
+    # check_name runs first; the unique name still catches two admins saving the same name at the same moment.
+    try: db.flush()
+    except IntegrityError:
+        db.rollback(); raise HTTPException(409, 'Đã có nhà cung cấp mang tên này.')
     audit.record(db, user, 'supplier', f'Thêm nhà cung cấp “{supplier.name}”', None, payload.model_dump())
     db.commit()
     return serialize(supplier)
@@ -1442,6 +1455,9 @@ def edit_supplier(supplier_id: int, payload: SupplierIn, db=Depends(get_db), use
     check_name(db, payload.name, supplier.id)
     before = {k: getattr(supplier, k) for k in SUPPLIER_FIELDS}
     for key, value in payload.model_dump().items(): setattr(supplier, key, value)
+    try: db.flush()
+    except IntegrityError:
+        db.rollback(); raise HTTPException(409, 'Đã có nhà cung cấp mang tên này.')
     changed = [k for k in SUPPLIER_FIELDS if before[k] != getattr(supplier, k)]
     if changed:
         what = 'Ngừng hợp tác với' if changed == ['active'] and not supplier.active else 'Hợp tác lại với' if changed == ['active'] else 'Sửa nhà cung cấp'

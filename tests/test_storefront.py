@@ -127,3 +127,33 @@ def test_welcome_gift_offers_only_the_real_demo_vouchers():
     block=source.split('export const GIFT_CODES',1)[1].split('];',1)[0]
     assert re.findall(r"\['([A-Z0-9]+)'",block)==[code for code,*_ in DEMO_VOUCHERS]
     assert FREE_SHIPPING_FROM==999000 and '999.000đ' in source
+
+def test_discount_sort_lists_the_biggest_saving_first(client):
+    """sort=discount: the saving a shopper sees (against the struck-through price, after a running sale program) goes down."""
+    def saving(p):
+        reference = p['original_price'] if p['original_price'] and p['original_price'] > p['price'] else p['price']
+        return 1 - p['current_price'] / reference
+    items = client.get('/api/products', params={'sort': 'discount', 'limit': 60}).json()['items']
+    savings = [saving(p) for p in items]
+    assert savings[0] > 0
+    # The order is computed before rounding the program price down to 1.000đ, so neighbours may differ by a hair.
+    assert all(a >= b - 0.01 for a, b in zip(savings, savings[1:]))
+    on_sale = client.get('/api/products', params={'sort': 'discount', 'sale': 'true', 'limit': 60}).json()
+    assert on_sale['total'] and all(saving(p) > 0 for p in on_sale['items'])
+
+def test_accent_free_search_reads_fashion_words_with_their_accents(admin):
+    """"dam" is đầm (a dress), not the shade đậm; right after a colour it is the shade ("xanh dam" → xanh đậm)."""
+    from app.ai.semantic_search import with_accents
+    from app.services.search import fold
+    assert [with_accents(q) for q in ['dam', 'xanh dam', 'dam xanh', 'ao so mi']] == ['đầm', 'xanh đậm', 'đầm xanh', 'áo sơ mi']
+    category = next(c for c in admin.get('/api/categories').json() if 'dam' not in fold(c['name']) and 'vay' not in fold(c['name']))
+    body = {'name': 'Quần short xanh đậm thử tìm', 'description': 'Quần kiểm thử tìm kiếm không dấu.', 'price': 300000,
+            'category_id': category['id'], 'brand_id': 1, 'thumbnail': '/static/images/dress-linen.jpg', 'stock': 2, 'sizes': ['M']}
+    pid = admin.post('/api/admin/products', json=body).json()['id']
+    try:
+        found = lambda q: {p['id'] for p in admin.get('/api/products', params={'q': q, 'limit': 60}).json()['items']}
+        assert pid not in found('dam')
+        assert pid in found('xanh dam') and pid in found('xanh đậm')
+        assert pid in found('quan short xanh')
+    finally:
+        admin.delete(f'/api/admin/products/{pid}')

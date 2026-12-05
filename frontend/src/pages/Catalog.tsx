@@ -16,7 +16,7 @@ import type { ProductPage, SemanticResult } from '../types';
 const PRICES: [string, string][] = [['', 'Tất cả mức giá'], ['700000', 'Dưới 700.000đ'], ['1000000', 'Dưới 1.000.000đ'], ['1500000', 'Dưới 1.500.000đ'], ['2500000', 'Dưới 2.500.000đ']];
 const SIZES = ['S', 'M', 'L', 'XL', 'Freesize', '35', '36', '37', '38', '39'];
 // Under a clothesline (owner's spec images, 23/11/2026) the sort reads in capitals, newest first by default.
-const LINE_SORTS: [string, string][] = [['newest', 'Mới nhất'], ['featured', 'Sản phẩm nổi bật'], ['popular', 'Được yêu thích'], ['bestselling', 'Bán chạy nhất'], ['price-asc', 'Giá thấp đến cao'], ['price-desc', 'Giá cao đến thấp']];
+const LINE_SORTS: [string, string][] = [['newest', 'Mới nhất'], ['featured', 'Sản phẩm nổi bật'], ['popular', 'Được yêu thích'], ['bestselling', 'Bán chạy nhất'], ['discount', 'Giảm nhiều nhất'], ['price-asc', 'Giá thấp đến cao'], ['price-desc', 'Giá cao đến thấp']];
 
 /** The two grid sizes of the clothesline pages: big cards (4 a row, 2 on a phone) or small ones (6 a row, 3 on a phone). */
 function DensityIcon({ dense }: { dense: boolean }) {

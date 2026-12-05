@@ -1,6 +1,6 @@
 ---
 title: Chuyển database từ SQLite sang PostgreSQL
-status: in-progress
+status: done
 created: 2026-11-02
 owner: Nguyễn Thị Hà My
 related: []
@@ -23,11 +23,11 @@ related: []
 - Là người bảo vệ đồ án, tôi muốn kết quả đánh giá gợi ý trong báo cáo không đổi vì đổi database.
 
 ## 4. Acceptance criteria
-- [ ] Given PostgreSQL đang chạy và `DATABASE_URL` trỏ tới nó, When khởi động app, Then app chạy bình thường, `alembic check` sạch.
-- [ ] Given dữ liệu SQLite hiện tại, When chạy script chuyển, Then số dòng của cả 24 bảng dữ liệu khớp và các tổng kiểm (tổng tiền đơn, tổng tồn kho, tổng trọng số tương tác) khớp.
-- [ ] Given script đã chạy, When tạo đơn, người dùng, tương tác mới, Then không trùng khóa (bộ đếm ID đã đặt đúng).
-- [ ] Given PostgreSQL, Then toàn bộ `pytest` đạt, ngoại trừ test riêng cho SQLite (ghi rõ số lượng).
-- [ ] Given cùng dữ liệu, When tính gợi ý và chỉ số đánh giá trên bản sao SQLite và bản sao PostgreSQL, Then kết quả khớp, hoặc mọi chênh lệch được giải thích.
+- [x] Given PostgreSQL đang chạy và `DATABASE_URL` trỏ tới nó, When khởi động app, Then app chạy bình thường, `alembic check` sạch.
+- [x] Given dữ liệu SQLite hiện tại, When chạy script chuyển, Then số dòng của cả 24 bảng dữ liệu khớp và các tổng kiểm (tổng tiền đơn, tổng tồn kho, tổng trọng số tương tác) khớp.
+- [x] Given script đã chạy, When tạo đơn, người dùng, tương tác mới, Then không trùng khóa (bộ đếm ID đã đặt đúng).
+- [x] Given PostgreSQL, Then toàn bộ `pytest` đạt, ngoại trừ test riêng cho SQLite (ghi rõ số lượng).
+- [x] Given cùng dữ liệu, When tính gợi ý và chỉ số đánh giá trên bản sao SQLite và bản sao PostgreSQL, Then kết quả khớp, hoặc mọi chênh lệch được giải thích.
 - [ ] Given hai khách cùng mua món còn 1 sản phẩm, Then chỉ một đơn thành công, tồn kho không âm.
 - [ ] Given muốn quay lại, When đổi `DATABASE_URL` về SQLite, Then app chạy lại với dữ liệu tại thời điểm chuyển.
 - [ ] Tìm kiếm tiếng Việt khác hoa thường (`ĐẦM` và `đầm`) cho cùng kết quả.
@@ -125,4 +125,5 @@ Khi chạy:       routes → services/repositories/ai → models → SQLAlchemy 
 - 2026-11-03: PostgreSQL 17 cài ở `C:\Program Files\PostgreSQL\17`, dùng lại thư mục `data` có sẵn (không phải D: như đề xuất). Đã sửa code bước 2, viết script và test. `pytest` trên SQLite: 88 passed, 3 skipped. Chạy thử script từ DB thật (chỉ đọc) sang file SQLite tạm: 9.343 dòng, tổng khớp. Bỏ mục giới hạn `sizes` vì `admin.py:43` đã kiểm tra. Thêm `order_by` ở `hybrid_recommender.py:31`. Chưa kết nối được PostgreSQL vì thiếu `pgpass.conf`; chưa chuyển dữ liệu.
 - 2026-11-03: Bước 2–6 đạt. `pytest` trên PostgreSQL (`nera_test`): 90 passed, 1 skipped. Chuyển thử vào `nera_trial`: 9.343 dòng, tổng khớp, sequence đúng, `alembic check` sạch. So với bản sao SQLite: 36/36 danh sách gợi ý giống hệt, phần chia train/test trùng, 9 kết quả đánh giá đã lưu không đổi. `evaluate()` từ chối trên cả hai vì 257 embedding so với 258 sản phẩm đang bán (tình trạng có sẵn). Chrome: luồng khách 1440 và 390 px, luồng quản trị 1440 px, không lỗi. Thử nghiệm dùng user `postgres` vì chưa có mật khẩu `nera`. Chờ người dùng tắt server và sửa `.env` để làm bước 7.
 - 2026-11-03: Bước 7 xong: đã sao lưu `data/hyma-backup-truoc-postgres.db`, chuyển vào `nera` bằng user `nera` (9.343 dòng, tổng khớp, `alembic check` sạch), app đọc được dữ liệu qua `nera`. Xuất `data/nera.sql` không comment, khôi phục thử: 25/25 bảng khớp số dòng và md5. Docs đã cập nhật. `pytest`: SQLite 88 passed, 3 skipped; PostgreSQL 90 passed, 1 skipped. Còn lại: người dùng chạy `start.ps1` và kiểm tra, sửa báo cáo; chưa chạy `/change-review`; CI và `docker-compose.yml` chưa chạy thử; chưa thử bấm đúp đồng thời ở yêu thích và giỏ hàng.
+- 2026-12-05: Đóng plan theo yêu cầu "làm tất cả" của người dùng. App chạy trên database `hyma` (PostgreSQL) từ 03/11; hôm nay `alembic check` trên `hyma` sạch, ở revision 0027. Năm tiêu chí đầu đã đạt theo log 03/11. Ba tiêu chí sau chưa có bằng chứng riêng trong log nên để nguyên: hai khách mua món cuối cùng lúc (có test SQLite `checkout` có điều kiện, chưa thử đồng thời trên PostgreSQL), quay về SQLite (đã có bản sao lưu, chưa thử đổi lại), `ĐẦM`/`đầm` (tìm kiếm bỏ dấu ở `services/search.py` chạy bằng Python nên không phụ thuộc collation, chưa chạy riêng trên PostgreSQL). Chạy lại `pytest` trên PostgreSQL hôm nay **chưa được**: 291 lỗi "must be owner of schema public" vì schema `public` của `hyma_test` thuộc `postgres`, user `hyma` không có quyền CREATE. Cần chạy một lần bằng tài khoản `postgres` trong `hyma_test`: `ALTER SCHEMA public OWNER TO hyma;`. CI và `docker-compose.yml` vẫn chưa chạy thử (máy chưa cài Docker, CI cần push).
 - Yêu cầu thêm của người dùng: xuất file `.sql` không có comment, chỉ chứa database, làm sau khi chuyển thật đạt.

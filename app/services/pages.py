@@ -11,6 +11,7 @@ import json
 
 from fastapi import HTTPException
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 
 from app.models import StaticPage
 from app.services.help_content import INFO_PAGES
@@ -100,7 +101,12 @@ def create(db, payload, user):
     page = StaticPage(slug=slug, status='draft')
     _apply(page, payload, user)
     db.add(page)
-    db.flush()
+    # Two pages made from the same title at the same moment: the unique slug refuses the second.
+    try:
+        db.flush()
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(409, 'Đường dẫn này vừa có trang khác dùng. Lưu lại lần nữa.')
     return page
 
 

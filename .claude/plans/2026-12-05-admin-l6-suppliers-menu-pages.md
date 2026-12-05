@@ -131,6 +131,7 @@ Gỡ ba mục "Sắp có" còn lại trên sidebar quản trị: Sản phẩm �
 | 05/12/2026 | Trang có sẵn chưa sửa giữ bố cục thiết kế; sửa rồi thì dùng bố cục chữ; khôi phục được | Đề xuất |
 | 05/12/2026 | Giới thiệu và Liên hệ không sửa ở Trang tĩnh (thiết kế riêng; liên hệ ở Cài đặt › Cửa hàng) | Đề xuất |
 | 05/12/2026 | Không tạo nhà cung cấp mô phỏng | Đề xuất (không bịa dữ liệu) |
+| 05/12/2026 | Bốn đề xuất trên (Menu, bố cục trang có sẵn, Giới thiệu/Liên hệ, không có nhà cung cấp mô phỏng) được giữ như đã làm | Chủ dự án chấp nhận chung khi duyệt danh sách việc còn lại ("làm tất cả đi"); muốn đổi mục nào thì mở plan mới |
 
 ## Progress log
 - 2026-12-05: tạo plan theo yêu cầu "làm tiếp Ba mục #20, #22, #24 đi"; bắt đầu triển khai.

@@ -131,7 +131,7 @@ Cart.tsx (thanh toán) ← user.phone (đã có trong /api/auth/me)
 | Ngày | Quyết định | Người chốt |
 | --- | --- | --- |
 | 03/12/2026 | Bốn mục này đưa vào plan; giao diện thuần (Tổng quan, menu, thẻ đơn) đã làm riêng | Chủ dự án (chọn trong câu hỏi) |
-| 03/12/2026 | Email chỉ xem, không đổi trong hồ sơ (đổi email cần xác minh lại, ngoài phạm vi) | Đề xuất, chờ duyệt |
+| 03/12/2026 | Email chỉ xem, không đổi trong hồ sơ (đổi email cần xác minh lại, ngoài phạm vi) | Đề xuất; 05/12/2026 tách thành plan riêng `2026-12-05-change-email.md` (draft, chờ duyệt) |
 | 03/12/2026 | Không làm danh sách từng phiên (thiết bị, thời gian) vì cần thêm cột vào `sessions` | Đề xuất, chờ duyệt |
 | 05/12/2026 | Duyệt plan và triển khai cả bốn mục | Chủ dự án ("làm mục 1 đi") |
 | 05/12/2026 | Thay đổi so với bản 03/12 vì code đã đổi: đơn **đã hủy** không tính vào `used` (hủy đơn trả lại lượt dùng mã); `written` trả thêm `status` (duyệt đánh giá, revision 0017) và `active` (sản phẩm còn bán); `pending` chỉ gồm sản phẩm còn bán, vì `POST /reviews` từ chối sản phẩm đã ẩn | AI, theo code hiện tại |

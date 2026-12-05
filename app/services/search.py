@@ -54,7 +54,14 @@ def match(db, query: str) -> tuple[set[int], set[int]] | None:
                              Product.style, Product.description)
                       .outerjoin(Category, Category.id == Product.category_id).where(Product.active.is_(True))).all()
     typed = lower(query).split()
-    if typed and lower(query) != fold(query):          # accents typed: honour them first (step 0)
+    if typed and lower(query) == fold(query):
+        # Typed without accents: try the fashion words with their accents first, as the AI search reads them ("dam" →
+        # "đầm"), so "dam" no longer brings jeans named "xanh đậm". Nothing found that way: the accent-free match below.
+        from app.ai.semantic_search import with_accents
+        guess = with_accents(query)
+        if guess != fold(query):
+            typed = lower(guess).split()
+    if typed and ' '.join(typed) != fold(query):       # accents typed or given back: honour them first (step 0)
         own = [(row[0], lower(row[1]), lower(' '.join(filter(None, row[1:7])))) for row in rows]
         found = {pid for pid, _, text in own if _typed(typed, text)}
         if found:

@@ -2,7 +2,7 @@ import io
 import json
 from fastapi import APIRouter, Depends, HTTPException, UploadFile, File, Form, Query, Request
 from PIL import Image, ImageOps, UnidentifiedImageError
-from sqlalchemy import case, false, select, func, update
+from sqlalchemy import Float, case, cast, false, select, func, update
 from sqlalchemy.orm import Session
 from app.database import get_db
 from app.models import (Product, ProductVariant, Category, Brand,
@@ -135,6 +135,14 @@ def products(q: str = Query(default='', max_length=150), gender: str = '', categ
     elif sort == 'popular':
         popularity = select(Interaction.product_id, func.sum(Interaction.interaction_weight).label('score')).group_by(Interaction.product_id).subquery()
         statement = statement.outerjoin(popularity, Product.id == popularity.c.product_id).order_by(func.coalesce(popularity.c.score, 0).desc(), Product.id)
+    elif sort == 'discount':
+        # Biggest saving first, as the shopper sees it: against the struck-through price when there is one, after the
+        # running sale program's cut (services/pricing.py). Designs with no saving keep the catalogue order after them.
+        programs = running_sales(db)
+        percent = case({pid: program.percent for pid, program in programs.items()}, value=Product.id, else_=0) if programs else 0
+        reference = case((Product.original_price > Product.price, Product.original_price), else_=Product.price)
+        saving = 1 - cast(Product.price * (100 - percent), Float) / (cast(reference, Float) * 100)
+        statement = statement.order_by(saving.desc(), Product.id)
     elif sort == 'bestselling':
         # Best sellers (home page): how many times a design was bought, from the purchase events; not an AI ranking.
         sold = (select(Interaction.product_id, func.count(Interaction.id).label('sold')).where(Interaction.interaction_type == 'purchase')

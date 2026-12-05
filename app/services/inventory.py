@@ -135,8 +135,8 @@ def stock_movements(db, since, until, limit=MOVEMENT_LIMIT):
     """What moved each size's stock between two stored (naive UTC) times, newest first (plan 2026-12-05-admin-backlog-m, #6).
 
     Sources: goods-in slips (+), goods-out slips (−), stock counts (±, sizes that did not match), orders placed (−, cancelled ones included, since stock left when they were placed) and
-    orders cancelled (+, the stock given back, at the time of their "Đã hủy" event). Direct edits of stock on the product
-    form are not logged anywhere, so they are not here. Returns (rows, truncated)."""
+    orders cancelled (+, the stock given back, at the time of their "Đã hủy" event). Since 05/12/2026 a direct edit of
+    stock on the product form is kept as a stock count slip (record_direct_edit), so it shows here too. Returns (rows, truncated)."""
     from app.models import Order, OrderEvent, OrderItem
 
     def code(order_id):
@@ -256,6 +256,24 @@ def stocktake(db, product, actor, payload):
     db.add(slip)
     db.flush()
     for variant in product.variants: db.refresh(variant)
+    return slip
+
+
+DIRECT_EDIT_NOTE = 'Sửa tồn trực tiếp trong form sản phẩm'
+
+
+def record_direct_edit(db, product, actor, changes):
+    """Stock set by hand on the product form, kept as a stock count slip (expected = before, counted = after) so the
+    stock history and the stock counts list show who changed what. `changes`: [(variant or None, size, before, after)];
+    sizes that did not move are left out, and nothing is written when none moved. The caller commits."""
+    moved = [c for c in changes if c[2] != c[3]]
+    if not moved:
+        return None
+    slip = Stocktake(product_id=product.id, created_by=actor.id if actor else None, created_by_name=actor.full_name if actor else 'Hệ thống',
+                     note=DIRECT_EDIT_NOTE)
+    for variant, size, before, after in moved:
+        slip.items.append(StocktakeItem(variant_id=variant.id if variant is not None else None, size=size, expected=before, counted=after))
+    db.add(slip)
     return slip
 
 

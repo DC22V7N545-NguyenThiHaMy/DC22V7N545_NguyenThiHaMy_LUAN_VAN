@@ -32,7 +32,7 @@ Kế hoạch triển khai trước khi code. Đây là **quy ước của dự �
 | --- | --- |
 | [2026-10-25-auth-redesign.md](2026-10-25-auth-redesign.md) | done |
 | [2026-10-26-modernization.md](2026-10-26-modernization.md) | done |
-| [2026-11-02-postgresql-migration.md](2026-11-02-postgresql-migration.md) | in-progress |
+| [2026-11-02-postgresql-migration.md](2026-11-02-postgresql-migration.md) | done (pytest PG chờ đổi chủ schema `hyma_test`) |
 | [2026-11-02-user-avatar.md](2026-11-02-user-avatar.md) | done |
 | [2026-11-11-diversity-and-image-filters.md](2026-11-11-diversity-and-image-filters.md) | done |
 | [2026-11-20-product-season.md](2026-11-20-product-season.md) | done |
@@ -45,7 +45,7 @@ Kế hoạch triển khai trước khi code. Đây là **quy ước của dự �
 | [2026-12-03-admin-dashboard-charts.md](2026-12-03-admin-dashboard-charts.md) | done |
 | [2026-12-03-account-small-apis.md](2026-12-03-account-small-apis.md) | done (05/12/2026) |
 | [2026-12-03-account-addresses-returns-points.md](2026-12-03-account-addresses-returns-points.md) | done (A, B, C, 05/12/2026) |
-| [2026-12-05-admin-backlog.md](2026-12-05-admin-backlog.md) | in-progress (còn #16) |
+| [2026-12-05-admin-backlog.md](2026-12-05-admin-backlog.md) | done (#16 ẩn) |
 | [2026-12-05-admin-backlog-m.md](2026-12-05-admin-backlog-m.md) | done |
 | [2026-12-05-admin-l1-stock-reviews.md](2026-12-05-admin-l1-stock-reviews.md) | done |
 | [2026-12-05-admin-l2-categories-collections.md](2026-12-05-admin-l2-categories-collections.md) | done |
@@ -54,3 +54,4 @@ Kế hoạch triển khai trước khi code. Đây là **quy ước của dự �
 | [2026-12-05-admin-l5-roles.md](2026-12-05-admin-l5-roles.md) | done |
 | [2026-12-05-admin-settings-reconciliation.md](2026-12-05-admin-settings-reconciliation.md) | done |
 | [2026-12-05-admin-l6-suppliers-menu-pages.md](2026-12-05-admin-l6-suppliers-menu-pages.md) | done |
+| [2026-12-05-change-email.md](2026-12-05-change-email.md) | draft (chờ duyệt) |

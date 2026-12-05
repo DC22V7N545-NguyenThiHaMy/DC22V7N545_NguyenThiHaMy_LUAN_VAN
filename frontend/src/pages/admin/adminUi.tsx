@@ -30,7 +30,9 @@ export function IconAction({ kind, label, reason, ...props }: { kind: keyof type
    tab `?loc=`, a page tab `#id`, or a block `#id` on the page). An entry with no href is a feature HỲ.MA does not have
    yet: it is shown greyed with "Sắp có" and cannot be clicked (owner's choice; the list is in
    .claude/plans/2026-12-05-admin-backlog.md). Pages that exist but are not in the owner's table (brands, method &
-   evidence, A/B test, data, behaviour) sit in the group they belong to, so none of them is lost. */
+   evidence, A/B test, data, behaviour) sit in the group they belong to, so none of them is lost.
+   Since 05/12/2026 every entry has a page; "Thuộc tính" (#16) was taken out at the owner's request ("ẩn mục #16"): colour,
+   material and style stay columns of the product, edited in its form. */
 interface NavLeaf { label: string; href?: string }
 interface NavSub { label: string; href?: string; items?: NavLeaf[] }
 interface NavGroup { key: string; label: string; icon: string; subs: NavSub[] }
@@ -48,7 +50,7 @@ const ADMIN_NAV: NavGroup[] = [
   { key: 'san-pham', label: 'Sản phẩm', icon: 'shirt', subs: [
     { label: 'Sản phẩm', items: [
       { label: 'Tất cả sản phẩm', href: `${Q}/san-pham?loc=tat-ca` }, { label: 'Thêm sản phẩm', href: `${Q}/san-pham/moi` },
-      { label: 'Biến thể sản phẩm', href: `${Q}/bien-the` }, { label: 'Thuộc tính' }] },
+      { label: 'Biến thể sản phẩm', href: `${Q}/bien-the` }] },
     { label: 'Danh mục', items: [{ label: 'Tất cả danh mục', href: `${Q}/danh-muc` }, { label: 'Thương hiệu', href: `${Q}/thuong-hieu` }, { label: 'Danh mục cha', href: `${Q}/danh-muc?loc=cha` }, { label: 'Danh mục con', href: `${Q}/danh-muc?loc=con` }] },
     { label: 'Bộ sưu tập', items: [{ label: 'Tất cả bộ sưu tập', href: `${Q}/bo-suu-tap` }, { label: 'Đang hiển thị', href: `${Q}/bo-suu-tap?loc=dang-hien` }] },
     { label: 'Kho hàng', items: [

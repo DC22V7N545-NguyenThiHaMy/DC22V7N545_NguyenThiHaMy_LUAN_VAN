@@ -1,6 +1,6 @@
 ---
 title: Backlog quản trị — các mục "Sắp có" trên sidebar
-status: in-progress
+status: done
 created: 2026-12-05
 owner: chủ dự án (sơ đồ "Cấu trúc Sidebar quản trị đầy đủ ADMIN PANEL", 05/12/2026)
 related: [2026-12-03-account-small-apis.md, 2026-12-03-account-addresses-returns-points.md]
@@ -58,7 +58,7 @@ Dữ liệu hiện có được kiểm tra trong `app/models/__init__.py` ngày 
 | 13 | Marketing › Thông báo | M | Không | Bảng `notifications` đã có. Cần form gửi thông báo tới nhóm khách (phụ thuộc #11 nếu gửi theo nhóm). |
 | 14 | Marketing › Email marketing, Chiến dịch quảng bá | L | Có | Cần bảng chiến dịch. Dự án không gửi email thật (AGENTS §9), nên chỉ mô phỏng và ghi nhãn rõ. |
 | 15 | Phân tích › Hiệu quả marketing | M | Không/Có | Dựa trên voucher đã dùng; phụ thuộc #12 và #14 nếu muốn đo chiến dịch. |
-| 16 | Sản phẩm › Thuộc tính | M | Có thể | Màu, chất liệu, phong cách hiện là cột chữ trên `products`. Chuẩn hóa thành bảng là đổi schema lớn và ảnh hưởng văn bản CLIP. |
+| 16 | Sản phẩm › Thuộc tính | M | Có thể | Màu, chất liệu, phong cách hiện là cột chữ trên `products`. Chuẩn hóa thành bảng là đổi schema lớn và ảnh hưởng văn bản CLIP. **Ẩn khỏi sidebar 05/12/2026** theo yêu cầu chủ dự án ("ẩn mục #16"); không làm. |
 | 17 | Danh mục › Danh mục cha, Danh mục con | L | Có: `categories.parent_id` | Ảnh hưởng bộ lọc cửa hàng, menu, import CSV. |
 | 18 | Sản phẩm › Bộ sưu tập (Collections, Lookbook) | L | Có | Cần bảng bộ sưu tập (tên, ảnh bìa, danh sách sản phẩm có thứ tự) + màn hình sắp xếp + trang hiển thị ở cửa hàng. |
 | 19 | Sản phẩm › Kho hàng › Xuất kho, Kiểm kê | L | Có | Phiếu xuất và phiếu kiểm kê, cùng kiểu với `stock_receipts`. Tồn kho đổi trong transaction có điều kiện. |
@@ -110,4 +110,5 @@ Dữ liệu hiện có được kiểm tra trong `app/models/__init__.py` ngày 
 - 2026-12-05: xong đợt L phần 5 (#26 vai trò và phân quyền), chi tiết ở [2026-12-05-admin-l5-roles.md](2026-12-05-admin-l5-roles.md). Đợt L xong cả 5 phần; #9, #10 vẫn chờ plan tài khoản.
 - 2026-12-05: xong #9 (đổi trả & hoàn tiền) và #10 (thành viên: điểm thưởng + hạng) theo phần B, C của [2026-12-03-account-addresses-returns-points.md](2026-12-03-account-addresses-returns-points.md); sidebar Bán hàng › Đổi trả & hoàn tiền (3 link) và Khách hàng › Thành viên không còn "Sắp có".
 - 2026-12-05: xong #20 (nhà cung cấp), #22 phần Menu và #24 (trang tĩnh), chi tiết ở [2026-12-05-admin-l6-suppliers-menu-pages.md](2026-12-05-admin-l6-suppliers-menu-pages.md). Sidebar chỉ còn #16 Thuộc tính ghi "Sắp có".
+- 2026-12-05: ẩn #16 Thuộc tính theo yêu cầu chủ dự án ("làm tất cả đi, và ẩn mục #16"). Sidebar không còn mục "Sắp có"; backlog đóng.
 - 2026-12-05: xong #27 phần còn lại (Thông báo, Tích hợp) và #21 (Đối soát), chi tiết ở [2026-12-05-admin-settings-reconciliation.md](2026-12-05-admin-settings-reconciliation.md). Sidebar Hệ thống › Cài đặt và Bán hàng › Thanh toán không còn "Sắp có".

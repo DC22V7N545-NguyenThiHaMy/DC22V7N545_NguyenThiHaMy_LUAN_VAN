@@ -13,7 +13,7 @@ Làm sáu mục cỡ M trong [backlog](2026-12-05-admin-backlog.md): #6, #7, #11
 **endpoint admin mới hoặc thêm field**, nhưng **không thêm bảng hay cột** (không có revision Alembic).
 
 ## 2. Problem statement (đã kiểm tra trong code 05/12/2026)
-- **#6 Lịch sử biến động kho.** Tồn kho tăng qua phiếu nhập (`stock_receipts` + `stock_receipt_items`, có giờ và người nhập), giảm khi bán (`order_items` theo giờ đặt đơn) và tăng lại khi hủy đơn (`cancel_order`, sự kiện "Đã hủy" trong `order_events`). Sửa tồn trực tiếp ở form sản phẩm (kiểm kê) **không được ghi**, như docstring của `app/services/inventory.py` đã nói, nên không vào lịch sử được.
+- **#6 Lịch sử biến động kho.** Tồn kho tăng qua phiếu nhập (`stock_receipts` + `stock_receipt_items`, có giờ và người nhập), giảm khi bán (`order_items` theo giờ đặt đơn) và tăng lại khi hủy đơn (`cancel_order`, sự kiện "Đã hủy" trong `order_events`). Sửa tồn trực tiếp ở form sản phẩm (kiểm kê) **không được ghi**, như docstring của `app/services/inventory.py` đã nói, nên không vào lịch sử được. *Cập nhật 05/12/2026: đã gỡ, mỗi lần sửa tồn trong form sản phẩm được ghi thành phiếu kiểm kê (`inventory.record_direct_edit`).*
 - **#7 Tất cả đánh giá.** Bảng `reviews` có `simulated`; AI không đọc bảng này (chỉ `admin_ops`, `demo_data`). Hiện chưa có API admin nào cho đánh giá.
 - **#11 Phân nhóm khách hàng.** `GET /admin/users` chỉ trả số đơn. Không có tiền đã chi hay ngày mua gần nhất, nên không chia nhóm được. Báo cáo Khách hàng (đợt S) cũng thiếu đúng phần này.
 - **#13 Thông báo.** Bảng `notifications` và hàm `notify()` đã có. `notify()` mặc định **gửi kèm email** cho tài khoản thật. Gửi quảng bá hàng loạt không được gửi email (AGENTS §9: không gửi thật).

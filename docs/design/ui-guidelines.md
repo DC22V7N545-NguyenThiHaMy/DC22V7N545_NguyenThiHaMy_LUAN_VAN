@@ -1096,7 +1096,7 @@ Theo sơ đồ "Cấu trúc Sidebar quản trị đầy đủ ADMIN PANEL" của
 - **9 nhóm**: Tổng quan, Bán hàng, Sản phẩm, Khách hàng, Marketing, Trí tuệ nhân tạo, Nội dung website, Phân tích, Hệ thống. Mỗi nhóm là một nút có biểu tượng và mũi tên.
 - **Chỉ mở một nhóm một lúc.** Nhóm chứa trang đang mở tự mở khi chuyển trang. Bấm tiêu đề nhóm để mở/đóng; mở nhóm khác thì nhóm cũ đóng.
 - **Trong nhóm:** nhóm con (chữ xám 12px, ví dụ "Đơn hàng") và mục lá thụt vào, treo trên một vạch mảnh dưới biểu tượng nhóm. Mục đang xem vẫn là **dòng chanh chữ đen**, như trước.
-- **Mục chưa có màn hình** vẫn hiện (chủ dự án chọn "Hiện đủ"): chữ xám, nhãn viền "Sắp có" 11px, không bấm được (`aria-disabled`). Danh sách và độ lớn từng mục: `.claude/plans/2026-12-05-admin-backlog.md`.
+- **Mục chưa có màn hình** vẫn hiện (chủ dự án chọn "Hiện đủ"): chữ xám, nhãn viền "Sắp có" 11px, không bấm được (`aria-disabled`). Danh sách và độ lớn từng mục: `.claude/plans/2026-12-05-admin-backlog.md`. Từ 05/12/2026 không còn mục nào như vậy: các mục đã có trang, riêng "Thuộc tính" (#16) được ẩn theo yêu cầu chủ dự án; kiểu hiển thị "Sắp có" vẫn giữ trong `adminUi.tsx` cho mục sau này.
 - **Link tới một phần của trang:**
   - Tab dùng `#id` của tab, ví dụ `/quan-tri/ai#cau-hinh`, `/quan-tri/thong-ke#ban-chay`. Tab tự chuyển cả khi chỉ đổi `#` trên cùng trang.
   - Khối dùng id riêng và trang cuộn tới khối đó: `#ai-cf`, `#ai-clip` trên trang AI; `#giao-hang`, `#thanh-toan`, `#bao-mat`, `#giao-dien` trên Cài đặt.
@@ -1244,7 +1244,7 @@ Lấy theo hai nút trong khung tìm kiếm trên header; chỉ áp cho chuột 
 - Giữ nguyên: ô màu, ảnh, tên sản phẩm, nút đóng ×, chấm chuyển ảnh, logo, tab đang chọn.
 ### Nhà cung cấp, menu, trang tĩnh: backlog #20, #22, #24 (05/12/2026)
 
-Mã ở `pages/admin/Suppliers.tsx`, `pages/admin/Stock.tsx` (ô chọn và cột nhà cung cấp), `pages/admin/Content.tsx` (tab Menu, `PagesSection`), `components/Layout.tsx` (menu đầu trang), `pages/Journal.tsx` (`InfoPageView`). CSS là khối "Suppliers, header menu, information pages" cuối `editorial.css`. Plan: `.claude/plans/2026-12-05-admin-l6-suppliers-menu-pages.md`. Sau đợt này sidebar chỉ còn "Thuộc tính" (#16) ghi "Sắp có".
+Mã ở `pages/admin/Suppliers.tsx`, `pages/admin/Stock.tsx` (ô chọn và cột nhà cung cấp), `pages/admin/Content.tsx` (tab Menu, `PagesSection`), `components/Layout.tsx` (menu đầu trang), `pages/Journal.tsx` (`InfoPageView`). CSS là khối "Suppliers, header menu, information pages" cuối `editorial.css`. Plan: `.claude/plans/2026-12-05-admin-l6-suppliers-menu-pages.md`. Sau đợt này sidebar chỉ còn "Thuộc tính" (#16) ghi "Sắp có"; cùng ngày chủ dự án yêu cầu ẩn mục này ("ẩn mục #16"), nên sidebar không còn mục "Sắp có" nào. Màu, chất liệu, phong cách vẫn sửa trong form sản phẩm.
 
 - **Nhà cung cấp** (`/quan-tri/nha-cung-cap`): tab lọc Tất cả / Đang hợp tác / Đã ngừng; bảng tên (địa chỉ dòng nhỏ), liên hệ (điện thoại · email dòng nhỏ), Phiếu nhập, Số lượng, Tiền hàng (canh phải), Nhập gần nhất, trạng thái. Nút: sửa, xem phiếu nhập (mở Sản phẩm › Phiếu nhập đã lọc theo nhà cung cấp, một năm tính tới lần nhập cuối), ngừng / hợp tác lại, xóa. Nút xóa tắt kèm lý do khi đã có phiếu.
 - **Nhập hàng**: ô "Nhà cung cấp" (chỉ nhà cung cấp đang hợp tác, mặc định theo phiếu trước) đứng cạnh ngày nhập; ghi chú xuống một hàng riêng. Lịch sử nhập ghi tên nhà cung cấp. **Phiếu nhập**: cột Nhà cung cấp; ô chọn nhà cung cấp nằm trong khung khoảng ngày, áp dụng cùng nút "Xem".

@@ -86,6 +86,30 @@ PLAIN = {}
 for _key in GLOSSARY:
     PLAIN.setdefault(strip_accents(_key), _key)
 
+SHADES = {'dam': 'đậm', 'nhat': 'nhạt'}
+
+def with_accents(query):
+    """An accent-free query with the glossary's phrases given back their accents, longest first and the first meaning on
+    a collision, as interpret() reads them: 'dam nau' → 'đầm nâu', 'ao so mi' → 'áo sơ mi'. Other words stay as typed.
+    Right after a colour, "dam" / "nhat" are its shade ('xanh dam' → 'xanh đậm'), not a dress."""
+    words = [strip_accents(w) for w in re.findall(r'[\w\-]+', unicodedata.normalize('NFC', query.lower()))]
+    out, i = [], 0
+    while i < len(words):
+        if words[i] in SHADES and out and GLOSSARY.get(out[-1], (None, None))[1] == 'color':
+            out.append(SHADES[words[i]])
+            i += 1
+            continue
+        for size in range(min(MAX_WORDS, len(words) - i), 0, -1):
+            phrase = ' '.join(words[i:i + size])
+            if phrase in PLAIN:
+                out.append(PLAIN[phrase])
+                i += size
+                break
+        else:
+            out.append(words[i])
+            i += 1
+    return ' '.join(out)
+
 def interpret(query):
     """Translate a query into an English CLIP prompt plus detected attributes. Pure; never loads the model."""
     text = unicodedata.normalize('NFC', query.lower().strip())
