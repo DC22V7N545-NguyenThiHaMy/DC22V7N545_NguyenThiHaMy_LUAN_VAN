@@ -80,7 +80,9 @@ def upgrade():
         created = datetime.now(timezone.utc).replace(tzinfo=None)
         for code, description, kind, value, min_order, max_discount in DEMO_VOUCHERS:
             bind.execute(sa.text('INSERT INTO vouchers (code, description, kind, value, min_order, max_discount, usage_limit, used_count, expires_at, active, created_at) '
-                                 'VALUES (:c, :d, :k, :v, :m, :x, NULL, 0, NULL, 1, :t)'),
+                                 'VALUES (:c, :d, :k, :v, :m, :x, NULL, 0, NULL, 1, :t)')
+                         # Typed, so SQLAlchemy writes the timestamp itself: sqlite3's own datetime adapter is deprecated (3.12+).
+                         .bindparams(sa.bindparam('t', type_=sa.DateTime)),
                          {'c': code, 'd': description, 'k': kind, 'v': value, 'm': min_order, 'x': max_discount, 't': created})
 
 def downgrade():

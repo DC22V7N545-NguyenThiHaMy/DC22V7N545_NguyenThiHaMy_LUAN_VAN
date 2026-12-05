@@ -85,9 +85,12 @@ def test_integrations_name_keys_and_callbacks_but_never_secrets(admin, monkeypat
     assert not [value for value in secrets.values() if value in text]
     services = {i['key']: i for i in data['integrations']}
     assert all(services[k]['configured'] for k in ('email', 'google', 'facebook', 'vietqr', 'payos'))
-    assert 'SMTP_PASSWORD' in services['email']['env'] and services['database']['facts'] == [['Loại', 'SQLite']]
+    # The suite runs on SQLite by default and on PostgreSQL with TEST_DATABASE_URL (as in CI): name the one in use.
+    from app.database import engine
+    kind = {'postgresql': 'PostgreSQL', 'sqlite': 'SQLite'}[engine.dialect.name]
+    assert 'SMTP_PASSWORD' in services['email']['env'] and services['database']['facts'] == [['Loại', kind]]
     assert ['Webhook khai báo ở payOS', 'https://shop.example.vn/api/payments/payos/webhook'] in services['payos']['facts']
-    assert 'sqlite:' not in text  # the database URL never leaves the server
+    assert 'sqlite:' not in text and 'postgresql' not in text  # the database URL never leaves the server
 
 
 ORDER_DAY = datetime(2024, 3, 10, 5, 0)  # 12:00 in Việt Nam

@@ -180,7 +180,7 @@
 :root body.studio .plus-sale-photo { position: relative; justify-self: center; width: clamp(170px, 16vw, 228px); aspect-ratio: 3 / 4; margin-block: -12px; perspective: 900px; }
 /* The photo of the most reduced design, framed and floating. */
 :root body.studio .plus-sale-slides { position: relative; z-index: 1; display: block; width: 100%; height: 100%; overflow: hidden; border-radius: 18px;
-  background: #dbd9e5; box-shadow: 0 32px 52px -22px rgb(0 0 0 / .75), 0 0 0 1px rgb(255 255 255 / .14); }
+  background: #dbdae4; box-shadow: 0 32px 52px -22px rgb(0 0 0 / .75), 0 0 0 1px rgb(255 255 255 / .14); }
 :root body.studio .plus-sale-slide { position: absolute; inset: 0; display: block; }
 :root body.studio .plus-sale-slide > :is(picture, img) { display: block; width: 100%; height: 100%; }
 :root body.studio .plus-sale-slide img { width: 100%; height: 100%; object-fit: cover; }

@@ -57,6 +57,10 @@ def _hsl(h: float, s: float, l: float) -> tuple[float, float, float]:
 def recolour(r: int, g: int, b: int, text: bool, mode: str = 'fresh') -> tuple[float, float, float] | None:
     """The new colour for one espresso colour (0–255 channels) in the given skin, or None to leave it as it is."""
     h, l, s = colorsys.rgb_to_hls(r / 255, g / 255, b / 255)
+    # Saturation rounded so the thresholds and tints below come out the same on every Python: colorsys gives #b99d7d
+    # 0.29999999999999993 on 3.11 and 0.30000000000000004 on 3.13 (CI, Docker), which flipped ".3 <= s" (05/12/2026).
+    # Hue and lightness are computed the same way on both, and rounding them would move greys across a .5 boundary.
+    s = round(s, 9)
     deg = h * 360
     # Near-white cream already fits the fresh skin; the editorial skin wants it neutral too (owner, 24/11/2026: "còn màu
     # be của giao diện cũ"), so there only greys, cool colours and black are left as they are.

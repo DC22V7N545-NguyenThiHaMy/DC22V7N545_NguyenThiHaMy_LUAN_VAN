@@ -58,8 +58,11 @@ def upgrade():
             'SELECT product_id, id, size, stock FROM product_variants WHERE stock > 0 AND hidden = :no ORDER BY product_id, id'), {'no': False}):
         variants.setdefault(pid, []).append((vid, size, stock))
     stamp = datetime.now(timezone.utc).replace(tzinfo=None)  # UTC, naive, like app.models.now()
+    # created_at is typed so SQLAlchemy writes the timestamp (sqlite3's own datetime adapter is deprecated in 3.12+);
+    # received_at stays untyped because on SQLite it is copied from products.created_at as text.
     receipts, items = sa.table('stock_receipts', *[sa.column(c) for c in (
-        'id', 'product_id', 'received_at', 'created_by', 'created_by_name', 'cost_price', 'sale_price', 'note', 'simulated', 'created_at')]), \
+        'id', 'product_id', 'received_at', 'created_by', 'created_by_name', 'cost_price', 'sale_price', 'note', 'simulated')],
+        sa.column('created_at', sa.DateTime)), \
         sa.table('stock_receipt_items', *[sa.column(c) for c in ('receipt_id', 'variant_id', 'size', 'quantity')])
     for pid, price, created in bind.execute(sa.text('SELECT id, price, created_at FROM products ORDER BY id')).all():
         lines = variants.get(pid)

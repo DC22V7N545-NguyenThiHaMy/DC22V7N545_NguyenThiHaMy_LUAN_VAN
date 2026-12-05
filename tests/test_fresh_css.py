@@ -25,6 +25,14 @@ def test_espresso_browns_become_logo_colours():
     assert '#5f4f44' not in css and 'rgba(25, 17, 12' not in css and css.startswith('a{color:#')
 
 
+def test_a_colour_on_a_threshold_is_read_the_same_on_every_python():
+    # #b99d7d has a saturation of exactly 0.3; colorsys put it a hair below on Python 3.11 and a hair above on 3.13,
+    # so the copies built on one failed this suite on the other (05/12/2026). It is champagne on both.
+    hexed = lambda c: build_fresh_css._hex(*c)
+    assert hexed(build_fresh_css.recolour(0xb9, 0x9d, 0x7d, text=False)) == '#ffc83d'
+    assert hexed(build_fresh_css.recolour(0xb9, 0x9d, 0x7d, text=False, mode='editorial')) == '#777777'
+
+
 def test_copies_differ_from_their_sources_only_in_colours():
     # 22/11/2026: an early build dropped the space in "body :is(…)", which broke selectors (the preloader logo filled the
     # screen). Masking every colour, a copy must equal its source byte for byte.

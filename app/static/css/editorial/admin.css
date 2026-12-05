@@ -422,8 +422,8 @@
 }
 :root body.route-admin .bar-note { display: block; margin-top: 1px; font-size: 12px; font-weight: 400; color: var(--muted); }
 :root body.route-admin .bar-row.is-muted .bar-value { background: color-mix(in oklab, var(--ink) 22%, transparent); }
-:root body.route-admin .ab-note { margin: 0 0 16px; padding: 10px 14px; border-left: 3px solid var(--hyma-champagne, #9b9b9b); border-radius: 0 8px 8px 0;
-  background: color-mix(in oklab, var(--hyma-champagne, #9b9b9b) 14%, var(--white)); font-size: 14px; line-height: 1.55; color: var(--ink); }
+:root body.route-admin .ab-note { margin: 0 0 16px; padding: 10px 14px; border-left: 3px solid var(--hyma-champagne, #777777); border-radius: 0 8px 8px 0;
+  background: color-mix(in oklab, var(--hyma-champagne, #777777) 14%, var(--white)); font-size: 14px; line-height: 1.55; color: var(--ink); }
 :root body.route-admin .ab-charts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; margin-bottom: 18px; }
 :root body.route-admin .ab-charts h3 { margin: 0 0 10px; font-size: 14px; font-weight: 600; color: var(--ink); }
 @media (max-width: 900px) { :root body.route-admin .ab-charts { grid-template-columns: 1fr; } }
