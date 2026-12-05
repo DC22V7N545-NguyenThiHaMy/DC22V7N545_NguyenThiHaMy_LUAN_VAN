@@ -25,7 +25,7 @@ if __name__=='__main__':
         page.locator('.style-quiz').wait_for()
         page.get_by_role('button',name='Đóng',exact=True).click()
         page.goto(BASE+'/danh-rieng-cho-ban',wait_until='networkidle')
-        assert page.locator('.muse-portrait').count()==3
+        assert page.locator('.muse-frame').count()==3
         assert page.locator('.muse-page h1').inner_text().startswith('Gu của bạn.')
         page.screenshot(path=str(ROOT/'artifacts/atelier-foryou-guest.png'))
         page.goto(BASE+'/tai-khoan',wait_until='networkidle')

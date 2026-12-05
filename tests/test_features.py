@@ -111,6 +111,21 @@ def test_shop_the_look_builds_ready_outfits(client):
     stage = client.get('/api/looks?stage=true&limit=7').json()['looks']
     assert stage and all(look['cutout'] and look['cutout'].startswith('/static/images/cutout/') for look in stage)
     assert all(client.get(look['cutout']).status_code == 200 for look in stage)
+    # A stage look is the piece the model wears in her photo, plus only the pieces the owner names in STAGE_PIECES: no
+    # CLIP-picked pieces beside it (29/11/2026).
+    from pathlib import Path
+    from app.ai.outfit import STAGE_PIECES
+    assert all([item['id'] for item in look['items']] == [look['id'], *STAGE_PIECES.get(Path(look['items'][0]['thumbnail']).stem, ())]
+               for look in stage)
+    assert 'trong ảnh' in client.get('/api/looks?stage=true&limit=7').json()['message']
+    # The /phoi-do lookbook has its own line-up (29/11/2026): only the photos listed in BOOK_ORDER, never the home stage's.
+    from app.ai.outfit import BOOK_ORDER
+    book = client.get('/api/looks?stage=true&lineup=book&limit=12')
+    assert book.status_code == 200
+    assert all(Path(look['items'][0]['thumbnail']).stem in BOOK_ORDER for look in book.json()['looks'])
+    assert client.get('/api/looks?stage=true&lineup=shop').status_code == 422
+    # Looks without the stage still pair pieces around the main one.
+    assert all(len(look['items']) >= 3 for look in client.get('/api/looks?limit=4').json()['looks'])
 
 def test_recommendations_explain_with_a_history_item(user):
     history = {p['id'] for p in user.get('/api/history').json()}

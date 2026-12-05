@@ -35,6 +35,9 @@ def rate_limiter(limit, message='Bạn thao tác quá nhanh. Vui lòng thử l�
 throttle = rate_limiter(lambda: settings.rate_limit_per_minute)
 # Image and text search run CLIP on the CPU; without a limit a single client could keep the server busy.
 ai_throttle = rate_limiter(lambda: settings.ai_rate_limit_per_minute, 'Bạn tìm kiếm quá nhanh. Vui lòng thử lại sau ít phút.')
+# The shop assistant may run a CLIP search; its own counts, so chatting does not use up the search allowance.
+assistant_throttle = rate_limiter(lambda: settings.ai_rate_limit_per_minute, 'Bạn gửi tin hơi nhanh. Đợi một chút rồi hỏi tiếp nhé.')
+search_log_throttle = rate_limiter(lambda: settings.ai_rate_limit_per_minute)
 
 def verify_password(password, encoded):
     try:
@@ -72,7 +75,11 @@ def revoke_sessions(db, user_id):
 
 def public_user(user):
     import json
+    from app.services.permissions import permissions_of  # it imports this module
+    # `permissions`: the admin sidebar groups this account may use (plan 2026-12-05-admin-l5-roles); the server checks
+    # them on every admin request, the list only lets the pages hide what would be refused.
     return {'id': user.id, 'full_name': user.full_name, 'email': user.email, 'username': user.username, 'phone': user.phone,
             'avatar': user.avatar_path, 'role': user.role, 'google_linked': bool(user.google_sub),
             'facebook_linked': bool(user.facebook_id), 'has_password': bool(user.password_hash),
-            'preferences': json.loads(user.preferences)}
+            'preferences': json.loads(user.preferences), 'permissions': permissions_of(user),
+            'staff_role': user.staff_role.name if user.role == 'staff' and user.staff_role else None}

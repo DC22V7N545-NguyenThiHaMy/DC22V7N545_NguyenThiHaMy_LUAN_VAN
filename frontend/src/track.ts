@@ -1,6 +1,7 @@
 // Online evaluation: impressions and clicks of recommended products, batched to /api/rec-events.
 // The visitor id is a random per-browser id (no personal data); the A/B group is decided by the server.
-import { AUTOMATED, automationHeader } from './api';
+import { useEffect } from 'react';
+import { api, AUTOMATED, automationHeader } from './api';
 
 
 /** for_you: the automatic (A/B-tested) "for you" list; pick: the same page after the shopper chose a method; session: "because you just viewed". */
@@ -97,4 +98,26 @@ export async function sendFeedback(tracking: Tracking, productId: number, event:
 
 if (typeof window !== 'undefined') {
   window.addEventListener('pagehide', flush);
+}
+
+/**
+ * Logs a search made on the products page for the admin's "Từ khóa tìm kiếm nhiều" (plan 2026-12-03-admin-dashboard-charts):
+ * only once the words have stayed the same for SETTLE_MS and their first page of results is on screen, so letters typed on
+ * the way ("v", "va") are never counted; each search once per page load (the server also skips a repeat within 30 minutes).
+ * `results` is null while the results of these words are still loading. A failed send is dropped quietly.
+ */
+const SETTLE_MS = 1500;
+const loggedSearches = new Set<string>();
+export function useSearchLog(q: string, mode: 'keyword' | 'ai', results: number | null, firstPage: boolean) {
+  useEffect(() => {
+    const words = q.trim().replace(/\s+/g, ' ');
+    if (words.length < 2 || words.length > 80 || results === null || !firstPage) return;
+    const key = `${mode}:${words.toLowerCase()}`;
+    if (loggedSearches.has(key)) return;
+    const timer = window.setTimeout(() => {
+      loggedSearches.add(key);
+      void api('/search-log', { method: 'POST', body: { q: words, mode, results, visitor: visitorId() } }).catch(() => undefined);
+    }, SETTLE_MS);
+    return () => window.clearTimeout(timer);
+  }, [q, mode, results, firstPage]);
 }

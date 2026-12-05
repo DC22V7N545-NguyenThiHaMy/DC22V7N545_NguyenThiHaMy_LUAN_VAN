@@ -20,7 +20,7 @@ export function VietQRCard({ info, onReported, busy = false }: { info: VietQRInf
         ? <div className="vietqr-fallback"><Icon name="ticket" /><p>Chưa tải được ảnh QR. Bạn vẫn có thể chuyển khoản theo thông tin bên cạnh.</p></div>
         : <img src={info.image_url} alt={`Mã VietQR chuyển ${money(info.amount)} với nội dung ${info.content}`} width={280} height={340} onError={() => setFailed(true)} />}
       <div>
-        <span className="small-label">QUÉT BẰNG ỨNG DỤNG NGÂN HÀNG</span>
+        <span className="small-label">Quét bằng ứng dụng ngân hàng</span>
         <dl>
           {rows.filter(([, value]) => value).map(([label, value, copyLabel]) => (
             <div key={label}>

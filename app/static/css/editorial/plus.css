@@ -885,7 +885,8 @@ body.drawer-open { overflow: hidden; }
 /* ==== Shop by category as three app windows (owner's spec image, 22/11/2026) ========================================
    Wine-red panel fading to near-black → white window with a grey title bar and red/yellow/green dots → the model in the
    middle with a blue selection box round the garment → "HỲ.MA/FW'26" and "NEW DROP" either side of the head → blue pill button
-   with a speech-bubble tail. Four windows (22/11: ACCESSORIES added, windows made taller): four columns across nearly the whole page width, two below 1200px, a rail on phones. Home.tsx (DROP_WINDOWS). */
+   with a speech-bubble tail. Four windows (22/11: ACCESSORIES added, windows made taller): four columns across nearly the whole page width, two below 1200px, a rail on phones. Home.tsx (DROP_WINDOWS).
+   Kept by the owner after the unslop polish (01/12/2026: "Khôi phục kiểu cũ"). */
 :root:root body.studio .drop-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: clamp(14px, 1.1vw, 22px); margin-top: 28px; }
 :root:root body.studio .drop-card { display: block; container-type: inline-size; color: var(--ink); text-decoration: none; }
 :root:root body.studio .drop-panel { padding: clamp(16px, 1.9vw, 36px) clamp(16px, 1.9vw, 36px) clamp(20px, 2.3vw, 44px); border-radius: 4px; color: #1d1d1f;
@@ -893,8 +894,9 @@ body.drawer-open { overflow: hidden; }
 /* Caption under each panel: a rule, the category in mono capitals (left) and "Explore →" in italic mono (right). */
 :root:root body.studio .drop-caption { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-top: clamp(14px, 1.1vw, 20px);
   padding-top: clamp(12px, 1vw, 18px); border-top: 1.5px solid var(--ink); }
-:root:root body.studio .drop-caption b { font: 500 clamp(20px, 8.5cqi, 48px)/1 'JetBrains Mono', ui-monospace, monospace; letter-spacing: -0.03em; white-space: nowrap; }
-:root:root body.studio .drop-caption span { display: inline-flex; align-items: center; gap: .5em; font: italic 400 clamp(14px, 5.2cqi, 28px)/1 'JetBrains Mono', ui-monospace, monospace; white-space: nowrap; }
+/* Smaller category names (owner, 01/12/2026: "tên thẻ… có lớn quá không"). */
+:root:root body.studio .drop-caption b { font: 500 clamp(18px, 6cqi, 30px)/1 'JetBrains Mono', ui-monospace, monospace; letter-spacing: -0.02em; white-space: nowrap; }
+:root:root body.studio .drop-caption span { display: inline-flex; align-items: center; gap: .5em; font: italic 400 clamp(13px, 4cqi, 18px)/1 'JetBrains Mono', ui-monospace, monospace; white-space: nowrap; }
 :root:root body.studio .drop-caption svg { width: 1em; height: 1em; transition: transform .25s ease; }
 :root:root body.studio .drop-card:hover .drop-caption svg { transform: translateX(5px); }
 :root:root body.studio .drop-window { container-type: inline-size; display: flex; flex-direction: column; align-items: center; overflow: hidden;
@@ -907,8 +909,10 @@ body.drawer-open { overflow: hidden; }
 :root:root body.studio .drop-dots i { width: 12px; height: 12px; border-radius: 50%; background: #ff5f57; box-shadow: inset 0 0 0 .5px rgb(0 0 0 / .12); }
 :root:root body.studio .drop-dots i:nth-child(2) { background: #febc2e; }
 :root:root body.studio .drop-dots i:nth-child(3) { background: #28c840; }
-:root:root body.studio .drop-stage { position: relative; display: flex; justify-content: center; align-self: stretch; padding: 12cqi 0 0; }
-:root:root body.studio .drop-photo { position: relative; width: 70%; aspect-ratio: .54; }  /* 3:4 with 14% cut from each side (DROP_CROP in Home.tsx): a tall window */
+:root:root body.studio .drop-stage { position: relative; display: flex; justify-content: center; align-self: stretch; padding: 7cqi 0 0; }
+/* Larger models (owner, 01/12/2026: "kích thước các ảnh mẫu trong khung cửa sổ macOS to ra", then "lớn hơn tý nữa"):
+   70% → 86% → 98% of the window; the photos are on white, so they can run to the window's edges. */
+:root:root body.studio .drop-photo { position: relative; width: 98%; aspect-ratio: .54; }  /* 3:4 with 14% cut from each side (DROP_CROP in Home.tsx): a tall window */
 :root:root body.studio .drop-photo.is-whole img { object-fit: contain; }
 :root:root body.studio .drop-photo picture { display: contents; }
 :root:root body.studio .drop-photo img { display: block; width: 100%; height: 100%; object-fit: cover; mix-blend-mode: multiply; transition: transform .6s cubic-bezier(.2, .7, .2, 1); }
@@ -1633,13 +1637,12 @@ body.drawer-open { overflow: hidden; }
 :root:root:root body.studio .lb-piece-close { position: absolute; top: 14px; right: 14px; z-index: 2; display: grid; place-items: center; width: 34px; height: 34px; padding: 0; border: 0; border-radius: 50%; background: rgba(255, 255, 255, .92); color: var(--lb-ink); box-shadow: 0 2px 8px rgba(0, 0, 0, .12); cursor: pointer; }
 :root:root body.studio .lb-piece-close:hover { color: var(--lb-ink); }
 :root:root body.studio .lb-piece-close svg { width: 14px; height: 14px; }
-/* The piece's picture straight on the card's grey: a cut-out garment (or model) centred with a soft floor shadow; a plain
-   photo (no cut-out) fills the whole grey area instead of sitting in a second frame. */
+/* The piece's picture straight on the card's grey: the photo fills the whole grey area instead of sitting in a second frame. */
 :root:root body.studio .lb-piece-photo { position: relative; flex: 1 1 auto; min-height: 240px; overflow: hidden; border-radius: 2px; background: #ededeb; }
-:root:root:root body.studio .lb-piece-photo.is-cut img { position: absolute; inset: 56px 48px 30px; width: calc(100% - 96px); height: calc(100% - 86px); max-height: none;
-  object-fit: contain; filter: drop-shadow(0 18px 16px rgba(0, 0, 0, .14)); }
 :root:root:root body.studio .lb-piece-photo.is-photo picture { position: absolute; inset: 0; display: block; }
-:root:root:root body.studio .lb-piece-photo.is-photo img { position: absolute; inset: 0; display: block; width: 100%; height: 100%; max-height: none; object-fit: cover; }
+/* The piece card shows the product's second photo whole (29/11/2026), as its page's gallery does. */
+:root:root:root body.studio .lb-piece-photo.is-photo img { position: absolute; inset: 0; display: block; width: 100%; height: 100%; max-height: none; object-fit: contain;
+  mix-blend-mode: multiply; filter: none; }  /* its white ground melts into the card's grey, as on the product page */
 :root:root body.studio .lb-piece-body { display: grid; gap: 6px; padding: 19px 19px 21px; font: 400 14px/1.4 'JetBrains Mono', ui-monospace, monospace; }
 :root:root body.studio .lb-piece-body b { font: 500 15px/1.4 'JetBrains Mono', ui-monospace, monospace; letter-spacing: .06em; text-transform: uppercase; }
 :root:root body.studio .lb-piece-body .is-sale { color: #d7191f; }
@@ -1725,7 +1728,7 @@ body.drawer-open { overflow: hidden; }
 /* Owner, 24/11/2026: the quantity box on a light grey ground; the two promises sit under the price with a little air. */
 :root:root:root:root body.studio .detail-copy .detail-quantity { background: #efefed; border-color: #efefed; }
 :root:root:root:root body.studio .detail-copy .detail-quantity button { background: transparent; }
-:root:root:root:root body.studio .detail-copy > .detail-perks { margin: 6px 0 4px; padding: 16px 0; border-top: 1px solid var(--hyma-border, #e9e9e9); border-bottom: 1px solid var(--hyma-border, #e9e9e9); }
+:root:root:root:root body.studio :is(.detail-copy, .detail-buybox) > .detail-perks { margin: 6px 0 4px; padding: 16px 0; border-top: 1px solid var(--hyma-border, #e9e9e9); border-bottom: 1px solid var(--hyma-border, #e9e9e9); }
 :root:root:root:root body.studio .detail-accordions .detail-description { margin: 0 0 18px; }
 /* Free shipping as in the owner's screenshot (24/11/2026): a dark truck, the words in bold teal on a pale teal band. */
 :root:root:root:root body.studio .detail-perks .detail-perk-ship { display: flex; align-items: center; gap: 12px; }
@@ -1763,7 +1766,6 @@ body.drawer-open { overflow: hidden; }
 :root:root:root:root body.studio .detail-tile { position: relative; display: block; aspect-ratio: 1 / 1; overflow: hidden; padding: 0; border: 0; border-radius: 0; background: #f0f0f0; cursor: zoom-in; }
 :root:root:root:root body.studio .detail-tile :is(picture, img) { display: block; width: 100%; height: 100%; }
 :root:root:root:root body.studio .detail-tile img { object-fit: cover; transition: scale .6s cubic-bezier(.2, .7, .2, 1); }
-:root:root:root:root body.studio .detail-tile.is-cut img { padding: 9%; object-fit: contain; filter: drop-shadow(0 18px 16px rgba(0, 0, 0, .14)); }
 /* The whole photo shows the whole design: contained, its white ground melting into the tile's grey. */
 :root:root:root:root body.studio .detail-tile.is-whole img { object-fit: contain; mix-blend-mode: multiply; }
 /* No enlarging under the pointer (owner, 24/11/2026): the picture stays still; only the round magnifier appears. */
@@ -1805,7 +1807,6 @@ body.drawer-open { overflow: hidden; }
 :root:root body.studio .gallery-lightbox-picture :is(picture, img) { display: block; width: 100%; height: 100%; }
 :root:root body.studio .gallery-lightbox-picture img { object-fit: cover; }
 :root:root body.studio .gallery-lightbox-picture.is-whole img { object-fit: contain; mix-blend-mode: multiply; padding: 5% 6% 2%; }
-:root:root body.studio .gallery-lightbox-picture.is-cut img { object-fit: contain; padding: 10% 14% 14%; filter: drop-shadow(0 26px 22px rgba(0, 0, 0, .16)); }
 :root:root body.studio .gallery-lightbox-caption { position: absolute; left: 22px; top: 20px; color: #767676; font: 500 12px/1 'JetBrains Mono', ui-monospace, monospace; letter-spacing: .08em; text-transform: uppercase; }
 :root:root body.studio .gallery-lightbox-dots { position: absolute; left: 50%; bottom: 42px; display: flex; gap: 9px; translate: -50% 0; }
 :root:root:root body.studio .gallery-lightbox-dots button { width: 5px; height: 5px; padding: 0; border: 0; border-radius: 50%; background: #9a9a9a; cursor: pointer; transition: width .2s ease, height .2s ease, background .2s ease; }
@@ -1889,23 +1890,23 @@ body.drawer-open { overflow: hidden; }
 /* Spacing of the info column (owner, 24/11/2026: "khoảng cách cho đẹp mắt"): one rhythm from top to bottom.
    Name block tight (label, name, SKU, rating); then 24px steps between groups (price, promises, options, sizes,
    quantity, buttons), 10–12px inside a group (a label and its boxes), and air before the sections. */
-:root:root:root:root:root body.studio .detail-copy > .small-label { display: block; margin: 0 0 14px; }
-:root:root:root:root:root body.studio .detail-copy > h1 { margin: 0; }
-:root:root:root:root:root body.studio .detail-copy > .detail-sku { margin: 18px 0 0; }
-:root:root:root:root:root body.studio .detail-copy > .detail-rating { margin: 12px 0 0; row-gap: 10px; }
-:root:root:root:root:root body.studio .detail-copy > .detail-demo-tag { display: inline-block; margin: 10px 0 0; }
-:root:root:root:root:root body.studio .detail-copy > .detail-rating-note { margin: 8px 0 0; }
-:root:root:root:root:root body.studio .detail-copy > .detail-price { margin: 26px 0 0; padding: 0; border: 0; }
-:root:root:root:root:root body.studio .detail-copy > .detail-perks { display: grid; gap: 14px; margin: 24px 0 0; padding: 20px 0; }
-:root:root:root:root:root body.studio .detail-copy > .detail-perks > * { margin: 0; }
-:root:root:root:root:root body.studio .detail-copy > .detail-option { margin: 26px 0 0; }
-:root:root:root:root:root body.studio .detail-copy > .detail-option + .detail-option { margin-top: 22px; }
+:root:root:root:root:root body.studio :is(.detail-copy, .detail-buybox) > .small-label { display: block; margin: 0 0 14px; }
+:root:root:root:root:root body.studio :is(.detail-copy, .detail-buybox) > h1 { margin: 0; }
+:root:root:root:root:root body.studio :is(.detail-copy, .detail-buybox) > .detail-sku { margin: 18px 0 0; }
+:root:root:root:root:root body.studio :is(.detail-copy, .detail-buybox) > .detail-rating { margin: 12px 0 0; row-gap: 10px; }
+:root:root:root:root:root body.studio :is(.detail-copy, .detail-buybox) > .detail-demo-tag { display: inline-block; margin: 10px 0 0; }
+:root:root:root:root:root body.studio :is(.detail-copy, .detail-buybox) > .detail-rating-note { margin: 8px 0 0; }
+:root:root:root:root:root body.studio :is(.detail-copy, .detail-buybox) > .detail-price { margin: 26px 0 0; padding: 0; border: 0; }
+:root:root:root:root:root body.studio :is(.detail-copy, .detail-buybox) > .detail-perks { display: grid; gap: 14px; margin: 24px 0 0; padding: 20px 0; }
+:root:root:root:root:root body.studio :is(.detail-copy, .detail-buybox) > .detail-perks > * { margin: 0; }
+:root:root:root:root:root body.studio :is(.detail-copy, .detail-buybox) > .detail-option { margin: 26px 0 0; }
+:root:root:root:root:root body.studio :is(.detail-copy, .detail-buybox) > .detail-option + .detail-option { margin-top: 22px; }
 :root:root:root:root:root body.studio .detail-copy .detail-option-label { margin-bottom: 12px; }
-:root:root:root:root:root body.studio .detail-copy > .detail-size-label { margin: 28px 0 12px; }
-:root:root:root:root:root body.studio .detail-copy > .detail-stock { margin: 12px 0 0; }
-:root:root:root:root:root body.studio .detail-copy > .detail-purchase-row { margin: 24px 0 0; }
-:root:root:root:root:root body.studio .detail-copy > .detail-actions { margin: 24px 0 0; }
-:root:root:root:root:root body.studio .detail-copy > .detail-buy-now { margin-top: 10px; }
+:root:root:root:root:root body.studio :is(.detail-copy, .detail-buybox) > .detail-size-label { margin: 28px 0 12px; }
+:root:root:root:root:root body.studio :is(.detail-copy, .detail-buybox) > .detail-stock { margin: 12px 0 0; }
+:root:root:root:root:root body.studio :is(.detail-copy, .detail-buybox) > .detail-purchase-row { margin: 24px 0 0; }
+:root:root:root:root:root body.studio :is(.detail-copy, .detail-buybox) > .detail-actions { margin: 24px 0 0; }
+:root:root:root:root:root body.studio :is(.detail-copy, .detail-buybox) > .detail-buy-now { margin-top: 10px; }
 :root:root:root:root:root body.studio .detail-copy > .detail-accordions { margin-top: 44px; }
 
 @font-face { font-family: 'Instrument Serif'; font-style: normal; font-weight: 400; font-display: swap; src: url(/static/fonts/instrumentserif-vietnamese.woff2) format('woff2');
@@ -1914,9 +1915,9 @@ body.drawer-open { overflow: hidden; }
 /* ==== Product info typography as in the owner's screenshot (24/11/2026; content unchanged). The name in the upright
    Instrument Serif, sentence case, dark ink; SKU, price, labels, options, sizes and the sections' text in JetBrains
    Mono; the chosen colour and style as solid black boxes with white mono capitals; the size cells with 2px lines. ==== */
-:root:root:root:root:root body.studio .detail-copy > h1 { color: #1d2430; font: 400 clamp(40px, 3.6vw, 62px)/1.04 'Instrument Serif', 'Times New Roman', serif; letter-spacing: -.01em; text-transform: none; }
-:root:root:root:root:root body.studio .detail-copy > .detail-price { font: 500 21px/1.2 'JetBrains Mono', ui-monospace, monospace; letter-spacing: .01em; }
-:root:root:root:root:root body.studio .detail-copy > .detail-price .old-price { font-size: 15px; }
+:root:root:root:root:root body.studio :is(.detail-copy, .detail-buybox) > h1 { color: #1d2430; font: 400 clamp(40px, 3.6vw, 62px)/1.04 'Instrument Serif', 'Times New Roman', serif; letter-spacing: -.01em; text-transform: none; }
+:root:root:root:root:root body.studio :is(.detail-copy, .detail-buybox) > .detail-price { font: 500 21px/1.2 'JetBrains Mono', ui-monospace, monospace; letter-spacing: .01em; }
+:root:root:root:root:root body.studio :is(.detail-copy, .detail-buybox) > .detail-price .old-price { font-size: 15px; }
 :root:root:root:root:root body.studio .detail-copy :is(.detail-option-label, .detail-size-label > span) { font: 500 15px/1.3 'JetBrains Mono', ui-monospace, monospace; }
 :root:root:root:root:root body.studio .detail-copy .detail-chip.is-active { min-height: 46px; padding: 0 18px; border-color: #111111; background: #111111; color: #ffffff;
   font: 700 15px/1 'JetBrains Mono', ui-monospace, monospace; letter-spacing: .06em; text-transform: uppercase; }
@@ -1928,10 +1929,10 @@ body.drawer-open { overflow: hidden; }
 :root:root:root:root:root body.studio .detail-copy .detail-perks { font-size: 14px; }
 :root:root:root:root:root body.studio .detail-accordions .accordion-content :is(p, li, dt, dd, td, th) { font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 14.5px; line-height: 1.7; }
 @media (prefers-color-scheme: dark) {
-  :root:root:root:root:root:root:not([data-theme="light"]) body.studio .detail-copy > h1 { color: #f2f2f2; }
+  :root:root:root:root:root:root:not([data-theme="light"]) body.studio :is(.detail-copy, .detail-buybox) > h1 { color: #f2f2f2; }
   :root:root:root:root:root:root:not([data-theme="light"]) body.studio .detail-copy .detail-chip.is-active { border-color: #f2f2f2; background: #f2f2f2; color: #111111; }
 }
-:root[data-theme="dark"]:root:root:root:root:root body.studio .detail-copy > h1 { color: #f2f2f2; }
+:root[data-theme="dark"]:root:root:root:root:root body.studio :is(.detail-copy, .detail-buybox) > h1 { color: #f2f2f2; }
 :root[data-theme="dark"]:root:root:root:root:root body.studio .detail-copy .detail-chip.is-active { border-color: #f2f2f2; background: #f2f2f2; color: #111111; }
 :root:root:root:root:root body.studio .detail-copy :is(.detail-rating-note, .demo-review-tag, .detail-perk-note) { font-family: 'JetBrains Mono', ui-monospace, monospace; }
 :root:root:root:root:root body.studio .detail-copy .detail-rating-note { font-size: 12.5px; }
@@ -1940,3 +1941,279 @@ body.drawer-open { overflow: hidden; }
   :root:root:root:root:root body.studio .detail-copy .detail-rating { font-size: 13px; }
 }
 @media (max-width: 600px) { :root:root:root:root:root body.studio .detail-copy .detail-perks :is(> div, > details, summary, .detail-perk-ship span) { font-size: 12.5px; } }
+
+/* ---- "Tất cả áo": a table of polaroids under the title (owner's sample, 28/11/2026; frontend/src/components/PolaroidBoard.tsx)
+   Each photo sits at --x/--y (% of the table), --w wide, tilted --r, in a cream or black frame whose border follows its own
+   width. Words lie between the photos. One drop onto the table when the page opens; a photo straightens and lifts when
+   pointed at or focused. Neutral colours only, so the fresh and editorial copies keep them. */
+:root:root body.studio .polaroid-board {
+  --pb-paper: #eeeeee; --pb-ink: #111111; --pb-dark: #161616; --pb-on-dark: #f2f2f0; --pb-photo: #e9e9e9;
+  --pb-shadow: 0 16px 32px rgba(17, 17, 17, .16), 0 3px 8px rgba(17, 17, 17, .10);
+  --pb-lift: 0 30px 50px rgba(17, 17, 17, .22), 0 6px 14px rgba(17, 17, 17, .12);
+  margin: clamp(4px, 1.2vw, 20px) 0 clamp(28px, 3vw, 52px);
+}
+:root[data-theme="dark"] body.studio .polaroid-board { --pb-shadow: 0 16px 32px rgba(0, 0, 0, .55), 0 3px 8px rgba(0, 0, 0, .4); --pb-lift: 0 30px 50px rgba(0, 0, 0, .65), 0 6px 14px rgba(0, 0, 0, .45); }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) body.studio .polaroid-board { --pb-shadow: 0 16px 32px rgba(0, 0, 0, .55), 0 3px 8px rgba(0, 0, 0, .4); --pb-lift: 0 30px 50px rgba(0, 0, 0, .65), 0 6px 14px rgba(0, 0, 0, .45); }
+}
+:root:root:root body.studio .polaroid-meta { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin: 0;
+  font: 500 11px/1.5 'JetBrains Mono', ui-monospace, monospace; letter-spacing: .14em; text-transform: uppercase; color: var(--hyma-muted, #767676); }
+:root:root:root body.studio .polaroid-meta.is-foot button { min-height: 32px; padding: 0; border: 0; background: none; font: inherit; letter-spacing: inherit;
+  text-transform: inherit; color: var(--hyma-text, #111111); text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
+:root:root:root body.studio .polaroid-meta.is-foot button:hover { text-decoration-thickness: 2px; }
+:root:root:root body.studio .polaroid-meta.is-foot button:focus-visible { outline: 2px solid var(--hyma-text, #111111); outline-offset: 4px; }
+:root:root body.studio .polaroid-table { position: relative; aspect-ratio: 1680 / 760; margin: clamp(10px, 1.4vw, 22px) 0; }
+:root:root:root body.studio .polaroid-word { position: absolute; left: var(--x); top: var(--y); z-index: 1; transform: rotate(var(--r)); transform-origin: 0 50%;
+  margin: 0; font: 700 clamp(20px, 3.3vw, 60px)/1.05 'JetBrains Mono', ui-monospace, monospace; letter-spacing: -0.03em; white-space: pre;
+  color: var(--hyma-text, #111111); pointer-events: none; user-select: none; }
+:root:root:root body.studio .polaroid-word.is-m { font-size: clamp(16px, 2.2vw, 40px); }
+:root:root:root body.studio .polaroid-word.is-s { font-size: clamp(11px, 1vw, 17px); font-weight: 500; letter-spacing: .02em; }
+:root:root:root body.studio .polaroid { position: absolute; left: var(--x); top: var(--y); z-index: calc(2 + var(--i)); display: block; width: var(--w);
+  padding: calc(var(--w) * .065) calc(var(--w) * .065) 0; background: var(--pb-paper); color: var(--pb-ink); text-decoration: none;
+  box-shadow: var(--pb-shadow); transform: rotate(var(--r)); transform-origin: 50% 60%; container-type: inline-size;
+  transition: transform .35s cubic-bezier(.2, .8, .2, 1), box-shadow .35s ease; }
+:root:root:root body.studio .polaroid.is-dark { background: var(--pb-dark); color: var(--pb-on-dark); }
+:root:root:root body.studio .polaroid:is(:hover, :focus-visible) { z-index: 40; transform: rotate(calc(var(--r) * .3)) translateY(-6px) scale(1.035); box-shadow: var(--pb-lift); }
+:root:root:root body.studio .polaroid:focus-visible { outline: 2px solid var(--hyma-text, #111111); outline-offset: 5px; }
+:root:root:root body.studio .polaroid-photo { display: block; aspect-ratio: 4 / 5; overflow: hidden; background: var(--pb-photo); }
+:root:root:root body.studio .polaroid.is-square .polaroid-photo { aspect-ratio: 1 / 1; }
+:root:root:root body.studio .polaroid.is-wide .polaroid-photo { aspect-ratio: 5 / 4; }
+:root:root:root body.studio .polaroid-photo img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 28%; }
+/* The caption is the product's Vietnamese name (01/12/2026), longer than the English half it used to show: up to two lines,
+   then an ellipsis. */
+:root:root:root body.studio .polaroid-caption { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; margin: .85em 0 1.05em; padding: 0; overflow: hidden; overflow-wrap: anywhere;
+  font: 700 clamp(11px, 6.4cqi, 21px)/1.15 'JetBrains Mono', ui-monospace, monospace; letter-spacing: .02em; text-transform: uppercase; }
+@media (prefers-reduced-motion: no-preference) {
+  :root:root:root body.studio .polaroid { animation: polaroid-drop .7s cubic-bezier(.2, .8, .2, 1) backwards; animation-delay: calc(var(--i) * 70ms); }
+  @keyframes polaroid-drop { from { opacity: 0; transform: translateY(-34px) rotate(calc(var(--r) * 2)) scale(1.06); } }
+}
+@media (prefers-reduced-motion: reduce) { :root:root:root body.studio .polaroid { transition: none; } }
+@media (max-width: 700px) {
+  :root:root body.studio .polaroid-table { aspect-ratio: 3 / 4.3; }
+  :root:root:root body.studio .polaroid-word { font-size: 8.4vw; }
+  :root:root:root body.studio .polaroid-word.is-s { font-size: max(11px, 3.4vw); }
+  :root:root:root body.studio .polaroid-meta { letter-spacing: .1em; }
+  :root:root:root body.studio .polaroid-meta:not(.is-foot) span:nth-child(2) { display: none; }
+  :root:root:root body.studio .polaroid-meta.is-foot button { min-height: 40px; }
+}
+
+/* ---- The shop's short film above the journal (owner, 29/11/2026; HomeFilms.tsx) ----------------------------------------
+   As in the owner's picture of a brand page: a tall upright film (3:4 since the same day, "rộng ra tí"; nearly a screen high) with nothing written on it,
+   and beside it an italic serif kicker, a big bold title and a short paragraph. The square film is cropped to its middle,
+   where the TV and the bag stand. On a phone the film comes first, then the words. */
+:root:root body.studio .home-film-story { display: grid; grid-template-columns: 1fr 1fr; align-items: center; gap: clamp(32px, 6vw, 120px); }
+:root:root:root body.studio .home-film { position: relative; justify-self: center; height: min(880px, 86vh); max-width: 100%; aspect-ratio: 3 / 4; overflow: hidden;
+  background: #111111; }
+:root:root:root body.studio .home-film :is(picture, img.home-film-media, video.home-film-media) { position: absolute; inset: 0; display: block; width: 100%;
+  height: 100%; max-width: none; object-fit: cover; object-position: 55% 50%; }
+:root:root:root body.studio .home-film picture img { width: 100%; height: 100%; object-fit: cover; }
+:root:root:root body.studio .home-film-video { opacity: 0; transition: opacity .6s ease; }
+:root:root:root body.studio .home-film-video.is-shown { opacity: 1; }
+:root:root:root body.studio .home-film-toggle { position: absolute; right: 14px; bottom: 14px; z-index: 2; display: grid; place-items: center; width: 40px;
+  height: 40px; padding: 0; border: 1px solid rgb(255 255 255 / .5); border-radius: 50%; background: rgb(0 0 0 / .45); color: #ffffff; cursor: pointer; }
+:root:root:root body.studio .home-film-toggle svg { width: 16px; height: 16px; }
+:root:root:root body.studio .home-film-toggle:focus-visible { outline: 3px solid #ffffff; outline-offset: 2px; }
+:root:root:root body.studio .home-film-copy { max-width: 500px; }
+:root:root:root body.studio .home-film-kicker { display: block; font: italic 400 clamp(28px, 2.6vw, 40px)/1.1 'Instrument Serif', 'Times New Roman', serif; }
+/* The site sets every text in JetBrains Mono with !important (editorial.css); the kicker keeps the serif italic, as the
+   "Shop *by* Category" accents do. Its words ("Lên sóng") need no Vietnamese-only glyph, which Instrument Serif lacks. */
+html body.studio .home-film-kicker { font-family: 'Instrument Serif', 'Times New Roman', serif !important; }
+:root:root:root body.studio .home-film-title { margin: 14px 0 26px; color: inherit; font: 800 clamp(38px, 4.2vw, 68px)/1.14 'JetBrains Mono', ui-monospace, monospace;
+  letter-spacing: -.03em; text-transform: uppercase; text-wrap: balance; }
+:root:root:root body.studio .home-film-copy p { max-width: 44ch; margin: 0; font-size: 15px; line-height: 1.75; }
+:root:root:root body.studio .home-film-links { display: flex; flex-wrap: wrap; gap: 14px 28px; margin-top: 30px; }
+@media (prefers-reduced-motion: reduce) { :root:root:root body.studio .home-film-video { transition: none; } }
+@media (max-width: 700px) {
+  :root:root body.studio .home-film-story { grid-template-columns: 1fr; gap: 28px; }
+  :root:root:root body.studio .home-film { width: min(100%, 420px); height: auto; }
+}
+
+/* ---- The look stage's controls on a phone (29/11/2026, six looks): in one row they ran 80px past the screen and hid the
+   buttons, so they take two rows: the look's name and the buttons, then the progress line and the count. */
+@media (max-width: 700px) {
+  :root:root:root body.studio .look-stage-bar { flex-wrap: wrap; row-gap: 14px; }
+  :root:root:root body.studio .look-stage-name { flex: 1 1 auto; }
+  :root:root:root body.studio .look-stage-progress { order: 2; flex: 1 1 60%; }
+  :root:root:root body.studio .look-stage-count { order: 3; margin-left: auto; }
+}
+
+/* ---- /phoi-do: the open look's left card stops above the bottom bar (owner, 29/11/2026: "phần thông tin phía sau bị che").
+   On a short window its facts and note ran under the bar of pieces; like the size card on the right, it now ends above
+   the bar and scrolls inside. */
+@media (min-width: 1101px) {
+  :root:root:root body.studio .lookbook.is-open .lb-info { max-height: calc(100% - clamp(110px, 16vh, 145px) - var(--lb-bar) - 20px); overflow-y: auto;
+    overscroll-behavior: contain; }
+}
+/* On a window under 1000px high the card tightens (smaller title, closer rows) so the whole card fits without scrolling;
+   the scroll above is only the last resort of a very short window. */
+@media (min-width: 1101px) and (max-height: 1000px) {
+  :root:root:root body.studio .lookbook.is-open .lb-info { padding: 16px 18px 18px; }
+  :root:root:root:root body.studio .lookbook.is-open .lb-look-title { margin-top: 8px; padding-bottom: 12px; font-size: clamp(24px, 3.4vh, 40px); }
+  :root:root:root body.studio .lookbook.is-open .lb-strip { padding: 10px 0; }
+  :root:root:root body.studio .lookbook.is-open .lb-facts { gap: 3px; margin: 12px 0 10px; }
+  :root:root:root body.studio .lookbook.is-open .lb-note { font-size: 13px; line-height: 1.45; }
+}
+/* The piece card's × sits on the white button over the always-light photo, so it stays dark in the dark theme too
+   (29/11/2026: it took the lookbook's ink, which turns light there, and nearly vanished). */
+:root:root:root:root body.studio .lb-piece-close, :root:root:root:root body.studio .lb-piece-close:hover { color: #111111; }
+:root:root:root:root body.studio .lb-piece-close:focus-visible { outline: 2px solid #111111; outline-offset: 2px; }
+
+/* ---- "Dành riêng cho bạn": the hero's mood photos as an editor's contact sheet (owner, 29/11/2026: "có chút riêng, có
+   chút sáng tạo", new pictures). A strip of film on the dark band: the circled frame is in colour, the others black and
+   white until pointed at; a red pencil loop draws itself round the chosen one, with "rất <tên>." written beside it. */
+.muse-hero .muse-gallery.muse-gallery-sheet { display: flex; align-items: center; justify-content: center; height: auto; min-height: 0; padding: 56px 56px 48px 28px; overflow: visible; }
+.muse-sheet { --ink: rgb(138 138 138); --edge: rgb(153 153 153); width: 100%; max-width: 620px; display: grid; gap: 16px; color: inherit; transform: rotate(-1.2deg); animation: muse-sheet-in .9s cubic-bezier(.2, .7, .2, 1) both; }
+.muse-sheet-head { display: flex; justify-content: space-between; gap: 16px; font-size: 11px; letter-spacing: .14em; line-height: 1.4; opacity: .72; padding-bottom: 10px; border-bottom: 1px solid rgb(255 255 255 / .18); }
+.muse-sheet-strip { position: relative; display: grid; grid-template-columns: 1.32fr 1fr; grid-template-rows: 1fr 1fr; gap: 14px; padding: 30px 16px;
+  background: radial-gradient(circle at 100% 0%, rgb(255 130 50 / .2), transparent 42%), radial-gradient(circle at 0% 100%, rgb(255 90 60 / .08), transparent 40%), #0b0b0b;
+  box-shadow: 0 30px 60px -28px rgb(0 0 0 / .8), 0 0 0 1px rgb(255 255 255 / .06); }
+/* Sprocket holes along both edges of the film. */
+.muse-sheet-strip::before, .muse-sheet-strip::after { content: ''; position: absolute; left: 12px; right: 12px; height: 9px; pointer-events: none;
+  background: repeating-linear-gradient(90deg, rgb(255 255 255 / .16) 0 11px, transparent 11px 24px); }
+.muse-sheet-strip::before { top: 10px; }
+.muse-sheet-strip::after { bottom: 10px; }
+.muse-frame { position: relative; display: flex; flex-direction: column; gap: 6px; min-height: 0; color: #f2f2f2; text-decoration: none; outline-offset: 4px; }
+.muse-frame-0 { grid-row: 1 / span 2; }
+.muse-frame-edge { display: flex; justify-content: space-between; gap: 8px; font-size: 10px; letter-spacing: .12em; line-height: 1; color: var(--edge); white-space: nowrap; overflow: hidden; }
+.muse-frame-edge > b { font-weight: 600; }
+.muse-frame-edge > i { font-style: normal; opacity: .75; }
+.muse-frame-photo { position: relative; display: block; flex: 1; min-height: 0; overflow: hidden; background: #1a1a1a; }
+.muse-frame-0 .muse-frame-photo { flex: none; aspect-ratio: 3 / 4; }
+.muse-frame-photo picture { display: contents; }
+.muse-frame-photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center 28%;
+  filter: grayscale(1) contrast(1.08) brightness(.88); transition: filter .7s ease, transform 1.2s cubic-bezier(.2, .7, .2, 1); }
+.muse-frame.is-picked .muse-frame-photo img, .muse-frame:hover .muse-frame-photo img, .muse-frame:focus-visible .muse-frame-photo img { filter: none; }
+.muse-frame:hover .muse-frame-photo img, .muse-frame:focus-visible .muse-frame-photo img { transform: scale(1.045); }
+.muse-frame:focus-visible { outline: 2px solid #ffffff; }
+/* The grease-pencil loop: a hand-drawn ellipse that overshoots its start, drawn in after the sheet lands. */
+.muse-frame-loop { position: absolute; top: -8px; left: -11px; width: calc(100% + 24px); height: calc(100% + 18px); overflow: visible; pointer-events: none; z-index: 2; }
+.muse-frame-loop path { fill: none; stroke: var(--ink); stroke-width: .9; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; stroke-dashoffset: 1; opacity: .92;
+  animation: muse-loop-draw 1.3s .7s cubic-bezier(.6, .1, .3, 1) forwards; }
+.muse-sheet-ink { position: absolute; right: -34px; bottom: -30px; z-index: 3; color: var(--ink); font-family: 'Playfair Display', 'Times New Roman', serif; font-style: italic; font-size: 30px; line-height: 1;
+  white-space: nowrap; transform: rotate(-9deg); text-shadow: 0 2px 10px rgb(0 0 0 / .6); opacity: 0; animation: muse-ink-in .5s 1.9s ease-out forwards; }
+.muse-sheet-ink::before { content: ''; position: absolute; left: -2px; right: 6px; bottom: -6px; height: 2px; background: var(--ink); border-radius: 2px; transform: rotate(2deg); }
+.muse-sheet-foot { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 16px; padding-top: 12px; border-top: 1px solid rgb(255 255 255 / .18); }
+.muse-sheet-count { font-size: 26px; font-weight: 300; letter-spacing: -.02em; line-height: 1; color: var(--edge); min-width: 3ch; }
+.muse-sheet-foot > p { display: grid; gap: 4px; margin: 0; min-width: 0; line-height: 1.35; color: inherit; }
+.muse-sheet-foot > p > span { font-size: 13.5px; color: inherit; }
+.muse-sheet-foot > p > small { font-size: 11.5px; color: inherit; opacity: .72; }
+.muse-sheet-foot > i { font-style: normal; font-size: 10px; letter-spacing: .14em; opacity: .55; white-space: nowrap; }
+@keyframes muse-sheet-in { from { opacity: 0; transform: translateY(18px) rotate(-3deg); } to { opacity: 1; transform: translateY(0) rotate(-1.2deg); } }
+@keyframes muse-loop-draw { to { stroke-dashoffset: 0; } }
+@keyframes muse-ink-in { from { opacity: 0; transform: rotate(-9deg) translateY(6px); } to { opacity: 1; transform: rotate(-9deg) translateY(0); } }
+@media (max-width: 1200px) { .muse-hero .muse-gallery.muse-gallery-sheet { padding: 48px 40px 44px 20px; } .muse-sheet-ink { font-size: 26px; right: -22px; } }
+@media (max-width: 800px) { .muse-hero .muse-gallery.muse-gallery-sheet { padding: 36px 26px 40px 12px; } .muse-sheet-head > span:last-child, .muse-sheet-foot > i { display: none; } }
+@media (max-width: 600px) {
+  .muse-hero .muse-gallery.muse-gallery-sheet { height: auto; max-width: none; padding: 8px 18px 40px; }
+  .muse-sheet { transform: none; animation-name: muse-sheet-in-flat; }
+  .muse-sheet-strip { gap: 10px; padding: 24px 10px; }
+  .muse-frame-edge { font-size: 9px; }
+  .muse-sheet-ink { font-size: 23px; right: -8px; bottom: -26px; }
+  .muse-sheet-count { font-size: 21px; }
+}
+@keyframes muse-sheet-in-flat { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .muse-sheet, .muse-sheet-ink { animation: none; opacity: 1; }
+  .muse-frame-loop path { animation: none; stroke-dashoffset: 0; }
+  .muse-frame-photo img { transition: none; }
+}
+
+/* ---- "Quà chào bạn mới": the welcome pop-up (WelcomeGift.tsx; owner, 29/11/2026, from a sample). Green panel with a black
+   starburst sticker and a big figure on the left; the demo voucher codes as grey rows with a black edge, a black pill and
+   "Để sau" on the right. The green (owner, 29/11/2026: "màu xanh như ảnh") and lime are the running strip's own (editorial.css), pinned in each skin's last layer. */
+:root:root:root:root body .modal:has(> .gift) { max-width: 880px; padding: 0; overflow: auto; border-radius: 0; background: #ffffff; }
+:root:root:root:root body .modal:has(> .gift) > .modal-close { top: 14px; right: 14px; width: 40px; height: 40px; background: #ffffff; color: #111111; border: 1px solid #e3e3e3; box-shadow: 0 4px 14px rgb(0 0 0 / .12); }
+.gift { --gift-green: #8dc63f; --gift-lime: #b8f23a; display: grid; grid-template-columns: 40% 60%; min-height: 520px; background: #ffffff; color: #111111; text-align: left; }
+.gift-panel { position: relative; display: flex; flex-direction: column; justify-content: flex-end; padding: 30px 28px; background: var(--gift-green); color: #111111; overflow: hidden; }
+.gift-panel::before { content: ''; position: absolute; inset: 0; pointer-events: none; opacity: .18;
+  background: repeating-linear-gradient(-45deg, #111111 0 1px, transparent 1px 14px); -webkit-mask-image: linear-gradient(180deg, #000 0%, transparent 55%); mask-image: linear-gradient(180deg, #000 0%, transparent 55%); }
+.gift-sticker { position: absolute; top: 26px; right: 26px; width: 112px; height: 112px; display: grid; place-items: center; background: #111111; color: var(--gift-lime); text-align: center;
+  clip-path: polygon(50% 0%, 61% 13%, 77% 6%, 79% 23%, 96% 25%, 89% 40%, 100% 52%, 88% 63%, 94% 79%, 77% 80%, 72% 96%, 58% 87%, 45% 100%, 37% 85%, 20% 92%, 19% 75%, 3% 70%, 12% 55%, 0% 43%, 13% 33%, 8% 17%, 25% 16%, 30% 0%, 42% 11%);
+  transform: rotate(14deg); animation: gift-spin 18s linear infinite; }
+.gift-sticker > b { font-size: 12px; font-weight: 800; line-height: 1.2; letter-spacing: .04em; }
+.gift-panel-foot { position: relative; display: grid; gap: 6px; }
+.gift-figure { font-size: clamp(64px, 8.4vw, 104px); font-weight: 800; letter-spacing: -.07em; line-height: .88; }
+.gift-panel-title { font-size: clamp(22px, 2.6vw, 32px); font-weight: 800; letter-spacing: -.02em; line-height: 1.05; }
+.gift-panel-foot > small { margin-top: 8px; font-size: 11px; font-weight: 700; letter-spacing: .16em; }
+.gift-body { display: flex; flex-direction: column; gap: 14px; padding: 36px 34px 26px; min-width: 0; }
+.gift-kicker { display: flex; align-items: center; gap: 8px; font-size: 11px; font-weight: 700; letter-spacing: .14em; padding-right: 44px; }
+.gift-kicker > i { width: 10px; height: 10px; border-radius: 50%; background: var(--gift-green); border: 1.5px solid #111111; flex-shrink: 0; }
+.gift-title { margin: 0; font-size: clamp(22px, 2.5vw, 28px); font-weight: 800; line-height: 1.12; letter-spacing: -.02em; text-transform: uppercase; color: #111111; }
+.gift-title mark { color: inherit; background: linear-gradient(transparent 52%, var(--gift-green) 52%, var(--gift-green) 92%, transparent 92%); padding: 0 2px; }
+.gift-list { display: grid; gap: 8px; margin: 4px 0 2px; padding: 0; list-style: none; }
+.gift-list button, .gift-auto { width: 100%; display: grid; grid-template-columns: 10ch 1fr auto; align-items: center; gap: 12px; padding: 11px 12px; background: #f3f3f3; color: #111111;
+  border: 0; border-left: 3px solid #111111; border-radius: 0; text-align: left; font: inherit; cursor: pointer; transition: background .2s, transform .2s; }
+.gift-list button:hover { background: #e9e9e9; transform: translateX(3px); }
+.gift-list button:focus-visible { outline: 2px solid #111111; outline-offset: 2px; }
+.gift-auto { cursor: default; border-left-color: var(--gift-green); background: #f2f8e8; }
+.gift-code { font-size: 13px; font-weight: 800; letter-spacing: .06em; }
+.gift-offer { display: grid; gap: 2px; min-width: 0; line-height: 1.35; }
+.gift-offer > b { font-size: 12.5px; font-weight: 600; }
+.gift-offer > small { font-size: 11px; color: #555555; }
+.gift-copy { font-size: 10px; font-weight: 700; letter-spacing: .12em; padding: 5px 8px; border: 1px solid #111111; white-space: nowrap; transition: background .2s; }
+.gift-list button.is-copied .gift-copy { background: var(--gift-lime); }
+.gift-cta { display: flex; align-items: center; justify-content: center; gap: 12px; min-height: 54px; margin-top: 6px; border: 0; border-radius: 999px; background: #111111; color: #ffffff;
+  font: inherit; font-size: 13px; font-weight: 800; letter-spacing: .16em; text-transform: uppercase; cursor: pointer; box-shadow: 0 0 0 2px #ffffff, 0 0 0 4px #111111; transition: transform .2s; }
+.gift-cta:hover { transform: translateY(-2px); }
+.gift-cta:focus-visible { outline: 2px solid var(--gift-green); outline-offset: 6px; }
+.gift-later { align-self: center; background: none; border: 0; padding: 4px; color: #111111; font: inherit; font-size: 12px; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.gift-note { margin: auto 0 0; font-size: 11px; line-height: 1.6; color: #555555; }
+@keyframes gift-spin { to { transform: rotate(374deg); } }
+@media (max-width: 700px) {
+  .gift { grid-template-columns: 1fr; min-height: 0; }
+  .gift-panel { min-height: 150px; padding: 20px; }
+  .gift-sticker { width: 76px; height: 76px; top: auto; bottom: 14px; right: 24px; }
+  .gift-sticker > b { font-size: 10px; }
+  .gift-figure { font-size: 60px; }
+  .gift-panel-title { font-size: 22px; }
+  .gift-body { padding: 22px 18px 18px; gap: 12px; }
+  .gift-kicker { padding-right: 0; }
+  .gift-list button, .gift-auto { grid-template-columns: 9ch 1fr auto; gap: 10px; padding: 10px; }
+}
+@media (prefers-reduced-motion: reduce) { .gift-sticker { animation: none; } .gift-list button, .gift-cta { transition: none; } }
+
+/* ---- Catalog pagination (owner, 29/11/2026): "‹ Trước" / "Sau ›" around the numbers and one "…" where numbers are left out
+   (Catalog.tsx). A page change also scrolls back to the top of the list. */
+:root:root body .pagination { flex-wrap: wrap; }
+:root:root body .pagination .page-step { width: auto; min-width: 0; padding: 0 14px; white-space: nowrap; }
+:root:root body .pagination .page-step:disabled { opacity: .35; cursor: default; }
+:root:root body .pagination .page-gap { display: inline-grid; place-items: center; min-width: 24px; color: var(--muted, #777777); letter-spacing: .1em; }
+:root:root body .pagination .page-slot { display: inline-flex; align-items: center; gap: 8px; }
+:root:root body .pagination .page-slot[hidden] { display: none; }
+/* The results column may shrink below its content (a grid item's default min-width is auto): on a 390 px phone it was 412 px
+   wide, so the last product column, the toolbar icons and the last page number were cut at the right edge. */
+:root:root body .catalog-layout > div:last-child { min-width: 0; }
+
+/* ---- The two links under the home film as two TV channels (HomeFilms.tsx; owner, 29/11/2026: "đơn điệu quá"). A framed card
+   with its channel number; on hover the screen "turns on": black rises from the bottom, faint scan lines, the title goes
+   white, the channel number lime and a red "ON AIR" light blinks. The lime and red are pinned in each skin's last layer. */
+:root:root:root body.studio .home-film-links { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 32px; max-width: 520px; }
+.film-channel { --fc-ink: var(--hyma-text, #111111); --fc-paper: var(--bg, #ffffff); --fc-lime: #b8f23a; --fc-red: #ff3b30;
+  position: relative; isolation: isolate; display: grid; gap: 10px; padding: 14px 16px 16px; border: 1px solid var(--fc-ink); color: var(--fc-ink); text-decoration: none; overflow: hidden;
+  transition: color .35s ease, transform .35s ease; }
+.film-channel::before { content: ''; position: absolute; inset: 0; z-index: -2; background: var(--fc-ink); transform: scaleY(0); transform-origin: bottom; transition: transform .45s cubic-bezier(.7, 0, .2, 1); }
+.film-channel::after { content: ''; position: absolute; inset: 0; z-index: -1; opacity: 0; pointer-events: none; transition: opacity .35s ease .15s;
+  background: repeating-linear-gradient(180deg, rgb(255 255 255 / .07) 0 1px, transparent 1px 3px); }
+.film-channel:hover, .film-channel:focus-visible { color: var(--fc-paper); transform: translateY(-2px); }
+.film-channel:hover::before, .film-channel:focus-visible::before { transform: scaleY(1); }
+.film-channel:hover::after, .film-channel:focus-visible::after { opacity: 1; }
+.film-channel:focus-visible { outline: 2px solid var(--fc-ink); outline-offset: 3px; }
+.film-channel-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 10.5px; letter-spacing: .16em; line-height: 1; }
+.film-channel-top > b { font-weight: 700; padding: 3px 6px; border: 1px solid currentColor; transition: color .35s ease, border-color .35s ease; }
+.film-channel-top > i { font-style: normal; display: inline-flex; align-items: center; gap: 6px; opacity: 0; transform: translateX(6px); transition: opacity .3s ease .2s, transform .3s ease .2s; }
+.film-channel-top > i::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: var(--fc-red); box-shadow: 0 0 8px var(--fc-red); animation: film-on-air 1.1s steps(2, jump-none) infinite; }
+.film-channel:hover .film-channel-top > b, .film-channel:focus-visible .film-channel-top > b { color: var(--fc-lime); border-color: var(--fc-lime); }
+.film-channel:hover .film-channel-top > i, .film-channel:focus-visible .film-channel-top > i { opacity: 1; transform: none; }
+.film-channel-main { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 10px; }
+.film-channel-main > svg { width: 18px; height: 18px; }
+.film-channel-main > strong { font-size: 14px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; line-height: 1.25; }
+.film-channel-arrow { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; border: 1px solid currentColor; transition: transform .4s cubic-bezier(.2, .7, .2, 1), background .3s, color .3s, border-color .3s; }
+.film-channel-arrow > svg { width: 12px; height: 12px; }
+.film-channel:hover .film-channel-arrow, .film-channel:focus-visible .film-channel-arrow { transform: rotate(45deg); background: var(--fc-lime); border-color: var(--fc-lime); color: #111111; }
+.film-channel > small { font-size: 12px; line-height: 1.4; opacity: .7; padding-left: 28px; }
+@keyframes film-on-air { 0% { opacity: 1; } 100% { opacity: .2; } }
+@media (max-width: 700px) { :root:root:root body.studio .home-film-links { grid-template-columns: 1fr; max-width: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .film-channel, .film-channel::before, .film-channel::after, .film-channel-arrow, .film-channel-top > i, .film-channel-top > b { transition: none; }
+  .film-channel-top > i::before { animation: none; }
+}

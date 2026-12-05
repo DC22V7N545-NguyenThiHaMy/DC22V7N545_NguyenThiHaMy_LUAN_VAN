@@ -1,11 +1,12 @@
+import type { ReactNode } from 'react';
 import { api } from '../../api';
 import { A, ErrorState, SectionLoading } from '../../components/common';
-import { formatDate } from '../../format';
+import { decimal, formatDate, num } from '../../format';
 import { useAsync } from '../../hooks/useAsync';
 import { usePageReady } from '../../hooks/usePageReady';
 import { REC_GLOSSARY } from '../../recGlossary';
 import type { Confidence, EvalResult, GlobalSplit, Leakage, Methodology, ShortHistory } from '../../types';
-import { AdminHead, downloadFile, methodLabels, Table } from './adminUi';
+import { AdminHead, downloadFile, Fold, methodLabels, Table, Tabs, type TabDef } from './adminUi';
 
 const STATUS: Record<string, [string, string]> = { ok: ['Đạt', 'completed'], warn: ['Cần chú ý', 'running'], error: ['Lỗi', 'failed'], info: ['Thông tin', ''] };
 const ORDER = ['collaborative', 'als', 'ease', 'rp3beta', 'clip', 'hybrid', 'popular'];
@@ -38,14 +39,17 @@ function verdict(pair: Confidence['pairs'][number]) {
   return `${short(pair.a)} ${pair.diff > 0 ? 'cao hơn' : 'thấp hơn'} ${short(pair.b)} rõ ràng trên dữ liệu này`;
 }
 
+/** A signed difference in percentage points without the unit, which the column header carries: "+6,25". */
+const signed = (value: number) => points(value).replace(' điểm', '');
+
 /** Paired differences in NDCG with their bootstrap interval and how many users each side won, lost or tied. */
 function PairTable({ c }: { c: Confidence }) {
   return (
     <div className="method-text-table">
-      <Table headers={['So sánh', 'Chênh lệch NDCG', 'Khoảng tin cậy 95%', 'Người dùng: hơn / kém / bằng', 'Kết luận']} rows={c.pairs.map(p => [
-        `${short(p.a)} − ${short(p.b)}`, points(p.diff), `${points(p.ci[0])} đến ${points(p.ci[1])}`, `${p.wins} / ${p.losses} / ${p.ties}`,
-        // Only a difference the data can tell apart gets a coloured pill; "not distinguishable" stays plain text.
-        p.significant ? <span className={`status-pill ${p.diff > 0 ? 'completed' : 'failed'}`}>{verdict(p)}</span> : verdict(p),
+      {/* The pair is named in the first column, so the verdict is short; only a clear difference gets colour, as text, not a pill. */}
+      <Table cards headers={['So sánh', 'Chênh lệch NDCG (điểm %)', 'Khoảng tin cậy 95%', 'Người dùng: hơn / kém / bằng', 'Kết luận']} rows={c.pairs.map(p => [
+        `${short(p.a)} − ${short(p.b)}`, signed(p.diff), `${signed(p.ci[0])} đến ${signed(p.ci[1])}`, `${p.wins} / ${p.losses} / ${p.ties}`,
+        p.significant ? <span className={`pair-verdict ${p.diff > 0 ? 'is-up' : 'is-down'}`}>{p.diff > 0 ? 'Cao hơn rõ ràng' : 'Thấp hơn rõ ràng'}</span> : 'Chưa phân biệt được',
       ])} />
     </div>
   );
@@ -97,7 +101,7 @@ export function LeakageList({ leakage }: { leakage: Leakage }) {
   const clean = !leakage.test_item_in_train && !leakage.same_user_after_cutoff;
   return (
     <>
-      <p><span className={`status-pill ${clean ? 'completed' : 'failed'}`}>{clean ? 'Không phát hiện rò rỉ' : 'Có rò rỉ'}</span></p>
+      <p className="leakage-status"><span className={`status-pill ${clean ? 'completed' : 'failed'}`}>{clean ? 'Không phát hiện rò rỉ' : 'Có rò rỉ'}</span></p>
       <ul className="eval-caveats">
         <li><b>Sản phẩm test có trong train của chính người đó:</b> {leakage.test_item_in_train} ca.</li>
         <li><b>Dữ liệu train của người đó từ mốc test trở đi:</b> {leakage.same_user_after_cutoff} dòng.</li>
@@ -119,7 +123,8 @@ export function ShortHistoryTable({ sh }: { sh: ShortHistory }) {
   });
   return (
     <>
-      <Table headers={['Lịch sử giữ lại', 'Người dùng', ...methods.map(m => `NDCG@${sh.k} · ${label(m).replace(/ \(.*\)$/, '')}`)]} rows={sh.rows.map(row => {
+      <p className="form-hint">NDCG@{sh.k} của từng phương pháp khi chỉ giữ n món gần nhất của mỗi người</p>
+      <Table headers={['Lịch sử giữ lại', 'Người dùng', ...methods.map(m => label(m).replace(/ \(.*\)$/, ''))]} rows={sh.rows.map(row => {
         const top = Math.max(...methods.map(m => row.methods[m]?.ndcg_at_k ?? -1));
         return [`${row.n} món gần nhất`, row.users, ...methods.map(m => {
           const value = row.methods[m]?.ndcg_at_k;
@@ -174,36 +179,20 @@ function methodologyMarkdown(d: Methodology) {
   return lines.join('\n');
 }
 
-export function MethodologySection() {
-  const { data, error, reload } = useAsync(() => api<Methodology>('/admin/methodology'), []);
-  usePageReady(!!data, '/quan-tri/phuong-phap');
-  if (error) return <ErrorState error={error} onRetry={reload} />;
-  if (!data) return <SectionLoading label="Đang tải phương pháp…" />;
-  const s = data.serving;
-  const e = data.evaluation;
-  return (
+/** What a tab shows besides the server's sections: the overview's glossary and flows, the reason codes and limitations. */
+const OWN_CONTENT: Record<string, (d: Methodology) => ReactNode> = {
+  'tong-quan': d => (
     <>
-      <AdminHead title="Phương pháp & bằng chứng" description="Hệ gợi ý đúng như đang chạy: mọi giá trị đọc từ dữ liệu, cấu hình và code hiện tại, không nhập tay. Dùng để trích dẫn trong luận văn."
-        action={<div className="admin-head-actions">
-          <button className="button outline small" onClick={() => downloadFile(`hyma-phuong-phap-${s.version}.md`, methodologyMarkdown(data), 'text/markdown')}>Tải Markdown</button>
-          <button className="button outline small" onClick={() => downloadFile(`hyma-phuong-phap-${s.version}.json`, JSON.stringify({ glossary: REC_GLOSSARY, ...data }, null, 2), 'application/json')}>Tải JSON</button>
-        </div>} />
-      <div className="admin-note admin-note-inline">
-        <span className="status-pill">Phiên bản {s.version}</span>
-        Tương tác đến id {s.interactions_last_id} · {s.catalog} sản phẩm · {s.clip_model} ({s.embeddings_valid} embedding) · mô hình hành vi {label(String(s.engine))} · α = {s.alpha}
-      </div>
-
       <article className="admin-panel">
         <h2>Định nghĩa thống nhất</h2>
         <p>Cửa hàng, trang quản trị, nhật ký và bản xuất đều dùng đúng các định nghĩa này. Tìm bằng ảnh là truy hồi theo nội dung bằng CLIP, không gọi là Hybrid.</p>
-        <div className="method-text-table"><Table headers={['Khái niệm', 'Đầu vào', 'Đầu ra / ý nghĩa', 'Hiển thị ở']} rows={REC_GLOSSARY.map(g => [<b>{g.name}</b>, g.input, g.output, g.where])} /></div>
+        <div className="method-text-table is-prose"><Table cards headers={['Khái niệm', 'Đầu vào', 'Đầu ra / ý nghĩa', 'Hiển thị ở']} rows={REC_GLOSSARY.map(g => [<b>{g.name}</b>, g.input, g.output, g.where])} /></div>
       </article>
-
       <article className="admin-panel">
         <h2>Pipeline offline</h2>
         <p>Chạy nền, tách khỏi request: tạo embedding và đánh giá không bao giờ chạy trong lúc khách tải trang. Trạng thái đọc từ dữ liệu hiện tại.</p>
         <ol className="pipeline-flow">
-          {data.stages.map((stage, i) => (
+          {d.stages.map((stage, i) => (
             <li key={stage.key} className={`pipeline-step is-${stage.status}`}>
               <span className="pipeline-index">Bước {i + 1}</span>
               <b>{stage.title}</b>
@@ -214,55 +203,96 @@ export function MethodologySection() {
           ))}
         </ol>
       </article>
-
       <article className="admin-panel">
         <h2>Đường đi của một request gợi ý (online)</h2>
         <p>Request chỉ đọc kết quả offline (embedding đã tạo, mô hình trong bộ nhớ). Việc duy nhất có thể nặng là fit lại mô hình hành vi một lần sau khi tương tác thay đổi.</p>
         <ol className="pipeline-flow is-online">
-          {data.online.map(([title, text], i) => (
+          {d.online.map(([title, text], i) => (
             <li key={title} className="pipeline-step"><span className="pipeline-index">Bước {i + 1}</span><b>{title}</b><p>{text}</p></li>
           ))}
         </ol>
       </article>
-
-      {data.sections.map(section => (
-        <article key={section.id} className="admin-panel" id={`pp-${section.id}`}>
-          <h2>{section.title}</h2>
-          <dl className="method-rows">
-            {section.rows.map(([term, value]) => <div key={term}><dt>{term}</dt><dd>{term === 'Công thức' ? <code>{value}</code> : value}</dd></div>)}
-          </dl>
-        </article>
-      ))}
-
+    </>
+  ),
+  'ly-do': d => (
+    <>
       <article className="admin-panel">
         <h2>Mã lý do gợi ý</h2>
         <p>Mỗi sản phẩm trong API gợi ý mang <code>reason_code</code> đặt theo tín hiệu thực sự xếp hạng nó. Khách chỉ thấy câu lý do; không thấy điểm thô, người dùng khác hay việc người khác đã mua gì.</p>
-        <div className="method-text-table"><Table headers={['Mã', 'Tên hiển thị', 'Khi nào', 'Xuất hiện ở']} rows={Object.entries(data.reasons).map(([code, v]) => [<code>{code}</code>, v.label, v.rule, v.where])} /></div>
+        <div className="method-text-table is-prose"><Table cards headers={['Mã', 'Tên hiển thị', 'Khi nào', 'Xuất hiện ở']} rows={Object.entries(d.reasons).map(([code, v]) => [<code>{code}</code>, v.label, v.rule, v.where])} /></div>
       </article>
-
-      <article className="admin-panel">
-        <h2>Bằng chứng từ lần đánh giá gần nhất{e ? ` · #${e.id} · ${formatDate(e.created_at)}` : ''}</h2>
-        {!e ? <p>Chưa có lần đánh giá hoàn tất. Chạy ở <A href="/quan-tri/danh-gia" className="underlined">Đánh giá mô hình</A>.</p> : (
-          <>
-            <p>{e.result.simulated ? 'Dữ liệu mô phỏng' : 'Dữ liệu thật'} · {e.result.users} người dùng · CF, CLIP, Hybrid và baseline Phổ biến trên cùng cách chia dữ liệu. Bảng đầy đủ (gồm ALS, EASE, RP3β, độ phủ, độ mới) ở <A href="/quan-tri/danh-gia" className="underlined">Đánh giá mô hình</A>.</p>
-            <h3 className="method-subhead">Nhiều K, cùng điều kiện</h3>
-            <ByKTable r={e.result} only={['collaborative', 'clip', 'hybrid', 'popular']} />
-            <h3 className="method-subhead">Mức tin cậy</h3>
-            <ConfidencePanel r={e.result} />
-            <h3 className="method-subhead">Độ vững: tách theo mốc thời gian chung</h3>
-            <GlobalSplitPanel r={e.result} />
-            <h3 className="method-subhead">Người ít lịch sử (mô phỏng cold-start)</h3>
-            {e.result.short_history ? <ShortHistoryTable sh={e.result.short_history} /> : <p className="form-hint">Lần chạy này được tạo trước khi có mô phỏng ít lịch sử. Chạy lại đánh giá để có số liệu.</p>}
-            <h3 className="method-subhead">Kiểm tra rò rỉ dữ liệu</h3>
-            {e.result.leakage ? <LeakageList leakage={e.result.leakage} /> : <p className="form-hint">Lần chạy này được tạo trước khi có kiểm tra rò rỉ. Chạy lại đánh giá để có số liệu.</p>}
-          </>
-        )}
-      </article>
-
       <article className="admin-panel">
         <h2>Hạn chế cần nêu</h2>
-        <ul className="eval-caveats">{data.limitations.map(item => <li key={item}>{item}</li>)}</ul>
+        <ul className="eval-caveats">{d.limitations.map(item => <li key={item}>{item}</li>)}</ul>
       </article>
+    </>
+  ),
+};
+
+/** The latest evaluation's evidence, each part in a fold; the full table lives on Đánh giá mô hình. */
+function Evidence({ e }: { e: Methodology['evaluation'] }) {
+  return (
+    <article className="admin-panel">
+      <h2>Bằng chứng từ lần đánh giá gần nhất{e ? ` · #${e.id} · ${formatDate(e.created_at)}` : ''}</h2>
+      {!e ? <p>Chưa có lần đánh giá hoàn tất. Chạy ở <A href="/quan-tri/danh-gia">Đánh giá mô hình</A>.</p> : (
+        <>
+          <p>{e.result.simulated ? 'Dữ liệu mô phỏng' : 'Dữ liệu thật'} · {num(e.result.users)} người dùng · CF, CLIP, Hybrid và baseline Phổ biến trên cùng cách chia dữ liệu. Bảng đầy đủ (gồm ALS, EASE, RP3β, độ phủ, độ mới) ở <A href="/quan-tri/danh-gia">Đánh giá mô hình</A>.</p>
+          <Fold title="Nhiều K, cùng điều kiện" meta="NDCG và Hit Rate ở K = 5, 10, 20" open><ByKTable r={e.result} only={['collaborative', 'clip', 'hybrid', 'popular']} /></Fold>
+          <Fold title="Mức tin cậy" meta={e.result.confidence ? `${e.result.confidence.pairs.filter(pair => pair.significant).length} / ${e.result.confidence.pairs.length} cặp khác biệt rõ` : 'Chưa có số liệu'}><ConfidencePanel r={e.result} /></Fold>
+          <Fold title="Độ vững: tách theo mốc thời gian chung"><GlobalSplitPanel r={e.result} /></Fold>
+          <Fold title="Người ít lịch sử (mô phỏng cold-start)">{e.result.short_history ? <ShortHistoryTable sh={e.result.short_history} /> : <p className="form-hint">Lần chạy này được tạo trước khi có mô phỏng ít lịch sử. Chạy lại đánh giá để có số liệu.</p>}</Fold>
+          <Fold title="Kiểm tra rò rỉ dữ liệu">{e.result.leakage ? <LeakageList leakage={e.result.leakage} /> : <p className="form-hint">Lần chạy này được tạo trước khi có kiểm tra rò rỉ. Chạy lại đánh giá để có số liệu.</p>}</Fold>
+        </>
+      )}
+    </article>
+  );
+}
+
+/** The page's tabs, one per method or topic (owner, 02/12/2026: "Các tab theo từng phương pháp"), and the server's sections
+ *  each one shows. A section the server adds later and no tab names is shown under "Tổng quan", so nothing is lost. */
+const TAB_SECTIONS: [id: string, label: string, sections: string[]][] = [
+  ['tong-quan', 'Tổng quan', []], ['du-lieu', 'Dữ liệu', ['dataset', 'simulation']], ['clip', 'CLIP', ['clip']], ['cf', 'CF', ['cf']],
+  ['hybrid', 'Hybrid', ['hybrid']], ['xep-hang', 'Ứng viên & cập nhật', ['candidates', 'updates']], ['danh-gia', 'Đánh giá & bằng chứng', ['evaluation']],
+  ['ab', 'A/B', ['ab']], ['ly-do', 'Mã lý do & hạn chế', []],
+];
+
+function SectionPanel({ section }: { section: Methodology['sections'][number] }) {
+  return (
+    <article className="admin-panel" id={`pp-${section.id}`}>
+      <h2>{section.title}</h2>
+      <dl className="method-rows">
+        {section.rows.map(([term, value]) => <div key={term}><dt>{term}</dt><dd>{term === 'Công thức' ? <code>{value}</code> : value}</dd></div>)}
+      </dl>
+    </article>
+  );
+}
+
+export function MethodologySection() {
+  const { data, error, reload } = useAsync(() => api<Methodology>('/admin/methodology'), []);
+  usePageReady(!!data, '/quan-tri/phuong-phap');
+  if (error) return <ErrorState error={error} onRetry={reload} />;
+  if (!data) return <SectionLoading label="Đang tải phương pháp…" />;
+  const s = data.serving;
+  const e = data.evaluation;
+  return (
+    <>
+      <AdminHead title="Phương pháp & bằng chứng" description="Hệ gợi ý đúng như đang chạy, mọi giá trị đọc từ dữ liệu, cấu hình và code hiện tại (không nhập tay), để trích dẫn trong luận văn"
+        action={<div className="admin-head-actions">
+          <button className="button outline small" onClick={() => downloadFile(`hyma-phuong-phap-${s.version}.md`, methodologyMarkdown(data), 'text/markdown')}>Tải Markdown</button>
+          <button className="button outline small" onClick={() => downloadFile(`hyma-phuong-phap-${s.version}.json`, JSON.stringify({ glossary: REC_GLOSSARY, ...data }, null, 2), 'application/json')}>Tải JSON</button>
+        </div>} />
+      <div className="admin-note admin-note-inline">
+        <span className="status-pill">Phiên bản {s.version}</span>
+        Tương tác đến id {s.interactions_last_id} · {num(s.catalog)} sản phẩm · {s.clip_model} ({num(s.embeddings_valid)} embedding hợp lệ) · mô hình hành vi {label(String(s.engine))} · α = {decimal(s.alpha)}
+      </div>
+
+      <Tabs label="Phương pháp" tabs={TAB_SECTIONS.map(([id, tabLabel, ids]): TabDef | null => {
+        const named = new Set(TAB_SECTIONS.flatMap(([, , list]) => list));
+        const sections = id === 'tong-quan' ? data.sections.filter(sec => !named.has(sec.id)) : data.sections.filter(sec => ids.includes(sec.id));
+        const own = OWN_CONTENT[id];
+        if (!sections.length && !own) return null;
+        return { id, label: tabLabel, content: () => <>{own?.(data)}{sections.map(sec => <SectionPanel key={sec.id} section={sec} />)}{id === 'danh-gia' && <Evidence e={e} />}</> };
+      }).filter((t): t is TabDef => !!t)} />
     </>
   );
 }

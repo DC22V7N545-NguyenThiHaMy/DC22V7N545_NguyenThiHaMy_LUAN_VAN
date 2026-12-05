@@ -1,5 +1,5 @@
 from datetime import datetime, timezone
-from sqlalchemy import String, Text, Integer, Float, ForeignKey, DateTime, UniqueConstraint, CheckConstraint, Boolean, false
+from sqlalchemy import String, Text, Integer, Float, ForeignKey, DateTime, UniqueConstraint, CheckConstraint, Boolean, Index, false, text, true as sa_true
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from app.database import Base
 
@@ -19,7 +19,11 @@ class User(Base):
     facebook_id: Mapped[str | None] = mapped_column(String(64), unique=True, index=True, nullable=True)
     # Empty for accounts created through Google or Facebook until the owner sets a password via reset.
     password_hash: Mapped[str] = mapped_column(Text)
+    # user (a shopper), staff (the admin pages their staff role allows) or admin (all of them); revision 0023.
     role: Mapped[str] = mapped_column(String(20), default='user')
+    staff_role_id: Mapped[int | None] = mapped_column(ForeignKey('staff_roles.id', ondelete='SET NULL'), nullable=True, index=True)
+    # Loaded with the user (one query), so a request knows the permissions without another trip.
+    staff_role: Mapped['StaffRole | None'] = relationship(lazy='joined')
     preferences: Mapped[str] = mapped_column(Text, default='{}')
     simulated: Mapped[bool] = mapped_column(Boolean, default=False)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=now)
@@ -46,6 +50,8 @@ class Category(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     name: Mapped[str] = mapped_column(String(100), unique=True)
     description: Mapped[str] = mapped_column(Text, default='')
+    # Two levels only (revision 0018): a parent has no parent itself. Filtering by a parent takes its children's designs too.
+    parent_id: Mapped[int | None] = mapped_column(ForeignKey('categories.id', ondelete='SET NULL'), nullable=True, index=True)
 
 class Brand(Base):
     __tablename__ = 'brands'
@@ -212,6 +218,8 @@ class Review(Base):
     image_path: Mapped[str | None] = mapped_column(Text, nullable=True)
     simulated: Mapped[bool] = mapped_column(Boolean, default=False)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=now)
+    # published / pending / rejected (revision 0017): only published reviews are shown and counted in the stars.
+    status: Mapped[str] = mapped_column(String(10), default='published', server_default='published', index=True)
     user: Mapped[User] = relationship()
 
 class ProductEmbedding(Base):
@@ -284,3 +292,260 @@ class NewsletterSubscriber(Base):
     email: Mapped[str] = mapped_column(String(200), unique=True, index=True)
     user_id: Mapped[int | None] = mapped_column(ForeignKey('users.id', ondelete='SET NULL'), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=now)
+
+class StockReceipt(Base):
+    """A goods-in slip (revision 0014): when stock came in, who entered it, at what cost and selling price. Its lines add to the sizes' stock."""
+    __tablename__ = 'stock_receipts'
+    __table_args__ = (CheckConstraint('sale_price > 0'), CheckConstraint('cost_price IS NULL OR cost_price >= 0'))
+    id: Mapped[int] = mapped_column(primary_key=True)
+    product_id: Mapped[int] = mapped_column(ForeignKey('products.id'), index=True)
+    received_at: Mapped[datetime] = mapped_column(DateTime, default=now, index=True)
+    created_by: Mapped[int | None] = mapped_column(ForeignKey('users.id', ondelete='SET NULL'), nullable=True)
+    # Kept as written, so the slip still names who entered it after that account is deleted.
+    created_by_name: Mapped[str] = mapped_column(String(100), default='')
+    # Per unit; empty when unknown (such a slip is left out of the cost estimate).
+    cost_price: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    sale_price: Mapped[int] = mapped_column(Integer)
+    note: Mapped[str] = mapped_column(Text, default='')
+    simulated: Mapped[bool] = mapped_column(Boolean, default=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=now)
+    product: Mapped[Product] = relationship()
+    items: Mapped[list['StockReceiptItem']] = relationship(cascade='all, delete-orphan', order_by='StockReceiptItem.id')
+
+class StockReceiptItem(Base):
+    __tablename__ = 'stock_receipt_items'
+    __table_args__ = (CheckConstraint('quantity > 0'),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    receipt_id: Mapped[int] = mapped_column(ForeignKey('stock_receipts.id', ondelete='CASCADE'), index=True)
+    variant_id: Mapped[int | None] = mapped_column(ForeignKey('product_variants.id', ondelete='SET NULL'), nullable=True)
+    size: Mapped[str] = mapped_column(String(20))
+    quantity: Mapped[int] = mapped_column(Integer)
+
+class SearchLog(Base):
+    """One search a shopper made on the products page (revision 0015, plan 2026-12-03-admin-dashboard-charts), for the admin's
+    "Từ khóa tìm kiếm nhiều". Anonymous on purpose: no user id, only a short hash of the browser or account id, used to skip
+    the same search repeated within 30 minutes."""
+    __tablename__ = 'search_logs'
+    id: Mapped[int] = mapped_column(primary_key=True)
+    query: Mapped[str] = mapped_column(String(80))
+    # Without accents, lower case, single spaces: "Váy", "vay" and " VÁY " count as one keyword.
+    query_key: Mapped[str] = mapped_column(String(80), index=True)
+    mode: Mapped[str] = mapped_column(String(10))
+    results: Mapped[int] = mapped_column(Integer, default=0)
+    visitor_hash: Mapped[str] = mapped_column(String(16))
+    simulated: Mapped[bool] = mapped_column(Boolean, default=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=now, index=True)
+
+class StockIssue(Base):
+    """A goods-out slip (revision 0016, plan 2026-12-05-admin-l1-stock-reviews): faulty pieces, samples, gifts. Its lines
+    take from the sizes' stock."""
+    __tablename__ = 'stock_issues'
+    id: Mapped[int] = mapped_column(primary_key=True)
+    product_id: Mapped[int] = mapped_column(ForeignKey('products.id'), index=True)
+    issued_at: Mapped[datetime] = mapped_column(DateTime, default=now, index=True)
+    created_by: Mapped[int | None] = mapped_column(ForeignKey('users.id', ondelete='SET NULL'), nullable=True)
+    created_by_name: Mapped[str] = mapped_column(String(100), default='')
+    # loi (faulty), mau (sample / photo shoot), qua-tang (gift), khac (other)
+    reason: Mapped[str] = mapped_column(String(20))
+    note: Mapped[str] = mapped_column(Text, default='')
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=now)
+    product: Mapped[Product] = relationship()
+    items: Mapped[list['StockIssueItem']] = relationship(cascade='all, delete-orphan', order_by='StockIssueItem.id')
+
+class StockIssueItem(Base):
+    __tablename__ = 'stock_issue_items'
+    __table_args__ = (CheckConstraint('quantity > 0'),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    issue_id: Mapped[int] = mapped_column(ForeignKey('stock_issues.id', ondelete='CASCADE'), index=True)
+    variant_id: Mapped[int | None] = mapped_column(ForeignKey('product_variants.id', ondelete='SET NULL'), nullable=True)
+    size: Mapped[str] = mapped_column(String(20))
+    quantity: Mapped[int] = mapped_column(Integer)
+
+class Stocktake(Base):
+    """A stock count (revision 0016): what the shelf held against what the system said; the stock is set to the count."""
+    __tablename__ = 'stocktakes'
+    id: Mapped[int] = mapped_column(primary_key=True)
+    product_id: Mapped[int] = mapped_column(ForeignKey('products.id'), index=True)
+    counted_at: Mapped[datetime] = mapped_column(DateTime, default=now, index=True)
+    created_by: Mapped[int | None] = mapped_column(ForeignKey('users.id', ondelete='SET NULL'), nullable=True)
+    created_by_name: Mapped[str] = mapped_column(String(100), default='')
+    note: Mapped[str] = mapped_column(Text, default='')
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=now)
+    product: Mapped[Product] = relationship()
+    items: Mapped[list['StocktakeItem']] = relationship(cascade='all, delete-orphan', order_by='StocktakeItem.id')
+
+class StocktakeItem(Base):
+    """One counted size. Every counted size is kept, a match too (difference 0), so the slip shows what was checked."""
+    __tablename__ = 'stocktake_items'
+    __table_args__ = (CheckConstraint('counted >= 0'), CheckConstraint('expected >= 0'))
+    id: Mapped[int] = mapped_column(primary_key=True)
+    stocktake_id: Mapped[int] = mapped_column(ForeignKey('stocktakes.id', ondelete='CASCADE'), index=True)
+    variant_id: Mapped[int | None] = mapped_column(ForeignKey('product_variants.id', ondelete='SET NULL'), nullable=True)
+    size: Mapped[str] = mapped_column(String(20))
+    expected: Mapped[int] = mapped_column(Integer)
+    counted: Mapped[int] = mapped_column(Integer)
+
+class ReviewReport(Base):
+    """A shopper's report that a review breaks the rules (revision 0017). One per shopper and review."""
+    __tablename__ = 'review_reports'
+    __table_args__ = (UniqueConstraint('review_id', 'user_id'),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    review_id: Mapped[int] = mapped_column(ForeignKey('reviews.id', ondelete='CASCADE'), index=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey('users.id', ondelete='CASCADE'), index=True)
+    # spam, xuc-pham (abusive), sai-san-pham (about another product), khac (other)
+    reason: Mapped[str] = mapped_column(String(20))
+    note: Mapped[str] = mapped_column(Text, default='')
+    resolved: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=now)
+class Collection(Base):
+    """A collection (lookbook) the owner puts together (revision 0019): its own page in the shop when it is on."""
+    __tablename__ = 'collections'
+    id: Mapped[int] = mapped_column(primary_key=True)
+    slug: Mapped[str] = mapped_column(String(120), unique=True)
+    name: Mapped[str] = mapped_column(String(120))
+    description: Mapped[str] = mapped_column(Text, default='')
+    cover_image: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    active: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
+    position: Mapped[int] = mapped_column(Integer, default=0, server_default='0')
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=now)
+    items: Mapped[list['CollectionProduct']] = relationship(cascade='all, delete-orphan', order_by='CollectionProduct.position')
+
+class CollectionProduct(Base):
+    __tablename__ = 'collection_products'
+    __table_args__ = (UniqueConstraint('collection_id', 'product_id'),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    collection_id: Mapped[int] = mapped_column(ForeignKey('collections.id', ondelete='CASCADE'), index=True)
+    product_id: Mapped[int] = mapped_column(ForeignKey('products.id', ondelete='CASCADE'), index=True)
+    position: Mapped[int] = mapped_column(Integer, default=0)
+class Article(Base):
+    """A Cảm hứng (journal) article (revision 0020). Plain text only; `sections` is JSON: [[heading, text], …]. The shop
+    shows published ones; the three first articles are added once when the table is empty (services/articles.py)."""
+    __tablename__ = 'articles'
+    id: Mapped[int] = mapped_column(primary_key=True)
+    slug: Mapped[str] = mapped_column(String(120), unique=True)
+    title: Mapped[str] = mapped_column(String(200))
+    category: Mapped[str] = mapped_column(String(80), index=True)
+    # A file name in /static/images (the first articles) or a full /static/images|uploads path.
+    image: Mapped[str] = mapped_column(String(255))
+    minutes: Mapped[int] = mapped_column(Integer, default=5)
+    intro: Mapped[str] = mapped_column(Text, default='')
+    sections: Mapped[str] = mapped_column(Text, default='[]')
+    cta: Mapped[str] = mapped_column(String(120), default='')
+    href: Mapped[str] = mapped_column(String(300), default='/san-pham')
+    status: Mapped[str] = mapped_column(String(10), default='draft', server_default='draft', index=True)
+    published_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    created_by_name: Mapped[str] = mapped_column(String(100), default='')
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=now)
+    updated_at: Mapped[datetime] = mapped_column(DateTime, default=now, onupdate=now)
+class SaleProgram(Base):
+    """A timed discount (revision 0021, plan 2026-12-05-admin-l3-sales-campaigns): `percent` off the shop price of its
+    products between `starts_at` and `ends_at` (naive UTC). `kind` is `flash` (hours) or `program` (days); both price alike."""
+    __tablename__ = 'sale_programs'
+    __table_args__ = (CheckConstraint('percent BETWEEN 1 AND 90'), CheckConstraint('ends_at > starts_at'))
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str] = mapped_column(String(120))
+    kind: Mapped[str] = mapped_column(String(10), default='flash')
+    percent: Mapped[int] = mapped_column(Integer)
+    starts_at: Mapped[datetime] = mapped_column(DateTime, index=True)
+    ends_at: Mapped[datetime] = mapped_column(DateTime, index=True)
+    active: Mapped[bool] = mapped_column(Boolean, default=True, server_default=sa_true())
+    created_by_name: Mapped[str] = mapped_column(String(100), default='')
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=now)
+    items: Mapped[list['SaleProgramProduct']] = relationship(cascade='all, delete-orphan', order_by='SaleProgramProduct.id')
+
+class SaleProgramProduct(Base):
+    __tablename__ = 'sale_program_products'
+    __table_args__ = (UniqueConstraint('program_id', 'product_id'),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    program_id: Mapped[int] = mapped_column(ForeignKey('sale_programs.id', ondelete='CASCADE'), index=True)
+    product_id: Mapped[int] = mapped_column(ForeignKey('products.id', ondelete='CASCADE'), index=True)
+
+class EmailCampaign(Base):
+    """An e-mail campaign (revision 0022). Sending is SIMULATED: it only marks the campaign sent and keeps the number of
+    recipients; no e-mail ever leaves the shop (AGENTS §9, plan 2026-12-05-admin-l3-sales-campaigns)."""
+    __tablename__ = 'email_campaigns'
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str] = mapped_column(String(120))
+    subject: Mapped[str] = mapped_column(String(200))
+    body: Mapped[str] = mapped_column(Text, default='')
+    # `newsletter`, `all` or a group key of services/segments.py.
+    audience: Mapped[str] = mapped_column(String(30), default='newsletter')
+    voucher_code: Mapped[str | None] = mapped_column(String(30), nullable=True)
+    status: Mapped[str] = mapped_column(String(10), default='draft', server_default='draft', index=True)
+    recipients: Mapped[int] = mapped_column(Integer, default=0, server_default='0')
+    sent_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    created_by_name: Mapped[str] = mapped_column(String(100), default='')
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=now)
+    simulated: Mapped[bool] = mapped_column(Boolean, default=True, server_default=sa_true())
+class StaffRole(Base):
+    """A staff role (revision 0023, plan 2026-12-05-admin-l5-roles): which of the nine admin sidebar groups its staff may
+    use. `permissions` is a JSON list of keys from app/services/admin_permissions.json."""
+    __tablename__ = 'staff_roles'
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str] = mapped_column(String(80), unique=True)
+    permissions: Mapped[str] = mapped_column(Text, default='[]')
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=now)
+class ReturnRequest(Base):
+    """A shopper's request to exchange or return pieces of a delivered order (revision 0024, plan
+    2026-12-03-account-addresses-returns-points, part B). The refund is SIMULATED: no money moves, even for payOS orders.
+    `status`: Chờ duyệt → Đã duyệt → Đã nhận hàng trả → Đã hoàn tiền | Đã đổi hàng; Chờ duyệt → Từ chối | Đã rút."""
+    __tablename__ = 'return_requests'
+    __table_args__ = (CheckConstraint("kind IN ('exchange', 'refund')"), CheckConstraint('refund_amount >= 0'))
+    id: Mapped[int] = mapped_column(primary_key=True)
+    order_id: Mapped[int] = mapped_column(ForeignKey('orders.id', ondelete='CASCADE'), index=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey('users.id', ondelete='CASCADE'), index=True)
+    kind: Mapped[str] = mapped_column(String(10))
+    reason: Mapped[str] = mapped_column(String(20))
+    note: Mapped[str] = mapped_column(Text, default='')
+    image_path: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    status: Mapped[str] = mapped_column(String(30), default='Chờ duyệt', index=True)
+    refund_amount: Mapped[int] = mapped_column(Integer, default=0)
+    admin_note: Mapped[str] = mapped_column(Text, default='')
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=now)
+    updated_at: Mapped[datetime] = mapped_column(DateTime, default=now)
+    items: Mapped[list['ReturnItem']] = relationship(cascade='all, delete-orphan', order_by='ReturnItem.id')
+    order: Mapped[Order] = relationship()
+    user: Mapped[User] = relationship()
+
+class ReturnItem(Base):
+    """One piece of an order line sent back; `new_variant_id` is the size wanted instead (exchanges only)."""
+    __tablename__ = 'return_items'
+    __table_args__ = (CheckConstraint('quantity > 0'),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    request_id: Mapped[int] = mapped_column(ForeignKey('return_requests.id', ondelete='CASCADE'), index=True)
+    order_item_id: Mapped[int] = mapped_column(ForeignKey('order_items.id', ondelete='CASCADE'), index=True)
+    quantity: Mapped[int] = mapped_column(Integer)
+    new_variant_id: Mapped[int | None] = mapped_column(ForeignKey('product_variants.id', ondelete='SET NULL'), nullable=True)
+    order_item: Mapped[OrderItem] = relationship()
+    new_variant: Mapped[ProductVariant | None] = relationship()
+
+class PointEntry(Base):
+    """Reward points (revision 0025, plan 2026-12-03-account-addresses-returns-points, part C): one row per change. Points
+    are only earned and shown, never spent. `source` makes an automatic entry happen once: `order:<id>` (delivered,
+    1 point per 10.000đ), `return:<id>` (refunded part taken back); manual entries by the shop leave it empty."""
+    __tablename__ = 'point_entries'
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey('users.id', ondelete='CASCADE'), index=True)
+    order_id: Mapped[int | None] = mapped_column(ForeignKey('orders.id', ondelete='SET NULL'), nullable=True, index=True)
+    change: Mapped[int] = mapped_column(Integer)
+    source: Mapped[str | None] = mapped_column(String(30), unique=True, nullable=True)
+    reason: Mapped[str] = mapped_column(String(200), default='')
+    created_by_name: Mapped[str] = mapped_column(String(100), default='')
+    simulated: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=now, index=True)
+
+class Address(Base):
+    """A saved delivery address (revision 0026, plan 2026-12-03-account-addresses-returns-points, part A). At most 10
+    per account and exactly one default, kept by services/addresses.py; the partial unique index stops a second default
+    if two requests race. Orders still copy the address, so editing or deleting one here never changes an old order."""
+    __tablename__ = 'addresses'
+    __table_args__ = (Index('uq_addresses_default', 'user_id', unique=True, postgresql_where=text('is_default'), sqlite_where=text('is_default')),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey('users.id', ondelete='CASCADE'), index=True)
+    full_name: Mapped[str] = mapped_column(String(100))
+    phone: Mapped[str] = mapped_column(String(20))
+    province: Mapped[str] = mapped_column(String(40))
+    address: Mapped[str] = mapped_column(Text)
+    is_default: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=now)
+    updated_at: Mapped[datetime] = mapped_column(DateTime, default=now)

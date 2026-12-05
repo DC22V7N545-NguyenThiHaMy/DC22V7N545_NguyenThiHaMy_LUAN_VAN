@@ -81,7 +81,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const toast = useCallback((message: string, error = false) => {
     const id = ++toastId.current;
-    setToasts(items => [...items, { id, message, error }]);
+    setToasts(items => [...items.filter(item => item.message !== message), { id, message, error }]);
     setTimeout(() => setToasts(items => items.filter(item => item.id !== id)), 4200);
   }, []);
 

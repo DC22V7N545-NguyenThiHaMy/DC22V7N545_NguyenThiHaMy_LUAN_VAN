@@ -1,6 +1,6 @@
 import re
 from sqlalchemy import select, func
-from app.models import Order, OrderItem, Product, ProductVariant, Review, now
+from app.models import Category, Order, OrderItem, Product, ProductVariant, Review, now
 
 # Sizes in wearing order whatever order they were added in (25/11/2026: shoes changed to 35–39 showed 39 first):
 # letter sizes small to large, then shoe sizes ascending, then Freesize and anything else.
@@ -20,13 +20,20 @@ def serialize_product(product, db=None):
                 # The thumbnail is always the first picture (it is what the owner edits), then the extra photos.
                 images=[product.thumbnail] + [i.image_path for i in product.images if not i.is_primary and i.image_path != product.thumbnail])
     data['design_code'] = product.design_code
+    # `price` stays the shop's own price; `current_price` is what a shopper pays now, after a running sale program
+    # (services/pricing.py, plan 2026-12-05-admin-l3-sales-campaigns).
+    from app.services.pricing import price_of, program_badge
+    current, program = price_of(product, db)
+    data.update(current_price=current, sale_program=program_badge(program))
     if db is not None:
         # The other colours of the design (products on sale with the same design code), this one included, in id order.
         data['colors'] = [{'id': p.id, 'color': p.color, 'name': p.name, 'thumbnail': p.thumbnail} for p in db.scalars(
             select(Product).where(Product.design_code == product.design_code, Product.active.is_(True)).order_by(Product.id))] if product.design_code else []
-        rating, count = db.execute(select(func.avg(Review.rating), func.count(Review.id)).where(Review.product_id == product.id)).one()
+        # Only reviews on show count (a review waiting for approval or rejected does not; plan 2026-12-05-admin-l1-stock-reviews).
+        shown = (Review.product_id == product.id, Review.status == 'published')
+        rating, count = db.execute(select(func.avg(Review.rating), func.count(Review.id)).where(*shown)).one()
         data.update(rating=round(float(rating), 1) if rating else None, review_count=count)
-        data['simulated_review_count'] = db.scalar(select(func.count(Review.id)).where(Review.product_id == product.id, Review.simulated.is_(True)))
+        data['simulated_review_count'] = db.scalar(select(func.count(Review.id)).where(*shown, Review.simulated.is_(True)))
         # "Đã bán" on the product page: pieces in orders that were not cancelled (every size of the design).
         data['sold'] = int(db.scalar(select(func.coalesce(func.sum(OrderItem.quantity), 0)).join(ProductVariant, ProductVariant.id == OrderItem.product_variant_id)
                                      .join(Order, Order.id == OrderItem.order_id).where(ProductVariant.product_id == product.id, Order.status != 'Đã hủy')) or 0)
@@ -34,6 +41,23 @@ def serialize_product(product, db=None):
 
 def active_products(db):
     return list(db.scalars(select(Product).where(Product.active.is_(True)).order_by(Product.id)))
+
+def category_ids_with_children(db, category_id):
+    """The category and its children (two levels only, plan 2026-12-05-admin-l2-categories-collections): filtering by a
+    parent ("Áo") takes the designs of every child ("Áo thun", "Áo sơ mi") too. No recursive CTE: one IN on both databases."""
+    return [category_id, *db.scalars(select(Category.id).where(Category.parent_id == category_id).order_by(Category.id))]
+
+def parent_problem(db, category_id, parent_id):
+    """Why `parent_id` cannot be the parent of the category (None if it can): (status, message). `category_id` is None for
+    a new category. Two levels: a parent has no parent itself, and a category with children cannot become a child."""
+    if parent_id is None: return None
+    if parent_id == category_id: return 422, 'Danh mục không thể là danh mục cha của chính nó.'
+    parent = db.get(Category, parent_id)
+    if not parent: return 404, 'Không tìm thấy danh mục cha.'
+    if parent.parent_id is not None: return 409, f'“{parent.name}” đang là danh mục con, không thể làm danh mục cha (chỉ có hai tầng).'
+    if category_id is not None and db.scalar(select(Category.id).where(Category.parent_id == category_id).limit(1)):
+        return 409, 'Danh mục này đang có danh mục con, không thể gán làm danh mục con.'
+    return None
 
 # The kind of garment a category holds, read from its name, so the outfit builder, the AI search and the clothesline work
 # with the owner's categories (25/11/2026: Áo thun, Áo sơ mi, Áo sweater, Quần jeans, Quần dài, Quần short, Chân váy

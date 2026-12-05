@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useApp } from '../context';
-import { money } from '../format';
+import { money, priceNow } from '../format';
 import { Icon } from '../icons';
 import type { Ring, RingItem } from '../three/ring';
 import { allow3D } from '../three/support';
@@ -19,7 +19,7 @@ export function RingStage({ products }: { products: Product[] }) {
   useEffect(() => {
     if (!live || !host.current || !products.length) return;
     let disposed = false;
-    const items: RingItem[] = products.map(p => ({ id: p.id, name: p.name, price: money(p.price), texture: optimizedUrl(p.thumbnail) }));
+    const items: RingItem[] = products.map(p => ({ id: p.id, name: p.name, price: money(priceNow(p)), texture: optimizedUrl(p.thumbnail) }));
     import('../three/ring').then(({ Ring }) => {
       if (disposed || !host.current) return;
       ring.current = new Ring(host.current, items, setFront, item => go(`/san-pham/${item.id}`));

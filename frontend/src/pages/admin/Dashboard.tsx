@@ -1,13 +1,14 @@
-import { useState, type ReactNode } from 'react';
+import { useState } from 'react';
 import { api } from '../../api';
 import { A, ErrorState, LoadError, SectionLoading } from '../../components/common';
-import { formatDate, formatDay, money, num, orderCode } from '../../format';
+import { useApp } from '../../context';
+import { formatDate, formatDay, formatTime, money, num, orderCode, percent } from '../../format';
 import { useAsync } from '../../hooks/useAsync';
 import { Icon } from '../../icons';
-import type { Analytics, Dashboard } from '../../types';
-import { AdminHead, BarChart, ColumnChart, eventLabels, ProductCell, RunList, Table } from './adminUi';
+import type { Analytics, AuditEntry, Dashboard } from '../../types';
+import { OverviewBoard } from './adminCharts';
+import { AdminHead, BarChart, canDownload, ColumnChart, eventLabels, ProductCell, RunList, runLabels, statusLabels, Table, Tabs } from './adminUi';
 import { shortName, signedPoints } from './Evaluation';
-import { STATUS_TONE } from './Orders';
 import { useSection } from './hooks';
 
 /* Tổng quan: the dashboard and the shop analytics. */
@@ -16,72 +17,126 @@ export function Dashboard() {
   if (error) return <ErrorState error={error} onRetry={reload} />;
   if (!d) return <SectionLoading />;
   const a = d.attention;
-  // Most urgent first: the count is the headline, the link is the next step.
-  const tasks: { count: number; title: string; calm: string; action: string; href: string }[] = [
-    { count: a.to_ship, title: 'đơn chờ giao', calm: 'Mọi đơn đã được bàn giao cho vận chuyển.', action: 'Xử lý đơn hàng', href: '/quan-tri/don-hang?loc=cho-giao' },
-    { count: a.transfers, title: 'chuyển khoản chờ xác nhận', calm: 'Không có khoản chuyển nào đang chờ.', action: 'Xác nhận thanh toán', href: '/quan-tri/don-hang?loc=chuyen-khoan' },
-    { count: a.low_stock_count, title: 'thiết kế sắp hết hàng', calm: `Mọi thiết kế còn trên ${a.low_stock_limit} sản phẩm.`, action: 'Cập nhật tồn kho', href: '/quan-tri/san-pham?loc=sap-het' },
-    { count: a.embeddings_missing, title: 'thiết kế chưa có đặc trưng CLIP', calm: 'CLIP dùng được cho mọi thiết kế.', action: 'Cập nhật CLIP', href: '/quan-tri/ai' },
+  // The work waiting, one line each: lines with work first, each linking to the list already filtered.
+  const tasks: { count: number; title: string; action: string; href: string }[] = [
+    { count: a.to_ship, title: 'đơn chờ giao', action: 'Xử lý đơn hàng', href: '/quan-tri/don-hang?loc=cho-giao' },
+    { count: a.transfers, title: 'chuyển khoản chờ xác nhận', action: 'Xác nhận thanh toán', href: '/quan-tri/don-hang?loc=chuyen-khoan' },
+    { count: a.low_stock_count, title: `thiết kế còn ≤ ${a.low_stock_limit} sản phẩm`, action: 'Cập nhật tồn kho', href: '/quan-tri/san-pham?loc=sap-het' },
+    { count: a.size_out_count, title: 'thiết kế có size hết hàng', action: 'Nhập thêm size', href: '/quan-tri/san-pham?loc=het-size' },
+    { count: a.embeddings_missing, title: 'thiết kế chưa có đặc trưng CLIP', action: 'Cập nhật CLIP', href: '/quan-tri/ai' },
   ];
+  const due = tasks.filter(t => t.count);
   return (
     <>
-      <AdminHead title="Tổng quan" description="Việc cần xử lý trước, rồi đến tình hình bán hàng và hệ gợi ý." />
-      <p className="admin-note admin-note-inline"><span className="status-pill">Dữ liệu thử nghiệm</span> {num(d.simulated_interactions)} tương tác được mô phỏng; đơn hàng và doanh thu là mô phỏng.</p>
-      <section className="admin-attention" aria-label="Cần xử lý">
-        {tasks.map(t => (
-          <article key={t.title} className={`attention-card${t.count ? ' is-due' : ''}`}>
-            <p><strong>{num(t.count)}</strong> {t.title}</p>
-            {t.count ? <A className="button primary small" href={t.href}>{t.action} <Icon name="arrow" /></A> : <span className="attention-calm"><Icon name="check" /> {t.calm}</span>}
-          </article>
-        ))}
-      </section>
-      <div className="admin-metrics">
-        {([['Doanh thu', money(d.revenue), 'Không tính đơn hủy'], ['Đơn hàng', num(d.orders), 'Tổng số đơn'], ['Người dùng', num(d.users), 'Gồm tài khoản mô phỏng'], ['Sản phẩm', num(d.products), 'Đang bán'],
-           ['Xem → mua', d.conversion_30d.rate === null ? '—' : `${(d.conversion_30d.rate * 100).toFixed(1)}%`, `${num(d.conversion_30d.buyers)} / ${num(d.conversion_30d.viewers)} người xem trong ${d.conversion_30d.days} ngày`]] as [string, ReactNode, string][]).map(([label, value, hint]) => (
-          <article className="metric-card" key={label}><span className="small-label">{label}</span><strong>{value}</strong><p>{hint}</p></article>
-        ))}
+      <AdminHead title="Tổng quan" description="Việc cần xử lý, tình hình bán hàng và hệ gợi ý" />
+      <p className="admin-note admin-note-inline"><span className="status-pill">Dữ liệu thử nghiệm</span> {num(d.simulated_interactions)} tương tác được mô phỏng; đơn hàng và doanh thu là mô phỏng</p>
+      {/* Charts (plan 2026-12-03-admin-dashboard-charts): six figures with their trend, then revenue, activity, months,
+          categories, keywords, most viewed and recent orders; the work waiting and the recent activity follow, then the tabs. */}
+      <OverviewBoard />
+      <div className="dashboard-side dashboard-side-row">
+        <section className="admin-panel attention-panel" aria-labelledby="attention-title">
+          <h2 id="attention-title">Cần xử lý <span className="attention-total">{due.length ? `${due.length} việc` : 'Không có việc chờ'}</span></h2>
+          <ul className="attention-list">
+            {[...due, ...tasks.filter(t => !t.count)].map(t => (
+              <li key={t.href + t.title} className={t.count ? 'is-due' : undefined}>
+                {t.count ? (
+                  <A href={t.href} className="attention-item"><b className="attention-count">{num(t.count)}</b><span>{t.title}</span><small>{t.action}<Icon name="arrow" /></small></A>
+                ) : (
+                  <span className="attention-item"><b className="attention-count">0</b><span>{t.title}</span><Icon name="check" /></span>
+                )}
+              </li>
+            ))}
+          </ul>
+        </section>
+        <ActivityFeed d={d} />
       </div>
-      <div className="admin-panels admin-panels-wide">
-        <article className="admin-panel">
-          <h2>Doanh thu những ngày gần đây</h2>
-          {d.revenue_chart.length ? <ColumnChart label="Doanh thu theo ngày" items={d.revenue_chart.map(r => ({ label: formatDay(r.date), value: r.total }))} format={money} /> : <p>Chưa có đơn hàng. Biểu đồ sẽ xuất hiện sau khi đơn đầu tiên được tạo.</p>}
-        </article>
-        <div className="admin-stack">
-        <article className="admin-panel">
-          <h2>Sắp hết hàng</h2>
-          {a.low_stock.length ? (
-            <ul className="stock-list">
-              {a.low_stock.map(p => (
-                <li key={p.id}><ProductCell thumbnail={p.thumbnail} name={p.name} /><span className={`stock-pill${p.stock ? '' : ' is-out'}`}>{p.stock ? `Còn ${p.stock}` : 'Hết hàng'}</span></li>
-              ))}
-            </ul>
-          ) : <p>Không có thiết kế nào còn dưới {a.low_stock_limit} sản phẩm.</p>}
-          {a.low_stock_count > a.low_stock.length && <p className="form-hint">và {num(a.low_stock_count - a.low_stock.length)} thiết kế khác.</p>}
-        </article>
-        <article className="admin-panel">
-          <h2>Tương tác với sản phẩm</h2>
-          <BarChart items={d.events.map(e => ({ label: eventLabels[e.name] || e.name, value: e.count }))} format={num} />
-          <p style={{ marginTop: 16 }}>Tổng {num(d.interactions)} tương tác được ghi nhận.</p>
-        </article>
-        </div>
-      </div>
-      <div className="admin-panels">
-        <RecommenderSummary r={d.recommender} />
-        <article className="admin-panel"><h2>Đơn hàng gần đây</h2>
-          {d.recent_orders.length ? <ul className="recent-orders">{d.recent_orders.map(o => (
-            <li key={o.id}><span><b>#{orderCode(o.id)}</b> {o.full_name}<small>{formatDate(o.created_at)}</small></span><span className="order-status-cell" data-tone={STATUS_TONE[o.status]}>{o.status}</span><b>{money(o.total)}</b></li>
-          ))}</ul> : <p>Chưa có đơn hàng.</p>}
-          <A className="underlined" href="/quan-tri/don-hang">Tất cả đơn hàng →</A>
-        </article>
-      </div>
-      <div className="admin-panels">
-        <article className="admin-panel"><h2>Sản phẩm được quan tâm nhất</h2>
-          <Table headers={['Sản phẩm', 'Điểm tương tác', 'Giá']} rows={d.popular.map(p => [<ProductCell thumbnail={p.thumbnail} name={p.name} />, num(p.interactions_score), money(p.price)])} />
-        </article>
-        <article className="admin-panel"><h2>Tác vụ AI gần đây</h2><RunList runs={d.runs.slice(0, 5)} /></article>
-      </div>
-      <ShopAnalytics />
+      <Tabs label="Chi tiết tổng quan" tabs={[
+        { id: 'ton-kho', label: 'Tồn kho', count: a.low_stock_count + a.size_out_count, content: () => (
+          <div className="admin-panels">
+            <article className="admin-panel">
+              <h2>Sắp hết hàng</h2>
+              {a.low_stock.length ? (
+                <ul className="stock-list">
+                  {a.low_stock.map(p => (
+                    <li key={p.id}><ProductCell thumbnail={p.thumbnail} name={p.name} /><span className={`stock-pill${p.stock ? '' : ' is-out'}`}>{p.stock ? `Còn ${p.stock}` : 'Hết hàng'}</span></li>
+                  ))}
+                </ul>
+              ) : <p>Không có thiết kế nào còn dưới {a.low_stock_limit} sản phẩm.</p>}
+              {a.low_stock_count > a.low_stock.length && <p className="form-hint">và {num(a.low_stock_count - a.low_stock.length)} thiết kế khác.</p>}
+            </article>
+            <article className="admin-panel" data-size-out>
+              <h2>Size hết hàng</h2>
+              {a.size_out.length ? (
+                <ul className="stock-list">
+                  {a.size_out.map(p => (
+                    <li key={p.id}><ProductCell thumbnail={p.thumbnail} name={p.name} /><span className="stock-pill is-out">Hết {p.sizes.join(', ')}</span></li>
+                  ))}
+                </ul>
+              ) : <p>Mọi size của các thiết kế đang bán đều còn hàng.</p>}
+              {a.size_out_count > a.size_out.length && <p className="form-hint">và {num(a.size_out_count - a.size_out.length)} thiết kế khác. <A href="/quan-tri/san-pham?loc=het-size">Xem tất cả</A></p>}
+            </article>
+          </div>
+        ) },
+        { id: 'ban-hang', label: 'Bán hàng', content: () => (
+          <>
+            <ShopAnalytics />
+            <article className="admin-panel"><h2>Sản phẩm được quan tâm nhất</h2>
+              <Table headers={['Sản phẩm', 'Điểm tương tác', 'Giá']} rows={d.popular.map(p => [<ProductCell thumbnail={p.thumbnail} name={p.name} />, num(p.interactions_score), money(p.price)])} />
+            </article>
+          </>
+        ) },
+        { id: 'goi-y', label: 'Hệ gợi ý', content: () => (
+          <>
+            <div className="admin-panels">
+              <RecommenderSummary r={d.recommender} />
+              <article className="admin-panel">
+                <h2>Tương tác với sản phẩm</h2>
+                <BarChart items={d.events.map(e => ({ label: eventLabels[e.name] || e.name, value: e.count }))} format={num} />
+                <p style={{ marginTop: 16 }}>Tổng {num(d.interactions)} tương tác được ghi nhận.</p>
+              </article>
+            </div>
+            <article className="admin-panel"><h2>Tác vụ AI gần đây</h2><RunList runs={d.runs.slice(0, 5)} /></article>
+          </>
+        ) },
+      ]} />
     </>
+  );
+}
+
+// Where each kind of logged change is handled, and how it is named (the server logs these areas; others fall back).
+export const AUDIT_AREAS: Record<string, [label: string, href: string]> = {
+  hybrid: ['Cấu hình Hybrid', '/quan-tri/ai#cau-hinh'], model: ['Mô hình hành vi', '/quan-tri/ai#cau-hinh'], job: ['Tác vụ AI', '/quan-tri/ai#lich-su'], experiment: ['Thử nghiệm A/B', '/quan-tri/online'],
+  import: ['Nhập dữ liệu', '/quan-tri/dataset'], order: ['Đơn hàng', '/quan-tri/don-hang'], product: ['Sản phẩm', '/quan-tri/san-pham'],
+  user: ['Người dùng', '/quan-tri/nguoi-dung'], voucher: ['Mã giảm giá', '/quan-tri/ma-giam-gia'],
+  review: ['Đánh giá', '/quan-tri/danh-gia-khach'], notification: ['Thông báo', '/quan-tri/thong-bao'], media: ['Thư viện media', '/quan-tri/media'],
+  settings: ['Cài đặt', '/quan-tri/cai-dat'], inventory: ['Kho hàng', '/quan-tri/bien-dong-kho'], collection: ['Bộ sưu tập', '/quan-tri/bo-suu-tap'], content: ['Nội dung website', '/quan-tri/noi-dung'],
+  sale: ['Khuyến mãi & chiến dịch', '/quan-tri/flash-sale'],
+};
+/**
+ * What happened lately, newest first, from three real sources: new orders, AI tasks and changes to the recommender's
+ * settings (the audit log). Each line links to the page where it is handled.
+ */
+function ActivityFeed({ d }: { d: Dashboard }) {
+  const { data: log } = useAsync(() => api<AuditEntry[]>('/admin/audit'), []);
+  const items = [
+    ...d.recent_orders.map(o => ({ key: `o${o.id}`, at: o.created_at, icon: 'bag', title: `Đơn #${orderCode(o.id)} · ${o.full_name}`, meta: `${o.status} · ${money(o.total)}`, href: '/quan-tri/don-hang' })),
+    ...d.runs.map(r => ({ key: `r${r.id}`, at: r.created_at, icon: 'chart', title: `${runLabels[r.kind] || r.kind} · #${r.id}`, meta: statusLabels[r.status as keyof typeof statusLabels] || r.status, href: '/quan-tri/ai' })),
+    ...(log ?? []).filter(e => e.area !== 'job').map(e => ({ key: `a${e.id}`, at: e.at, icon: 'settings', title: e.summary, meta: `${AUDIT_AREAS[e.area]?.[0] ?? 'Nhật ký quản trị'} · ${e.by}`, href: AUDIT_AREAS[e.area]?.[1] ?? '/quan-tri' })),
+  ].sort((x, y) => (x.at < y.at ? 1 : -1)).slice(0, 8);
+  return (
+    <article className="admin-panel activity-feed"><h2>Hoạt động gần đây</h2>
+      {items.length ? (
+        <ol>
+          {items.map(item => (
+            <li key={item.key}>
+              <span className="activity-icon" aria-hidden="true"><Icon name={item.icon} /></span>
+              <A href={item.href}><b>{item.title}</b><small>{item.meta}</small></A>
+              <time dateTime={item.at}>{formatDate(item.at)}<small>{formatTime(item.at)}</small></time>
+            </li>
+          ))}
+        </ol>
+      ) : <p>Chưa có hoạt động nào</p>}
+    </article>
   );
 }
 
@@ -108,6 +163,7 @@ export const PAYMENT_SHORT: Record<string, string> = { cod: 'COD', vietqr: 'Viet
 
 /** Conversion funnel, order value, vouchers, payments and revenue that followed a recommendation click; plus Excel exports. */
 function ShopAnalytics() {
+  const { user } = useApp();
   const [days, setDays] = useState(30);
   const { data: a, error, reload } = useAsync(() => api<Analytics>(`/admin/analytics?days=${days}`), [days]);
   if (error) return <LoadError what="thống kê bán hàng" error={error} onRetry={reload} />;
@@ -124,18 +180,18 @@ function ShopAnalytics() {
       <div className="admin-panels">
         <article className="admin-panel">
           <h2>Phễu chuyển đổi · {a.days} ngày</h2>
-          <BarChart items={a.funnel.map(s => ({ label: FUNNEL_LABELS[s.stage] || s.stage, value: s.users }))} format={v => `${num(v)} người (${(v / top * 100).toFixed(1)}%)`} />
+          <BarChart items={a.funnel.map(s => ({ label: FUNNEL_LABELS[s.stage] || s.stage, value: s.users }))} format={v => `${num(v)} người (${percent(v / top)})`} />
           <p style={{ marginTop: 16 }}>Số người dùng khác nhau ở từng bước; phần trăm so với bước xem sản phẩm.</p>
         </article>
         <article className="admin-panel">
           <h2>Doanh thu & gợi ý · {a.days} ngày</h2>
           <div className="ai-status-line"><span>Đơn hàng (không tính đơn hủy)</span><b>{num(a.orders)}</b></div>
-          <div className="ai-status-line"><span>Đơn bị hủy</span><b>{num(a.cancelled)} · {(a.cancel_rate * 100).toFixed(1)}%</b></div>
+          <div className="ai-status-line"><span>Đơn bị hủy</span><b>{num(a.cancelled)} · {percent(a.cancel_rate)}</b></div>
           <div className="ai-status-line"><span>Phí vận chuyển thu</span><b>{money(a.shipping_total)}</b></div>
           <div className="ai-status-line"><span>Doanh thu</span><b>{money(a.revenue)}</b></div>
           <div className="ai-status-line"><span>Giá trị đơn trung bình</span><b>{money(a.average_order_value)}</b></div>
           <div className="ai-status-line"><span>Tổng giảm giá từ voucher</span><b>{money(a.discount_total)}</b></div>
-          <div className="ai-status-line"><span>Doanh thu sau khi nhấp gợi ý (24 giờ)</span><b>{money(a.recommendation_revenue)} · {(a.recommendation_share * 100).toFixed(1)}%</b></div>
+          <div className="ai-status-line"><span>Doanh thu sau khi nhấp gợi ý (24 giờ)</span><b>{money(a.recommendation_revenue)} · {percent(a.recommendation_share)}</b></div>
           <div className="ai-status-line"><span>Thanh toán</span><b>{Object.entries(a.payments).map(([k, v]) => `${PAYMENT_SHORT[k] || k} ${v}`).join(' · ') || '—'}</b></div>
           <div className="ai-status-line"><span>Mã đã dùng</span><b>{Object.entries(a.vouchers).map(([k, v]) => `${k} × ${v}`).join(' · ') || '—'}</b></div>
           {a.simulated && <p className="form-hint">Có đơn hàng từ tài khoản mô phỏng trong giai đoạn này.</p>}
@@ -155,8 +211,8 @@ function ShopAnalytics() {
         <h2>Xuất báo cáo Excel</h2>
         <p>Báo cáo .xlsx gồm 8 trang: tổng quan, doanh thu theo ngày, bán chạy, đơn hàng, sản phẩm, tương tác, kết quả đánh giá mô hình và sự kiện gợi ý. Có thể tải riêng từng bảng dạng CSV.</p>
         <div className="export-buttons">
-          <a className="button primary small" href={`/api/admin/report.xlsx?days=${a.days}`} download><Icon name="upload" /> Báo cáo Excel ({a.days} ngày)</a>
-          {EXPORT_KINDS.map(([kind, label]) => <a key={kind} className="button outline small" href={`/api/admin/export/${kind}`} download>{label} (CSV)</a>)}
+          {canDownload(user, 'report.xlsx') && <a className="button primary small" href={`/api/admin/report.xlsx?days=${a.days}`} download><Icon name="upload" /> Báo cáo Excel ({a.days} ngày)</a>}
+          {EXPORT_KINDS.filter(([kind]) => canDownload(user, kind)).map(([kind, label]) => <a key={kind} className="button outline small" href={`/api/admin/export/${kind}`} download>{label} (CSV)</a>)}
         </div>
       </article>
     </>

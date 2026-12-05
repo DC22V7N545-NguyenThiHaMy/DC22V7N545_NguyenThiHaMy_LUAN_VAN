@@ -4,6 +4,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from app.database import engine, SessionLocal
 from app.services.seed import seed
 from app.services.demo_data import expand_demo, expand_behaviour
+from app.services.inventory import create_opening_receipts
 from app.services.migrations import upgrade_database
 
 if __name__ == '__main__':
@@ -17,4 +18,7 @@ if __name__ == '__main__':
             print({'status': 'catalog_expansion_skipped', 'reason': 'database đã có dữ liệu'})
         else:
             print(expand_demo(db))
+            # The added catalog's stock gets its simulated "Tồn đầu kỳ" goods-in slip too (first setup only).
+            print({'opening_receipts': create_opening_receipts(db)})
+            db.commit()
         print(expand_behaviour(db))

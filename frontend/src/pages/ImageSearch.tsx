@@ -19,8 +19,10 @@ type Output = { preview: string; status: 'loading' } | { preview: string; status
 const modelLabel = (model?: string) => (!model || model === 'openai/clip-vit-base-patch32' ? 'CLIP ViT-B/32' : model.split('/').at(-1));
 
 /** Street and studio photos to try the search without a photo of one's own (they come from the catalogue's own shoots). */
+// Style photos, not catalog thumbnails (owner, 02/12/2026): a product's own photo only finds that product again, these
+// show the search matching a look to similar designs.
 const SAMPLES: [string, string][] = [
-  ['fashion-city', 'Áo khoác đỏ rượu'], ['hero-editorial', 'Trench xanh trên phố'], ['denim', 'Jeans năng động'], ['mens-suit', 'Vest xanh navy'],
+  ['journal-colour', 'Blazer trắng'], ['journal-mood-feminine', 'Đầm xòe hồng phấn'], ['auth-winter', 'Áo khoác viền lông'], ['editorial-contact', 'Set len kẻ sóng'],
 ];
 
 const TYPES = ['image/jpeg', 'image/png', 'image/webp'];
@@ -64,7 +66,7 @@ function FilterBar({ filters, onChange }: { filters: Filters; onChange: (next: F
   const active = Object.values(filters).some(Boolean);
   return (
     <div className="image-search-filters" role="group" aria-label="Lọc kết quả tìm bằng ảnh">
-      <span className="small-label">LỌC KẾT QUẢ</span>
+      <span className="small-label">Lọc kết quả</span>
       <select aria-label="Loại sản phẩm" value={filters.gender} onChange={event => set('gender', event.target.value)}>
         <option value="">Mọi loại</option>{GENDERS.map(g => <option key={g} value={g}>{genderLabel(g)}</option>)}
       </select>
@@ -151,9 +153,9 @@ export default function ImageSearch() {
     <section className="container page-space">
       <Breadcrumb label="Tìm bằng hình ảnh" />
       <div className="page-intro">
-        <span className="small-label">TÌM BẰNG HÌNH ẢNH</span>
-        <h1 className="page-mono-title"><MonoTitle title="Cảm hứng đến từ một tấm ảnh." /></h1>
-        <p>Tải một ảnh bạn thích; CLIP so ảnh đó với hình ảnh từng thiết kế và trả về những món có dáng, màu, chất liệu gần nhất.</p>
+        <span className="small-label">Tìm bằng hình ảnh</span>
+        <h1 className="page-mono-title"><MonoTitle title="Cảm hứng đến từ một tấm ảnh" /></h1>
+        <p>Tải một ảnh bạn thích; CLIP so ảnh đó với hình ảnh từng thiết kế và trả về những món có dáng, màu, chất liệu gần nhất</p>
       </div>
       <ClipSteps picked={!!picked} output={output} />
       {(picked || output) && <FilterBar filters={filters} onChange={changeFilters} />}
@@ -174,7 +176,7 @@ export default function ImageSearch() {
           onDragEnter={onDrag(true)} onDragOver={onDrag(true)} onDragLeave={onDrag(false)}
           onDrop={event => { onDrag(false)(event); pick(event.dataTransfer.files[0]); }}>
           <Icon name="camera" />
-          <h2>Cho chúng mình xem cảm hứng của bạn.</h2>
+          <h2>Cho chúng mình xem cảm hứng của bạn</h2>
           <p>Kéo thả ảnh vào đây hoặc nhấn để chọn ảnh. Bạn sẽ xem lại ảnh trước khi tìm.</p>
           <span className="button outline small"><Icon name="upload" /> Chọn hình ảnh</span>
           <span className="form-hint">JPG, PNG, WebP · Tối đa {MAX_MB} MB · 25 megapixel</span>
@@ -185,10 +187,10 @@ export default function ImageSearch() {
       {!output && !picked && (
         <section className="image-samples" aria-labelledby="samples-title">
           <h2 id="samples-title">Chưa có ảnh trong tay? Thử một ảnh mẫu</h2>
-          <p>Ảnh mẫu là ảnh của HỲ.MA; bấm vào một ảnh để tìm ngay.</p>
+          <p>Ảnh mẫu là ảnh của HỲ.MA; bấm vào một ảnh để tìm ngay</p>
           <ul>
             {SAMPLES.map(([name, label]) => (
-              <li key={name}><button type="button" onClick={() => void trySample(name)}><Img src={`/static/images/${name}.jpg`} alt="" width={160} height={200} sizes="160px" /><span>{label}</span></button></li>
+              <li key={name}><button type="button" onClick={() => void trySample(name)}><Img src={`/static/images/${name}.jpg`} alt="" width={160} height={200} sizes="(max-width: 600px) 50vw, 200px" /><span>{label}</span></button></li>
             ))}
           </ul>
           <ol className="showcase-steps">
@@ -205,7 +207,7 @@ export default function ImageSearch() {
         {output && (
           <div className="image-search-layout">
             <div>
-              <span className="small-label">CẢM HỨNG CỦA BẠN</span><img src={output.preview} className="image-preview" alt="Ảnh bạn vừa tải lên" style={{ marginTop: 15 }} />
+              <span className="small-label">Cảm hứng của bạn</span><img src={output.preview} className="image-preview" alt="Ảnh bạn vừa tải lên" style={{ marginTop: 15 }} />
               <div className="upload-actions"><button type="button" className="button outline small" onClick={() => fileInput.current?.click()}>Tìm bằng ảnh khác</button><button type="button" className="underlined" onClick={clear}>Xóa ảnh</button></div>
             </div>
             <div className="image-search-results">

@@ -22,6 +22,7 @@ FACES = [
     ('font-1', 'Be Vietnam Pro', 'normal', 500),
     ('font-2', 'Be Vietnam Pro', 'normal', 600),
     ('font-3', 'Be Vietnam Pro', 'normal', 700),
+    ('font-7', 'Be Vietnam Pro', 'normal', 800),  # ExtraBold for the hero title (owner's type spec, 02/12/2026)
     ('font-4', 'Playfair Display', 'italic', 400),
     ('font-5', 'Playfair Display', 'normal', 400),
     ('font-6', 'Playfair Display', 'normal', 500),

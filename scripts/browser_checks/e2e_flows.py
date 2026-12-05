@@ -55,7 +55,7 @@ def checkout(pg, double=False):
         submit.dblclick(); pg.keyboard.press('Enter')
     else:
         submit.click()
-    return wait_for(pg, lambda: pg.locator('.success-state').count() == 1)
+    return wait_for(pg, lambda: pg.locator('.order-confirm').count() == 1)
 
 with sync_playwright() as p:
     b = p.chromium.launch(channel=os.environ.get('E2E_BROWSER_CHANNEL', 'chrome') or None, headless=True)
@@ -141,19 +141,19 @@ with sync_playwright() as p:
     check('đăng nhập quản trị', sign_in(pg, 'admin@hyma.vn'))
     check('quản trị nhận tin liên hệ', any(n['kind'] == 'contact' for n in api(pg, '/notifications')['items']))
 
-    pg.goto(BASE + '/quan-tri/ai'); pg.wait_for_timeout(2000)
+    pg.goto(BASE + '/quan-tri/ai#cau-hinh'); pg.wait_for_timeout(2000)   # α, its log and the advanced panel sit in the Cấu hình tab (02/12/2026)
     alpha = api(pg, '/admin/ai/status')['alpha']
     pg.locator('#alpha').focus(); pg.keyboard.press('ArrowRight')
     pg.locator('#ai-settings-form button[type=submit]').click()
     check('lưu α: báo “Đã lưu” và máy chủ đổi', wait_for(pg, lambda: pg.locator('.save-status').count() == 1) and api(pg, '/admin/ai/status')['alpha'] == round(alpha + 0.05, 2),
           pg.locator('.save-status').first.inner_text() if pg.locator('.save-status').count() else '')
-    pg.locator('.audit-list button', has_text='Hoàn tác').first.click()
+    pg.locator('.audit-list button[aria-label^="Hoàn tác"]').first.click()   # icon-only button (01/12/2026): found by its label
     check('hoàn tác α từ nhật ký', wait_for(pg, lambda: api(pg, '/admin/ai/status')['alpha'] == alpha), f'α = {api(pg, "/admin/ai/status")["alpha"]}')
     pg.locator('summary', has_text='thành phần mở rộng').click(); pg.wait_for_timeout(800)
     pg.locator('button', has_text='Cấu hình gốc').click()
     check('cấu hình mô hình: xác nhận rồi mới áp dụng, báo kết quả', wait_for(pg, lambda: pg.locator('.model-panel .save-status, .model-form + .save-status, .save-status', has_text='cấu hình gốc').count() >= 1))
 
-    pg.goto(BASE + '/quan-tri/online'); pg.wait_for_timeout(2000)
+    pg.goto(BASE + '/quan-tri/online#cau-hinh'); pg.wait_for_timeout(2000)   # the experiment form is in the Cấu hình & lịch sử tab
     options = pg.locator('select[name=a] option').all_inner_texts()
     check('nhóm A/B chỉ gồm phương pháp hợp lệ', len(options) == 6 and not any('Phổ biến' in o or 'sở thích' in o for o in options), str(options))
     box = pg.locator('input[name=enabled]')
@@ -167,7 +167,7 @@ with sync_playwright() as p:
     csv.write_text('name,description,price,thumbnail,category,brand,sizes\n'
                    'Áo sơ mi thử nghiệm E2E,Mô tả đủ dài cho sản phẩm thử nghiệm.,520000,/static/images/dress-linen.jpg,Đầm & váy,HỲ.MA Studio,S|M\n'
                    'Đầm midi sơ mi Élise,Trùng tên với catalog nên phải bị bỏ qua.,890000,/static/images/dress-linen.jpg,Đầm & váy,HỲ.MA Studio,S\n', encoding='utf-8')
-    pg.goto(BASE + '/quan-tri/dataset'); pg.wait_for_timeout(2000)
+    pg.goto(BASE + '/quan-tri/dataset#nhap'); pg.wait_for_timeout(2000)   # the CSV import is in the Nhập dữ liệu tab
     pg.set_input_files('.csv-import input[type=file]', str(csv))
     pg.locator('.csv-import button', has_text='Kiểm tra').click()
     wait_for(pg, lambda: pg.locator('.csv-summary').count() == 1)

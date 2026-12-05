@@ -1,0 +1,12 @@
+{
+  "at": "2026-12-05T00:00:00",
+  "cases": [
+    {"kept_orders": 0, "spent": 0, "last_order_at": null, "groups": ["chua-mua"]},
+    {"kept_orders": 1, "spent": 900000, "last_order_at": "2026-12-01T03:00:00", "groups": ["moi"]},
+    {"kept_orders": 2, "spent": 1800000, "last_order_at": "2026-11-20T03:00:00", "groups": ["than-thiet"]},
+    {"kept_orders": 1, "spent": 5000000, "last_order_at": "2026-12-01T03:00:00", "groups": ["moi", "vip"]},
+    {"kept_orders": 4, "spent": 4999999, "last_order_at": "2026-09-06T00:00:00", "groups": ["than-thiet"]},
+    {"kept_orders": 3, "spent": 7200000, "last_order_at": "2026-09-05T23:59:00", "groups": ["than-thiet", "vip", "lau-khong-quay-lai"]},
+    {"kept_orders": 1, "spent": 300000, "last_order_at": "2026-06-01T03:00:00", "groups": ["moi", "lau-khong-quay-lai"]}
+  ]
+}

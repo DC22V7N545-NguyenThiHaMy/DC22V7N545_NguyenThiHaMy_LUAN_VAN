@@ -1,0 +1,200 @@
+{
+ "note": "Chạy lại chỉ đọc ngày 29/11/2026 trên đúng dữ liệu của tác vụ #30 (tương tác id <= 83476, 43.686 tương tác, 404 sản phẩm, cấu hình RP3β + CLIP, α = 0,75). Kết quả trùng với artifacts/evaluation-2026-11-28-de-tai.json; bổ sung cặp ghép Hybrid–EASE và NDCG@10 trên tập validation khi tắt quy tắc α hiệu dụng (cold_ramp = False).",
+ "users": 1552,
+ "train_interactions": 41332,
+ "snapshot": {
+  "interactions": 43686,
+  "last_id": 83476,
+  "from": "2026-08-23T10:09:13.027646",
+  "to": "2026-11-28T12:04:26.892580"
+ },
+ "ndcg_at_10": {
+  "collaborative": 0.10500579232737722,
+  "als": 0.12292636341675331,
+  "ease": 0.08463566521914957,
+  "rp3beta": 0.15836590123407704,
+  "clip": 0.07024557861466758,
+  "hybrid": 0.16746646277442667,
+  "popular": 0.0945325909778686
+ },
+ "pairs": [
+  {
+   "a": "hybrid",
+   "b": "collaborative",
+   "diff": 0.062460670447049435,
+   "ci": [
+    0.05085339579551606,
+    0.0752244438666536
+   ],
+   "share_positive": 1.0,
+   "significant": true,
+   "wins": 309,
+   "losses": 115,
+   "ties": 1128
+  },
+  {
+   "a": "hybrid",
+   "b": "clip",
+   "diff": 0.09722088415975906,
+   "ci": [
+    0.08078744588344498,
+    0.11366354151641192
+   ],
+   "share_positive": 1.0,
+   "significant": true,
+   "wins": 368,
+   "losses": 142,
+   "ties": 1042
+  },
+  {
+   "a": "hybrid",
+   "b": "popular",
+   "diff": 0.07293387179655804,
+   "ci": [
+    0.06012381155474955,
+    0.08595452959596786
+   ],
+   "share_positive": 1.0,
+   "significant": true,
+   "wins": 316,
+   "losses": 97,
+   "ties": 1139
+  },
+  {
+   "a": "hybrid",
+   "b": "als",
+   "diff": 0.04454009935767335,
+   "ci": [
+    0.03067211217445918,
+    0.05615572724935947
+   ],
+   "share_positive": 1.0,
+   "significant": true,
+   "wins": 278,
+   "losses": 171,
+   "ties": 1103
+  },
+  {
+   "a": "hybrid",
+   "b": "rp3beta",
+   "diff": 0.009100561540349614,
+   "ci": [
+    0.004963374005247744,
+    0.012930991381877279
+   ],
+   "share_positive": 1.0,
+   "significant": true,
+   "wins": 144,
+   "losses": 68,
+   "ties": 1340
+  },
+  {
+   "a": "collaborative",
+   "b": "popular",
+   "diff": 0.010473201349508606,
+   "ci": [
+    -0.001618778894362938,
+    0.022537696514682407
+   ],
+   "share_positive": 0.956,
+   "significant": false,
+   "wins": 207,
+   "losses": 162,
+   "ties": 1183
+  },
+  {
+   "a": "clip",
+   "b": "popular",
+   "diff": -0.02428701236320102,
+   "ci": [
+    -0.040730516970280364,
+    -0.00831226993285159
+   ],
+   "share_positive": 0.002,
+   "significant": true,
+   "wins": 193,
+   "losses": 230,
+   "ties": 1129
+  },
+  {
+   "a": "hybrid",
+   "b": "ease",
+   "diff": 0.08283079755527709,
+   "ci": [
+    0.06850218743033351,
+    0.09607620011643776
+   ],
+   "share_positive": 1.0,
+   "significant": true,
+   "wins": 341,
+   "losses": 110,
+   "ties": 1101
+  }
+ ],
+ "validation_alpha_sweep": {
+  "cold_ramp_on": {
+   "rows": [
+    {
+     "alpha": 0.0,
+     "ndcg_at_k": 0.053686420131295924,
+     "hit_rate_at_k": 0.11161290322580646
+    },
+    {
+     "alpha": 0.25,
+     "ndcg_at_k": 0.1300201770728282,
+     "hit_rate_at_k": 0.24
+    },
+    {
+     "alpha": 0.5,
+     "ndcg_at_k": 0.15370594527969453,
+     "hit_rate_at_k": 0.27483870967741936
+    },
+    {
+     "alpha": 0.75,
+     "ndcg_at_k": 0.15588302842750706,
+     "hit_rate_at_k": 0.27483870967741936
+    },
+    {
+     "alpha": 1.0,
+     "ndcg_at_k": 0.15376834394592495,
+     "hit_rate_at_k": 0.2761290322580645
+    }
+   ],
+   "best_alpha": 0.75,
+   "users": 1550,
+   "train_interactions": 39041
+  },
+  "cold_ramp_off": {
+   "rows": [
+    {
+     "alpha": 0.0,
+     "ndcg_at_k": 0.053686420131295924,
+     "hit_rate_at_k": 0.11161290322580646
+    },
+    {
+     "alpha": 0.25,
+     "ndcg_at_k": 0.13031468760221723,
+     "hit_rate_at_k": 0.24064516129032257
+    },
+    {
+     "alpha": 0.5,
+     "ndcg_at_k": 0.1544519136201141,
+     "hit_rate_at_k": 0.2767741935483871
+    },
+    {
+     "alpha": 0.75,
+     "ndcg_at_k": 0.15576380584961216,
+     "hit_rate_at_k": 0.27483870967741936
+    },
+    {
+     "alpha": 1.0,
+     "ndcg_at_k": 0.15319396563453117,
+     "hit_rate_at_k": 0.27548387096774196
+    }
+   ],
+   "best_alpha": 0.75,
+   "users": 1550,
+   "train_interactions": 39041
+  }
+ }
+}

@@ -6,6 +6,7 @@ import { useApp } from '../context';
 import { motionAllowed } from '../format';
 import { usePageReady } from '../hooks/usePageReady';
 import { Icon } from '../icons';
+import { useStoreInfo, type StoreInfo } from '../storeInfo';
 
 const TOPICS = ['Đơn hàng', 'Sản phẩm', 'Tài khoản', 'Gợi ý', 'Khác'];
 
@@ -14,7 +15,7 @@ const TOPICS = ['Đơn hàng', 'Sản phẩm', 'Tài khoản', 'Gợi ý', 'Khá
  * set up. Success is shown only after the server accepts it. A hidden field catches bots; the server also rate-limits.
  */
 function ContactForm() {
-  const { user } = useApp();
+  const { user, toast } = useApp();
   const [state, setState] = useState<'idle' | 'sending' | 'sent'>('idle');
   const [error, setError] = useState('');
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -24,6 +25,7 @@ function ContactForm() {
     try {
       await api('/contact', { method: 'POST', body: Object.fromEntries(new FormData(form)) });
       form.reset(); setState('sent');
+      toast('Đã gửi tin nhắn tới HỲ.MA.');
     } catch (err) {
       setError(errorMessage(err)); setState('idle');
     }
@@ -31,7 +33,7 @@ function ContactForm() {
   if (state === 'sent') {
     return (
       <div className="contact-sent" role="status">
-        <p className="voucher-ok"><Icon name="check" /> Đã gửi tới quản trị viên của HỲ.MA.</p>
+        <p className="voucher-ok"><Icon name="check" /> Đã gửi tới quản trị viên của HỲ.MA</p>
         <p>Tin nhắn nằm trong mục Thông báo của quản trị viên. Đây là website đồ án nên chưa có cam kết thời gian phản hồi.</p>
         <button type="button" className="button outline small" onClick={() => setState('idle')}>Gửi tin nhắn khác</button>
       </div>
@@ -62,10 +64,11 @@ const FAQ: [question: string, answer: string][] = [
 ];
 
 /** Where to reach the shop (illustrative: a thesis demo; said so on the page) and the quick self-help links. */
-const CHANNELS: [icon: string, title: string, lines: string[]][] = [
-  ['headset', 'Hotline', ['028 3910 2026 (Sài Gòn)', '024 3936 2026 (Hà Nội)']],
-  ['mail', 'Email', ['hotro@hyma.vn']],
-  ['pin', 'Cửa hàng', ['Tầng 2, 125 Hai Bà Trưng, Quận 1, TP. Hồ Chí Minh', '45 Tràng Tiền, Quận Hoàn Kiếm, Hà Nội']],
+// Hotlines, email and places come from Cài đặt › Cửa hàng (plan 2026-12-05-admin-backlog-m, #27).
+const channels = (store: StoreInfo): [icon: string, title: string, lines: string[]][] => [
+  ['headset', 'Hotline', store.stores.map(s => `${s.phone} (${s.city})`)],
+  ['mail', 'Email', [store.email]],
+  ['pin', 'Cửa hàng', store.stores.map(s => s.address)],
   ['clock', 'Giờ mở cửa', ['9:00 – 21:30, mỗi ngày']],
 ];
 const HELP: [href: string, title: string, text: string][] = [
@@ -77,6 +80,7 @@ const HELP: [href: string, title: string, text: string][] = [
 
 export function ContactPage() {
   usePageReady(true, '/lien-he');
+  const store = useStoreInfo();
   // A link to the questions (/lien-he#cau-hoi, from the footer) lands on them once the page is drawn.
   useEffect(() => {
     if (!window.location.hash) return;
@@ -88,7 +92,7 @@ export function ContactPage() {
       <div className="page-crumb"><Breadcrumb label="Liên hệ" /></div>
       <header className="contact-head">
         <div className="contact-head-copy">
-          <span className="small-label">LIÊN HỆ</span>
+          <span className="small-label">Liên hệ</span>
           <h1 className="page-mono-title"><MonoTitle title="Luôn ở đây cùng bạn" /></h1>
           <p>Cần tư vấn size, hỏi về đơn hàng hay chỉ muốn góp ý? Gửi tin nhắn cho HỲ.MA, hoặc xem nhanh các câu trả lời bên dưới.</p>
         </div>
@@ -97,7 +101,7 @@ export function ContactPage() {
 
       <div className="contact-grid">
         <aside className="contact-channels" aria-label="Thông tin liên hệ">
-          {CHANNELS.map(([icon, title, lines]) => (
+          {channels(store).map(([icon, title, lines]) => (
             <div key={title} className="contact-channel">
               <span className="contact-icon" aria-hidden="true"><Icon name={icon} /></span>
               <div><b>{title}</b>{lines.map(line => <span key={line}>{line}</span>)}</div>
@@ -112,7 +116,7 @@ export function ContactPage() {
       </div>
 
       <section className="contact-help" aria-labelledby="contact-help-title">
-        <span className="small-label">HỖ TRỢ</span>
+        <span className="small-label">Hỗ trợ</span>
         <h2 id="contact-help-title">Tự tra cứu nhanh</h2>
         <div className="contact-help-grid">
           {HELP.map(([href, title, text]) => <A key={href} href={href}><b>{title}</b><span>{text}</span><Icon name="arrow" /></A>)}
@@ -121,7 +125,7 @@ export function ContactPage() {
 
       <section className="contact-faq" id="cau-hoi" aria-labelledby="contact-faq-title">
         <div className="contact-faq-head">
-          <span className="small-label">GIẢI ĐÁP</span>
+          <span className="small-label">Giải đáp</span>
           <h2 id="contact-faq-title">Câu hỏi thường gặp</h2>
           <p>Những điều khách hay hỏi nhất về kích thước, gợi ý và đơn hàng.</p>
           <a href="#contact-form-title" className="underlined" onClick={event => { event.preventDefault(); document.getElementById('contact-form-title')?.scrollIntoView({ behavior: motionAllowed() ? 'smooth' : 'auto', block: 'center' }); }}>Chưa thấy câu trả lời? Gửi tin nhắn <Icon name="arrow-up" /></a>

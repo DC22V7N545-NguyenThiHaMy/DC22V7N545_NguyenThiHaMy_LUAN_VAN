@@ -197,7 +197,7 @@
 /* Modern Atelier (06/11/2026). The overview reads in order of urgency: what needs doing, then the numbers, then detail. */
 :root body.route-admin .admin-note-inline { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 0; background: none; border: 0; color: color-mix(in oklab, var(--hyma-text) 80%, var(--hyma-muted)); font-size: 14px; font-weight: 500; margin-top: calc(var(--admin-gap) * -0.4); }
 :root body.route-admin .admin-note-inline .status-pill { padding: 3px 12px; background: var(--g-sand, var(--hyma-border)); border: 1px solid color-mix(in oklab, var(--hyma-champagne) 60%, transparent); color: var(--g-sand-ink, var(--hyma-primary-text)); font-size: 12px; font-weight: 600; }
-:root body.route-admin .admin-attention { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: var(--admin-gap); margin-bottom: var(--admin-gap); }
+:root body.route-admin .admin-attention { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: var(--admin-gap); margin-bottom: var(--admin-gap); }
 :root body.route-admin .attention-card { display: flex; flex-direction: column; justify-content: space-between; align-items: flex-start; gap: 14px; padding: 16px 20px;
   border: 1px solid var(--line); border-radius: var(--admin-radius); background: var(--white); }
 :root body.route-admin .attention-card p { margin: 0; font-size: 15px; line-height: 1.4; color: var(--ink); }
@@ -477,3 +477,51 @@
 :root body.route-admin .extra-photo-tools button svg { width: 13px; height: 13px; }
 :root body.route-admin .extra-photo-tools button:not(:disabled):hover { border-color: var(--ink); }
 :root body.route-admin .extra-photos-note { color: var(--ink); font-weight: 500; }
+
+/* Icon-only table actions (owner, 01/12/2026: "chỉ để icon"): an outlined pencil edits, a filled × deletes or takes off sale.
+   Colours meet the 3:1 non-text contrast in light and dark; the label is the accessible name and the tooltip. */
+:root body.route-admin { --adm-edit: #0b7d87; --adm-on-edit: #ffffff; --adm-del: #d32f3f; --adm-on-del: #ffffff; }
+:root[data-theme="dark"] body.route-admin { --adm-edit: #3cc7d3; --adm-on-edit: #0f1f21; --adm-del: #e5484d; --adm-on-del: #ffffff; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) body.route-admin { --adm-edit: #3cc7d3; --adm-on-edit: #0f1f21; --adm-del: #e5484d; --adm-on-del: #ffffff; } }
+:root:root:root:root body.route-admin .icon-action { display: inline-grid; place-items: center; width: 34px; height: 34px; min-height: 0; padding: 0; margin: 0 6px 0 0;
+  border: 1.5px solid var(--adm-edit); border-radius: 6px; background: transparent; color: var(--adm-edit); cursor: pointer; vertical-align: middle;
+  box-shadow: none; text-decoration: none; flex: none; transition: background .15s ease, color .15s ease, filter .15s ease; }
+:root:root:root:root body.route-admin .icon-action:last-child { margin-right: 0; }
+:root:root:root:root body.route-admin .icon-action svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+:root:root:root:root body.route-admin .icon-action.is-edit:is(:hover, :focus-visible) { background: var(--adm-edit); color: var(--adm-on-edit); }
+:root:root:root:root body.route-admin .icon-action.is-delete { background: var(--adm-del); border-color: var(--adm-del); color: var(--adm-on-del); }
+:root:root:root:root body.route-admin .icon-action.is-delete:is(:hover, :focus-visible) { filter: brightness(1.12); }
+:root:root:root:root body.route-admin .icon-action:focus-visible { outline: 2px solid var(--adm-edit); outline-offset: 2px; }
+:root:root:root:root body.route-admin .icon-action:disabled { opacity: .35; cursor: not-allowed; filter: none; background: transparent; color: var(--adm-edit); }
+:root:root:root:root body.route-admin .icon-action.is-delete:disabled { background: var(--adm-del); color: var(--adm-on-del); }
+:root:root:root:root body.route-admin .admin-table td:has(> .icon-action) { white-space: nowrap; }
+@media (max-width: 700px) { :root:root:root:root body.route-admin .admin-table.is-cards td:has(> .icon-action) { flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
+  :root:root:root:root body.route-admin .admin-table.is-cards td:has(> .icon-action)::before { margin-right: auto; } }
+
+/* Goods-in slips and Thống kê (plan 2026-12-01-stock-receipts-and-sales-stats). */
+:root body.route-admin .receipt-sizes { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 10px 12px; }
+:root body.route-admin .receipt-sizes .form-hint { display: inline; font-weight: 400; }
+:root body.route-admin .receipt-history-title { font: 600 15px/1.4 var(--sans); margin: 26px 0 10px; }
+:root body.route-admin .last-receipt { display: grid; line-height: 1.35; }
+:root body.route-admin .last-receipt small { font-size: 12px; color: var(--muted); }
+:root body.route-admin .date-range { display: flex; flex-wrap: wrap; align-items: end; gap: 12px 16px; margin: 4px 0 18px; padding: 14px 16px;
+  border: 1px solid var(--line); border-radius: var(--admin-radius); background: var(--white); }
+:root body.route-admin .date-range label { display: grid; gap: 4px; font-size: 13px; color: var(--muted); }
+:root body.route-admin .date-range input { min-height: 38px; padding: 6px 10px; font-size: 14px; color: var(--ink); background: var(--white);
+  border: 1px solid color-mix(in oklab, var(--ink) 25%, transparent); border-radius: 6px; font-variant-numeric: tabular-nums; }
+:root body.route-admin .date-range input[type="number"] { width: 90px; }
+:root body.route-admin .date-range .button { min-height: 38px; }
+:root body.route-admin .date-range .form-error { flex-basis: 100%; margin: 0; }
+:root body.route-admin .stats-block { margin-top: 18px; }
+:root body.route-admin .stats-block > .form-hint { margin: -6px 0 12px; }
+:root body.route-admin .stats-rank { display: flex; align-items: center; gap: 10px; }
+:root body.route-admin .stats-rank > b { flex: none; min-width: 22px; font-variant-numeric: tabular-nums; color: var(--muted); text-align: right; }
+@media (max-width: 700px) {
+  :root body.route-admin .date-range { padding: 12px; }
+  :root body.route-admin .date-range label { flex: 1 1 140px; }
+  :root body.route-admin .date-range input[type="date"] { width: 100%; }
+}
+/* Short lists may take a second line in the wide table; phone cards (≤ 700px) keep their label | value rows. */
+@media (min-width: 701px) { :root body.route-admin .admin-table :is(td, th).tight { white-space: normal; min-width: 0; max-width: 130px; } }
+/* A sold-out size (01/12/2026): struck through in the size list, like the shop's size picker. */
+:root body.route-admin .size-out { color: var(--adm-del); font-weight: 600; text-decoration: line-through; text-decoration-thickness: 2px; }

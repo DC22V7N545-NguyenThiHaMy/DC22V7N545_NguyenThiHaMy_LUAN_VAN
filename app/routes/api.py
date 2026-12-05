@@ -7,12 +7,14 @@ from sqlalchemy.orm import Session
 from app.database import get_db
 from app.models import (Product, ProductVariant, Category, Brand,
                         Review, Interaction, Favorite, Cart, CartItem, Order, OrderItem)
-from app.schemas import CartAdd, Checkout, ContactIn, InteractionIn, NewsletterIn, Profile, Quantity, RecEventBatch, ReviewIn
-from app.services.auth import ai_throttle, current_user, optional_user, admin_user, public_user
+from app.schemas import AddressIn, AssistantIn, CartAdd, Checkout, ContactIn, InteractionIn, NewsletterIn, Profile, Quantity, RecEventBatch, ReturnIn, ReviewIn, ReviewReportIn, SearchLogIn
+from app.services.auth import ai_throttle, assistant_throttle, current_user, optional_user, public_user, search_log_throttle
+from app.services.permissions import allow, holders, staff_user
 from app.services.interactions import automated, record
 from app.services.search import match as search_match
 from app.services.commerce import GATEWAYS, settle_payment
-from app.repositories.catalog import CATEGORY_GROUPS, category_group, serialize_product, active_products
+from app.services.pricing import effective_prices, running as running_sales
+from app.repositories.catalog import CATEGORY_GROUPS, category_group, category_ids_with_children, serialize_product, active_products
 from app.config import ROOT, settings
 
 router = APIRouter(prefix='/api')
@@ -59,11 +61,40 @@ def delete_avatar(user=Depends(current_user), db: Session = Depends(get_db)):
 def categories(db: Session = Depends(get_db)):
     # `count`: designs on sale, so the shop menu can hide an empty category (the admin still lists every one).
     counts = dict(db.execute(select(Product.category_id, func.count()).where(Product.active.is_(True)).group_by(Product.category_id)).all())
-    return [{'id': x.id, 'name': x.name, 'description': x.description, 'count': counts.get(x.id, 0)} for x in db.scalars(select(Category).order_by(Category.id))]
+    rows = list(db.scalars(select(Category).order_by(Category.id)))
+    # A parent's count takes its children's designs too, as filtering by it does (plan 2026-12-05-admin-l2-categories-collections).
+    total = {x.id: counts.get(x.id, 0) for x in rows}
+    for x in rows:
+        if x.parent_id in total: total[x.parent_id] += counts.get(x.id, 0)
+    return [{'id': x.id, 'name': x.name, 'description': x.description, 'parent_id': x.parent_id, 'count': total[x.id]} for x in rows]
+
+@router.get('/site-content')
+def site_content(db: Session = Depends(get_db)):
+    """The running strip, the campaign banner and the footer's policy links (plan 2026-12-05-admin-l4-site-content)."""
+    from app.services.site_content import read
+    return read(db)
+
+@router.get('/sale-programs/current')
+def current_sale_programs(db: Session = Depends(get_db)):
+    """Sale programs running now or starting within 24 hours that hold a design on sale, for the home page's Flash Sale
+    band and its countdown (plan 2026-12-05-admin-l3-sales-campaigns). Empty: the band stays hidden."""
+    from app.services.pricing import upcoming_and_running
+    return upcoming_and_running(db)
+
+@router.get('/collections')
+def collections(db: Session = Depends(get_db)):
+    """The collections on show (on, with a design on sale), in the owner's order (plan 2026-12-05-admin-l2-categories-collections)."""
+    from app.services.collections import public_list
+    return public_list(db)
+
+@router.get('/collections/{slug}')
+def collection(slug: str, db: Session = Depends(get_db)):
+    from app.services.collections import public_detail
+    return public_detail(db, slug)
 
 @router.get('/brands')
 def brands(db: Session = Depends(get_db)):
-    return [{'id': x.id, 'name': x.name, 'description': x.description} for x in db.scalars(select(Brand))]
+    return [{'id': x.id, 'name': x.name, 'description': x.description} for x in db.scalars(select(Brand).order_by(Brand.id))]
 
 @router.get('/products')
 def products(q: str = Query(default='', max_length=150), gender: str = '', category: int | None = None, brand: int | None = None,
@@ -81,7 +112,7 @@ def products(q: str = Query(default='', max_length=150), gender: str = '', categ
             found, by_name = hits
             statement = statement.where(Product.id.in_(found)) if found else statement.where(false())
     if gender: statement = statement.where(Product.gender == gender)
-    if category: statement = statement.where(Product.category_id == category)
+    if category: statement = statement.where(Product.category_id.in_(category_ids_with_children(db, category)))
     # `group`: kinds of category by name (repositories.catalog.category_group), comma-separated, e.g. 'top,outer' = every
     # top and jacket category: the menu's "Tất cả áo" (25/11/2026). Unknown kinds match nothing.
     if group:
@@ -92,7 +123,8 @@ def products(q: str = Query(default='', max_length=150), gender: str = '', categ
     if color: statement = statement.where(Product.color == color)
     if style: statement = statement.where(Product.style == style)
     if season: statement = statement.where(Product.season == season)
-    if sale: statement = statement.where(Product.original_price > Product.price)
+    # On sale: a struck-through original price, or a running sale program (sorting and the price range still use `price`).
+    if sale: statement = statement.where((Product.original_price > Product.price) | Product.id.in_(list(running_sales(db))))
     if size: statement = statement.where(Product.variants.any((ProductVariant.size == size) & (ProductVariant.stock > 0)))
     total = db.scalar(select(func.count()).select_from(statement.subquery()))
     if sort == 'price-asc': statement = statement.order_by(Product.price, Product.id)
@@ -127,9 +159,11 @@ def product_detail(product_id: int, request: Request, user=Depends(optional_user
     return serialize_product(product, db)
 
 @router.get('/products/{product_id}/reviews')
-def reviews(product_id: int, db: Session = Depends(get_db)):
+def reviews(product_id: int, user=Depends(optional_user), db: Session = Depends(get_db)):
     get_product(db, product_id)
-    return [{'id': r.id, 'name': r.user.full_name, 'rating': r.rating, 'comment': r.comment, 'image': r.image_path, 'simulated': r.simulated, 'created_at': r.created_at.isoformat()} for r in db.scalars(select(Review).where(Review.product_id == product_id).order_by(Review.created_at.desc()).limit(50))]
+    # `mine`: the signed-in shopper's own review, which they cannot report (plan 2026-12-05-admin-l1-stock-reviews).
+    return [{'id': r.id, 'name': r.user.full_name, 'rating': r.rating, 'comment': r.comment, 'image': r.image_path, 'simulated': r.simulated, 'created_at': r.created_at.isoformat(),
+             'mine': bool(user and r.user_id == user.id)} for r in db.scalars(select(Review).where(Review.product_id == product_id, Review.status == 'published').order_by(Review.created_at.desc(), Review.id.desc()).limit(50))]
 
 @router.post('/products/{product_id}/reviews/photo')
 async def review_photo(product_id: int, file: UploadFile = File(...), user=Depends(current_user), db: Session = Depends(get_db)):
@@ -157,9 +191,24 @@ def add_review(product_id: int, payload: ReviewIn, user=Depends(current_user), d
     if not review:
         review = Review(user_id=user.id, product_id=product_id)
         db.add(review)
+    from app.services.reviews import status_for_new_review
     review.rating = payload.rating
     review.comment = payload.comment
     review.simulated = False
+    # Held for the admin while review moderation is on (plan 2026-12-05-admin-l1-stock-reviews); shown at once otherwise.
+    review.status = status_for_new_review(db, user)
+    db.commit()
+    return {'ok': True, 'status': review.status}
+
+@router.post('/reviews/{review_id}/report', status_code=201)
+def report_review(review_id: int, payload: ReviewReportIn, request: Request, user=Depends(current_user), db: Session = Depends(get_db)):
+    """A shopper tells the shop a review breaks the rules; the admin decides (it is never hidden automatically)."""
+    from app.services import reviews as review_rules
+    from app.services.auth import throttle
+    throttle(request)
+    review = db.get(Review, review_id)
+    if not review: raise HTTPException(404, 'Không tìm thấy đánh giá.')
+    review_rules.report(db, review, user, payload.reason, payload.note)
     db.commit()
     return {'ok': True}
 
@@ -202,7 +251,9 @@ def cart_payload(db, user_id):
     cart = user_cart(db, user_id)
     items = list(db.scalars(select(CartItem).where(CartItem.cart_id == cart.id)))
     result = [{'id': i.id, 'quantity': i.quantity, 'size': i.variant.size, 'stock': i.variant.stock, 'variant_id': i.product_variant_id, 'product': serialize_product(i.variant.product)} for i in items]
-    total = sum(i.quantity * i.variant.product.price for i in items)
+    # The price after a running sale program (services/pricing.py); vouchers and free shipping count from this subtotal.
+    prices = effective_prices(db, [i.variant.product for i in items])
+    total = sum(i.quantity * prices[i.variant.product_id] for i in items)
     return {'items': result, 'total': total, 'shipping': 0 if total >= 999000 or total == 0 else 30000, 'count': sum(i.quantity for i in items)}
 
 @router.get('/cart')
@@ -325,7 +376,9 @@ def checkout(payload: Checkout, request: Request, user=Depends(current_user), db
     if not items: raise HTTPException(400, 'Giỏ hàng của bạn đang trống.')
     if payload.payment_method != 'cod' and not gateway_module(payload.payment_method).configured():
         raise HTTPException(422, f'{GATEWAYS[payload.payment_method]} chưa được cấu hình. Vui lòng chọn thanh toán khi nhận hàng.')
-    total = sum(item.quantity * item.variant.product.price for item in items)
+    # Priced now, not when the cart was looked at: a sale program that ended meanwhile no longer counts (plan l3).
+    prices = effective_prices(db, [item.variant.product for item in items])
+    total = sum(item.quantity * prices[item.variant.product_id] for item in items)
     shipping = shipping_fee(total, payload.province or None)
     discount = shipping_discount = 0
     voucher = None
@@ -349,14 +402,17 @@ def checkout(payload: Checkout, request: Request, user=Depends(current_user), db
         changed = db.execute(update(ProductVariant).where(ProductVariant.id == item.product_variant_id, ProductVariant.stock >= item.quantity).values(stock=ProductVariant.stock - item.quantity))
         if changed.rowcount != 1:
             db.rollback(); raise HTTPException(409, 'Một sản phẩm vừa hết hàng. Vui lòng cập nhật giỏ hàng.')
-        db.add(OrderItem(order_id=order.id, product_variant_id=item.product_variant_id, quantity=item.quantity, unit_price=item.variant.product.price))
-        lines.append((item.variant.product.name, item.variant.size, item.quantity, item.variant.product.price))
+        db.add(OrderItem(order_id=order.id, product_variant_id=item.product_variant_id, quantity=item.quantity, unit_price=prices[item.variant.product_id]))
+        lines.append((item.variant.product.name, item.variant.size, item.quantity, prices[item.variant.product_id]))
         record(db, user.id, item.variant.product_id, 'purchase')
         db.delete(item)
     add_order_event(db, order, 'Đã xác nhận', f'Đặt hàng thành công{" · mã " + voucher.code if voucher else ""}.')
     confirm_order(db, user, order, lines)
     db.commit()
     result = {'id': order.id, 'total': order.total_amount, 'status': order.status, 'discount': order.discount_amount, 'shipping': order.shipping_fee, 'simulated': True}
+    if payload.save_address:
+        from app.services.addresses import save_from_checkout
+        result['address_saved'] = save_from_checkout(db, user, payload)
     if order.payment_method != 'cod':
         # The order is kept even when payOS is unreachable: the shopper can pay again from the order list.
         try:
@@ -375,14 +431,19 @@ def serialize_order(order):
             'cancellable': order.status == 'Đã xác nhận' and order.payment_status != 'Đã thanh toán',
             'payment_status': order.payment_status or 'Thanh toán khi nhận hàng',
             'events': [{'status': e.status, 'note': e.note, 'created_at': e.created_at.isoformat()} for e in order.events],
-            'items': [{'name': i.variant.product.name, 'thumbnail': i.variant.product.thumbnail, 'size': i.variant.size, 'quantity': i.quantity, 'unit_price': i.unit_price} for i in order.items]}
+            'items': [{'id': i.id, 'product_id': i.variant.product_id, 'name': i.variant.product.name, 'thumbnail': i.variant.product.thumbnail, 'size': i.variant.size,
+                       'quantity': i.quantity, 'unit_price': i.unit_price} for i in order.items]}
 
 @router.get('/orders')
 def orders(user=Depends(current_user), db: Session = Depends(get_db)):
     from app.services.commerce import expire_unpaid_orders
     # The background sweep runs every minute; sweeping here too means the list never shows a stale "awaiting payment".
     expire_unpaid_orders(db)
-    return [serialize_order(o) for o in db.scalars(select(Order).where(Order.user_id == user.id).order_by(Order.created_at.desc()))]
+    from app.services import returns
+    mine = list(db.scalars(select(Order).where(Order.user_id == user.id).order_by(Order.created_at.desc())))
+    # Delivered orders say until when they can be returned, and how many pieces of each line are left to return.
+    state = returns.states(db, mine)
+    return [{**serialize_order(o), **state.get(o.id, {})} for o in mine]
 
 def owned_order(db, user, order_id):
     order = db.get(Order, order_id)
@@ -426,6 +487,97 @@ def cancel_own_order(order_id: int, user=Depends(current_user), db: Session = De
     db.refresh(order)
     return serialize_order(order)
 
+# ---- Exchanges, returns and reward points (plan 2026-12-03-account-addresses-returns-points, parts B and C) ----
+def owned_return(db, user, request_id):
+    from app.models import ReturnRequest
+    request = db.get(ReturnRequest, request_id)
+    if not request or request.user_id != user.id: raise HTTPException(404, 'Không tìm thấy yêu cầu đổi trả.')
+    return request
+
+@router.get('/returns')
+def my_returns(user=Depends(current_user), db: Session = Depends(get_db)):
+    from app.models import ReturnRequest
+    from app.services.returns import serialize
+    return [serialize(r) for r in db.scalars(select(ReturnRequest).where(ReturnRequest.user_id == user.id).order_by(ReturnRequest.created_at.desc(), ReturnRequest.id.desc()))]
+
+@router.post('/orders/{order_id}/returns', status_code=201)
+def request_return(order_id: int, payload: ReturnIn, user=Depends(current_user), db: Session = Depends(get_db)):
+    from app.services import returns
+    request = returns.create(db, user, owned_order(db, user, order_id), payload)
+    db.commit()
+    db.refresh(request)
+    return returns.serialize(request)
+
+@router.post('/returns/{request_id}/photo')
+async def return_photo(request_id: int, file: UploadFile = File(...), user=Depends(current_user), db: Session = Depends(get_db)):
+    """One photo of the pieces, while the shop has not answered yet. Re-encoded like review photos."""
+    import secrets
+    request = owned_return(db, user, request_id)
+    if request.status != 'Chờ duyệt': raise HTTPException(409, 'Chỉ thêm ảnh được khi yêu cầu đang chờ duyệt.')
+    image = await read_image(file)
+    image.thumbnail((1200, 1600))
+    folder = ROOT / 'app/static/uploads/returns'
+    folder.mkdir(parents=True, exist_ok=True)
+    filename = secrets.token_hex(16) + '.jpg'
+    image.save(folder / filename, 'JPEG', quality=85)
+    old = request.image_path
+    request.image_path = '/static/uploads/returns/' + filename
+    db.commit()
+    if old and old.startswith('/static/uploads/returns/'):
+        (ROOT / 'app' / old.lstrip('/')).unlink(missing_ok=True)
+    return {'image': request.image_path}
+
+@router.post('/returns/{request_id}/cancel')
+def withdraw_return(request_id: int, user=Depends(current_user), db: Session = Depends(get_db)):
+    from app.services import returns
+    request = owned_return(db, user, request_id)
+    returns.withdraw(db, request)
+    db.commit()
+    db.refresh(request)
+    return returns.serialize(request)
+
+@router.get('/points')
+def my_points(user=Depends(current_user), db: Session = Depends(get_db)):
+    from app.services.points import summary
+    return summary(db, user)
+
+# ---- Address book (plan 2026-12-03-account-addresses-returns-points, part A) ----
+def address_book(db, user):
+    from app.services.addresses import LIMIT, mine, serialize
+    return {'limit': LIMIT, 'addresses': [serialize(a) for a in mine(db, user)]}
+
+@router.get('/addresses')
+def my_addresses(user=Depends(current_user), db: Session = Depends(get_db)):
+    return address_book(db, user)
+
+@router.post('/addresses', status_code=201)
+def add_address(payload: AddressIn, user=Depends(current_user), db: Session = Depends(get_db)):
+    from app.services import addresses
+    addresses.create(db, user, payload)
+    db.commit()
+    return address_book(db, user)
+
+@router.put('/addresses/{address_id}')
+def edit_address(address_id: int, payload: AddressIn, user=Depends(current_user), db: Session = Depends(get_db)):
+    from app.services import addresses
+    addresses.edit(db, user, addresses.owned(db, user, address_id), payload)
+    db.commit()
+    return address_book(db, user)
+
+@router.post('/addresses/{address_id}/default')
+def default_address(address_id: int, user=Depends(current_user), db: Session = Depends(get_db)):
+    from app.services import addresses
+    addresses.make_default(db, user, addresses.owned(db, user, address_id))
+    db.commit()
+    return address_book(db, user)
+
+@router.delete('/addresses/{address_id}')
+def delete_address(address_id: int, user=Depends(current_user), db: Session = Depends(get_db)):
+    from app.services import addresses
+    addresses.remove(db, user, addresses.owned(db, user, address_id))
+    db.commit()
+    return address_book(db, user)
+
 @router.get('/payments/payos/return')
 def payos_return(orderCode: str = '', cancel: str = '', db: Session = Depends(get_db)):
     # The browser return is not signed, so the status is read back from payOS before anything changes.
@@ -440,6 +592,9 @@ def payos_return(orderCode: str = '', cancel: str = '', db: Session = Depends(ge
             outcome = 'success' if paid else 'invalid' if not order else 'cancelled' if cancel == 'true' else 'failed'
         except Exception:
             outcome = 'failed' if cancel == 'true' else 'invalid'
+    # Paid (as payOS itself says): the order confirmation. Anything else: the orders page, where payment can be retried.
+    if outcome == 'success':
+        return RedirectResponse(f'/thanh-toan?don={order_id}', 302)
     return RedirectResponse(f'/don-hang?payment={outcome}', 302)
 
 @router.post('/payments/payos/webhook')
@@ -455,6 +610,12 @@ async def payos_webhook(request: Request, db: Session = Depends(get_db)):
     # payOS checks the webhook URL with a test call for an unknown order; acknowledge it without changing anything.
     settle_payment(db, 'payos', order_id, paid, amount, reference)
     return {'success': True}
+
+@router.get('/store')
+def store_info(db: Session = Depends(get_db)):
+    """The shop's places, hotlines and email for the footer and Liên hệ (plan 2026-12-05-admin-backlog-m, #27)."""
+    from app.services import store_settings as ss
+    return ss.read(db, ss.STORE_KEY, ss.STORE_DEFAULT)
 
 @router.get('/notifications')
 def notifications(user=Depends(current_user), db: Session = Depends(get_db)):
@@ -496,11 +657,13 @@ def outfit(product_id: int, db: Session = Depends(get_db)):
     return complete_look(db, get_product(db, product_id))
 
 @router.get('/looks')
-def looks(gender: str | None = Query(None, pattern='^(Nữ|Nam)$'), limit: int = Query(8, ge=1, le=12), stage: bool = False, db: Session = Depends(get_db)):
+def looks(gender: str | None = Query(None, pattern='^(Nữ|Nam)$'), limit: int = Query(8, ge=1, le=12), stage: bool = False,
+          lineup: str = Query('home', pattern='^(home|book)$'), db: Session = Depends(get_db)):
     """Shop the Look: ready outfits (a main piece + the best piece per slot), same scoring as /recommendations/outfit.
-    `stage=true`: only looks whose main piece has a cut-out model photo (the home page's line-up)."""
+    `stage=true`: only looks whose main piece has a cut-out model photo, the pieces worn in that photo; `lineup` picks the
+    home page's line-up (`home`, the default) or the /phoi-do lookbook's (`book`, since 29/11/2026)."""
     from app.ai.outfit import shop_the_look
-    return shop_the_look(db, gender, limit, stage)
+    return shop_the_look(db, gender, limit, stage, lineup)
 
 @router.get('/search/semantic', dependencies=[Depends(ai_throttle)])
 async def semantic(q: str = Query(min_length=2, max_length=150), k: int = Query(24, ge=1, le=48), db: Session = Depends(get_db)):
@@ -563,6 +726,15 @@ def rec_events(payload: RecEventBatch, request: Request, user=Depends(optional_u
     db.commit()
     return {'ok': True}
 
+@router.post('/search-log', status_code=204, dependencies=[Depends(search_log_throttle)])
+def search_log(payload: SearchLogIn, request: Request, user=Depends(optional_user), db: Session = Depends(get_db)):
+    """One search made on the products page (plan 2026-12-03-admin-dashboard-charts). Anonymous: the account or browser id
+    is only hashed to skip repeats. An automated browser's searches are measurement noise and are not kept."""
+    from app.services import search_log as log
+    if not automated(request):
+        if log.record(db, payload.q, payload.mode, payload.results, f'user:{user.id}' if user else f'visitor:{payload.visitor}'):
+            db.commit()
+
 async def read_image(file):
     if file.content_type not in ['image/jpeg', 'image/png', 'image/webp']:
         raise HTTPException(415, 'Vui lòng chọn ảnh JPG, PNG hoặc WebP.')
@@ -608,8 +780,9 @@ async def search_image(file: UploadFile = File(...), gender: str = Form('', max_
         notes.append('Không có thiết kế còn hàng nào khớp bộ lọc. Bỏ bớt điều kiện để xem thêm kết quả.')
     return {'items': result, 'method': 'CLIP image cosine similarity', 'model': settings.clip_model, 'notes': notes, 'filters': filters}
 
-@router.post('/admin/uploads')
-async def upload_image(file: UploadFile = File(...), user=Depends(admin_user)):
+# Pictures for designs, collections, banners and articles: Sản phẩm or Nội dung website (plan 2026-12-05-admin-l5-roles).
+@router.post('/admin/uploads', dependencies=allow('san-pham', 'noi-dung'))
+async def upload_image(file: UploadFile = File(...), user=Depends(staff_user)):
     import secrets
     image = await read_image(file)
     image.thumbnail((1800, 2400))
@@ -621,7 +794,7 @@ async def upload_image(file: UploadFile = File(...), user=Depends(admin_user)):
 
 @router.post('/contact', status_code=202)
 def contact(payload: ContactIn, request: Request, user=Depends(optional_user), db: Session = Depends(get_db)):
-    """A message to the shop: delivered to every admin as an in-app notification (and by e-mail when SMTP is set up).
+    """A message to the shop: delivered to every admin, and to staff with the Khách hàng permission, as an in-app notification (and by e-mail when SMTP is set up).
     Nothing is stored when the hidden "website" field is filled, which only bots do."""
     from app.models import User
     from app.services.auth import throttle
@@ -629,7 +802,7 @@ def contact(payload: ContactIn, request: Request, user=Depends(optional_user), d
     throttle(request)
     if payload.website:
         return {'ok': True}
-    admins = list(db.scalars(select(User).where(User.role == 'admin')))
+    admins = [db.get(User, uid) for uid in holders(db, 'khach-hang')]
     if not admins:
         raise HTTPException(503, 'Bản cài đặt chưa có quản trị viên để nhận tin nhắn.')
     sender = f'{payload.name} <{payload.email}>' + (f' · tài khoản #{user.id}' if user else ' · khách')
@@ -659,14 +832,14 @@ def newsletter(payload: NewsletterIn, request: Request, user=Depends(optional_us
         return {'ok': True, 'already': True}
     return {'ok': True, 'already': False}
 
+@router.post('/assistant', dependencies=[Depends(assistant_throttle)])
+def assistant(payload: AssistantIn, user=Depends(optional_user), db: Session = Depends(get_db)):
+    """The shop assistant (plan 2026-12-02-shop-assistant-chatbot, stage 1): rules over the shop's own data; nothing stored."""
+    from app.services.assistant import answer
+    return answer(db, payload.message, user, payload.viewed)
+
 @router.get('/info/{slug}')
 def info(slug: str):
-    pages = {
-        've-chung-toi': ('Chúng mình là HỲ.MA', 'Thời trang đẹp bắt đầu từ cảm giác được là chính mình. HỲ.MA là nền tảng khám phá phong cách cá nhân, kết hợp tuyển chọn thiết kế và công nghệ gợi ý. Đây là dự án học thuật; toàn bộ đơn hàng và thanh toán được mô phỏng.'),
-        'mua-hang': ('Mua hàng & thanh toán', 'Chọn kích thước cho từng thiết kế, thêm vào giỏ (hoặc thêm cả một bộ phối ở mục Phối đồ), rồi điền địa chỉ ở bước thanh toán. Phương thức: thanh toán khi nhận hàng (COD); chuyển khoản qua mã VietQR và cổng payOS khi cửa hàng đã cấu hình. Đơn hàng được xác nhận qua email và theo dõi ở mục Đơn hàng của tôi. Trong bản mô phỏng, giá và thanh toán là dữ liệu minh họa của dự án, không phát sinh giao dịch thật.'),
-        'giao-hang': ('Giao hàng & đổi trả', 'Trong bản mô phỏng: miễn phí giao hàng cho đơn từ 999.000đ; đơn nhỏ hơn có phí theo khu vực, từ 20.000đ (TP.HCM) đến 40.000đ (miền Bắc). Thời gian dự kiến 1–5 ngày tùy khu vực. Hỗ trợ đổi sản phẩm trong 30 ngày nếu còn nguyên tem và chưa sử dụng. Dự án không phát sinh vận chuyển hoặc thanh toán thật.'),
-        'bao-mat': ('Quyền riêng tư', 'Lịch sử xem, yêu thích, giỏ hàng và mua hàng được lưu trong cơ sở dữ liệu để cá nhân hóa gợi ý. Mật khẩu được bảo vệ bằng Argon2, phiên đăng nhập dùng cookie HttpOnly. Ảnh tìm kiếm chỉ được xử lý trong bộ nhớ và không lưu. Ảnh đại diện bạn tải lên được lưu trên máy chủ cho đến khi bạn đổi hoặc xóa. Email đăng ký nhận tin ở chân trang chỉ được lưu để gửi bản tin và có thể được xóa theo yêu cầu qua trang Liên hệ. Dữ liệu thử nghiệm có nhãn mô phỏng.'),
-        'lien-he': ('Luôn ở đây cùng bạn', 'Nếu cần hỗ trợ sử dụng, hãy xem hướng dẫn README đi kèm dự án hoặc liên hệ người quản trị bản cài đặt của bạn. Đây là website đồ án, chưa có bộ phận chăm sóc khách hàng thương mại.'),
-        'kich-thuoc': ('Tìm kích thước vừa vặn', 'S: ngực 82–86 cm, eo 64–68 cm. M: ngực 86–90 cm, eo 68–72 cm. L: ngực 90–94 cm, eo 72–76 cm. XL: ngực 94–98 cm, eo 76–80 cm. Số đo mang tính tham khảo; ưu tiên so sánh với món đồ bạn đang mặc thoải mái.')}
-    if slug not in pages: raise HTTPException(404, 'Không tìm thấy trang.')
-    return dict(zip(['title', 'content'], pages[slug]))
+    from app.services.help_content import INFO_PAGES
+    if slug not in INFO_PAGES: raise HTTPException(404, 'Không tìm thấy trang.')
+    return dict(zip(['title', 'content'], INFO_PAGES[slug]))

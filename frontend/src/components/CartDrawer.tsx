@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { api, errorMessage } from '../api';
 import { useApp } from '../context';
-import { money } from '../format';
+import { money, priceNow } from '../format';
 import { Icon } from '../icons';
 import type { Cart } from '../types';
 import { A } from './common';
 import { Img } from './Img';
+import { QuantityInput } from './QuantityInput';
 
 /** Free delivery from this subtotal, as on the cart page and in the announcement bar. */
 const FREE_SHIPPING = 999000;
@@ -31,7 +32,7 @@ export function CartDrawer() {
     const onKey = (event: KeyboardEvent) => {
       if (event.key === 'Escape') closeCart();
       if (event.key !== 'Tab' || !panel.current) return;
-      const focusables = [...panel.current.querySelectorAll<HTMLElement>('a,button:not(:disabled)')];
+      const focusables = [...panel.current.querySelectorAll<HTMLElement>('a,button:not(:disabled),input:not(:disabled)')];
       const first = focusables[0], last = focusables.at(-1);
       if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last?.focus(); }
       else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first?.focus(); }
@@ -44,11 +45,12 @@ export function CartDrawer() {
     };
   }, [cartOpen, user, setCart, closeCart]);
 
-  async function change(line: number, request: () => Promise<Cart>) {
+  async function change(line: number, request: () => Promise<Cart>, message: string) {
     if (busyLine !== null) return;
     setBusyLine(line);
     try {
       setCart(await request());
+      toast(message);
     } catch (err) {
       toast(errorMessage(err), true);
       setCart(await api<Cart>('/cart').catch(() => cart));
@@ -96,15 +98,17 @@ export function CartDrawer() {
                     <div className="cart-drawer-row">
                       <div className="quantity-control">
                         <button type="button" aria-label={`Giảm số lượng ${item.product.name}`} disabled={item.quantity === 1 || busyLine !== null}
-                          onClick={() => void change(item.id, () => api<Cart>('/cart/' + item.id, { method: 'PATCH', body: { quantity: item.quantity - 1 } }))}>−</button>
-                        <span aria-live="polite">{item.quantity}</span>
+                          onClick={() => void change(item.id, () => api<Cart>('/cart/' + item.id, { method: 'PATCH', body: { quantity: item.quantity - 1 } }), 'Đã cập nhật số lượng.')}>−</button>
+                        <QuantityInput label={`Số lượng ${item.product.name}`} value={item.quantity} max={Math.min(20, item.stock)} disabled={busyLine !== null}
+                          onCommit={quantity => void change(item.id, () => api<Cart>('/cart/' + item.id, { method: 'PATCH', body: { quantity } }), 'Đã cập nhật số lượng.')}
+                          onOverMax={max => toast(`Bạn có thể chọn tối đa ${max} sản phẩm.`, true)} />
                         <button type="button" aria-label={`Tăng số lượng ${item.product.name}`} disabled={item.quantity >= Math.min(20, item.stock) || busyLine !== null}
-                          onClick={() => void change(item.id, () => api<Cart>('/cart/' + item.id, { method: 'PATCH', body: { quantity: item.quantity + 1 } }))}>+</button>
+                          onClick={() => void change(item.id, () => api<Cart>('/cart/' + item.id, { method: 'PATCH', body: { quantity: item.quantity + 1 } }), 'Đã cập nhật số lượng.')}>+</button>
                       </div>
-                      <b className="cart-drawer-price">{money(item.product.price * item.quantity)}</b>
+                      <b className="cart-drawer-price">{money(priceNow(item.product) * item.quantity)}</b>
                     </div>
                     <button type="button" className="text-button cart-drawer-remove" data-drawer-remove={item.id} disabled={busyLine !== null}
-                      onClick={() => void change(item.id, () => api<Cart>('/cart/' + item.id, { method: 'DELETE' }))}>Xóa</button>
+                      onClick={() => void change(item.id, () => api<Cart>('/cart/' + item.id, { method: 'DELETE' }), 'Đã bỏ thiết kế khỏi giỏ hàng.')}>Xóa</button>
                   </div>
                 </li>
               ))}

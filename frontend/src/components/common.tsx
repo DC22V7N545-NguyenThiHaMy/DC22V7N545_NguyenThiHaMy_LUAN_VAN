@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type AnchorHTMLAttributes, type ReactNode } from 'react';
 import { useApp } from '../context';
-import { calmRoute, colorHex, money, motionAllowed, saleOff, titleParts } from '../format';
+import { calmRoute, colorHex, money, motionAllowed, priceNow, saleOff, titleParts, wasPrice } from '../format';
 import { Icon } from '../icons';
 import { usePending } from '../hooks/usePending';
 import { sendFeedback, track, type Tracking } from '../track';
@@ -227,7 +227,7 @@ export function ProductCard({ p, reason = false, score = false, index = 0, track
     if (!requireLogin()) return;
     try {
       setCart(await api<Cart>('/cart', { method: 'POST', body: { variant_id: inStock[0].id, quantity: 1 } }));
-      if (now) go('/thanh-toan'); else openCart();
+      if (now) go('/thanh-toan'); else { openCart(); toast('Đã thêm vào giỏ hàng.'); }
     } catch (err) {
       toast(errorMessage(err), true);
     }
@@ -248,7 +248,7 @@ export function ProductCard({ p, reason = false, score = false, index = 0, track
             <Img src={p.images?.[1] || p.thumbnail} alt="" loading="lazy" width={600} height={800} sizes="(max-width: 700px) 50vw, (max-width: 1100px) 34vw, 25vw" />
           </span>
         </A>
-        {saleOff(p) ? <span className="product-badge sale">−{saleOff(p)}%</span> : p.is_new ? <span className="product-badge">MỚI VỀ</span> : null}
+        {saleOff(p) ? <span className="product-badge sale">{p.sale_program?.kind === 'flash' ? 'Flash Sale ' : ''}−{saleOff(p)}%</span> : p.is_new ? <span className="product-badge">Mới về</span> : null}
         <button className={`product-heart ${saved ? 'saved' : ''} ${burst && saved ? 'heart-burst' : ''}`.trim()} data-favorite={p.id} aria-label={saved ? 'Bỏ yêu thích' : 'Yêu thích sản phẩm'} aria-pressed={saved}
           onClick={() => { if (!saved) setBurst(true); void toggleFavorite(p.id); }} onAnimationEnd={event => { if (event.animationName === 'heart-ring') setBurst(false); }}>
           <Icon name="heart" />
@@ -261,7 +261,7 @@ export function ProductCard({ p, reason = false, score = false, index = 0, track
         <span className="product-category">{p.brand} / {p.category}</span>
         <A className="product-name" href={`/san-pham/${p.id}`}>{p.name}</A>
         <button className="product-cart" data-quick={p.id} aria-label={`Chọn kích thước và thêm ${p.name} vào giỏ`} onClick={() => onQuick(p.id)}><Icon name="bag" /></button>
-        <div className="product-price">{money(p.price)}{saleOff(p) ? <span className="old-price">{money(p.original_price)}</span> : null}</div>
+        <div className="product-price">{money(priceNow(p))}{saleOff(p) ? <span className="old-price">{money(wasPrice(p))}</span> : null}</div>
         <div className="swatches">
           <span className="swatch" style={{ background: colorHex[p.color] || '#b5ad98' }} title={p.color} />
           <span className="swatch-name">{p.color}</span>
@@ -272,7 +272,7 @@ export function ProductCard({ p, reason = false, score = false, index = 0, track
         {p.matched?.length ? <p className="product-matched">{p.matched.join(' · ')}</p> : null}
         {buy && (
           <div className="card-buy">
-            <button type="button" className="card-buy-add" disabled={!inStock.length} onClick={() => buyFromCard(false)} aria-label={`Thêm ${p.name} vào giỏ`}>Thêm vào giỏ</button>
+            <button type="button" className="card-buy-add" disabled={!inStock.length} onClick={() => buyFromCard(false)} aria-label={`Thêm ${p.name} vào giỏ`}><Icon name="bag" /><span>Thêm vào giỏ</span></button>
             <button type="button" className="card-buy-now" disabled={!inStock.length} onClick={() => buyFromCard(true)} aria-label={`Mua ngay ${p.name}`}>Mua ngay</button>
           </div>
         )}
@@ -285,7 +285,9 @@ export function ProductCard({ p, reason = false, score = false, index = 0, track
  * `feedback` turns on "Không quan tâm" for a recommendation list: the card folds into a short note with an undo, and the
  * design stays out of this shopper's personal lists until it is restored (server side, app/services/feedback.py).
  */
-export function ProductGrid({ items, catalog = false, className = '', onQuick, feedback = false, ...options }: CardOptions & { items: Product[]; catalog?: boolean; className?: string; onQuick: (id: number) => void; feedback?: boolean }) {
+// positions: each item's place in the full ranked list when the grid shows only part of it (the style groups of /danh-rieng-cho-ban),
+// so impressions and clicks keep the rank the recommender gave.
+export function ProductGrid({ items, catalog = false, className = '', onQuick, feedback = false, positions, ...options }: CardOptions & { items: Product[]; catalog?: boolean; className?: string; onQuick: (id: number) => void; feedback?: boolean; positions?: number[] }) {
   const { toast } = useApp();
   const [hidden, setHidden] = useState<Set<number>>(() => new Set());
   const { run, pending } = usePending();
@@ -308,7 +310,7 @@ export function ProductGrid({ items, catalog = false, className = '', onQuick, f
             <button type="button" className="button outline small" disabled={pending(`feedback-${p.id}`)} aria-busy={pending(`feedback-${p.id}`) || undefined} onClick={() => void change(p, 'restore')}>{pending(`feedback-${p.id}`) ? 'Đang hoàn tác…' : 'Hoàn tác'}</button>
           </article>
         )
-        : <ProductCard key={p.id} p={p} index={index} onQuick={onQuick} {...options} dismissing={pending(`feedback-${p.id}`)} onDismiss={feedback && options.tracking ? item => void change(item, 'dismiss') : undefined} />)}
+        : <ProductCard key={p.id} p={p} index={positions?.[index] ?? index} onQuick={onQuick} {...options} dismissing={pending(`feedback-${p.id}`)} onDismiss={feedback && options.tracking ? item => void change(item, 'dismiss') : undefined} />)}
     </div>
   );
 }

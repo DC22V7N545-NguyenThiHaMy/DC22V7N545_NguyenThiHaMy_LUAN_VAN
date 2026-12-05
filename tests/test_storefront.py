@@ -118,3 +118,12 @@ def test_bestselling_sort_orders_by_purchases(client):
     data=client.get('/api/products',params={'sort':'bestselling','limit':24}).json()
     counts=[sold.get(p['id'],0) for p in data['items']]
     assert data['items'] and counts==sorted(counts,reverse=True) and counts[0]==max(sold.values())
+
+def test_welcome_gift_offers_only_the_real_demo_vouchers():
+    # The welcome pop-up (frontend/src/components/WelcomeGift.tsx) lists voucher codes by hand: they must be the seeded ones.
+    from pathlib import Path
+    from app.services.commerce import DEMO_VOUCHERS, FREE_SHIPPING_FROM
+    source=(Path(__file__).resolve().parents[1]/'frontend/src/components/WelcomeGift.tsx').read_text(encoding='utf-8')
+    block=source.split('export const GIFT_CODES',1)[1].split('];',1)[0]
+    assert re.findall(r"\['([A-Z0-9]+)'",block)==[code for code,*_ in DEMO_VOUCHERS]
+    assert FREE_SHIPPING_FROM==999000 and '999.000đ' in source

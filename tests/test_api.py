@@ -163,6 +163,11 @@ def test_admin_product_season(admin):
 
 def test_taxonomy_in_use_and_settings(admin):
     assert admin.delete('/api/admin/taxonomy/categories/1').status_code==409
+    # The refusal names what is in use (it said "Danh mục" for a brand too), and brands come in a stable order.
+    assert admin.delete('/api/admin/taxonomy/categories/1').json()['detail'].startswith('Danh mục')
+    assert admin.delete('/api/admin/taxonomy/brands/1').json()['detail'].startswith('Thương hiệu')
+    ids=[b['id'] for b in admin.get('/api/brands').json()]
+    assert ids==sorted(ids)
     assert admin.put('/api/admin/ai/settings',json={'alpha':.65}).json()['alpha']==.65
     assert admin.put('/api/admin/ai/settings',json={'alpha':1.5}).status_code==422
 
@@ -211,7 +216,7 @@ def test_image_validation_and_unready_state(user):
     assert user.post('/api/recommendations/image-search',files={'file':('huge.jpg',b'x'*(5*1024*1024+1),'image/jpeg')}).status_code==413
 
 def test_routes_and_static_assets(client):
-    for path in ['/', '/san-pham','/tai-khoan','/quan-tri','/gio-hang','/tim-bang-anh','/danh-rieng-cho-ban']:
+    for path in ['/', '/san-pham','/tai-khoan','/quan-tri','/gio-hang','/tim-bang-anh','/danh-rieng-cho-ban','/quan-tri/san-pham/moi','/quan-tri/san-pham/12/sua']:
         response=client.get(path)
         assert response.status_code==200
         assert '<html lang="vi">' in response.text

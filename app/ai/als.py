@@ -3,7 +3,8 @@ from scipy.sparse import csr_matrix
 from .collaborative_filtering import CollaborativeFiltering
 
 class ALSRecommender(CollaborativeFiltering):
-    """Implicit-feedback matrix factorization (ALS-WR, Hu/Koren/Volinsky 2008) on the same deduplicated matrix as CF.
+    """Implicit-feedback matrix factorization (implicit ALS, Hu/Koren/Volinsky 2008) on the same deduplicated matrix as CF.
+    The L2 penalty is the same lambda for every row, not scaled by the row's interaction count as in ALS-WR (Zhou et al. 2008).
 
     Every observed pair is a positive with confidence 1 + confidence * weight; unobserved pairs are weak negatives.
     Pure NumPy and seeded, so a given interaction history always yields the same factors.

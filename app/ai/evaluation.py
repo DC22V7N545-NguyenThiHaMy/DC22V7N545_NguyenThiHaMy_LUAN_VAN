@@ -46,7 +46,7 @@ KS = (5, 10, 20)       # every run also reports these cut-offs, from the same ra
 SHORT = (1, 2, 3)      # short-history simulation: keep only a user's n most recent train products
 BOOT, BOOT_SEED = 1000, 42   # bootstrap resamples of the test users, fixed seed so a run can be reproduced
 GLOBAL_CUT = 0.9       # robustness check: one global cut-off at this quantile of interaction time
-PAIRS = [('hybrid', 'collaborative'), ('hybrid', 'clip'), ('hybrid', 'popular'), ('hybrid', 'als'), ('hybrid', 'rp3beta'),
+PAIRS = [('hybrid', 'collaborative'), ('hybrid', 'clip'), ('hybrid', 'popular'), ('hybrid', 'als'), ('hybrid', 'rp3beta'), ('hybrid', 'ease'),
          ('collaborative', 'popular'), ('clip', 'popular')]
 ALPHAS = [0.0, 0.25, 0.5, 0.75, 1.0]
 ALS_SEED = 42          # app/ai/als.py: fixed seed, so ALS factors are the same for the same data

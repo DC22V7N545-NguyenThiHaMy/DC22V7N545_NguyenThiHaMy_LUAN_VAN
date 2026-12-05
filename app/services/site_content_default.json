@@ -1,0 +1,150 @@
+{
+  "ticker": [
+    {
+      "label": "Miễn phí vận chuyển đơn từ 999.000đ",
+      "href": "/thong-tin/giao-hang"
+    },
+    {
+      "label": "Thu Đông 2026 — Hàng mới về",
+      "href": "/san-pham?sort=newest"
+    },
+    {
+      "label": "Đổi trả trong 30 ngày",
+      "href": "/thong-tin/giao-hang"
+    },
+    {
+      "label": "Đang ưu đãi",
+      "href": "/san-pham?sale=true"
+    },
+    {
+      "label": "Mua trọn bộ phối",
+      "href": "/phoi-do"
+    },
+    {
+      "label": "Gợi ý AI dành riêng cho bạn",
+      "href": "/danh-rieng-cho-ban"
+    },
+    {
+      "label": "Mặc điều bạn yêu. Yêu điều bạn mặc.",
+      "href": "/gioi-thieu"
+    }
+  ],
+  "slides": [
+    {
+      "image": "/static/images/hero-banner-triptych.jpg",
+      "alt": "Ba người mẫu trong ba căn phòng màu xanh lá, xanh dương và xanh ngọc, quanh là hoa giấy, ruy băng đỏ và túi xách",
+      "kicker": "Chiến dịch “Ba căn phòng”",
+      "title": "Ba",
+      "mark": "phong cách",
+      "text": "Áo ren với chân váy đuôi cá, áo xuyên thấu loang màu, túi da và giày mũi nhọn: ba căn phòng, ba cách mặc cho mùa mới.",
+      "cta": {
+        "label": "XEM ĐẦM & VÁY",
+        "href": "/san-pham?group=dress,skirt,set"
+      },
+      "second": {
+        "label": "MUA TRỌN BỘ",
+        "href": "/phoi-do"
+      },
+      "tags": [
+        {
+          "label": "Áo kiểu",
+          "href": "/san-pham?category=21"
+        },
+        {
+          "label": "Chân váy",
+          "href": "/san-pham?category=9"
+        },
+        {
+          "label": "Túi",
+          "href": "/san-pham?category=5"
+        }
+      ]
+    },
+    {
+      "image": "/static/images/hero-campaign.jpg",
+      "alt": "Ba người mẫu streetwear trên phông màu đỏ, cam và xanh ngọc: áo khoác kaki, áo sơ mi kẻ với bốt da, áo khoác gió màu cam",
+      "kicker": "Bộ sưu tập Thu Đông 2026",
+      "title": "Mùa mới",
+      "mark": "lên kệ",
+      "text": "Áo khoác kaki, sơ mi kẻ caro và bốt da cổ cao: phom rộng, màu đậm, mặc được mỗi ngày.",
+      "cta": {
+        "label": "MUA NGAY",
+        "href": "/san-pham?sort=newest"
+      },
+      "second": {
+        "label": "MUA TRỌN BỘ",
+        "href": "/phoi-do"
+      },
+      "tags": [
+        {
+          "label": "Áo khoác",
+          "href": "/san-pham?category=2"
+        },
+        {
+          "label": "Áo sơ mi & Blouse",
+          "href": "/san-pham?category=7"
+        },
+        {
+          "label": "Giày",
+          "href": "/san-pham?category=6"
+        }
+      ]
+    },
+    {
+      "image": "/static/images/hero-banner-kitchen.jpg",
+      "alt": "Người mẫu nằm trên quầy bếp ốp gạch trắng, mang giày mũi nhọn và hai chiếc túi da màu vàng chanh",
+      "kicker": "Túi & giày mới về",
+      "title": "Điểm nhấn",
+      "mark": "nhỏ",
+      "text": "Túi da bán nguyệt màu vàng chanh, giày mũi nhọn: thêm một món là bộ đồ quen thuộc đã khác hẳn.",
+      "cta": {
+        "label": "MUA TÚI",
+        "href": "/san-pham?category=5"
+      },
+      "second": {
+        "label": "XEM GIÀY",
+        "href": "/san-pham?category=6"
+      },
+      "tags": [
+        {
+          "label": "Áo thun",
+          "href": "/san-pham?category=8"
+        },
+        {
+          "label": "Chân váy",
+          "href": "/san-pham?category=9"
+        },
+        {
+          "label": "Phụ kiện",
+          "href": "/san-pham?category=25"
+        }
+      ]
+    }
+  ],
+  "footer_policies": [
+    {
+      "label": "Mua hàng & thanh toán",
+      "href": "/thong-tin/mua-hang"
+    },
+    {
+      "label": "Giao hàng & vận chuyển",
+      "href": "/thong-tin/giao-hang"
+    },
+    {
+      "label": "Đổi trả trong 30 ngày",
+      "href": "/thong-tin/giao-hang"
+    },
+    {
+      "label": "Hướng dẫn kích thước",
+      "href": "/thong-tin/kich-thuoc"
+    },
+    {
+      "label": "Quyền riêng tư",
+      "href": "/thong-tin/bao-mat"
+    },
+    {
+      "label": "Câu hỏi thường gặp",
+      "href": "/lien-he#cau-hoi"
+    }
+  ]
+}

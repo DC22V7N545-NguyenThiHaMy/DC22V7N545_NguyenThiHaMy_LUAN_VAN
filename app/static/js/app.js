@@ -267,7 +267,7 @@ async function render() {
     else if(path.startsWith('/thong-tin/'))html=await infoPage(path.split('/').pop());
     else if(path==='/quan-tri'||path.startsWith('/quan-tri/'))html=await adminPage(path.split('/')[2]||'');
     else html=`<section class="container page-space">${empty('Hình như bạn đang lạc vào một trang mới','Trở lại bộ sưu tập để tiếp tục khám phá nhé.')}</section>`;
-    if(token!==state.pageToken)return;$('#main').innerHTML=html;badges();document.title=(path==='/'?'Khác biệt từ chính bạn':$('#main h1')?.textContent||'Khám phá phong cách')+' — NÉRA';refreshExperience();
+    if(token!==state.pageToken)return;$('#main').innerHTML=html;badges();document.title='HỲ.MA — '+(path==='/'?'Khác biệt từ chính bạn':$('#main h1')?.textContent||'Khám phá phong cách');refreshExperience();
     if($('#image-drop')){const area=$('#image-drop');['dragenter','dragover'].forEach(type=>area.addEventListener(type,e=>{e.preventDefault();area.classList.add('dragover');}));['dragleave','drop'].forEach(type=>area.addEventListener(type,e=>{e.preventDefault();area.classList.remove('dragover');if(type==='drop')submitImage(e.dataTransfer.files[0]);}));}
   }catch(err){document.body.classList.remove('is-navigating');if(token!==state.pageToken)return;$('#main').innerHTML=`<section class="container page-space">${empty(err.status===404?'Thiết kế này chưa có trong tủ đồ':'Chưa thể mở cảm hứng',err.message,'Khám phá bộ sưu tập','/san-pham','search')}</section>`;}
 }

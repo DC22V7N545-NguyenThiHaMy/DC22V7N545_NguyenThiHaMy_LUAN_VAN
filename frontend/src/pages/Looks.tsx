@@ -3,34 +3,24 @@ import { api, errorMessage } from '../api';
 import { A, ErrorState, MonoTitle, PageLoading } from '../components/common';
 import { Img } from '../components/Img';
 import { useApp } from '../context';
-import { categoryGroup, money, saleOff } from '../format';
+import { categoryGroup, money, priceNow, saleOff, wasPrice } from '../format';
 import { useAsync } from '../hooks/useAsync';
 import { usePageReady } from '../hooks/usePageReady';
 import { Icon } from '../icons';
 import type { Cart, Look, LookItem, LookPage } from '../types';
 import anchorData from '../cutoutAnchors.json';
-import garmentShapes from '../garmentManifest.json';
 
 /** Points on each cut-out model, in % of the picture (scripts/make_cutout_anchors.py). */
 interface Anchors { size: number[]; head: number[] | null; upper: number[] | null; lower: number[] | null; feet: number[] | null; hand: number[] | null }
 const ANCHORS = anchorData as Record<string, Anchors>;
 const stemOf = (path: string) => path.split('/').pop()!.replace(/\.[a-z]+$/i, '');
-const GARMENTS = garmentShapes as Record<string, number[]>;
-/** The piece card's picture, without a background of its own so it sits straight on the card's grey (owner, 23/11/2026:
- *  "tại sao lại có 2 khung"): the garment cut out of the photo (make_garments.py), else the model cut-out
- *  (make_cutouts.py); only a piece with neither shows its photo, filling the whole grey area. */
-function piecePicture(item: LookItem): { src: string; cut: boolean } {
-  const stem = stemOf(item.thumbnail);
-  if (GARMENTS[stem]) return { src: `/static/images/garment/${stem}.webp`, cut: true };
-  if (ANCHORS[stem]) return { src: `/static/images/cutout/${stem}.webp`, cut: true };
-  return { src: item.thumbnail, cut: false };
-}
 /** Where a piece sits on the model: the main garment on itself (a top on the chest, a dress or set at the skirt or
  *  trousers), a jacket on the chest, shoes at the feet, a bag or accessory at the hand. */
 function anchorOf(item: LookItem, a: Anchors) {
   // By the kind of garment (categoryGroup), so the owner's categories (Áo thun, Quần jeans, Chân váy ngắn…) place too.
   const group = categoryGroup(item.category);
-  const kind = item.slot === 'Món chính' ? (group === 'top' ? 'upper' : 'lower')
+  // A main top or jacket (the puffer coats of the lookbook) sits on the chest, a main dress, set or trousers lower.
+  const kind = item.slot === 'Món chính' ? (group === 'top' || group === 'outer' ? 'upper' : 'lower')
     : group === 'outer' || group === 'top' ? 'upper'
     : group === 'bottom' || group === 'skirt' ? 'lower'
     : group === 'shoes' ? 'feet' : 'hand';
@@ -38,27 +28,22 @@ function anchorOf(item: LookItem, a: Anchors) {
   if (kind === 'feet') at[1] = Math.min(at[1], 94) - 3;
   return at;
 }
-/** Clothes the model wears get a dot; shoes and accessories are suggestions the model does not wear, so they have none
- *  (owner, 23/11/2026: "số quá nhiều"). */
-const worn = (item: LookItem) => { const group = categoryGroup(item.category); return group !== 'shoes' && group !== 'accessory'; };
 /** The look's pieces in reading order (owner, 23/11/2026: "số phải từ trên xuống dưới theo thứ tự 1, 2…"), from the
  *  top of the model down. Every list on the page (dots, sizes, the bottom bar) uses this order, so dot 1 is piece 01. */
 function ordered(look: Look): Look {
   const a = ANCHORS[stemOf(look.cutout || '')];
   if (!a) return look;
   const y = (item: LookItem) => anchorOf(item, a)[1];
-  // Like the reference, a look here is what is on the model: the worn clothes only (shoes and accessories stay with the
-  // outfit suggestions elsewhere), so the dots, the sizes and the bottom bar list the same few pieces.
-  const onModel = look.items.filter(worn);
-  const items = (onModel.length ? onModel : look.items).sort((p, q) => y(p) - y(q));
-  return { ...look, items, total: items.reduce((sum, item) => sum + item.price, 0) };
+  // Since 29/11/2026 a lookbook look is the pieces the model wears in her photo (shoes too), so every piece gets a dot.
+  const items = [...look.items].sort((p, q) => y(p) - y(q));
+  return { ...look, items, total: items.reduce((sum, item) => sum + priceNow(item), 0) };
 }
-/** The dots of the worn pieces (the first ones in `ordered`); two dots never sit on top of each other. */
+/** One dot per piece, in `ordered` order; two dots never sit on top of each other. */
 function spots(look: Look) {
   const a = ANCHORS[stemOf(look.cutout || '')];
   if (!a) return [];
   const placed: number[][] = [];
-  return look.items.filter(worn).map(item => {
+  return look.items.map(item => {
     const at = anchorOf(item, a);
     while (placed.some(p => Math.abs(p[0] - at[0]) < 9 && Math.abs(p[1] - at[1]) < 7)) at[1] += 8;
     placed.push(at);
@@ -97,7 +82,7 @@ function placeOf(i: number, count: number, open: number | null) {
 
 export default function Looks() {
   const { requireLogin, setCart, openCart, toast } = useApp();
-  const { data, error, reload } = useAsync(() => api<LookPage>('/looks?limit=12&stage=true'), []);
+  const { data, error, reload } = useAsync(() => api<LookPage>('/looks?limit=12&stage=true&lineup=book'), []);
   usePageReady(!!data || !!error, '/phoi-do', 'Phối đồ · Mua trọn bộ');
   const [open, setOpen] = useState<number | null>(null);
   const [sizes, setSizes] = useState<Record<number, number>>({});
@@ -131,6 +116,7 @@ export default function Looks() {
       for (const item of look.items) cart = await api<Cart>('/cart', { method: 'POST', body: { variant_id: sizes[item.id], quantity: 1 } });
       if (cart) setCart(cart);
       openCart();
+      toast(look.items.length > 1 ? 'Đã thêm bộ phối vào giỏ hàng.' : 'Đã thêm vào giỏ hàng.');
     } catch (err) {
       if (cart) setCart(cart);
       toast(errorMessage(err), true);
@@ -148,7 +134,7 @@ export default function Looks() {
       <div className="lb-card lb-top">
         {look ? (
           <>
-            <b>BỘ PHỐI</b><span className="lb-muted">{pad(open! + 1)} / {pad(count)}</span>
+            <b>Bộ phối</b><span className="lb-muted">{pad(open! + 1)} / {pad(count)}</span>
             <span className="lb-top-arrows">
               <button type="button" aria-label="Bộ phối trước" onClick={() => go(open! - 1)}><Icon name="chevron-down" /></button>
               <button type="button" aria-label="Bộ phối sau" onClick={() => go(open! + 1)}><Icon name="chevron-down" /></button>
@@ -156,14 +142,15 @@ export default function Looks() {
             <span className="lb-thumb"><img src={look.cutout!} alt="" /></span>
           </>
         ) : (
-          <><b>SỔ PHỐI ĐỒ</b><span className="lb-muted">Thu Đông 2026 · {count} bộ phối</span><span className="lb-thumb" aria-hidden="true" /></>
+          <><b>Sổ phối đồ</b><span className="lb-muted">Thu Đông 2026 · {count} bộ phối</span></>
         )}
       </div>
 
       <header className="lb-head" aria-hidden={!!look}>
-        <span className="lb-kicker">SỔ PHỐI ĐỒ 01 / 01</span>
+        {/* unslop, 02/12/2026: no empty thumbnail box before a look is chosen, no "01 / 01" page count, and the number of
+            looks once (top card and bottom bar) instead of three times. */}
+        <span className="lb-kicker">Sổ phối đồ · Thu Đông 2026</span>
         <h1 className="lb-title page-mono-title"><MonoTitle title="Bộ phối Thu Đông" /></h1>
-        <div className="lb-count"><span>BỘ PHỐI</span><b>{count}</b></div>
       </header>
 
       {/* The models: one set of figures for both views, so a chosen model walks forward instead of jumping. */}
@@ -195,28 +182,24 @@ export default function Looks() {
           {piece !== null && look.items[piece] ? (
             <aside className="lb-card lb-piece-card" aria-live="polite" aria-label={cleanName(look.items[piece].name)} key={look.items[piece].id}>
               <button type="button" className="lb-piece-close" aria-label="Đóng thẻ sản phẩm" onClick={() => setPiece(null)}><Icon name="close" /></button>
-              {(() => {
-                const shot = piecePicture(look.items[piece]);
-                return (
-                  <div className={`lb-piece-photo${shot.cut ? ' is-cut' : ' is-photo'}`}>
-                    {shot.cut
-                      ? <img src={shot.src} alt={cleanName(look.items[piece].name)} decoding="async" />
-                      : <Img src={shot.src} alt={cleanName(look.items[piece].name)} width={600} height={800} sizes="(max-width: 1100px) 90vw, 560px" />}
-                  </div>
-                );
-              })()}
+              {/* The product's second photo (owner, 29/11/2026: "ảnh sản phẩm thứ 2"), the same picture as the second one of its
+                  page's gallery and of the bottom bar; the first if the product has only one. */}
+              <div className="lb-piece-photo is-photo">
+                <Img src={look.items[piece].images?.[1] ?? look.items[piece].thumbnail} alt={cleanName(look.items[piece].name)} width={600} height={800}
+                  sizes="(max-width: 1100px) 90vw, 560px" />
+              </div>
               <div className="lb-piece-body">
                 <span className="lb-muted">{pad(piece + 1)} / {pad(look.items.length)}</span>
                 <b>{cleanName(look.items[piece].name)}</b>
-                <span className={saleOff(look.items[piece]) ? 'is-sale' : undefined}>{money(look.items[piece].price)}{saleOff(look.items[piece]) ? <s>{money(look.items[piece].original_price!)}</s> : null}</span>
+                <span className={saleOff(look.items[piece]) ? 'is-sale' : undefined}>{money(priceNow(look.items[piece]))}{saleOff(look.items[piece]) ? <s>{money(wasPrice(look.items[piece]))}</s> : null}</span>
                 {/* The reference says which size the model wears; the shop has no such data, so the line says what is true. */}
-                <span className="lb-muted">{look.items[piece].slot === 'Món chính' ? 'Người mẫu đang mặc món này' : `Gợi ý phối thêm · ${look.items[piece].category}`}</span>
+                <span className="lb-muted">Người mẫu đang mặc món này · {look.items[piece].category}</span>
                 <A href={`/san-pham/${look.items[piece].id}`} className="lb-piece-link">XEM TRANG SẢN PHẨM <Icon name="arrow" /></A>
               </div>
             </aside>
           ) : (
           <aside className="lb-card lb-info" aria-live="polite">
-            <span className="lb-kicker">BỘ PHỐI {pad(open! + 1)} / {pad(count)}</span>
+            <span className="lb-kicker">Bộ phối {pad(open! + 1)} / {pad(count)}</span>
             <h2 className="lb-look-title"><b>{bold}</b> <em>{italic}</em></h2>
             <div className="lb-strip" role="group" aria-label="Chọn bộ phối khác">
               <span className="lb-muted">{pad(open! + 1)} / {pad(count)}</span>
@@ -229,21 +212,24 @@ export default function Looks() {
               </div>
             </div>
             <dl className="lb-facts">
-              <div><dt>DÀNH CHO</dt><dd>{look.audience || 'Mọi người'}</dd></div>
-              <div><dt>PHONG CÁCH</dt><dd>{look.style}</dd></div>
-              <div><dt>MÙA</dt><dd>{look.season}</dd></div>
-              <div><dt>SỐ MÓN</dt><dd>{look.items.length} món</dd></div>
+              <div><dt>Dành cho</dt><dd>{look.audience || 'Mọi người'}</dd></div>
+              <div><dt>Phong cách</dt><dd>{look.style}</dd></div>
+              <div><dt>Mùa</dt><dd>{look.season}</dd></div>
+              <div><dt>Số món</dt><dd>{look.items.length} món</dd></div>
             </dl>
-            <p className="lb-note">{cleanName(main!.name)} phối {look.items.filter(item => item !== main).map(item => cleanName(item.name).toLowerCase()).join(', ')}.</p>
+            {/* A look of one piece has nothing to pair it with: the line then just names what the model wears. */}
+            <p className="lb-note">{look.items.length > 1
+              ? `${cleanName(main!.name)} phối ${look.items.filter(item => item !== main).map(item => cleanName(item.name).toLowerCase()).join(', ')}.`
+              : `Người mẫu mặc ${cleanName(main!.name)}.`}</p>
           </aside>
           )}
 
           <aside className="lb-card lb-sizes" aria-label="Chọn size từng món">
-            <h2 className="lb-kicker">CHỌN SIZE TỪNG MÓN</h2>
+            <h2 className="lb-kicker">Chọn size từng món</h2>
             <ol>
               {look.items.map((item, n) => (
                 <li key={item.id}>
-                  <div className="lb-piece"><span>{pad(n + 1)}</span><b>{cleanName(item.name)}</b><span className={saleOff(item) ? 'is-sale' : ''}>{money(item.price)}</span></div>
+                  <div className="lb-piece"><span>{pad(n + 1)}</span><b>{cleanName(item.name)}</b><span className={saleOff(item) ? 'is-sale' : ''}>{money(priceNow(item))}</span></div>
                   <div className="lb-size-row" role="group" aria-label={`Size ${cleanName(item.name)}`}>
                     {item.variants.map(v => (
                       <button key={v.id} type="button" disabled={v.stock <= 0} aria-pressed={sizes[item.id] === v.id} onClick={() => setSizes(current => ({ ...current, [item.id]: v.id }))}>{v.size}</button>
@@ -253,9 +239,9 @@ export default function Looks() {
                 </li>
               ))}
             </ol>
-            <div className="lb-total"><span>TRỌN BỘ PHỐI</span><b>{money(look.total)}</b></div>
+            <div className="lb-total"><span>Trọn bộ phối</span><b>{money(look.total)}</b></div>
             <button type="button" className="lb-buy" disabled={!ready || busy} aria-busy={busy || undefined} onClick={() => void addLook()}>
-              {busy ? 'ĐANG THÊM…' : ready ? `THÊM CẢ ${look.items.length} MÓN VÀO GIỎ` : `CHỌN SIZE CHO CẢ ${look.items.length} MÓN`}
+              {busy ? 'ĐANG THÊM…' : look.items.length === 1 ? (ready ? 'THÊM VÀO GIỎ' : 'CHỌN SIZE') : ready ? `THÊM CẢ ${look.items.length} MÓN VÀO GIỎ` : `CHỌN SIZE CHO CẢ ${look.items.length} MÓN`}
             </button>
           </aside>
 
@@ -265,10 +251,11 @@ export default function Looks() {
                 <li key={item.id} className={piece === n ? 'is-active' : undefined}>
                   {/* The photo and the name open the same piece card as the numbered dot (owner, 23/11/2026). */}
                   <button type="button" className="lb-piece-open" aria-pressed={piece === n} aria-label={`Xem nhanh ${cleanName(item.name)}`} onClick={() => setPiece(piece === n ? null : n)}>
-                    <Img src={item.thumbnail} alt="" width={60} height={60} sizes="60px" />
+                    {/* The product's second photo (owner, 29/11/2026), as on the home stage's panel. */}
+                    <Img src={item.images?.[1] ?? item.thumbnail} alt="" width={60} height={60} sizes="60px" />
                     <b>{cleanName(item.name)}</b>
                   </button>
-                  <span className="lb-muted">{money(item.price)}</span>
+                  <span className="lb-muted">{money(priceNow(item))}</span>
                   <A href={`/san-pham/${item.id}`} aria-label={`Xem ${item.name}`}>XEM</A>
                 </li>
               ))}
@@ -277,7 +264,7 @@ export default function Looks() {
           </div>
         </>
       ) : (
-        <div className="lb-bar lb-hint"><b>{count} BỘ PHỐI</b>
+        <div className="lb-bar lb-hint"><b>{count} bộ phối</b>
           {/* "CHỌN 1 LOOK" opens the first model of the line-up (owner, 23/11/2026); the arrows then walk through the rest. */}
           {count > 0 && <button type="button" className="lb-hint-pick" onClick={() => go(0)}>CHỌN 1 BỘ PHỐI <Icon name="arrow" /></button>}
         </div>

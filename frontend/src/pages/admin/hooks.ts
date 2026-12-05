@@ -8,8 +8,9 @@ import { markFetched, sectionTitle } from './adminUi';
 
 /* Data loading and run polling shared by the admin sections. */
 /** Loads a section's data and applies the shared page polish once it has arrived. */
-export function useSection<T>(section: string, loader: () => Promise<T>) {
-  const result = useAsync(loader, [section]);
+/** `deps`: what else reloads the section (the Thống kê page's chosen days). */
+export function useSection<T>(section: string, loader: () => Promise<T>, deps: unknown[] = []) {
+  const result = useAsync(loader, [section, ...deps]);
   usePageReady(!!result.data, '/quan-tri/' + section, sectionTitle(section));
   useEffect(() => { if (result.data) markFetched(section); }, [result.data, section]);
   return result;

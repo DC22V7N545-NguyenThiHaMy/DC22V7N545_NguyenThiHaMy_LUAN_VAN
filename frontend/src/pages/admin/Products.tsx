@@ -1,19 +1,73 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { api, errorMessage } from '../../api';
-import { A, ErrorState, SectionLoading } from '../../components/common';
+import { A, EmptyState, ErrorState, SectionLoading } from '../../components/common';
 import { useApp } from '../../context';
-import { COLOR_CHOICES, GENDERS, genderLabel, money, SEASONS, seasonLabel, STYLES } from '../../format';
+import { categoryGroup, categoryTree, COLOR_CHOICES, formatDate, GENDERS, genderLabel, money, num, SEASONS, seasonLabel, STYLES } from '../../format';
+import { Img } from '../../components/Img';
+import { useAsync } from '../../hooks/useAsync';
+import { usePageReady } from '../../hooks/usePageReady';
 import { Icon } from '../../icons';
 import type { Named, Product } from '../../types';
-import { AdminHead, FilterTabs, plain, ProductCell, Table, useFilterTab } from './adminUi';
+import { AdminHead, ExportMenu, FilterTabs, IconAction, plain, ProductCell, Table, useFilterTab } from './adminUi';
+import { CsvImport } from './Dataset';
 import { useSection } from './hooks';
+import { ReceiptForm, ReceiptsList } from './Stock';
+
+/** A design taken off sale, with what still refers to it (GET /admin/products?archived=1, plan 2026-12-01). */
+type ArchivedProduct = Product & { usage: { orders: number; interactions: number; reviews: number; recommendation_logs: number } };
+const USAGE_LABELS: Record<keyof ArchivedProduct['usage'], string> = { orders: 'đơn hàng', interactions: 'tương tác', reviews: 'đánh giá', recommendation_logs: 'lượt gợi ý' };
+const usageText = (usage: ArchivedProduct['usage']) => (Object.keys(USAGE_LABELS) as (keyof ArchivedProduct['usage'])[])
+  .filter(key => usage[key]).map(key => `${usage[key].toLocaleString('vi-VN')} ${USAGE_LABELS[key]}`).join(', ');
+
+/** Put a design back on sale or delete it for good (shared by the Sản phẩm list and "Đã ngừng bán"). The server refuses a
+ *  design that has orders, shopper interactions, reviews or recommendation logs; the buttons are disabled for those too. */
+function useProductActions(onChanged: () => void) {
+  const { showModal, closeModal, toast } = useApp();
+  const act = (label: string, path: string, method: 'POST' | 'DELETE', done: string) => async (event: { currentTarget: HTMLButtonElement }) => {
+    const button = event.currentTarget; button.disabled = true; button.setAttribute('aria-busy', 'true');
+    try { await api(path, { method }); closeModal(); toast(done); onChanged(); }
+    catch (err) { button.disabled = false; button.removeAttribute('aria-busy'); toast(`Chưa ${label} được: ${errorMessage(err)}`, true); }
+  };
+  const restore = (p: { id: number; name: string }) => showModal(
+    <>
+      <h2>Bán lại “{p.name}”?</h2>
+      <p className="modal-note" style={{ marginBottom: 25 }}>Thiết kế sẽ hiện lại trên cửa hàng với giá và tồn kho đang lưu.</p>
+      <button className="button primary" data-confirm-restore={p.id} onClick={act('bán lại', `/admin/products/${p.id}/restore`, 'POST', 'Đã mở bán lại thiết kế.')}>Xác nhận bán lại</button>
+    </>, true);
+  const purge = (p: { id: number; name: string }) => showModal(
+    <>
+      <h2>Xóa vĩnh viễn “{p.name}”?</h2>
+      <p className="modal-note" style={{ marginBottom: 25 }}>Thiết kế, các size, ảnh phụ và đặc trưng CLIP của nó sẽ bị xóa hẳn khỏi cửa hàng. Không thể hoàn tác.</p>
+      <button className="button primary" data-confirm-purge={p.id} onClick={act('xóa', `/admin/products/${p.id}/permanent`, 'DELETE', 'Đã xóa vĩnh viễn thiết kế.')}>Xác nhận xóa vĩnh viễn</button>
+    </>, true);
+  return { restore, purge };
+}
+
+/** "Đã ngừng bán": put a design back on sale, or delete it for good when nothing in the shop's history refers to it. */
+function ArchivedProducts({ items, onChanged }: { items: ArchivedProduct[]; onChanged: () => void }) {
+  const { restore, purge } = useProductActions(onChanged);
+  if (!items.length) return <p className="admin-note">Chưa có thiết kế nào ngừng bán.</p>;
+  return (
+    <>
+      <p className="admin-note">Chỉ xóa vĩnh viễn được thiết kế chưa có đơn hàng, tương tác của khách, đánh giá hay lượt gợi ý (ví dụ tạo nhầm). Thiết kế đã có dữ liệu được giữ lại để không làm sai lịch sử đơn hàng và dữ liệu huấn luyện gợi ý.</p>
+      <Table cards headers={['Sản phẩm', 'Danh mục', 'Giá bán', 'Dữ liệu liên quan', 'Thao tác']} searchLabel="Tìm sản phẩm đã ngừng bán" search={items.map(p => `${p.name} ${p.category} ${p.brand}`)} rows={items.map(p => {
+        const used = usageText(p.usage);
+        return [
+          <ProductCell thumbnail={p.thumbnail} name={p.name} />, p.category, money(p.price), used || 'Chưa có',
+          <><IconAction kind="restore" label="Bán lại" data-restore-product={p.id} onClick={() => restore(p)} />
+            <IconAction kind="delete" label="Xóa vĩnh viễn" data-purge-product={p.id} disabled={!!used} reason={used ? `không xóa được vì đã có ${used}` : undefined} onClick={() => purge(p)} /></>,
+        ];
+      })} />
+    </>
+  );
+}
 
 /* Sản phẩm, danh mục, thương hiệu: the catalogue and its taxonomy. */
 const MAX_EXTRA_PHOTOS = 7; // the product page shows 8 pictures: the main photo + up to 7 (app/schemas MAX_EXTRA_IMAGES)
-const MAX_PHOTO_BYTES = 5 * 1024 * 1024;
-const PHOTO_TYPES = 'image/jpeg,image/png,image/webp';
+export const MAX_PHOTO_BYTES = 5 * 1024 * 1024;
+export const PHOTO_TYPES = 'image/jpeg,image/png,image/webp';
 
-const uploadPhoto = async (file: File) => {
+export const uploadPhoto = async (file: File) => {
   const body = new FormData();
   body.append('file', file);
   return (await api<{ path: string }>('/admin/uploads', { method: 'POST', body })).path;
@@ -66,22 +120,47 @@ function ExtraPhotos({ photos, onChange }: { photos: ExtraPhoto[]; onChange: (ph
           ))}
         </ol>
       )}
-      <input id="product-extra-photos" type="file" accept={PHOTO_TYPES} multiple disabled={photos.length >= MAX_EXTRA_PHOTOS}
-        onChange={event => { add([...(event.currentTarget.files || [])]); event.currentTarget.value = ''; }} />
+      <label className={`file-pick${photos.length >= MAX_EXTRA_PHOTOS ? ' is-disabled' : ''}`}>
+        <input id="product-extra-photos" type="file" accept={PHOTO_TYPES} multiple disabled={photos.length >= MAX_EXTRA_PHOTOS}
+          onChange={event => { add([...(event.currentTarget.files || [])]); event.currentTarget.value = ''; }} />
+        <Icon name="plus" /> {photos.length >= MAX_EXTRA_PHOTOS ? 'Đã đủ 7 ảnh' : 'Thêm ảnh góc khác'}
+      </label>
       <p className="form-hint">Mặt sau, cận chất liệu, người mẫu mặc… Hiện ngay sau ảnh chính ở trang chi tiết, theo thứ tự trên. Ô còn trống sẽ tự dùng ảnh phóng to từ ảnh chính.</p>
       {note && <p className="form-hint extra-photos-note" role="status">{note}</p>}
     </div>
   );
 }
 
-function ProductForm({ product, onSaved, codes = [] }: { product: (Product & { clip_text?: string }) | null; onSaved: () => void; codes?: string[] }) {
-  const { categories, brands, closeModal, toast } = useApp();
+const FORM_PARTS: [id: string, label: string][] = [['pf-co-ban', 'Cơ bản'], ['pf-phan-loai', 'Phân loại'], ['pf-mo-ta', 'Mô tả'], ['pf-hinh-anh', 'Hình ảnh'], ['pf-ton-kho', 'Size & tồn kho']];
+/** The sizes typed in the size box, as the server will read them: trimmed, no blanks, no repeats. */
+const sizeList = (text: string) => [...new Set(text.split(',').map(size => size.trim()).filter(Boolean))];
+
+/**
+ * Add / edit a design, in the drawer (owner, 02/12/2026: "trang tạo, chỉnh sửa sản phẩm chỉnh lại"). A fixed head with the
+ * parts of the form, a scrolling body, a fixed foot with Hủy / Lưu. A new design starts empty (no made-up price, material or
+ * stock); each size has its own stock (`stocks`), so saving an edit no longer levels every size to one number.
+ */
+function ProductForm({ product, onDone, codes = [] }: { product: (Product & { clip_text?: string }) | null; onDone: () => void; codes?: string[] }) {
+  const { categories, brands, toast } = useApp();
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const p = product;
   const [extras, setExtras] = useState<ExtraPhoto[]>(() => (p?.images || []).filter(src => src !== p?.thumbnail).map(src => ({ src })));
   const [mainPreview, setMainPreview] = useState('');
+  const [mainName, setMainName] = useState('');
   useEffect(() => () => { if (mainPreview) URL.revokeObjectURL(mainPreview); }, [mainPreview]);
+  const [price, setPrice] = useState(p ? String(p.price) : '');
+  const [original, setOriginal] = useState(p?.original_price ? String(p.original_price) : '');
+  const [sizesText, setSizesText] = useState(p?.variants.map(v => v.size).join(', ') || 'S, M, L, XL');
+  const [stocks, setStocks] = useState<Record<string, string>>(() => Object.fromEntries((p?.variants || []).map(v => [v.size, String(v.stock)])));
+  const sizes = sizeList(sizesText);
+  const totalStock = sizes.reduce((sum, size) => sum + (+stocks[size] || 0), 0);
+  const off = +original > +price && +price > 0 ? Math.round((1 - +price / +original) * 100) : 0;
+  const body = useRef<HTMLDivElement>(null);
+  const jump = (id: string) => body.current?.querySelector(`#${id}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  // What the side preview shows while typing.
+  const [name, setName] = useState(p?.name ?? '');
+  const [categoryId, setCategoryId] = useState(p ? String(p.category_id) : '');
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -95,84 +174,145 @@ function ProductForm({ product, onSaved, codes = [] }: { product: (Product & { c
       // One by one, so a failed upload says which photo and nothing half-saved reaches the product.
       const images: string[] = [];
       for (const extra of extras) images.push(extra.file ? await uploadPhoto(extra.file) : extra.src);
-      const payload: Record<string, unknown> = { ...values, thumbnail, images, price: +values.price, original_price: values.original_price ? +values.original_price : null, category_id: +values.category_id, brand_id: +values.brand_id, stock: +values.stock, sizes: String(values.sizes).split(',').map(s => s.trim()).filter(Boolean) };
+      const payload: Record<string, unknown> = { ...values, thumbnail, images, cost_price: values.cost_price ? +values.cost_price : null, price: +values.price, original_price: values.original_price ? +values.original_price : null, category_id: +values.category_id, brand_id: +values.brand_id,
+        sizes, stocks: Object.fromEntries(sizes.map(size => [size, +stocks[size] || 0])), stock: 0 };
       delete payload.photo;
       await api('/admin/products' + (p ? '/' + p.id : ''), { method: p ? 'PUT' : 'POST', body: payload });
-      closeModal();
-      toast('Đã lưu thiết kế vào bộ sưu tập.');
-      onSaved();
+      toast(p ? 'Đã lưu thay đổi.' : 'Đã thêm thiết kế vào bộ sưu tập.');
+      onDone();
     } catch (err) {
       setError(errorMessage(err));
     } finally {
       setBusy(false);
     }
   }
+  // A new design picks each list itself instead of saving the first entry by accident.
+  const pick = (label: string) => (p ? null : <option value="" disabled>{label}</option>);
 
   return (
-    <>
-      <h2>{p ? 'Chỉnh sửa thiết kế' : 'Thêm thiết kế mới'}</h2>
-      <form id="admin-product-form" className="admin-form" data-id={p?.id || ''} onSubmit={submit}>
-        {/* Five labelled groups (owner, 25/11/2026: the add / edit form must read clearly); fields and names unchanged. */}
-        <fieldset className="form-section"><legend><b>01</b>Thông tin cơ bản</legend>
-        <div className="field"><label htmlFor="product-name">Tên thiết kế</label><input id="product-name" name="name" defaultValue={p?.name ?? ''} required minLength={3} maxLength={150} /></div>
-        <div className="field-row">
-          <div className="field"><label htmlFor="product-price">Giá bán (đ)</label><input id="product-price" type="number" name="price" defaultValue={p?.price ?? 890000} required min={1} max={100000000} /></div>
-          <div className="field"><label htmlFor="product-original-price">Giá gốc (nếu có)</label><input id="product-original-price" type="number" name="original_price" defaultValue={p?.original_price ?? ''} min={1} /></div>
-        </div>
+    <form id="admin-product-form" className="admin-form product-form is-page" data-id={p?.id || ''} onSubmit={submit}>
+      <header className="product-form-head">
+        <A href="/quan-tri/san-pham" className="product-form-back"><Icon name="arrow" /> Sản phẩm</A>
+        <span className="product-form-kicker">{p ? `HYMA-${String(p.id).padStart(5, '0')}` : 'THIẾT KẾ MỚI'}</span>
+        <h1>{p ? 'Chỉnh sửa thiết kế' : 'Thêm thiết kế mới'}</h1>
+      </header>
+      <div className="product-form-page">
+      <div className="product-form-body" ref={body}>
+        <fieldset className="form-section" id="pf-co-ban"><legend><b>01</b>Thông tin cơ bản</legend>
+          <div className="field"><label htmlFor="product-name">Tên thiết kế</label><input id="product-name" name="name" value={name} onChange={event => setName(event.target.value)} required minLength={3} maxLength={150} placeholder="Ví dụ: Váy caro đỏ buộc eo" /></div>
+          <div className="field-row">
+            <div className="field"><label htmlFor="product-price">Giá bán (đ)</label>
+              <input id="product-price" type="number" name="price" value={price} onChange={event => setPrice(event.target.value)} required min={1} max={100000000} placeholder="Ví dụ: 890000" inputMode="numeric" />
+              <p className="form-hint price-preview" aria-live="polite">{+price > 0 ? money(+price) : 'Nhập giá bán'}{off > 0 && <span className="price-off">−{off}%</span>}</p>
+            </div>
+            <div className="field"><label htmlFor="product-original-price">Giá gốc (nếu đang giảm)</label>
+              <input id="product-original-price" type="number" name="original_price" value={original} onChange={event => setOriginal(event.target.value)} min={1} placeholder="Không bắt buộc" inputMode="numeric" />
+              <p className="form-hint price-preview">{+original > 0 ? (+original > +price ? `${money(+original)}, gạch ngang ở trang sản phẩm` : 'Giá gốc phải cao hơn giá bán') : 'Không hiện giá gạch ngang'}</p>
+            </div>
+          </div>
         </fieldset>
-        <fieldset className="form-section"><legend><b>02</b>Phân loại</legend>
-        <div className="field-row">
-          <div className="field"><label htmlFor="product-category">Danh mục</label><select id="product-category" name="category_id" defaultValue={p?.category_id}>{categories.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}</select></div>
-          <div className="field"><label htmlFor="product-brand">Thương hiệu</label><select id="product-brand" name="brand_id" defaultValue={p?.brand_id}>{brands.map(b => <option key={b.id} value={b.id}>{b.name}</option>)}</select></div>
-        </div>
-        <div className="field-row">
-          <div className="field"><label htmlFor="product-gender">Dành cho</label><select id="product-gender" name="gender" defaultValue={p?.gender}>{/* An old men's or unisex piece keeps its value when edited. */}{(p?.gender && !GENDERS.includes(p.gender) ? [...GENDERS, p.gender] : GENDERS).map(v => <option key={v}>{v}</option>)}</select></div>
-          <div className="field"><label htmlFor="product-color">Màu sắc</label><select id="product-color" name="color" defaultValue={p?.color}>{(p?.color && !COLOR_CHOICES.includes(p.color) ? [...COLOR_CHOICES, p.color] : COLOR_CHOICES).map(v => <option key={v}>{v}</option>)}</select></div>
-        </div>
-        <div className="field-row">
-          <div className="field"><label htmlFor="product-material">Chất liệu</label><input id="product-material" name="material" defaultValue={p?.material ?? 'Cotton'} required /></div>
-          <div className="field"><label htmlFor="product-style">Phong cách</label><select id="product-style" name="style" defaultValue={p?.style}>{STYLES.map(v => <option key={v}>{v}</option>)}</select></div>
-        </div>
-        <div className="field">
-          <label htmlFor="product-season">Mùa</label>
-          <select id="product-season" name="season" defaultValue={p?.season ?? 'Quanh năm'}>{SEASONS.map(v => <option key={v} value={v}>{seasonLabel(v)}</option>)}</select>
-          <p className="form-hint">Dùng cho bộ lọc «Mùa» và bốn thẻ mùa ở trang chủ. Túi, ví, đồng hồ… thường là “Quanh năm”.</p>
-        </div>
-        <div className="field">
-          <label htmlFor="product-design-code">Mã kiểu dáng</label>
-          <input id="product-design-code" name="design_code" list="design-codes" defaultValue={p?.design_code ?? ''} maxLength={40} placeholder="Ví dụ: HADES-ETE-CLUB" autoComplete="off" />
-          <datalist id="design-codes">{codes.map(c => <option key={c} value={c} />)}</datalist>
-          <p className="form-hint">Các màu của cùng một kiểu dáng là các sản phẩm riêng (ảnh, tồn kho riêng) dùng chung mã này; trang sản phẩm sẽ cho khách chuyển giữa các màu. Để trống nếu kiểu dáng chỉ có một màu.</p>
-        </div>
+        <fieldset className="form-section" id="pf-phan-loai"><legend><b>02</b>Phân loại</legend>
+          <div className="field-row">
+            <div className="field"><label htmlFor="product-category">Danh mục</label><select id="product-category" name="category_id" value={categoryId} onChange={event => setCategoryId(event.target.value)} required>{pick('Chọn danh mục')}{categories.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}</select></div>
+            <div className="field"><label htmlFor="product-brand">Thương hiệu</label><select id="product-brand" name="brand_id" defaultValue={p?.brand_id ?? ''} required>{pick('Chọn thương hiệu')}{brands.map(b => <option key={b.id} value={b.id}>{b.name}</option>)}</select></div>
+          </div>
+          <div className="field-row">
+            <div className="field"><label htmlFor="product-gender">Dành cho</label><select id="product-gender" name="gender" defaultValue={p?.gender ?? GENDERS[0]}>{/* An old men's or unisex piece keeps its value when edited. */}{(p?.gender && !GENDERS.includes(p.gender) ? [...GENDERS, p.gender] : GENDERS).map(v => <option key={v}>{v}</option>)}</select></div>
+            <div className="field"><label htmlFor="product-color">Màu sắc</label><select id="product-color" name="color" defaultValue={p?.color ?? ''} required>{pick('Chọn màu')}{(p?.color && !COLOR_CHOICES.includes(p.color) ? [...COLOR_CHOICES, p.color] : COLOR_CHOICES).map(v => <option key={v}>{v}</option>)}</select></div>
+          </div>
+          <div className="field-row">
+            <div className="field"><label htmlFor="product-material">Chất liệu</label><input id="product-material" name="material" defaultValue={p?.material ?? ''} required placeholder="Ví dụ: Cotton, Linen" /></div>
+            <div className="field"><label htmlFor="product-style">Phong cách</label><select id="product-style" name="style" defaultValue={p?.style ?? ''} required>{pick('Chọn phong cách')}{STYLES.map(v => <option key={v}>{v}</option>)}</select></div>
+          </div>
+          <div className="field-row">
+            <div className="field">
+              <label htmlFor="product-season">Mùa</label>
+              <select id="product-season" name="season" defaultValue={p?.season ?? 'Quanh năm'}>{SEASONS.map(v => <option key={v} value={v}>{seasonLabel(v)}</option>)}</select>
+              <p className="form-hint">Cho bộ lọc «Mùa» và bốn thẻ mùa ở trang chủ. Túi, ví, đồng hồ… thường là “Quanh năm”.</p>
+            </div>
+            <div className="field">
+              <label htmlFor="product-design-code">Mã kiểu dáng</label>
+              <input id="product-design-code" name="design_code" list="design-codes" defaultValue={p?.design_code ?? ''} maxLength={40} placeholder="Ví dụ: HADES-ETE-CLUB" autoComplete="off" />
+              <datalist id="design-codes">{codes.map(c => <option key={c} value={c} />)}</datalist>
+              <p className="form-hint">Các màu của cùng kiểu dáng dùng chung mã này để khách chuyển màu ở trang sản phẩm. Để trống nếu chỉ có một màu.</p>
+            </div>
+          </div>
         </fieldset>
-        <fieldset className="form-section"><legend><b>03</b>Mô tả</legend>
-        <div className="field"><label htmlFor="product-description">Mô tả tiếng Việt</label><textarea id="product-description" name="description" defaultValue={p?.description ?? ''} required minLength={10} maxLength={5000} /></div>
-        <div className="field"><label htmlFor="product-clip-text">Mô tả tiếng Anh cho CLIP (khuyến nghị)</label><input id="product-clip-text" name="clip_text" defaultValue={p?.clip_text ?? ''} maxLength={1000} placeholder="A woman wearing a beige linen midi dress" /></div>
+        <fieldset className="form-section" id="pf-mo-ta"><legend><b>03</b>Mô tả</legend>
+          <div className="field"><label htmlFor="product-description">Mô tả tiếng Việt</label><textarea id="product-description" name="description" defaultValue={p?.description ?? ''} required minLength={10} maxLength={5000} rows={5} placeholder="Phom dáng, chất liệu, cách phối…" /></div>
+          <div className="field"><label htmlFor="product-clip-text">Mô tả tiếng Anh cho CLIP (khuyến nghị)</label><textarea id="product-clip-text" name="clip_text" defaultValue={p?.clip_text ?? ''} maxLength={1000} rows={2} placeholder="A woman wearing a beige linen midi dress" />
+            <p className="form-hint">CLIP hiểu tiếng Anh tốt hơn; câu này giúp gợi ý và tìm bằng ảnh chính xác hơn.</p></div>
         </fieldset>
-        <fieldset className="form-section"><legend><b>04</b>Hình ảnh</legend>
-        <div className="field">
-          <label htmlFor="product-photo-upload">Ảnh chính</label>
-          <input id="product-photo-upload" name="photo" type="file" accept={PHOTO_TYPES} required={!p}
-            onChange={event => { const file = event.currentTarget.files?.[0]; setMainPreview(file ? URL.createObjectURL(file) : ''); }} />
-          <input type="hidden" name="thumbnail" defaultValue={p?.thumbnail ?? ''} />
-          {(mainPreview || p) && <img className="main-photo-preview" src={mainPreview || p!.thumbnail} alt={mainPreview ? 'Ảnh chính mới' : 'Ảnh chính hiện tại'} />}
-          <p className="form-hint">Ảnh đại diện ở danh sách, ô đầu tiên ở trang chi tiết và là ảnh AI (CLIP) dùng để gợi ý. Tối đa 5 MB. JPG, PNG hoặc WebP.</p>
-        </div>
-        <ExtraPhotos photos={extras} onChange={setExtras} />
+        <fieldset className="form-section" id="pf-hinh-anh"><legend><b>04</b>Hình ảnh</legend>
+          <div className="field main-photo-field">
+            <span className="field-label">Ảnh chính</span>
+            <div className="main-photo">
+              {mainPreview || p ? <img className="main-photo-preview" src={mainPreview || p!.thumbnail} alt={mainPreview ? 'Ảnh chính mới' : 'Ảnh chính hiện tại'} /> : <span className="main-photo-empty" aria-hidden="true"><Icon name="camera" /></span>}
+              <div>
+                <label className="file-pick">
+                  <input id="product-photo-upload" name="photo" type="file" accept={PHOTO_TYPES} required={!p}
+                    onChange={event => { const file = event.currentTarget.files?.[0]; setMainPreview(file ? URL.createObjectURL(file) : ''); setMainName(file?.name ?? ''); }} />
+                  <Icon name="upload" /> {p || mainPreview ? 'Đổi ảnh chính' : 'Chọn ảnh chính'}
+                </label>
+                <p className="form-hint">{mainName ? `Ảnh mới: ${mainName}` : p ? 'Đang dùng ảnh hiện tại.' : 'Chưa chọn ảnh.'} JPG, PNG hoặc WebP, tối đa 5 MB. Ảnh này hiện ở danh sách, ô đầu trang sản phẩm và là ảnh CLIP dùng để gợi ý.</p>
+              </div>
+            </div>
+            <input type="hidden" name="thumbnail" defaultValue={p?.thumbnail ?? ''} />
+          </div>
+          <ExtraPhotos photos={extras} onChange={setExtras} />
         </fieldset>
-        <fieldset className="form-section"><legend><b>05</b>Kích thước & tồn kho</legend>
-        <div className="field-row">
-          <div className="field"><label htmlFor="product-sizes">Kích thước (ngăn bởi dấu phẩy)</label><input id="product-sizes" name="sizes" defaultValue={p?.variants.map(v => v.size).join(', ') || 'S, M, L, XL'} required /></div>
-          <div className="field"><label htmlFor="product-stock">Tồn kho mỗi kích thước</label><input type="number" id="product-stock" name="stock" min={0} max={10000} defaultValue={p?.variants[0]?.stock ?? 20} required /></div>
-        </div>
+        <fieldset className="form-section" id="pf-ton-kho"><legend><b>05</b>Kích thước & tồn kho</legend>
+          <div className="field"><label htmlFor="product-sizes">Kích thước (ngăn bởi dấu phẩy)</label><input id="product-sizes" name="sizes" value={sizesText} onChange={event => setSizesText(event.target.value)} required placeholder="S, M, L, XL hoặc Freesize" /></div>
+          {sizes.length > 0 && (
+            <div className="size-stock" role="group" aria-label="Tồn kho từng kích thước">
+              {sizes.map(size => (
+                <label key={size} className="size-stock-cell"><span>{size}</span>
+                  <input type="number" min={0} max={10000} required value={stocks[size] ?? ''} placeholder="0" inputMode="numeric"
+                    aria-label={`Tồn kho size ${size}`} onChange={event => setStocks(current => ({ ...current, [size]: event.target.value }))} /></label>
+              ))}
+              <span className="size-stock-total">Tổng <b>{totalStock}</b> sản phẩm</span>
+            </div>
+          )}
+          {p ? <p className="form-hint">Mỗi size giữ tồn kho riêng. Hàng mới về: dùng nút nhập hàng ở danh sách để ghi phiếu (ngày nhập, người nhập, giá nhập); các ô ở đây dùng để chỉnh khi kiểm kê lệch.</p> : (
+            <div className="field"><label htmlFor="product-cost">Giá nhập mỗi sản phẩm (đ)</label><input id="product-cost" type="number" name="cost_price" min={0} max={100000000} placeholder="Không bắt buộc" inputMode="numeric" />
+              <p className="form-hint">Tồn kho ban đầu được ghi thành phiếu “Nhập lần đầu”, người nhập là tài khoản đang đăng nhập.</p></div>
+          )}
         </fieldset>
-        <div className="form-error">{error}</div>
-        <div className="form-actions">
-          <button type="submit" className="button primary wide" disabled={busy}>{p ? 'Lưu thay đổi' : 'Thêm thiết kế'} <Icon name="check" /></button>
+      </div>
+      {/* The side column stays in view: the design as the list will show it, the parts of the form, and the buttons. */}
+      <aside className="product-form-aside">
+        <div className="product-form-preview">
+          {mainPreview || p ? <img src={mainPreview || p!.thumbnail} alt="" /> : <span className="main-photo-empty" aria-hidden="true"><Icon name="camera" /></span>}
+          <div>
+            <small>{categories.find(c => String(c.id) === categoryId)?.name ?? 'Chưa chọn danh mục'}</small>
+            <b>{name.trim() || 'Tên thiết kế'}</b>
+            <span className="product-form-preview-price">{+price > 0 ? money(+price) : 'Chưa có giá'}{off > 0 && <s>{money(+original)}</s>}</span>
+            <small>{sizes.length} size · {totalStock} sản phẩm trong kho</small>
+          </div>
         </div>
-      </form>
-    </>
+        <nav className="product-form-parts" aria-label="Các phần của biểu mẫu">
+          {FORM_PARTS.map(([id, label], i) => <button key={id} type="button" onClick={() => jump(id)}><b>0{i + 1}</b>{label}</button>)}
+        </nav>
+        <div className="form-error" role={error ? 'alert' : undefined}>{error}</div>
+        <button type="submit" className="button primary wide" disabled={busy} aria-busy={busy || undefined}>{busy ? 'Đang lưu…' : p ? 'Lưu thay đổi' : 'Thêm thiết kế'} <Icon name="check" /></button>
+        <button type="button" className="button outline wide" onClick={onDone}>Hủy</button>
+      </aside>
+      </div>
+    </form>
   );
+}
+
+/** /quan-tri/san-pham/moi and /quan-tri/san-pham/{id}/sua: the design form on its own page; done or cancelled, back to the list. */
+export function ProductEditorPage({ id }: { id: number | null }) {
+  const { go } = useApp();
+  const { data, error, reload } = useAsync(() => api<(Product & { clip_text?: string })[]>('/admin/products'), []);
+  usePageReady(!!data || !!error, id === null ? '/quan-tri/san-pham/moi' : `/quan-tri/san-pham/${id}/sua`, id === null ? 'Thêm thiết kế' : 'Chỉnh sửa thiết kế');
+  if (error) return <ErrorState error={error} onRetry={reload} />;
+  if (!data) return <SectionLoading />;
+  const product = id === null ? null : data.find(p => p.id === id) ?? null;
+  if (id !== null && !product) return <EmptyState title="Không tìm thấy thiết kế" description="Thiết kế này không có trong danh sách đang bán; có thể đã ngừng bán hoặc bị xóa." button="Về danh sách sản phẩm" href="/quan-tri/san-pham" icon="bag" />;
+  const codes = [...new Set(data.map(p => p.design_code).filter((c): c is string => !!c))].sort();
+  return <ProductForm product={product} codes={codes} onDone={() => go('/quan-tri/san-pham')} />;
 }
 
 const LOW_STOCK = 5; // same limit as the dashboard's running-out list (app/routes/admin.py)
@@ -186,20 +326,29 @@ const valuesOf = (values: string[], preferred: readonly string[] = []) => {
   const used = new Set(values.filter(Boolean));
   return [...preferred.filter(v => used.has(v)), ...[...used].filter(v => !preferred.includes(v)).sort((a, b) => a.localeCompare(b, 'vi'))];
 };
+/** Sizes of a design, a sold-out one marked (owner, 01/12/2026: "cảnh báo size hết hàng"). */
+const sizesCell = (variants: Product['variants']) => (variants.length ? <span className="admin-sizes">{variants.flatMap((v, i) => [i > 0 ? ', ' : '',
+  v.stock ? v.size : <span key={v.id} className="size-out" title={`Size ${v.size} đã hết hàng`}>{v.size}<span className="visually-hidden"> (hết hàng)</span></span>])}</span> : '—');
+/** At least one size sold out while another is left; a design out of every size is in "Sắp hết hàng" already. */
+const hasSizeOut = (p: Product) => p.stock > 0 && p.variants.some(v => !v.stock);
 const stockCell = (stock: number) => (stock > LOW_STOCK ? stock : <span className={`stock-pill${stock ? '' : ' is-out'}`}>{stock ? `Còn ${stock}` : 'Hết hàng'}</span>);
 
 export function ProductsSection() {
-  const { showModal, closeModal, toast } = useApp();
+  const { showModal, closeModal, toast, go } = useApp();
   const tab = useFilterTab('tat-ca');
   const [filters, setFilters] = useState<ProductFilters>(NO_FILTERS);
   const [query, setQuery] = useState('');
   const [filtersOpen, setFiltersOpen] = useState(false);   // phones only: the seven selects fold away
-  const { data: all, error, reload } = useSection('san-pham', () => api<(Product & { clip_text?: string; embedding?: 'ok' | 'stale' | 'missing' })[]>('/admin/products'));
+  const { data: all, error, reload } = useSection('san-pham', () => api<(ArchivedProduct & { clip_text?: string; embedding?: 'ok' | 'stale' | 'missing'; last_receipt?: { received_at: string; by: string } | null })[]>('/admin/products'));
+  const { data: archived, reload: reloadArchived } = useAsync(() => api<ArchivedProduct[]>('/admin/products?archived=1'), []);
+  const reloadBoth = () => { reload(); reloadArchived(); };
+  const { purge } = useProductActions(reloadBoth);
   if (error) return <ErrorState error={error} onRetry={reload} />;
   if (!all) return <SectionLoading />;
   const low = all.filter(p => p.stock <= LOW_STOCK);
+  const sizeOut = all.filter(hasSizeOut);
   const stale = all.filter(p => p.embedding && p.embedding !== 'ok');
-  const tabbed = tab === 'sap-het' ? low : tab === 'clip' ? stale : all;
+  const tabbed = tab === 'sap-het' ? low : tab === 'het-size' ? sizeOut : tab === 'clip' ? stale : all;
   const products = tabbed.filter(p => (!filters.category || p.category === filters.category) && (!filters.season || p.season === filters.season)
     && (!filters.style || p.style === filters.style) && (!filters.color || p.color === filters.color) && (!filters.gender || p.gender === filters.gender)
     && (!filters.brand || p.brand === filters.brand) && (!filters.clip || (p.embedding || 'missing') === filters.clip)
@@ -211,8 +360,10 @@ export function ProductsSection() {
       <select value={filters[key]} onChange={choose(key)} data-admin-filter={key}><option value="">Tất cả</option>{options.map(([value, text]) => <option key={value} value={value}>{text}</option>)}</select>
     </label>
   );
-  const codes = [...new Set(all.map(p => p.design_code).filter((c): c is string => !!c))].sort();
-  const edit = (p: (typeof products)[number] | null) => showModal(<ProductForm product={p} onSaved={reload} codes={codes} />, true);
+  // Quick edit in a drawer from the right (owner, 02/12/2026: "chỉnh sửa nhanh"): the same form, the list stays behind it.
+  // Add and edit open a page of their own (owner, 02/12/2026: "chỉnh thành 1 trang mới").
+  const edit = (p: (typeof products)[number] | null) => go(p ? `/quan-tri/san-pham/${p.id}/sua` : '/quan-tri/san-pham/moi');
+  const receive = (p: (typeof products)[number]) => showModal(<ReceiptForm product={p} onSaved={reload} />, true);
   const archive = (id: number) => showModal(
     <>
       <h2>Ngừng bán thiết kế này?</h2>
@@ -220,15 +371,28 @@ export function ProductsSection() {
       <button className="button primary" data-confirm-archive={id} onClick={async event => {
         // Locked while the request runs (no second request from a double click); unlocked again only if it failed.
         const button = event.currentTarget; button.disabled = true; button.setAttribute('aria-busy', 'true');
-        try { await api('/admin/products/' + id, { method: 'DELETE' }); closeModal(); toast('Đã ngừng bán thiết kế.'); reload(); }
+        try { await api('/admin/products/' + id, { method: 'DELETE' }); closeModal(); toast('Đã ngừng bán thiết kế. Xem lại ở mục “Đã ngừng bán”.'); reloadBoth(); }
         catch (err) { button.disabled = false; button.removeAttribute('aria-busy'); toast(`Chưa ngừng bán được: ${errorMessage(err)}`, true); }
       }}>Xác nhận ngừng bán</button>
     </>, true);
   return (
     <>
-      <AdminHead title="Sản phẩm" description={`${all.length} sản phẩm đang bán.`} action={<button className="button primary small" data-action="admin-add-product" onClick={() => edit(null)}><Icon name="plus" /> Thêm sản phẩm</button>} />
+      <AdminHead title="Sản phẩm" description={`${all.length} sản phẩm đang bán`} action={
+        // Import / Export (owner, 03/12/2026): the CSV import of the data page in a dialog, and the files to download.
+        <div className="admin-head-actions">
+          <button type="button" className="button outline small" data-action="admin-import-products" onClick={() => showModal(<CsvImport onAdded={reloadBoth} />, false, 'Nhập sản phẩm từ CSV')}>
+            <Icon name="upload" /> Import CSV
+          </button>
+          <ExportMenu files={[
+            { href: '/api/admin/export/products', label: 'Sản phẩm (CSV)', hint: 'Mọi sản phẩm, mở được bằng Excel; để xem, không dùng để nhập lại' },
+            { href: '/api/admin/report.xlsx?days=30', label: 'Báo cáo Excel (.xlsx)', hint: 'Tổng hợp 30 ngày và toàn bộ bảng, có trang Sản phẩm' },
+          ]} />
+          <button className="button primary small" data-action="admin-add-product" onClick={() => edit(null)}><Icon name="plus" /> Thêm sản phẩm</button>
+        </div>} />
       <FilterTabs label="Lọc sản phẩm" current={tab} tabs={[{ key: 'tat-ca', label: 'Tất cả', count: all.length }, { key: 'sap-het', label: `Sắp hết hàng (≤ ${LOW_STOCK})`, count: low.length, urgent: true },
-        { key: 'clip', label: 'Cần cập nhật CLIP', count: stale.length, urgent: true }]} />
+        { key: 'het-size', label: 'Có size hết hàng', count: sizeOut.length, urgent: true },
+        { key: 'clip', label: 'Cần cập nhật CLIP', count: stale.length, urgent: true }, { key: 'ngung-ban', label: 'Đã ngừng bán', count: archived?.length ?? 0 }, { key: 'phieu-nhap', label: 'Phiếu nhập' }]} />
+      {tab === 'phieu-nhap' ? <ReceiptsList /> : tab === 'ngung-ban' ? (archived ? <ArchivedProducts items={archived} onChanged={reloadBoth} /> : <SectionLoading />) : <>
       {/* One panel (owner, 25/11/2026: "có lớn quá không… số lượng sản phẩm hiện 2 chỗ"): the search and one count on top,
           the seven filters on one row below; the table below no longer has its own search box or count. */}
       <div className="admin-filters" role="search" aria-label="Tìm và lọc sản phẩm">
@@ -238,7 +402,7 @@ export function ProductsSection() {
             <Icon name="filter" /> Bộ lọc{Object.values(filters).filter(Boolean).length ? ` (${Object.values(filters).filter(Boolean).length})` : ''}
           </button>
           <p className="admin-filters-count" aria-live="polite"><b>{products.length}</b> / {tabbed.length} sản phẩm
-            {filtered && <button type="button" className="table-action" data-admin-filter-clear onClick={() => { setFilters(NO_FILTERS); setQuery(''); }}>Xóa bộ lọc</button>}</p>
+            {filtered && <IconAction kind="clear" label="Xóa bộ lọc" data-admin-filter-clear onClick={() => { setFilters(NO_FILTERS); setQuery(''); }} />}</p>
         </div>
         <div className={`admin-filters-row${filtersOpen ? ' is-open' : ''}`} id="admin-filters-row">
         {filterSelect('category', 'Danh mục', valuesOf(all.map(p => p.category)).map(v => [v, v]))}
@@ -250,30 +414,43 @@ export function ProductsSection() {
         {filterSelect('clip', 'CLIP', CLIP_STATES)}
         </div>
       </div>
+      {tab === 'het-size' && sizeOut.length > 0 && <p className="admin-note">Các thiết kế này còn hàng nhưng có size đã hết (gạch ngang ở cột Biến thể): khách không chọn được size đó. Bấm nút nhập hàng ở mỗi dòng để nhập thêm.</p>}
       {tab === 'clip' && stale.length > 0 && <p className="admin-note">Ảnh, mô tả hoặc mô hình của các thiết kế này đã đổi (hoặc chưa từng tạo đặc trưng). Cập nhật ở trang <A href="/quan-tri/ai">Mô hình gợi ý</A>; tác vụ chạy nền, không ảnh hưởng mua hàng.</p>}
-      <Table cards key={tab + JSON.stringify(filters) + query} empty={filtered ? 'Không có sản phẩm nào khớp bộ lọc. Bấm “Xóa bộ lọc” để xem lại tất cả.' : undefined} headers={['Sản phẩm', 'Danh mục', 'Mùa', 'Giá bán', 'Tồn kho', 'Biến thể', 'CLIP', 'Thao tác']} rows={products.map(p => [
-        <ProductCell thumbnail={p.thumbnail} name={p.name} />, p.category, p.season, money(p.price), stockCell(p.stock), p.variants.map(v => v.size).join(', ') || '—',
-        <span className={`status-pill ${p.embedding === 'ok' ? 'completed' : p.embedding === 'stale' ? 'warning' : 'failed'}`}>{p.embedding === 'ok' ? 'Hợp lệ' : p.embedding === 'stale' ? 'Đã cũ' : 'Chưa tạo'}</span>,
-        <><button className="table-action" data-edit-product={p.id} onClick={() => edit(p)}>Chỉnh sửa</button><button className="table-action danger" data-archive-product={p.id} onClick={() => archive(p.id)}>Ngừng bán</button></>,
+      <Table cards key={tab + JSON.stringify(filters) + query} empty={filtered ? 'Không có sản phẩm nào khớp bộ lọc. Bấm nút xóa bộ lọc (phễu gạch chéo) cạnh số sản phẩm để xem lại tất cả.' : undefined} headers={['Sản phẩm', 'Trạng thái', 'Giá bán', 'Tồn kho', 'Biến thể', 'Nhập gần nhất', 'CLIP', 'Thao tác']} rows={products.map(p => [
+        // Category and season read as the product's second line (unslop, 02/12/2026), not as two narrow columns that wrapped.
+        <ProductCell thumbnail={p.thumbnail} name={p.name} meta={[p.category, p.season].filter(Boolean).join(' · ')} />, saleStatus(p), money(p.price), stockCell(p.stock), sizesCell(p.variants),
+        p.last_receipt ? <span className="last-receipt">{formatDate(p.last_receipt.received_at)}<small>{p.last_receipt.by}</small></span> : '—',
+        <span className={`status-pill ${p.embedding === 'ok' ? 'completed' : p.embedding === 'stale' ? 'warning' : ''}`.trim()}>{p.embedding === 'ok' ? 'Hợp lệ' : p.embedding === 'stale' ? 'Đã cũ' : 'Chưa tạo'}</span>,
+        <><IconAction kind="receive" label="Nhập hàng" data-receive-product={p.id} disabled={!p.variants.length} reason={p.variants.length ? undefined : 'chưa có size nào'} onClick={() => receive(p)} />
+          <IconAction kind="edit" label="Chỉnh sửa" data-edit-product={p.id} onClick={() => edit(p)} />
+          <IconAction kind="archive" label="Ngừng bán" data-archive-product={p.id} onClick={() => archive(p.id)} />
+          {(() => { const used = p.usage ? usageText(p.usage) : ''; return (
+            <IconAction kind="delete" label="Xóa vĩnh viễn" data-purge-product={p.id} disabled={!!used} reason={used ? `không xóa được vì đã có ${used} — dùng Ngừng bán` : undefined} onClick={() => purge(p)} />); })()}</>,
       ])} />
+      </>}
     </>
   );
 }
 
-function TaxonomyForm({ kind, item, onSaved }: { kind: string; item: Named | null; onSaved: () => void }) {
+function TaxonomyForm({ kind, item, list, onSaved }: { kind: string; item: Named | null; list: Named[]; onSaved: () => void }) {
   const { closeModal, refreshTaxonomy, toast } = useApp();
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  // Two levels (plan 2026-12-05-admin-l2-categories-collections): a parent is a top-level category, and a category that
+  // has children stays at the top.
+  const children = item ? list.filter(c => c.parent_id === item.id) : [];
+  const parents = list.filter(c => !c.parent_id && c.id !== item?.id);
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const values = Object.fromEntries(new FormData(event.currentTarget));
+    const values = Object.fromEntries(new FormData(event.currentTarget)) as Record<string, string>;
+    const body = { name: values.name, description: values.description, ...(kind === 'categories' ? { parent_id: values.parent_id ? Number(values.parent_id) : null } : {}) };
     setError('');
     setBusy(true);
     try {
-      await api('/admin/taxonomy/' + kind + (item ? '/' + item.id : ''), { method: item ? 'PUT' : 'POST', body: values });
+      await api('/admin/taxonomy/' + kind + (item ? '/' + item.id : ''), { method: item ? 'PUT' : 'POST', body });
       closeModal();
       await refreshTaxonomy();
-      toast('Đã lưu thay đổi.');
+      toast(item ? 'Đã lưu thay đổi.' : kind === 'categories' ? 'Đã thêm danh mục.' : 'Đã thêm thương hiệu.');
       onSaved();
     } catch (err) {
       setError(errorMessage(err));
@@ -286,6 +463,18 @@ function TaxonomyForm({ kind, item, onSaved }: { kind: string; item: Named | nul
       <h2>{item ? 'Chỉnh sửa' : 'Thêm'} {kind === 'categories' ? 'danh mục' : 'thương hiệu'}</h2>
       <form id="taxonomy-form" data-kind={kind} data-id={item?.id || ''} onSubmit={submit}>
         <div className="field"><label htmlFor="taxonomy-name">Tên</label><input id="taxonomy-name" name="name" required minLength={2} maxLength={100} defaultValue={item?.name || ''} /></div>
+        {kind === 'categories' && (
+          <div className="field">
+            <label htmlFor="taxonomy-parent">Danh mục cha</label>
+            <select id="taxonomy-parent" name="parent_id" defaultValue={item?.parent_id ?? ''} disabled={children.length > 0} aria-describedby="taxonomy-parent-hint">
+              <option value="">Không có (danh mục cấp đầu)</option>
+              {parents.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
+            </select>
+            <small className="form-hint" id="taxonomy-parent-hint">{children.length
+              ? `Đang là danh mục cha của ${children.map(c => c.name).join(', ')}, nên giữ ở cấp đầu.`
+              : 'Khách lọc theo danh mục cha sẽ thấy cả sản phẩm của các danh mục con.'}</small>
+          </div>
+        )}
         <div className="field"><label htmlFor="taxonomy-description">Mô tả</label><textarea id="taxonomy-description" name="description" maxLength={1000} defaultValue={item?.description || ''} /></div>
         <div className="form-error">{error}</div>
         <button type="submit" className="button primary wide" disabled={busy}>Lưu thay đổi <Icon name="check" /></button>
@@ -294,32 +483,144 @@ function TaxonomyForm({ kind, item, onSaved }: { kind: string; item: Named | nul
   );
 }
 
+/** On sale, running low (at most 5 left, the dashboard's limit), sold out, or with some sizes sold out. */
+function saleStatus(p: { stock: number; variants: { stock: number }[] }) {
+  if (!p.stock) return <span className="status-pill failed">Hết hàng</span>;
+  // Low stock and a missing size are warnings (amber), not work in progress (unslop, 02/12/2026).
+  if (p.stock <= 5) return <span className="status-pill warning">Sắp hết</span>;
+  if (p.variants.some(v => !v.stock)) return <span className="status-pill warning">Thiếu size</span>;
+  return <span className="status-pill completed">Đang bán</span>;
+}
+
+const GROUP_NAMES: Record<string, string> = { top: 'Áo', outer: 'Áo khoác', bottom: 'Quần', skirt: 'Chân váy', dress: 'Đầm & váy', set: 'Set đồ', shoes: 'Giày', accessory: 'Túi & phụ kiện', other: 'Khác' };
+/** Up to two letters of a brand: the first letter of its first two words. */
+const monogram = (name: string) => name.split(/[\s.·-]+/).filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase();
+
 export function TaxonomySection({ section }: { section: 'danh-muc' | 'thuong-hieu' }) {
   const { showModal, closeModal, refreshTaxonomy, toast } = useApp();
   const kind = section === 'danh-muc' ? 'categories' : 'brands';
-  const { data: items, error, reload } = useSection(section, () => api<Named[]>('/' + kind));
+  // How many designs use each one, on sale or taken off sale: the same rule the server uses to refuse a delete, so the
+  // button is off exactly when the delete would fail (02/12/2026; /api/brands has no count, /api/categories counts only
+  // the designs on sale).
+  const { data, error, reload } = useSection(section, async () => {
+    const [list, onSale, offSale] = await Promise.all([api<Named[]>('/' + kind), api<Product[]>('/admin/products'), api<Product[]>('/admin/products?archived=true')]);
+    const key = (p: Product) => (kind === 'categories' ? p.category_id : p.brand_id);
+    const tally = (rows: Product[]) => rows.reduce((m, p) => m.set(key(p), (m.get(key(p)) ?? 0) + 1), new Map<number, number>());
+    // A few photos of each brand's designs on sale, for its card.
+    const photos = onSale.reduce((m, p) => m.set(key(p), [...(m.get(key(p)) ?? []), p.thumbnail].slice(0, 3)), new Map<number, string[]>());
+    return { list, live: tally(onSale), off: tally(offSale), photos };
+  });
+  // The tree's pick: 0 = every category, -1 = the ones with no group, else a parent's id.
+  const [group, setGroup] = useState(0);
+  const tab = useFilterTab('tat-ca');
+  const items = data?.list;
   if (error) return <ErrorState error={error} onRetry={reload} />;
   if (!items) return <SectionLoading />;
-  const form = (item: Named | null) => showModal(<TaxonomyForm kind={kind} item={item} onSaved={reload} />, true);
-  const remove = (id: number) => showModal(
+  const form = (item: Named | null) => showModal(<TaxonomyForm kind={kind} item={item} list={items} onSaved={reload} />, true);
+  const uses = (t: Named) => (data?.live.get(t.id) ?? 0) + (data?.off.get(t.id) ?? 0);
+  const usedBy = (t: Named) => {
+    const off = data?.off.get(t.id) ?? 0;
+    return `đang có ${num(uses(t))} sản phẩm${off ? ` · ${num(off)} đã ngừng bán` : ''}`;
+  };
+  const noun = section === 'danh-muc' ? 'danh mục' : 'thương hiệu';
+  const remove = (t: Named) => showModal(
     <>
-      <h2>Xóa mục này?</h2>
+      <h2>Xóa {noun} “{t.name}”?</h2>
       <p className="form-hint" style={{ marginBottom: 25 }}>Chỉ có thể xóa mục chưa được sản phẩm sử dụng.</p>
-      <button className="button primary" data-confirm-taxonomy={id} data-kind={kind} onClick={async event => {
+      <button className="button primary" data-confirm-taxonomy={t.id} data-kind={kind} onClick={async event => {
         const button = event.currentTarget; button.disabled = true; button.setAttribute('aria-busy', 'true');
-        try { await api(`/admin/taxonomy/${kind}/${id}`, { method: 'DELETE' }); closeModal(); await refreshTaxonomy(); toast('Đã xóa.'); reload(); }
+        try { await api(`/admin/taxonomy/${kind}/${t.id}`, { method: 'DELETE' }); closeModal(); await refreshTaxonomy(); toast('Đã xóa.'); reload(); }
         catch (err) { button.disabled = false; button.removeAttribute('aria-busy'); toast(`Chưa xóa được: ${errorMessage(err)}`, true); }
       }}>Xác nhận xóa</button>
     </>, true);
   return (
     <>
-      <AdminHead title={section === 'danh-muc' ? 'Danh mục' : 'Thương hiệu'} description={`${items.length} ${section === 'danh-muc' ? 'danh mục' : 'thương hiệu'} đang được quản lý.`}
-        action={<button className="button primary small" data-add-taxonomy={kind} onClick={() => form(null)}><Icon name="plus" /> Thêm mới</button>} />
-      {/* Name first, so on a phone each category / brand becomes a card titled by its name (owner, 25/11/2026). */}
-      <Table cards headers={['Tên', 'ID', 'Mô tả', 'Thao tác']} rows={items.map(t => [
-        t.name, t.id, t.description,
-        <><button className="table-action" data-edit-taxonomy={t.id} data-kind={kind} onClick={() => form(t)}>Sửa</button><button className="table-action danger" data-delete-taxonomy={t.id} data-kind={kind} onClick={() => remove(t.id)}>Xóa</button></>,
-      ])} />
+      <AdminHead title={section === 'danh-muc' ? 'Danh mục' : 'Thương hiệu'} description={`${items.length} ${section === 'danh-muc' ? 'danh mục' : 'thương hiệu'} đang được quản lý`}
+        action={<button className="button primary small" data-add-taxonomy={kind} onClick={() => form(null)}><Icon name="plus" /> Thêm {noun}</button>} />
+      {section === 'danh-muc' ? (() => {
+        // A real tree since plan 2026-12-05-admin-l2-categories-collections: parents in bold with their children under
+        // them, in the side tree and in the table. Picking a parent in the tree shows it with its children; the tabs
+        // (the sidebar's "Danh mục cha", "Danh mục con") pick a level. The "Nhóm" column is still the kind of garment,
+        // which places the category in the shop's menu.
+        const kindOf = (t: Named) => categoryGroup(t.name) ?? 'other';
+        const childrenOf = (t: Named) => items.filter(c => c.parent_id === t.id);
+        const parents = items.filter(t => !t.parent_id && childrenOf(t).length);
+        const loose = items.filter(t => !t.parent_id && !childrenOf(t).length);
+        const levels: Record<string, (t: Named) => boolean> = {
+          'tat-ca': () => true, cha: t => !t.parent_id && childrenOf(t).length > 0, con: t => !!t.parent_id, 'doc-lap': t => !t.parent_id && !childrenOf(t).length,
+        };
+        const level = levels[tab] ? tab : 'tat-ca';
+        const inGroup = (t: Named) => !group || (group === -1 ? loose.includes(t) : t.id === group || t.parent_id === group);
+        const rows = categoryTree(items).filter(({ item }) => inGroup(item) && levels[level](item));
+        const parentName = (t: Named) => items.find(c => c.id === t.parent_id)?.name ?? '—';
+        // Every count in the tree is a number of designs; a parent's takes its children's.
+        const designs = (list: Named[]) => num(list.reduce((sum, t) => sum + uses(t), 0));
+        const pick = (id: number) => (event: { preventDefault: () => void }) => { event.preventDefault(); setGroup(group === id ? 0 : id); };
+        return (
+          <>
+            <FilterTabs label="Cấp danh mục" current={level} tabs={[
+              { key: 'tat-ca', label: 'Tất cả', count: items.length }, { key: 'cha', label: 'Danh mục cha', count: parents.length },
+              { key: 'con', label: 'Danh mục con', count: items.filter(t => t.parent_id).length }, { key: 'doc-lap', label: 'Chưa có nhóm', count: loose.length },
+            ]} />
+            {!parents.length && <p className="admin-note">Chưa có danh mục cha. Sửa một danh mục và chọn “Danh mục cha” để gom thành cây, ví dụ Áo thun, Áo sơ mi vào Áo. Khách lọc theo danh mục cha sẽ thấy cả sản phẩm của các danh mục con.</p>}
+            <div className="taxonomy-tree-layout">
+              <nav className="taxonomy-tree" aria-label="Cây danh mục">
+                <button type="button" aria-pressed={!group} onClick={() => setGroup(0)}><span>Tất cả</span><small>{designs(items)}</small></button>
+                {parents.map(p => (
+                  <details key={p.id} open={group === p.id || !group}>
+                    <summary>
+                      <button type="button" aria-pressed={group === p.id} data-tree-parent={p.id} onClick={pick(p.id)}><span>{p.name}</span><small>{designs([p, ...childrenOf(p)])}</small></button>
+                    </summary>
+                    <ul>{childrenOf(p).map(t => <li key={t.id}><span>{t.name}</span><small>{num(uses(t))}</small></li>)}</ul>
+                  </details>
+                ))}
+                {loose.length > 0 && (
+                  <details open={group === -1 || !group}>
+                    <summary>
+                      <button type="button" aria-pressed={group === -1} onClick={pick(-1)}><span>Chưa có nhóm</span><small>{designs(loose)}</small></button>
+                    </summary>
+                    <ul>{loose.map(t => <li key={t.id}><span>{t.name}</span><small>{num(uses(t))}</small></li>)}</ul>
+                  </details>
+                )}
+              </nav>
+              <div>
+                {/* Name first, so on a phone each category becomes a card titled by its name (owner, 25/11/2026). */}
+                {/* A category in use, or with children, cannot go: its delete is off and says why. */}
+                <Table cards key={`${group}-${level}`} headers={['Tên', 'Danh mục cha', 'Nhóm', 'Số sản phẩm', 'Mô tả', 'Thao tác']} rows={rows.map(({ item: t, depth }) => {
+                  const kids = childrenOf(t).length;
+                  const blocked = uses(t) > 0 ? usedBy(t) : kids ? `đang có ${num(kids)} danh mục con` : '';
+                  return [
+                    <span className={`taxonomy-name${depth ? ' is-child' : kids ? ' is-parent' : ''}`} data-category-row={t.id}>{t.name}</span>,
+                    depth ? parentName(t) : '—', GROUP_NAMES[kindOf(t)], num(uses(t)), t.description,
+                    <><IconAction kind="edit" label="Sửa" data-edit-taxonomy={t.id} data-kind={kind} onClick={() => form(t)} />
+                      <IconAction kind="delete" label="Xóa" data-delete-taxonomy={t.id} data-kind={kind} disabled={!!blocked} reason={blocked || undefined} onClick={() => remove(t)} /></>,
+                  ];
+                })} />
+              </div>
+            </div>
+          </>
+        );
+      })() : (
+        // Brands as cards (owner, 02/12/2026: "Bảng quản lý và ảnh logo"): the brand has no logo in the database, so its
+        // initials stand in, beside a few photos of its designs on sale.
+        <div className="brand-cards">
+          {items.map(t => (
+            <article key={t.id} className="brand-card">
+              <span className="brand-monogram" aria-hidden="true">{monogram(t.name)}</span>
+              <div className="brand-card-body">
+                <h2>{t.name}</h2>
+                <small>{usedBy(t).replace(/^đang có /, '')} · ID {t.id}</small>
+                {t.description && <p>{t.description}</p>}
+              </div>
+              <div className="brand-photos">{(data?.photos.get(t.id) ?? []).map(src => <Img key={src} src={src} alt="" sizes="64px" />)}</div>
+              <footer>
+                <IconAction kind="edit" label="Sửa" data-edit-taxonomy={t.id} data-kind={kind} onClick={() => form(t)} />
+                <IconAction kind="delete" label="Xóa" data-delete-taxonomy={t.id} data-kind={kind} disabled={uses(t) > 0} reason={uses(t) ? usedBy(t) : undefined} onClick={() => remove(t)} />
+              </footer>
+            </article>
+          ))}
+        </div>
+      )}
     </>
   );
 }

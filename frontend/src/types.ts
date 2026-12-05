@@ -8,6 +8,8 @@ export interface Product {
   category_id: number; brand_id: number; category: string; brand: string; stock: number;
   created_at: string; is_new: boolean; variants: Variant[]; images: string[];
   rating?: number | null; review_count?: number; simulated_review_count?: number; sold?: number;
+  /** What a shopper pays now: `price` less a running sale program (plan 2026-12-05-admin-l3-sales-campaigns). Older payloads lack it. */
+  current_price?: number; sale_program?: SaleBadge | null;
   score?: number; reason?: string; clip_text?: string;
   /** Products sharing a design code are the colours of one design; `colors` lists them (product page only). */
   design_code?: string | null; colors?: { id: number; color: string; name: string; thumbnail: string }[];
@@ -24,18 +26,25 @@ export interface Preferences { gender?: string; style?: string; color?: string; 
 
 export interface User {
   id: number; full_name: string; email: string; username: string | null; phone: string | null; avatar: string | null;
-  role: 'admin' | 'customer'; google_linked: boolean; facebook_linked: boolean; has_password: boolean; preferences: Preferences;
+  role: 'admin' | 'staff' | 'user' | 'customer'; google_linked: boolean; facebook_linked: boolean; has_password: boolean; preferences: Preferences;
+  /** Admin permissions (plan 2026-12-05-admin-l5-roles): all for an admin, the staff role's for staff, none for a shopper. */
+  permissions?: string[]; staff_role?: string | null;
 }
 
 export interface CartItem { id: number; quantity: number; size: string; stock: number; variant_id: number; product: Product }
 export interface Cart { items: CartItem[]; total: number; shipping: number; count: number }
 export const EMPTY_CART: Cart = { items: [], total: 0, shipping: 0, count: 0 };
 
-export interface Named { id: number; name: string; description: string; count?: number }
+export interface Named { id: number; name: string; description: string; count?: number; parent_id?: number | null }
+/** A collection in the admin (plan 2026-12-05-admin-l2-categories-collections); `on_sale` counts its designs on sale. */
+export interface AdminCollection { id: number; slug: string; name: string; description: string; cover_image: string | null; active: boolean; position: number; created_at: string; product_ids: number[]; on_sale: number }
+/** A collection on show in the shop: without a cover of its own, `cover_image` is its first design's photo. */
+export interface CollectionCard { slug: string; name: string; description: string; cover_image: string; count: number }
+export interface CollectionDetail extends Omit<CollectionCard, 'count'> { items: Product[] }
 export interface Providers { google: boolean; facebook: boolean; email_delivery: boolean; vietqr?: boolean; payos?: boolean }
 
 export interface ProductPage { items: Product[]; total: number; page: number; pages: number }
-export interface Review { name: string; rating: number; comment: string; created_at: string; simulated?: boolean; image?: string | null }
+export interface Review { id: number; name: string; rating: number; comment: string; created_at: string; simulated?: boolean; image?: string | null; mine?: boolean }
 export interface Recommendations { items: Product[]; method: string; status: string; clip_ready: boolean; alpha: number; effective_alpha: number; message: string; experiment_group?: 'A' | 'B' | null }
 export interface Similar { items: Product[]; status: string; message: string }
 export interface RecHistory { items: (Product & { method: string; recommended_at: string })[] }
@@ -50,7 +59,7 @@ export interface LookItem extends Product { slot: string }
 export interface Look { id: number; number: number; title: string; audience: string | null; style: string; season: string; items: LookItem[]; total: number; status: 'clip' | 'rules'; cutout?: string | null }
 export interface LookPage { looks: Look[]; message: string }
 
-export interface OrderItem { name: string; thumbnail: string; size: string; quantity: number; unit_price: number }
+export interface OrderItem { id?: number; product_id?: number; name: string; thumbnail: string; size: string; quantity: number; unit_price: number }
 export interface OrderEvent { status: string; note: string; created_at: string }
 export interface Order {
   id: number; total: number; status: string; full_name: string; phone: string; address: string; created_at: string; items: OrderItem[];
@@ -58,12 +67,28 @@ export interface Order {
   events?: OrderEvent[]; cancellable?: boolean;
   /** Online orders awaiting payment: after this time (UTC) the order is cancelled and its stock released. */
   pay_before?: string | null;
+  /** Delivered orders (plan 2026-12-03-account-addresses-returns-points): until when a return can be asked (null: not now),
+   *  whether one is open, and the pieces of each line (by order item id) still returnable. */
+  return_until?: string | null; return_open?: boolean; returnable?: Record<string, number>; sizes?: Record<string, { size: string; in_stock: boolean }[]>;
 }
+export type ReturnStatus = 'Chờ duyệt' | 'Đã duyệt' | 'Đã nhận hàng trả' | 'Đã hoàn tiền' | 'Đã đổi hàng' | 'Từ chối' | 'Đã rút';
+export interface ReturnLine { order_item_id: number; name: string; thumbnail: string; size: string; new_size: string | null; quantity: number; unit_price: number }
+export interface ReturnRequest {
+  id: number; order_id: number; kind: 'exchange' | 'refund'; kind_label: string; reason: string; reason_label: string; note: string; image: string | null;
+  status: ReturnStatus; refund_amount: number; admin_note: string; items: ReturnLine[]; simulated_refund: boolean; next: ReturnStatus[]; created_at: string; updated_at: string;
+  /** Admin list only. */
+  customer?: string; email?: string; simulated?: boolean; order_total?: number; payment_method?: string; delivered_at?: string;
+}
+export interface Tier { key: string; label: string }
+export interface PointEntry { id: number; change: number; reason: string; kind: 'order' | 'return' | 'manual'; order_id: number | null; created_by_name: string | null; simulated: boolean; created_at: string }
+export interface PointsSummary { balance: number; earned: number; tier: Tier; next: { label: string; need: number } | null; rate: number; entries: PointEntry[] }
+export interface Member { id: number; name: string; email: string; simulated: boolean; joined_at: string; balance: number; earned: number; tier: Tier; last_change_at: string | null }
+export interface MemberList { rate: number; tiers: { key: string; label: string; from: number }[]; members: Member[] }
 export interface VietQRInfo { image_url: string; bank: string; account_no: string; account_name: string; amount: number; content: string }
 export interface ShippingZone { key: string; label: string; fee: number; days: string; provinces: string[] }
-export interface PlacedOrder { id: number; total: number; shipping: number; discount: number; payment_url?: string; vietqr?: VietQRInfo; payment_error?: string }
+export interface PlacedOrder { id: number; total: number; shipping: number; discount: number; payment_url?: string; vietqr?: VietQRInfo; payment_error?: string; address_saved?: boolean }
 export interface VoucherPreview { code: string; description: string; discount: number; shipping_discount: number; subtotal: number; shipping: number; total: number }
-export interface Voucher { id: number; code: string; description: string; kind: 'percent' | 'fixed' | 'shipping'; value: number; min_order: number; max_discount: number | null; usage_limit: number | null; used_count: number; active: boolean }
+export interface Voucher { id: number; code: string; description: string; kind: 'percent' | 'fixed' | 'shipping'; value: number; min_order: number; max_discount: number | null; usage_limit: number | null; used_count: number; active: boolean; expires_at?: string | null; expires_on?: string | null }
 export interface AppNotification { id: number; kind: string; title: string; body: string; read: boolean; product_id: number | null; order_id: number | null; created_at: string }
 export interface Analytics {
   days: number; funnel: { stage: string; users: number }[]; orders: number; revenue: number; average_order_value: number; discount_total: number;
@@ -81,6 +106,21 @@ export interface Storefront {
 }
 export interface JournalItem { slug: string; title: string; category: string; image: string; minutes: number; intro: string }
 export interface JournalArticle extends JournalItem { sections: [string, string][]; cta: string; href: string }
+/** An article in the admin (plan 2026-12-05-admin-l4-site-content): drafts too. */
+export interface SaleBadge { name: string; kind: 'flash' | 'program'; percent: number; ends_at: string }
+export interface CurrentSale { id: number; name: string; kind: 'flash' | 'program'; percent: number; starts_at: string; ends_at: string; running: boolean; products: number }
+export interface AdminSaleProgram {
+  id: number; name: string; kind: 'flash' | 'program'; percent: number; active: boolean; starts_at: string; ends_at: string;
+  status: 'upcoming' | 'running' | 'ended' | 'off'; created_by_name: string; created_at: string; product_ids: number[];
+  products: { id: number; name: string; thumbnail: string; price: number; active: boolean; sale_price: number }[];
+}
+export type CampaignAudience = 'newsletter' | 'all' | 'chua-mua' | 'moi' | 'than-thiet' | 'vip' | 'lau-khong-quay-lai';
+export interface AdminCampaign {
+  id: number; name: string; subject: string; body: string; audience: CampaignAudience; audience_label: string; voucher_code: string | null;
+  status: 'draft' | 'sent'; recipients: number; sent_at: string | null; created_by_name: string; created_at: string; simulated: true;
+  results: { orders: number; revenue: number } | null;
+}
+export interface AdminArticle extends JournalArticle { id: number; status: 'draft' | 'published'; created_by_name: string; published_at: string | null; updated_at: string; created_at: string }
 export interface InfoPage { title: string; content: string }
 
 export interface ModelRun { id: number; kind: string; status: 'running' | 'completed' | 'failed'; message: string; result: unknown; created_at: string; finished_at: string | null }
@@ -93,13 +133,16 @@ export interface CFStats {
   cached: boolean; cached_models: number; last_rebuild: { id: number; status: string; at: string } | null;
 }
 export interface AIStatus { model: string; device: string; products: number; embeddings: number; ready: boolean; alpha: number; runs: ModelRun[]; embedding_health: EmbeddingHealth; cf: CFStats }
-export interface AuditEntry { id: number; at: string; by: string; area: 'hybrid' | 'model' | 'experiment' | 'job'; summary: string; before: Record<string, unknown> | null; after: Record<string, unknown> | null; run_id?: number; reverts?: number }
+export interface AuditEntry { id: number; at: string; by: string; area: 'hybrid' | 'model' | 'experiment' | 'job' | 'import' | 'order' | 'product' | 'user' | 'voucher' | 'review' | 'notification' | 'media' | 'settings' | 'inventory' | 'collection' | 'content' | 'sale'; summary: string; before: Record<string, unknown> | null; after: Record<string, unknown> | null; run_id?: number; reverts?: number }
 export interface SettingsOverview {
   appearance: { frontend: string; theme: string };
   operations: { free_shipping_from: number; zones: number; payment_timeout_minutes: number; vietqr: boolean; payos: boolean; email: boolean; google_login: boolean; facebook_login: boolean };
   security: { cookie_secure: boolean; cookie_samesite: string; session_days: number; rate_limit_per_minute: number; ai_rate_limit_per_minute: number; max_upload_mb: number; cors_origins: number };
   ai: { clip_model: string; clip_device: string; alpha: number };
+  // Cài đặt › Tích hợp (plan 2026-12-05-admin-settings-reconciliation): key names and callback addresses, never secret values.
+  integrations: { key: string; name: string; purpose: string; configured: boolean; env: string[]; missing: string; facts: [string, string][] }[];
 }
+export type NoticeSettings = Record<'order_email' | 'price_drop' | 'back_in_stock' | 'favorite_email' | 'review_result' | 'contact_email', boolean>;
 export interface ImportReport {
   rows: { line: number; name: string; status: 'new' | 'duplicate' | 'error' | 'added'; errors: string[]; notes: string[] }[];
   new: number; duplicates: number; errors: number; added?: number;
@@ -153,14 +196,34 @@ export interface Dashboard {
   events: { name: string; count: number }[]; revenue_chart: { date: string; total: number }[];
   popular: (Product & { interactions_score: number })[]; runs: ModelRun[];
   /** What to act on: orders to ship, bank transfers to confirm, designs with few units left. */
-  attention: { to_ship: number; transfers: number; low_stock_count: number; low_stock_limit: number; low_stock: { id: number; name: string; thumbnail: string; stock: number }[]; embeddings_missing: number };
+  attention: { to_ship: number; transfers: number; low_stock_count: number; low_stock_limit: number; low_stock: { id: number; name: string; thumbnail: string; stock: number }[]; embeddings_missing: number;
+    /** Designs with a sold-out size while another size is left (01/12/2026). */
+    size_out_count: number; size_out: { id: number; name: string; thumbnail: string; sizes: string[]; stock: number }[] };
   recommender: { embeddings: number; products: number; failed_runs_today: number; experiment: { enabled: boolean; name: string; a: string; b: string };
     evaluation: { id: number; created_at: string; k: number; users: number; simulated: boolean; best: string; hybrid_minus_cf: number | null } | null };
   recent_orders: { id: number; full_name: string; total: number; status: string; created_at: string }[];
   conversion_30d: { viewers: number; buyers: number; rate: number | null; days: number };
 }
+/** One figure of the overview: this period, the period before (same length) and one value per day (plan 2026-12-03-admin-dashboard-charts). */
+export interface OverviewFigure { value: number | null; previous: number | null; series: number[] }
+export interface Overview {
+  days: number; from: string; to: string; simulated: boolean;
+  kpis: Record<'revenue' | 'orders' | 'new_users' | 'views' | 'conversion' | 'recommendation_revenue', OverviewFigure>;
+  daily: { date: string; revenue: number; orders: number; views: number; favorites: number; carts: number; purchases: number; buyers: number }[];
+  monthly_revenue: { month: string; total: number }[];
+  revenue_by_category: { name: string; total: number }[];
+  best_seller: { id: number; name: string; thumbnail: string; price: number; sold: number; revenue: number; stock: number } | null;
+  most_viewed: { id: number; name: string; thumbnail: string; views: number }[];
+  searches: { top: { query: string; count: number; zero_share: number }[]; searches: number; zero_results: number; simulated: boolean };
+  recent_orders: { id: number; full_name: string; total: number; status: string; created_at: string; items: string[] }[];
+}
 export interface NewsletterSubscriber { id: number; email: string; user_id: number | null; created_at: string }
-export interface AdminUser { id: number; name: string; email: string; username: string | null; phone: string | null; email_verified: boolean; google_linked: boolean; facebook_linked: boolean; role: string; simulated: boolean; created_at: string }
+export interface AdminUser { id: number; name: string; email: string; username: string | null; phone: string | null; email_verified: boolean; google_linked: boolean; facebook_linked: boolean; role: string; simulated: boolean; created_at: string; orders?: number;
+  /** Orders not cancelled, their money and the last of them (customer groups, plan 2026-12-05-admin-backlog-m). */
+  kept_orders?: number; spent?: number; last_order_at?: string | null;
+  /** Staff accounts: their staff role (plan 2026-12-05-admin-l5-roles). */
+  staff_role_id?: number | null; staff_role?: string | null }
+export interface StaffRole { id: number; name: string; permissions: string[]; members: number; created_at: string }
 export interface AdminEvent { id: number; user: string; product: string; type: string; weight: number; simulated: boolean; created_at: string }
 export interface ModelConfig {
   engine: string; gamma: number; markov_weight: number; text_weight: number; image_weight: number; cold_ramp: boolean; mmr_lambda: number;
@@ -180,3 +243,12 @@ export interface DatasetInfo {
   quality: { missing: Record<'image' | 'description' | 'material' | 'clip_text' | 'variants_in_stock', number>; latest_product: string | null; latest_interaction: string | null;
     latest_real_interaction: string | null; latest_embedding: string | null; schema_version: string | null };
 }
+
+/** One answer of the shop assistant (POST /api/assistant, plan 2026-12-02-shop-assistant-chatbot). */
+export interface AssistantReply {
+  reply: string; products: Product[]; links: { label: string; href: string }[]; chips: string[];
+  intent: string; source: 'rules';
+}
+// Address book (plan 2026-12-03-account-addresses-returns-points, part A).
+export interface Address { id: number; full_name: string; phone: string; province: string; address: string; is_default: boolean; created_at: string; updated_at: string }
+export interface AddressBook { limit: number; addresses: Address[] }

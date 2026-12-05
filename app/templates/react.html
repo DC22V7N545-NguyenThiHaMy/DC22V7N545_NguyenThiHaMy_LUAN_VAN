@@ -8,12 +8,13 @@
   <meta name="color-scheme" content="light dark">
   <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#111111" media="(prefers-color-scheme: dark)">
-  <meta name="description" content="HỲ.MA — Khám phá thời trang và tìm thấy phong cách của riêng bạn. Những thiết kế tinh tế, được tuyển chọn dành cho bạn.">
+  {#- Title and description from Cài đặt › SEO (plan 2026-12-05-admin-backlog-m); Jinja escapes them. #}
+  <meta name="description" content="{{ seo.description }}">
   <script>try{var t=localStorage.getItem("hyma_theme");if(t==="dark"||t==="light")document.documentElement.dataset.theme=t}catch(e){}</script>
-  <title>HỲ.MA — Khác biệt từ chính bạn</title>
-  <link rel="icon" href="/static/images/brand/hyma-wordmark-icon.svg?v=6" type="image/svg+xml">
-  <link rel="icon" href="/static/images/brand/hyma-wordmark-icon-32.png?v=6" type="image/png" sizes="32x32">
-  <link rel="apple-touch-icon" href="/static/images/brand/hyma-wordmark-icon-180.png?v=6">
+  <title>{{ seo.title }}</title>
+  <link rel="icon" href="/static/images/brand/hyma-wordmark-icon.svg?v=7" type="image/svg+xml">
+  <link rel="icon" href="/static/images/brand/hyma-wordmark-icon-32.png?v=7" type="image/png" sizes="32x32">
+  <link rel="apple-touch-icon" href="/static/images/brand/hyma-wordmark-icon-180.png?v=7">
   {#- The look of the site, one word (22/11/2026):
       'editorial' - black, white and grey, fashion-editorial (owner's current choice): css/editorial/ + editorial.css;
       'fresh'     - the logo's colours: css/fresh/ + fresh.css;

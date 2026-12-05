@@ -5,9 +5,25 @@ from collections import Counter, defaultdict
 from datetime import timedelta
 from sqlalchemy import select
 from app.models import Interaction, ModelEvaluation, Order, Product, RecEvent, User, now
+from app.services.local_time import day_start_utc, local_date
 
 ATTRIBUTION_WINDOW = timedelta(hours=24)
 PAYMENT_LABELS = {'cod': 'COD', 'vietqr': 'VietQR', 'payos': 'payOS'}
+
+def recommendation_sales(db, sales, since):
+    """Revenue that followed a recommendation: an ordered product the same user clicked in a recommendation slot within
+    24 h before. `sales`: (user_id, product_id, ordered_at, amount) of the order lines, all placed at or after `since`.
+    Returns (ordered_at, amount, slot of the latest such click) for each line that qualifies."""
+    clicks = defaultdict(list)
+    for user_id, product_id, created, slot in db.execute(select(RecEvent.user_id, RecEvent.product_id, RecEvent.created_at, RecEvent.slot).where(
+            RecEvent.event == 'click', RecEvent.user_id.is_not(None), RecEvent.created_at >= since - ATTRIBUTION_WINDOW).order_by(RecEvent.id)):
+        clicks[(user_id, product_id)].append((created, slot))
+    found = []
+    for user_id, product_id, ordered_at, amount in sales:
+        hits = [slot for when, slot in clicks.get((user_id, product_id), []) if when <= ordered_at <= when + ATTRIBUTION_WINDOW]
+        if hits:
+            found.append((ordered_at, amount, hits[-1]))
+    return found
 
 def shop_analytics(db, days=30):
     since = now() - timedelta(days=days)
@@ -21,7 +37,7 @@ def shop_analytics(db, days=30):
     revenue = sum(o.total_amount for o in orders)
     by_day, products = defaultdict(int), defaultdict(lambda: [None, 0, 0])
     for o in orders:
-        by_day[o.created_at.date().isoformat()] += o.total_amount
+        by_day[local_date(o.created_at).isoformat()] += o.total_amount
         for item in o.items:
             entry = products[item.variant.product_id]
             entry[0] = item.variant.product.name
@@ -31,18 +47,11 @@ def shop_analytics(db, days=30):
                     for pid, (name, quantity, amount) in sorted(products.items(), key=lambda p: -p[1][2])[:10]]
     payments = Counter(o.payment_method or 'cod' for o in orders)
     vouchers = Counter(o.voucher_code for o in orders if o.voucher_code)
-    # Revenue that followed a recommendation: an ordered product the same user clicked in a recommendation slot within 24 h before.
-    clicks = defaultdict(list)
-    for user_id, product_id, created, slot in db.execute(select(RecEvent.user_id, RecEvent.product_id, RecEvent.created_at, RecEvent.slot).where(
-            RecEvent.event == 'click', RecEvent.user_id.is_not(None), RecEvent.created_at >= since - ATTRIBUTION_WINDOW)):
-        clicks[(user_id, product_id)].append((created, slot))
+    sales = [(o.user_id, item.variant.product_id, o.created_at, item.quantity * item.unit_price) for o in orders for item in o.items]
     attributed, by_slot = 0, Counter()
-    for order in orders:
-        for item in order.items:
-            hits = [slot for when, slot in clicks.get((order.user_id, item.variant.product_id), []) if when <= order.created_at <= when + ATTRIBUTION_WINDOW]
-            if hits:
-                attributed += item.quantity * item.unit_price
-                by_slot[hits[-1]] += item.quantity * item.unit_price
+    for _, amount, slot in recommendation_sales(db, sales, since):
+        attributed += amount
+        by_slot[slot] += amount
     return {
         'days': days, 'funnel': funnel, 'orders': len(orders), 'revenue': revenue, 'average_order_value': revenue // len(orders) if orders else 0,
         'discount_total': sum(o.discount_amount or 0 for o in orders), 'shipping_total': sum(o.shipping_fee or 0 for o in orders),
@@ -104,3 +113,66 @@ def report_xlsx(db, days=30):
     for kind, (headers, rows) in EXPORTS.items():
         sheets.append((SHEET_NAMES[kind], headers, rows(db)))
     return workbook(sheets)
+
+def sales_stats(db, start, end, low=5, limit=20):
+    """The seller's own report (plan 2026-12-01-stock-receipts-and-sales-stats) for the days start..end (Việt Nam dates,
+    plan 2026-12-02-report-days-in-vietnam-time): totals, revenue by day, best sellers by units, and what is running out at the seller's threshold.
+    Cost is estimated from the goods-in slips' weighted average cost price; products without one are left out of it."""
+    from sqlalchemy import func
+    from app.models import OrderItem, ProductVariant
+    from app.services.inventory import average_costs, receipts_between, stock_by_product
+    since, until = day_start_utc(start), day_start_utc(end + timedelta(days=1))
+    days = (end - start).days + 1
+    window = (Order.created_at >= since, Order.created_at < until, Order.status != 'Đã hủy')
+    orders, revenue = db.execute(select(func.count(Order.id), func.coalesce(func.sum(Order.total_amount), 0)).where(*window)).one()
+    discounts = db.scalar(select(func.coalesce(func.sum(Order.discount_amount), 0)).where(*window)) or 0
+    cancelled = db.scalar(select(func.count(Order.id)).where(Order.created_at >= since, Order.created_at < until, Order.status == 'Đã hủy')) or 0
+    # Grouped in Python by Việt Nam date: SQLite and PostgreSQL shift and cut dates differently in SQL.
+    day_totals = defaultdict(lambda: [0, 0])
+    for created, total in db.execute(select(Order.created_at, Order.total_amount).where(*window)):
+        day_totals[local_date(created)][0] += total
+        day_totals[local_date(created)][1] += 1
+    by_day = [(day, total, count) for day, (total, count) in sorted(day_totals.items())]
+    sold = {pid: (int(q), int(r)) for pid, q, r in db.execute(
+        select(ProductVariant.product_id, func.sum(OrderItem.quantity), func.sum(OrderItem.quantity * OrderItem.unit_price))
+        .join(OrderItem, OrderItem.product_variant_id == ProductVariant.id).join(Order, Order.id == OrderItem.order_id).where(*window)
+        .group_by(ProductVariant.product_id))}
+    costs = average_costs(db, list(sold))
+    stock = stock_by_product(db)
+    products = {p.id: p for p in db.scalars(select(Product).where(Product.id.in_(list(sold) + [pid for pid, s in stock.items() if s <= low])))}
+
+    def cost_of(pid):
+        return round(sold[pid][0] * costs[pid]) if pid in costs else None
+
+    goods = sum(r for _, r in sold.values())
+    costed = [pid for pid in sold if pid in costs]
+    cost_total = sum(cost_of(pid) for pid in costed)
+    ranked = sorted(sold, key=lambda pid: (-sold[pid][0], -sold[pid][1], pid))[:limit]
+
+    def card(pid):
+        p = products[pid]
+        return {'id': pid, 'name': p.name, 'thumbnail': p.thumbnail, 'category': p.category.name, 'brand': p.brand.name, 'active': p.active, 'stock': stock.get(pid)}
+
+    best = [{**card(pid), 'quantity': sold[pid][0], 'revenue': sold[pid][1], 'cost': cost_of(pid),
+             'profit': sold[pid][1] - cost_of(pid) if pid in costs else None} for pid in ranked]
+    running = []
+    for pid, left in stock.items():
+        if left > low:
+            continue
+        quantity = sold.get(pid, (0, 0))[0]
+        rate = quantity / days
+        running.append({**card(pid), 'sold': quantity, 'per_day': round(rate, 2), 'days_left': round(left / rate, 1) if rate else None})
+    # Out of stock first, then fewest days of sales left, then fewest units.
+    running.sort(key=lambda r: (r['stock'] > 0, r['days_left'] if r['days_left'] is not None else float('inf'), r['stock'], r['name']))
+    goods_in = receipts_between(db, since, until, limit=0)
+    return {
+        'start': start.isoformat(), 'end': end.isoformat(), 'days': days, 'low': low,
+        'orders': orders, 'revenue': int(revenue), 'cancelled': cancelled, 'discount_total': int(discounts),
+        'average_order_value': int(revenue) // orders if orders else 0,
+        'units': sum(q for q, _ in sold.values()), 'goods_revenue': goods, 'products_sold': len(sold),
+        'cost_estimate': cost_total, 'gross_profit': sum(sold[pid][1] for pid in costed) - cost_total, 'uncosted_products': len(sold) - len(costed),
+        'receipts': goods_in['count'], 'units_received': goods_in['units'],
+        'revenue_by_day': [{'date': str(day), 'total': int(total), 'orders': n} for day, total, n in by_day],
+        'best_sellers': best, 'running_low': running, 'running_low_count': len(running),
+        'simulated': any(u for u, in db.execute(select(User.simulated).join(Order, Order.user_id == User.id).where(*window, User.simulated.is_(True)).limit(1))),
+    }

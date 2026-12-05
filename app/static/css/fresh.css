@@ -250,3 +250,31 @@
 :root body.route-admin :is(input[type=radio], input[type=checkbox], input[type=range]) { accent-color: var(--fresh-pink-ink, #c42f6b); }
 /* The soft shadow under the hero ring is drawn in brown inside the SVG (HeroCarousel.tsx); CSS beats that attribute. */
 :root body.studio .hc-rail ellipse:nth-of-type(1) { stroke: #232038; }
+
+/* The "Dành riêng cho bạn" contact sheet keeps its red grease pencil and amber film-edge print in this skin too
+   (owner, 29/11/2026: "có chút riêng"); build_fresh_css.py greys them in the copy of plus.css. */
+:root body .muse-sheet { --ink: #e5402e; --edge: #e8964a; }
+/* The welcome pop-up (WelcomeGift.tsx) keeps the running strip's green and lime in this skin too. */
+:root body .gift { --gift-green: #8dc63f; --gift-lime: #b8f23a; }
+/* The home film's two channel cards (HomeFilms.tsx) keep their lime and red "ON AIR" light in this skin too. */
+:root body .film-channel { --fc-lime: #b8f23a; --fc-red: #ff3b30; }
+
+/* Icon-only table actions (owner, 01/12/2026: "chỉ để icon"): an outlined pencil edits, a filled × deletes or takes off sale.
+   Colours meet the 3:1 non-text contrast in light and dark; the label is the accessible name and the tooltip. */
+:root body.route-admin { --adm-edit: #0b7d87; --adm-on-edit: #ffffff; --adm-del: #d32f3f; --adm-on-del: #ffffff; }
+:root[data-theme="dark"] body.route-admin { --adm-edit: #3cc7d3; --adm-on-edit: #0f1f21; --adm-del: #e5484d; --adm-on-del: #ffffff; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) body.route-admin { --adm-edit: #3cc7d3; --adm-on-edit: #0f1f21; --adm-del: #e5484d; --adm-on-del: #ffffff; } }
+:root:root:root:root body.route-admin .icon-action { display: inline-grid; place-items: center; width: 34px; height: 34px; min-height: 0; padding: 0; margin: 0 6px 0 0;
+  border: 1.5px solid var(--adm-edit); border-radius: 6px; background: transparent; color: var(--adm-edit); cursor: pointer; vertical-align: middle;
+  box-shadow: none; text-decoration: none; flex: none; transition: background .15s ease, color .15s ease, filter .15s ease; }
+:root:root:root:root body.route-admin .icon-action:last-child { margin-right: 0; }
+:root:root:root:root body.route-admin .icon-action svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+:root:root:root:root body.route-admin .icon-action.is-edit:is(:hover, :focus-visible) { background: var(--adm-edit); color: var(--adm-on-edit); }
+:root:root:root:root body.route-admin .icon-action.is-delete { background: var(--adm-del); border-color: var(--adm-del); color: var(--adm-on-del); }
+:root:root:root:root body.route-admin .icon-action.is-delete:is(:hover, :focus-visible) { filter: brightness(1.12); }
+:root:root:root:root body.route-admin .icon-action:focus-visible { outline: 2px solid var(--adm-edit); outline-offset: 2px; }
+:root:root:root:root body.route-admin .icon-action:disabled { opacity: .35; cursor: not-allowed; filter: none; background: transparent; color: var(--adm-edit); }
+:root:root:root:root body.route-admin .icon-action.is-delete:disabled { background: var(--adm-del); color: var(--adm-on-del); }
+:root:root:root:root body.route-admin .admin-table td:has(> .icon-action) { white-space: nowrap; }
+@media (max-width: 700px) { :root:root:root:root body.route-admin .admin-table.is-cards td:has(> .icon-action) { flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
+  :root:root:root:root body.route-admin .admin-table.is-cards td:has(> .icon-action)::before { margin-right: auto; } }

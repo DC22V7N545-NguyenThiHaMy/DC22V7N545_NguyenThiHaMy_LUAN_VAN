@@ -3,13 +3,21 @@ export const money = (n: number | null | undefined) => new Intl.NumberFormat('vi
 // The API returns naive UTC timestamps; add the Z so they are not read as local time.
 export const formatDate = (value: string) => new Date(value.endsWith('Z') ? value : value + 'Z').toLocaleDateString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' });
 export const formatTime = (value: string) => new Date(value.endsWith('Z') ? value : value + 'Z').toLocaleTimeString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh', hour: '2-digit', minute: '2-digit' });
+/** The Việt Nam calendar day (yyyy-mm-dd) of a stored UTC time, as the reports count days (plan 2026-12-02-report-days-in-vietnam-time). */
+export const localDay = (value: string) => new Date(value.endsWith('Z') ? value : value + 'Z').toLocaleDateString('sv-SE', { timeZone: 'Asia/Ho_Chi_Minh' });
 
 export const num = (n: number | null | undefined) => new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 1 }).format(n || 0);
+/** A ratio (0.902) as a Vietnamese percentage, decimal comma: "90,2%", so it never reads like a thousands dot ("1.224"). */
+export const percent = (ratio: number, digits = 1) => `${(ratio * 100).toFixed(digits).replace('.', ',')}%`;
+/** A plain decimal with a comma ("0,75"); with `digits`, a fixed number of them ("0,383"). */
+export const decimal = (value: number, digits?: number) => (digits === undefined ? String(value) : value.toFixed(digits)).replace('.', ',');
 
 /** 2026-09-24 -> 24/09/2026 (the dashboard returns ISO dates). */
 export const formatDay = (iso: string) => iso.split('-').reverse().join('/');
 
 export const orderCode = (id: number) => 'HYMA' + String(id).padStart(5, '0');
+/** How an order is paid, in the words of the orders page and the order confirmation. */
+export const PAYMENT_LABEL: Record<string, string> = { cod: 'Thanh toán khi nhận hàng', vietqr: 'Chuyển khoản VietQR', payos: 'payOS' };
 
 export const colorHex: Record<string, string> = {'Đỏ rượu':'#823944','Đỏ':'#b5493d','Trắng':'#eeede6','Xanh':'#71828f','Kem':'#e2d9ba','Vàng':'#d8b747','Be':'#c7b8a0','Đen':'#1c1c1c','Nâu':'#a67655','Hồng':'#d8a7af','Bạc':'#b5b8ba','Xám than':'#505252','Xanh dương':'#668aa9','Xám':'#a0a4a3','Vàng ánh kim':'#c1a361','Tím':'#9581ae','Xanh navy':'#333d60','Hồng tím':'#b577a1','Xanh lá':'#82966d','Xanh bạc hà':'#8cc7bb','Đồng':'#b3825c','Xám thép':'#78858a','Khaki':'#a4a07c','Đa sắc':'conic-gradient(#b5493d, #d8b747, #82966d, #668aa9, #9581ae, #b5493d)','Cam':'#cc8a54',
   // 28/11/2026 (owner): shades the product photos show that the list lacked.
@@ -23,9 +31,21 @@ export const COLOR_CHOICES = Object.keys(colorHex).filter(name => name !== 'Xanh
 
 // Women's fashion only (owner, 25/11/2026): clothes are 'Nữ', shoes, bags and accessories 'Phụ kiện'. Men's and unisex
 // pieces were switched off, so the "who is it for" choice became "what kind of piece", shown with these labels.
-/** Percent off, 0 when there is no real sale (no original price, or one not above the price). */
-export const saleOff = (p: { price: number; original_price?: number | null }) =>
-  p.original_price && p.original_price > p.price ? Math.round((1 - p.price / p.original_price) * 100) : 0;
+type Priced = { price: number; original_price?: number | null; current_price?: number };
+/** What a shopper pays now: after a running sale program (plan 2026-12-05-admin-l3-sales-campaigns), else the shop price. */
+export const priceNow = (p: Priced) => p.current_price ?? p.price;
+/** The struck-through price: the original price when it is above the shop price, else the shop price during a sale program; null when nothing is off. */
+export const wasPrice = (p: Priced) => {
+  const was = p.original_price && p.original_price > p.price ? p.original_price : p.price;
+  return was > priceNow(p) ? was : null;
+};
+/** `price` less `percent`, rounded down to 1.000đ: the server's rule (services/pricing.discounted), for the admin's preview only. */
+export const saleDiscounted = (price: number, percent: number) => Math.max(Math.floor(Math.floor(price * (100 - percent) / 100) / 1000) * 1000, Math.min(price, 1000));
+/** Percent off, 0 when there is no real sale (no original price above the price and no running sale program). */
+export const saleOff = (p: Priced) => {
+  const was = wasPrice(p);
+  return was ? Math.round((1 - priceNow(p) / was) * 100) : 0;
+};
 
 export const GENDERS = ['Nữ', 'Phụ kiện'];
 const GENDER_LABELS: Record<string, string> = { 'Nữ': 'Quần áo', 'Phụ kiện': 'Giày, túi & phụ kiện' };
@@ -48,6 +68,15 @@ export const categoryGroup = (name: string | null | undefined): CategoryGroup | 
   const clean = (name || '').toLowerCase().split(/\s+/).filter(Boolean).join(' ');
   return CATEGORY_GROUPS.find(([, starts]) => starts.some(start => clean.startsWith(start)))?.[0] ?? null;
 };
+/**
+ * Categories in tree order (plan 2026-12-05-admin-l2-categories-collections): each top-level one, then its children,
+ * keeping the list's order. Two levels only; a child whose parent is not in the list is shown at the top level.
+ */
+export function categoryTree<T extends { id: number; parent_id?: number | null }>(list: T[]): { item: T; depth: 0 | 1 }[] {
+  const ids = new Set(list.map(c => c.id));
+  const top = list.filter(c => !c.parent_id || !ids.has(c.parent_id));
+  return top.flatMap(c => [{ item: c, depth: 0 as const }, ...list.filter(x => x.parent_id === c.id).map(x => ({ item: x, depth: 1 as const }))]);
+}
 /** Pages of a whole kind of clothing (`/san-pham?group=…`, owner 25/11/2026): the menu's "Tất cả áo", "Tất cả quần"… */
 export const GROUP_PAGES: [group: string, label: string][] = [
   ['top,outer', 'Tất cả áo'],
@@ -101,4 +130,4 @@ export const motionAllowed = () =>!window.matchMedia('(prefers-reduced-motion: r
  * Document §12: loading, toast and focus feedback only there; no tilt, 3D, parallax or page opening/veil, and no WebGL loaded.
  */
 export const calmRoute = (pathname = typeof location === 'undefined' ? '/' : location.pathname) =>
-  /^\/(gio-hang|thanh-toan|tai-khoan|don-hang|thong-bao|quan-tri)(\/|$)/.test(pathname);
+  /^\/(gio-hang|thanh-toan|tai-khoan|don-hang|doi-tra|diem-thuong|thong-bao|quan-tri)(\/|$)/.test(pathname);

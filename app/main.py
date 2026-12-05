@@ -26,6 +26,15 @@ async def lifespan(app):
     with SessionLocal() as db:
         db.execute(update(ModelRun).where(ModelRun.status == 'running').values(status='failed', message='Tác vụ bị gián đoạn khi máy chủ khởi động lại.', finished_at=now()))
         db.commit()
+        # The first three Cảm hứng articles, once, when the table is empty (plan 2026-12-05-admin-l4-site-content).
+        from app.services.articles import ensure_articles
+        ensure_articles(db)
+        # The two sample staff roles, once (plan 2026-12-05-admin-l5-roles); never a staff account.
+        from app.services.permissions import ensure_roles
+        ensure_roles(db)
+        # Points for the orders delivered before reward points existed, once (plan 2026-12-03-account-addresses-returns-points).
+        from app.services.points import ensure_backfill
+        ensure_backfill(db)
     if settings.clip_warmup:
         threading.Thread(target=warm_up_clip, daemon=True).start()
     stop = threading.Event()
@@ -120,17 +129,23 @@ templates = Jinja2Templates(directory=ROOT / 'app/templates')
 @app.get('/thanh-toan')
 @app.get('/tai-khoan')
 @app.get('/don-hang')
+@app.get('/doi-tra')
+@app.get('/diem-thuong')
 @app.get('/thong-bao')
 @app.get('/so-sanh')
 @app.get('/phoi-do')
 @app.get('/tim-bang-anh')
 @app.get('/quan-tri')
 @app.get('/quan-tri/{section}')
+@app.get('/quan-tri/san-pham/moi')            # the add-a-design page (02/12/2026)
+@app.get('/quan-tri/san-pham/{product_id}/sua')  # the edit-a-design page
 @app.get('/thong-tin/{slug}')
 @app.get('/gioi-thieu')
 @app.get('/lien-he')
 @app.get('/cam-hung')
 @app.get('/cam-hung/{slug}')
+@app.get('/bo-suu-tap')
+@app.get('/bo-suu-tap/{slug}')
 def page(request: Request, status_code: int = 200):
     # The React build is preferred; without a build (or with FRONTEND=legacy) the original script-based UI is served.
     bundle = ROOT / 'app/static/dist/app.js'
@@ -138,7 +153,8 @@ def page(request: Request, status_code: int = 200):
         # One version for the bundle and the stylesheets, from the newest of them: a changed file gets a new URL, so the
         # browser never pairs a new bundle with a cached old stylesheet.
         version = int(max(path.stat().st_mtime for path in [bundle, *(ROOT / 'app/static/css').rglob('*.css')]))
-        return templates.TemplateResponse(request=request, name='react.html', context={'version': version}, status_code=status_code)
+        from app.services.store_settings import seo_for_page
+        return templates.TemplateResponse(request=request, name='react.html', context={'version': version, 'seo': seo_for_page()}, status_code=status_code)
     return templates.TemplateResponse(request=request, name='base.html', context={}, status_code=status_code)
 
 @app.exception_handler(StarletteHTTPException)

@@ -27,6 +27,7 @@ DENY = [
 
 ASK = [
     (r'(seed_data|expand_demo|import_dataset)\.py', 'Script ghi vào data/hyma.db đang dùng.'),
+    (r'simulate_searches\.py\b.*--apply', 'Script thay các lượt tìm kiếm mô phỏng trong database đang dùng.'),
     (r'(generate_embeddings|train_cf|evaluate_models)\.py', 'Script ghi embeddings/kết quả mô hình, tốn CPU, có thể tải model CLIP.'),
     (r'(prepare_fashion_dataset|download_images)\.py', 'Script tải từ Internet và ghi đè ảnh trong app/static/images.'),
     (r'(browser_qa|admin_qa|upgrade_qa|atelier_qa|final_snapshots)\.py', 'Script QA ghi đè ảnh chụp trong artifacts/ (có commit).'),

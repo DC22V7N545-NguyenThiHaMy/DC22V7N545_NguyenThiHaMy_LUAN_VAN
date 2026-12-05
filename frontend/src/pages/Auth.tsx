@@ -96,7 +96,7 @@ export function AuthPanel() {
       const back = sessionStorage.getItem('hyma_return');
       sessionStorage.removeItem('hyma_return');
       setMode('login');
-      go(back?.startsWith('/') && !back.startsWith('//') ? back : user?.role === 'admin' ? '/quan-tri' : '/danh-rieng-cho-ban');
+      go(back?.startsWith('/') && !back.startsWith('//') ? back : user?.role === 'admin' || user?.role === 'staff' ? '/quan-tri' : '/danh-rieng-cho-ban');
     } catch (err) {
       setError(errorMessage(err));
     } finally {
@@ -115,11 +115,11 @@ export function AuthPanel() {
   }
 
   const copy: Record<Mode, [ReactNode, ReactNode, string]> = {
-    login: ['Thật vui được gặp lại bạn.', 'Đăng nhập để tìm lại những thiết kế bạn yêu.', 'Đăng nhập'],
-    register: ['Bắt đầu câu chuyện mới.', 'Một tài khoản, cả thế giới cảm hứng dành riêng cho bạn.', 'Tạo tài khoản'],
-    verify: ['Xác nhận email của bạn.', <>Chúng mình đã gửi mã 6 số tới <b>{email}</b>. Mã có hiệu lực trong 10 phút.</>, 'Xác nhận và đăng nhập'],
-    forgot: ['Quên mật khẩu?', 'Nhập email đã đăng ký, chúng mình sẽ gửi mã để bạn đặt mật khẩu mới.', 'Gửi mã đặt lại'],
-    reset: ['Đặt mật khẩu mới.', <>Nhập mã 6 số đã gửi tới <b>{email}</b> và mật khẩu mới của bạn.</>, 'Lưu mật khẩu mới'],
+    login: ['Thật vui được gặp lại bạn', 'Đăng nhập để tìm lại những thiết kế bạn yêu', 'Đăng nhập'],
+    register: ['Bắt đầu tủ đồ của bạn', 'Sau khi đăng ký, HỲ.MA gửi mã 6 số tới email để xác nhận tài khoản', 'Tạo tài khoản'],
+    verify: ['Xác nhận email của bạn', <>Chúng mình đã gửi mã 6 số tới <b>{email}</b>. Mã có hiệu lực trong 10 phút.</>, 'Xác nhận và đăng nhập'],
+    forgot: ['Quên mật khẩu?', 'Nhập email đã đăng ký, chúng mình sẽ gửi mã để bạn đặt mật khẩu mới', 'Gửi mã đặt lại'],
+    reset: ['Đặt mật khẩu mới', <>Nhập mã 6 số đã gửi tới <b>{email}</b> và mật khẩu mới của bạn</>, 'Lưu mật khẩu mới'],
   };
   const codeField = (label: string) => <Field id="code" name="code" label={label} attrs={{ required: true, pattern: '[0-9]{6}', maxLength: 6, inputMode: 'numeric', placeholder: '6 chữ số', autoComplete: 'one-time-code' }} />;
   const fields: Record<Mode, ReactNode> = {
@@ -156,9 +156,9 @@ export function AuthPanel() {
           <figure className="auth-art-frame">
             <Img src="/static/images/auth-winter.jpg" alt="Cô gái mặc áo khoác da lộn viền lông màu kem, ngồi trên ghế gỗ phủ tuyết" width={800} height={1200} style={{ objectPosition: 'center 18%' }} sizes="(max-width: 900px) 100vw, 460px" />
             <figcaption className="auth-art-label"><b>Thu Đông 2026</b> Tuyển chọn mùa đông</figcaption>
-          </figure><div className="auth-art-copy"><span className="auth-art-kicker">HỲ.MA · Tủ đồ của bạn</span><h2>Một tủ đồ.<br /><em>Rất nhiều phiên bản<br />của chính bạn.</em></h2><p>Lưu món yêu thích, theo dõi đơn hàng và nhận gợi ý theo gu riêng.</p></div></div>
+          </figure><div className="auth-art-copy"><span className="auth-art-kicker">HỲ.MA · Tủ đồ của bạn</span><h2>Một tủ đồ.<br /><em>Rất nhiều phiên bản<br />của chính bạn</em></h2><p>Lưu món yêu thích, theo dõi đơn hàng và nhận gợi ý theo gu riêng.</p></div></div>
         <div className="auth-form">
-          <span className="small-label">CHÀO MỪNG ĐẾN HỲ.MA</span>
+          <span className="small-label">Chào mừng đến HỲ.MA</span>
           <h1>{title}</h1>
           <p>{lead}</p>
           {(mode === 'login' || register) && (

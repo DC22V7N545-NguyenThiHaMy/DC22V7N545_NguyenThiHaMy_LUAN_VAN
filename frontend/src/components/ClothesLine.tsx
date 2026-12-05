@@ -1,10 +1,11 @@
 import { useEffect, useState, type CSSProperties } from 'react';
 import { api } from '../api';
-import { categoryGroup, money, saleOff, titleParts, type CategoryGroup } from '../format';
+import { type CategoryGroup, categoryGroup, money, priceNow, saleOff, titleParts } from '../format';
 import { useAsync } from '../hooks/useAsync';
+import { usePhone } from '../hooks/usePhone';
 import { Icon } from '../icons';
 import type { ProductPage } from '../types';
-import garments from '../garmentManifest.json';
+import hangers from '../hangerManifest.json';
 import { A } from './common';
 
 /**
@@ -12,8 +13,9 @@ import { A } from './common';
  * opens with its designs hanging on a sagging wire, each on a hanger with a black NEW tag or a red sale tag. The hangers
  * stay where they hang (owner: "các mẫu trên dây treo không được di chuyển"): choosing one, by clicking it or with the
  * arrows, only opens it wide to face you, and its neighbours make room. Under the wire: the chosen design's name and
- * price (red when on sale). Clicking the open one goes to its page. The garments are cut out of the product photos by
- * scripts/make_garments.py (garmentManifest.json lists the ones that came out clean).
+ * price (red when on sale). Clicking the open one goes to its page. Since 29/11/2026 (owner) each hanger carries the
+ * design's second photo, the garment shot alone, its plain ground taken away by scripts/make_hangers.py
+ * (hangerManifest.json lists the ones that came out clean); before, the garment was cut out of the model photo.
  */
 const LINE_TITLES: Record<string, string> = {
   'Áo & sơ mi': 'Tops',
@@ -51,8 +53,10 @@ const GROUP_TITLES: Partial<Record<CategoryGroup, string>> = { top: 'Tops', bott
 /** The clothesline's title for a category, or undefined when the category has no clothesline (shoes, bags, accessories). */
 export const lineTitle = (categoryName: string) => LINE_TITLES[categoryName] ?? GROUP_TITLES[categoryGroup(categoryName) as CategoryGroup];
 
-const SHAPES = garments as Record<string, number[]>;
+const SHAPES = hangers as Record<string, number[]>;
 const stem = (path: string) => path.split('/').pop()!.replace(/\.[a-z]+$/i, '');
+/** The stem of a design's second photo, the one its hanger carries ('' when it has only one photo). */
+const second = (p: { images?: string[] }) => (p.images && p.images.length > 1 ? stem(p.images[1]) : '');
 // The wire is the curve y = 10 + 96·f·(1 − f) in a 100-unit box (WIRE, a quadratic curve); the hooks rest on it.
 const WIRE = 'M0,10 Q50,58 100,10';
 const sag = (x: number) => { const f = x / 100; return 10 + 96 * f * (1 - f); };
@@ -71,22 +75,10 @@ function spots(count: number, open: number) {
   return Array.from({ length: count }, (_, i) => { const room = (i === open ? OPEN : 1) * unit; const x = left + room / 2; left += room; return x; });
 }
 
-function usePhone() {
-  const query = '(max-width: 700px)';
-  const [phone, setPhone] = useState(() => typeof window !== 'undefined' && window.matchMedia(query).matches);
-  useEffect(() => {
-    const list = window.matchMedia(query);
-    const change = () => setPhone(list.matches);
-    list.addEventListener('change', change);
-    return () => list.removeEventListener('change', change);
-  }, []);
-  return phone;
-}
-
 export function ClothesLine({ categoryId, categoryName }: { categoryId: number; categoryName: string }) {
   const { data } = useAsync(() => api<ProductPage>(`/products?category=${categoryId}&sort=newest&limit=60`), [categoryId]);
   const phone = usePhone();
-  const items = (data?.items || []).filter(p => SHAPES[stem(p.thumbnail)]).slice(0, phone ? NARROW : WIDE);
+  const items = (data?.items || []).filter(p => SHAPES[second(p)]).slice(0, phone ? NARROW : WIDE);
   const [selected, setSelected] = useState(-1);
   useEffect(() => setSelected(-1), [categoryId]);
   if (items.length < 3) return null;
@@ -115,7 +107,7 @@ export function ClothesLine({ categoryId, categoryName }: { categoryId: number; 
         </svg>
         {items.map((p, i) => {
           const isOpen = i === open;
-          const [w, h] = SHAPES[stem(p.thumbnail)];
+          const [w, h] = SHAPES[second(p)];
           const sale = off(p);
           const style = { '--x': xs[i] + '%', '--y': sag(xs[i]), '--turn': isOpen ? '0deg' : i < open ? '50deg' : '-50deg',
             zIndex: isOpen ? 30 : 20 - Math.abs(i - open), '--sway-delay': `${-(i % 5) * 0.7}s` } as CSSProperties;
@@ -123,18 +115,18 @@ export function ClothesLine({ categoryId, categoryName }: { categoryId: number; 
             <span className="clothes-line-sway">
               <svg className="clothes-line-hook" viewBox="0 0 24 44" aria-hidden="true"><path d="M12 44V30c0-4 7-5 7-14a7 7 0 1 0-14 0" /></svg>
               {sale ? <span className="clothes-line-tag is-sale"><i />-{sale}%</span> : p.is_new ? <span className="clothes-line-tag"><i />NEW</span> : null}
-              <img className="clothes-line-garment" src={`/static/images/garment/${stem(p.thumbnail)}.webp`} alt="" width={w} height={h} loading="lazy" decoding="async" />
+              <img className="clothes-line-garment" src={`/static/images/hanger/${second(p)}.webp`} alt="" width={w} height={h} loading="lazy" decoding="async" />
             </span>
           );
           const common = { className: `clothes-line-item${isOpen ? ' is-current' : ''}`, style, 'data-index': i };
           return isOpen
-            ? <A key={p.id} href={`/san-pham/${p.id}`} {...common} aria-label={`${p.name}, ${money(p.price)}: xem chi tiết`}>{body}</A>
+            ? <A key={p.id} href={`/san-pham/${p.id}`} {...common} aria-label={`${p.name}, ${money(priceNow(p))}: xem chi tiết`}>{body}</A>
             : <button key={p.id} type="button" {...common} aria-label={`Mở rộng ${p.name}`} onClick={() => setSelected(i)}>{body}</button>;
         })}
       </div>
       <div className="clothes-line-nav">
         <button type="button" className="clothes-line-arrow" aria-label="Mở thiết kế bên trái" onClick={() => step(-1)}><Icon name="chevron-down" /></button>
-        <p aria-live="polite"><A href={`/san-pham/${shown.id}`}>{shown.name}</A> <span className={cut ? 'is-sale' : ''}>{money(shown.price)}</span></p>
+        <p aria-live="polite"><A href={`/san-pham/${shown.id}`}>{shown.name}</A> <span className={cut ? 'is-sale' : ''}>{money(priceNow(shown))}</span></p>
         <button type="button" className="clothes-line-arrow" aria-label="Mở thiết kế bên phải" onClick={() => step(1)}><Icon name="chevron-down" /></button>
       </div>
     </section>

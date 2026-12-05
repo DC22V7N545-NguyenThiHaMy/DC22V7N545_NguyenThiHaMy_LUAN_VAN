@@ -46,7 +46,7 @@ export function AboutPage() {
       <div className="container page-crumb"><Breadcrumb label="Giới thiệu" /></div>
       <section className="about-hero container">
         <div className="about-hero-copy">
-          <span className="small-label">VỀ HỲ.MA</span>
+          <span className="small-label">Về HỲ.MA</span>
           <h1 className="page-mono-title"><MonoTitle title="Khác biệt từ chính bạn" /></h1>
           <p className="about-lead">HỲ.MA là cửa hàng thời trang nữ trực tuyến, nơi tuyển chọn những thiết kế dễ phối, đúng phom và một hệ gợi ý hiểu gu riêng của từng người.</p>
           <p>Chúng mình tin mặc đẹp không phải là mặc giống ai, mà là tìm ra phiên bản tự tin nhất của chính bạn. Vì vậy mỗi trang trên HỲ.MA đều bắt đầu từ bạn: điều bạn xem, điều bạn thích và phong cách bạn chọn.</p>
@@ -68,8 +68,8 @@ export function AboutPage() {
       <section className="about-story container">
         <div className="about-story-photo"><Img src="/static/images/editorial-about-story.jpg" alt="Người mẫu váy đen thắt đai dựa tường đá cổ trong nắng chiều" sizes="(max-width: 900px) 100vw, 40vw" /></div>
         <div className="about-story-copy">
-          <span className="small-label">CÂU CHUYỆN</span>
-          <h2>Mặc điều bạn yêu. Yêu điều bạn mặc.</h2>
+          <span className="small-label">Câu chuyện</span>
+          <h2>Mặc điều bạn yêu, yêu điều bạn mặc</h2>
           <p>HỲ.MA ra đời từ một câu hỏi đơn giản: vì sao mua sắm trực tuyến lại khó tìm đúng món hợp với mình đến vậy? Hàng nghìn sản phẩm, nhưng ít khi có một nơi hiểu bạn thích gì.</p>
           <p>Chúng mình chọn làm ít nhưng kỹ: một tủ đồ nữ gọn gàng theo từng nhóm áo, quần, đầm váy và phụ kiện; nhiều kiểu dáng có sẵn vài màu để bạn chọn; mỗi bộ phối ở mục Phối đồ có thể mua trọn trong một lần.</p>
           <p>Phần còn lại là công nghệ: gợi ý cá nhân hóa và tìm kiếm bằng hình ảnh, để bạn đi từ cảm hứng đến món đồ chỉ trong vài lần chạm.</p>
@@ -78,7 +78,7 @@ export function AboutPage() {
 
       <section className="about-mood container" aria-labelledby="about-mood-title">
         <div className="about-mood-head">
-          <span className="small-label">TINH THẦN HỲ.MA</span>
+          <span className="small-label">Tinh thần HỲ.MA</span>
           <h2 id="about-mood-title">Ba cách mặc, một tinh thần</h2>
           <p>Ảnh minh họa tinh thần thương hiệu, không phải sản phẩm đang bán. Bấm vào từng ảnh để xem các thiết kế cùng phong cách.</p>
         </div>
@@ -93,7 +93,7 @@ export function AboutPage() {
       </section>
 
       <section className="about-values container" aria-labelledby="about-values-title">
-        <span className="small-label">ĐIỀU HỲ.MA TIN</span>
+        <span className="small-label">Điều HỲ.MA tin</span>
         <h2 id="about-values-title">Bốn điều chúng mình giữ</h2>
         <ol>
           {VALUES.map(([title, text], i) => <li key={title}><span className="about-index">{String(i + 1).padStart(2, '0')}</span><h3>{title}</h3><p>{text}</p></li>)}
@@ -108,7 +108,7 @@ export function AboutPage() {
             <p>Hệ gợi ý của HỲ.MA kết hợp hành vi mua sắm và hình ảnh sản phẩm. Khi bạn chưa có lịch sử, HỲ.MA nói rõ điều đó và bắt đầu từ sở thích bạn chọn.</p>
           </div>
           <ol className="about-steps">
-            {STEPS.map(([title, text], i) => <li key={title}><span className="about-index">{i + 1}</span><h3>{title}</h3><p>{text}</p></li>)}
+            {STEPS.map(([title, text], i) => <li key={title}><span className="about-index">{String(i + 1).padStart(2, '0')}</span><h3>{title}</h3><p>{text}</p></li>)}
           </ol>
           <div className="about-actions">
             <A href="/danh-rieng-cho-ban" className="button primary">Xem gợi ý dành cho bạn <Icon name="arrow" /></A>
@@ -119,7 +119,7 @@ export function AboutPage() {
 
       <section className="about-stores container" aria-labelledby="about-stores-title">
         <div>
-          <span className="small-label">GHÉ THĂM HỲ.MA</span>
+          <span className="small-label">Ghé thăm HỲ.MA</span>
           <h2 id="about-stores-title">Hệ thống cửa hàng</h2>
           <p>Ghé thử trực tiếp và nhận tư vấn phối đồ tại cửa hàng gần bạn.</p>
           <A href="/lien-he" className="underlined">Liên hệ & giờ mở cửa <Icon name="arrow" /></A>

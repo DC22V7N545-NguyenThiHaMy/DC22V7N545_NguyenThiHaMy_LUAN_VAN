@@ -72,8 +72,12 @@ def claim_voucher(db, voucher):
     return changed.rowcount == 1
 
 def notify(db, user, kind, title, body, product_id=None, order_id=None, email=True):
+    from app.services.store_settings import EMAIL_SWITCH, notice_settings
+    switches = notice_settings(db)
+    # Notices the shop switched off in Cài đặt › Thông báo are not made at all; others may lose only their e-mail copy.
+    if kind in ('price_drop', 'back_in_stock') and not switches[kind]: return
     db.add(Notification(user_id=user.id, kind=kind, title=title, body=body, product_id=product_id, order_id=order_id))
-    if email and not user.simulated:
+    if email and switches.get(EMAIL_SWITCH.get(kind, ''), True) and not user.simulated:
         try:
             send_mail(user.email, f'HỲ.MA · {title}', body)
         except Exception:
@@ -169,7 +173,7 @@ def confirm_order(db, user, order, lines):
     """In-app notice plus a confirmation e-mail listing what was ordered."""
     code = f'HYMA{order.id:05d}'
     money = lambda v: f'{v:,}đ'.replace(',', '.')
-    body = '\n'.join([f'Cảm ơn bạn đã chọn HỲ.MA! Đơn {code} đã được ghi nhận.', '',
+    body = '\n'.join([f'Cảm ơn bạn đã chọn HỲ.MA. Đơn {code} đã được ghi nhận.', '',
                       *[f'• {name} · size {size} × {quantity}: {money(price * quantity)}' for name, size, quantity, price in lines], '',
                       f'Phí vận chuyển: {money(order.shipping_fee or 0)}', *([f'Giảm giá ({order.voucher_code}): −{money(order.discount_amount)}'] if order.discount_amount else []),
                       f'Tổng thanh toán: {money(order.total_amount)} · {order.payment_status}', f'Giao đến: {order.full_name}, {order.address}'])
@@ -184,6 +188,9 @@ def notify_product_change(db, product, old_price, old_stock):
                          f'Thiết kế bạn yêu thích “{product.name}” giảm từ {old_price:,}đ còn {product.price:,}đ.'.replace(',', '.')))
     if old_stock == 0 and new_stock > 0:
         messages.append(('back_in_stock', f'{product.name} đã có hàng trở lại', f'Thiết kế bạn yêu thích “{product.name}” đã có hàng trở lại. Nhanh tay nhé!'))
+    from app.services.store_settings import notice_settings
+    switches = notice_settings(db)
+    messages = [m for m in messages if switches[m[0]]]
     if not messages:
         return 0
     users = list(db.scalars(select(User).join(Favorite, Favorite.user_id == User.id).where(Favorite.product_id == product.id)))

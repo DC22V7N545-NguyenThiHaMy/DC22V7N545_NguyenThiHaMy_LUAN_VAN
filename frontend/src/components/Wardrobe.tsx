@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useApp } from '../context';
-import { money } from '../format';
+import { money, priceNow } from '../format';
 import { Icon } from '../icons';
 import type { Rack, RackItem } from '../three/rack';
 import { cssColor } from '../three/support';
@@ -22,7 +22,7 @@ export function RackStage({ products, onFail }: { products: Product[]; onFail: (
   // The display turns by itself; announce the front garment only once the visitor is driving it.
   const [driven, setDriven] = useState(false);
   const frontIndex = useRef(0);
-  const items = useMemo<RackItem[]>(() => products.map(p => ({ id: p.id, name: p.name, price: money(p.price), texture: optimizedUrl(p.thumbnail) })), [products]);
+  const items = useMemo<RackItem[]>(() => products.map(p => ({ id: p.id, name: p.name, price: money(priceNow(p)), texture: optimizedUrl(p.thumbnail) })), [products]);
 
   useEffect(() => {
     if (!items.length || !stage.current) return;

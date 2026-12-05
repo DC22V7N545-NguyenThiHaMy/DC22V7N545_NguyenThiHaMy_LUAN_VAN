@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { api, errorMessage } from '../api';
 import { useApp } from '../context';
-import { money, motionAllowed, saleOff } from '../format';
+import { money, motionAllowed, priceNow, saleOff, wasPrice } from '../format';
 import { Icon } from '../icons';
 import type { Cart, Look, LookItem } from '../types';
 import { A } from './common';
@@ -9,7 +9,7 @@ import { Img } from './Img';
 
 /**
  * Shop the Look (owner's request, 22/11/2026): outfits ready to buy. A look is a main piece (dress, set or top) and the
- * best piece per slot from /api/looks, scored like the "Mặc cùng thế nào?" outfit on the product page (CLIP + colour +
+ * best piece per slot from /api/looks, scored like the "Complete the look" outfit on the product page (CLIP + colour +
  * style). The card is laid out like a magazine page: the main piece large, the other pieces stacked beside it.
  */
 
@@ -24,7 +24,7 @@ export function useLookBag(items: LookItem[]) {
   const key = items.map(item => item.id).join(',');
   const [shownKey, setShownKey] = useState(key);
   if (shownKey !== key) { setShownKey(key); setSizes(firstSizes()); }      // another look: start from its own sizes
-  const total = items.reduce((sum, item) => sum + item.price, 0);
+  const total = items.reduce((sum, item) => sum + priceNow(item), 0);
 
   async function addAll() {
     if (!requireLogin()) return;
@@ -38,6 +38,7 @@ export function useLookBag(items: LookItem[]) {
       if (cart) setCart(cart);
       closeModal();                       // shown in a dialog (product page): the bag drawer takes its place
       openCart();
+      if (cart) toast(items.length > 1 ? 'Đã thêm bộ phối vào giỏ hàng.' : 'Đã thêm vào giỏ hàng.');
     } catch (err) {
       if (cart) setCart(cart);           // the pieces added before the failure stay in the bag
       toast(errorMessage(err), true);
@@ -63,7 +64,7 @@ export function LookBag({ items }: { items: LookItem[] }) {
             <div className="look-bag-info">
               <small>{item.slot}</small>
               <A href={`/san-pham/${item.id}`}>{item.name}</A>
-              <b>{money(item.price)}</b>
+              <b>{money(priceNow(item))}</b>
             </div>
             <label className="look-bag-size">
               <span className="visually-hidden">Kích thước cho {item.name}</span>
@@ -196,7 +197,7 @@ export function LookStage({ looks }: { looks: Look[] }) {
     <div className="look-stage-wrap" onPointerEnter={() => setHeld(true)} onPointerLeave={() => setHeld(false)}>
       <div className="look-stage" aria-roledescription="carousel" aria-label="Các bộ phối">
         <div className="look-stage-head">
-          <h2 className="look-stage-title" id="look-section-title">Mua <em>trọn</em> bộ phối.</h2>
+          <h2 className="look-stage-title" id="look-section-title">Mua <em>trọn</em> bộ phối</h2>
           <p>Mỗi bộ phối là một bộ trang phục hoàn chỉnh. Bấm vào bộ bạn thích, chọn size và thêm cả bộ vào giỏ.</p>
         </div>
         <div className="look-stage-figures">
@@ -248,12 +249,13 @@ function LookPanel({ look }: { look: Look }) {
           const choices = sizesInStock(item);
           return (
             <li key={item.id}>
-              <A href={`/san-pham/${item.id}`} className="look-panel-photo" aria-label={`${item.slot}: xem ${item.name}`}><Img src={item.thumbnail} alt="" width={200} height={240} sizes="100px" /></A>
+              {/* The product's second photo (owner, 29/11/2026): the first is the model already standing on the stage. */}
+              <A href={`/san-pham/${item.id}`} className="look-panel-photo" aria-label={`${item.slot}: xem ${item.name}`}><Img src={item.images?.[1] ?? item.thumbnail} alt="" width={200} height={240} sizes="100px" /></A>
               <div className="look-panel-info">
                 <A href={`/san-pham/${item.id}`} className="look-panel-name">{item.name}</A>
                 <span className="look-panel-price">
-                  <b className={saleOff(item) ? 'is-sale' : undefined}>{money(item.price)}</b>
-                  {saleOff(item) ? <s>{money(item.original_price!)}</s> : null}
+                  <b className={saleOff(item) ? 'is-sale' : undefined}>{money(priceNow(item))}</b>
+                  {saleOff(item) ? <s>{money(wasPrice(item))}</s> : null}
                 </span>
                 {open === item.id && (
                   <div className="look-panel-sizes" role="radiogroup" aria-label={`Kích thước ${item.name}`}>
@@ -272,8 +274,9 @@ function LookPanel({ look }: { look: Look }) {
         })}
       </ul>
       <div className="look-panel-foot">
-        <div><span>Trọn bộ phối</span><b>{money(total)}</b></div>
-        <button type="button" className="button wide" disabled={busy} onClick={addAll}>{busy ? 'Đang thêm…' : 'Thêm cả bộ vào giỏ'}</button>
+        {/* A stage look can be the one piece of the photo: then it is a price and a plain "add". */}
+        <div className="look-panel-total-price"><span>{look.items.length > 1 ? 'Trọn bộ phối' : 'Giá'}</span><b>{money(total)}</b></div>
+        <button type="button" className="button wide" disabled={busy} onClick={addAll}>{busy ? 'Đang thêm…' : look.items.length > 1 ? 'Thêm cả bộ vào giỏ' : 'Thêm vào giỏ'}</button>
       </div>
     </aside>
   );

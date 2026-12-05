@@ -31,25 +31,25 @@ interface Slide {
 
 const SLIDES: Slide[] = [
   {
-    key: 'new', eyebrow: 'BỘ SƯU TẬP MỚI', title: ['Thanh lịch', 'mỗi ngày.'],
+    key: 'new', eyebrow: 'Bộ sưu tập mới', title: ['Thanh lịch', 'mỗi ngày.'],
     text: 'Những bộ phối được chọn lọc cho nhịp sống hiện đại. Khám phá các thiết kế vừa về tại HỲ.MA.',
     primary: ['Khám phá ngay', '/san-pham?sort=newest'], secondary: ['Bộ sưu tập', '/san-pham'],
     image: '/static/images/banner-blazer-kem.jpg', alt: 'Người mẫu mặc blazer lửng và quần ống rộng màu kem', focus: '50% 22%', card: '50% 18%', ratio: 16 / 9, ground: '#deccbf',
   },
   {
-    key: 'ai', eyebrow: 'HỲ.MA AI · GỢI Ý HYBRID', title: ['Gợi ý', 'hiểu gu bạn.'],
+    key: 'ai', eyebrow: 'HỲ.MA AI · gợi ý hybrid', title: ['Gợi ý', 'hiểu gu bạn.'],
     text: 'Lọc cộng tác (CF) học từ lượt xem, lưu và mua; CLIP hiểu hình ảnh và mô tả sản phẩm. HỲ.MA kết hợp cả hai và ghi rõ vì sao mỗi món xuất hiện.',
     primary: ['Xem gợi ý cho bạn', '/danh-rieng-cho-ban'], secondary: 'quiz',
     image: '/static/images/banner-so-mi-trang.jpg', alt: 'Người mẫu nam mặc sơ mi trắng và quần âu xám', focus: '50% 16%', card: '64% 18%', ratio: 2 / 3, ground: '#252628', dark: true,
   },
   {
-    key: 'clip', eyebrow: 'TÌM BẰNG HÌNH ẢNH · CLIP', title: ['Thấy là thích,', 'tìm là thấy.'],
+    key: 'clip', eyebrow: 'Tìm bằng hình ảnh · CLIP', title: ['Thấy là thích,', 'tìm là thấy.'],
     text: 'Tải lên một tấm ảnh: CLIP so khớp dáng, màu và chất liệu với từng thiết kế của HỲ.MA. Ảnh tìm kiếm không được lưu lại.',
     primary: ['Tìm bằng ảnh', '/tim-bang-anh'], secondary: ['So sánh thiết kế', '/so-sanh'],
     image: '/static/images/banner-vay-dam-be.jpg', alt: 'Người mẫu mặc đầm dài dệt kim màu be', focus: '50% 24%', card: '45% 30%', ratio: 4 / 5, ground: '#d0ba96',
   },
   {
-    key: 'accessories', eyebrow: 'PHỤ KIỆN · ĐIỂM NHẤN', title: ['Một chi tiết,', 'rất riêng.'],
+    key: 'accessories', eyebrow: 'Phụ kiện · điểm nhấn', title: ['Một chi tiết,', 'rất riêng.'],
     text: 'Túi, giày và phụ kiện hoàn thiện bộ trang phục của bạn, từ buổi sáng đi làm đến buổi tối hẹn hò.',
     primary: ['Xem phụ kiện', '/san-pham?gender=Ph%E1%BB%A5%20ki%E1%BB%87n'], secondary: ['Đang ưu đãi', '/san-pham?sale=true'],
     image: '/static/images/banner-tui-da-be.jpg', alt: 'Túi xách da màu be quai tròn bên bình gốm', focus: '50% 55%', card: '62% 60%', ratio: 1392 / 1130, ground: '#c5ab95',

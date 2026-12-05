@@ -2,11 +2,11 @@ import { useState, type FormEvent } from 'react';
 import { api, errorMessage } from '../../api';
 import { EmptyState, ErrorState, LoadError, SectionLoading } from '../../components/common';
 import { useApp } from '../../context';
-import { formatDate, num } from '../../format';
+import { decimal, formatDate, num } from '../../format';
 import { useAsync } from '../../hooks/useAsync';
 import { Icon } from '../../icons';
 import type { AuditEntry, OnlineMetrics } from '../../types';
-import { AdminHead, BarChart, methodLabels, Table } from './adminUi';
+import { AdminHead, BarChart, methodLabels, Table, Tabs } from './adminUi';
 import { useSection } from './hooks';
 
 /* Online / A-B: live recommendation metrics and experiments. */
@@ -15,7 +15,7 @@ const SLOT_LABELS: Record<string, string> = {
   session: 'Vì bạn vừa xem',
 };
 const ONLINE_METHODS: Record<string, string> = { ...methodLabels, keyword: 'Từ khóa', semantic: 'Ngữ nghĩa (CLIP)', outfit: 'Phối đồ', session: 'Theo phiên (γ)' };
-export const pct = (value: number) => (value * 100).toFixed(2) + '%';
+export const pct = (value: number) => (value * 100).toFixed(2).replace('.', ',') + '%';
 
 // Below these sizes a p-value says little: impressions of one person are correlated, and a handful of people decide CTR.
 const MIN_VISITORS = 30;
@@ -37,13 +37,13 @@ function ExperimentVerdict({ m }: { m: OnlineMetrics }) {
   } else if (!test || test.p_value >= 0.05) {
     tone = 'none';
     title = 'Chưa thấy khác biệt có ý nghĩa thống kê';
-    text = `CTR nhóm A ${pct(arms.A.ctr)}, nhóm B ${pct(arms.B.ctr)}${test ? ` (p = ${test.p_value})` : ''}. Với dữ liệu hiện có, không thể nói phương pháp nào tốt hơn.`;
+    text = `CTR nhóm A ${pct(arms.A.ctr)}, nhóm B ${pct(arms.B.ctr)}${test ? ` (p = ${decimal(test.p_value)})` : ''}. Với dữ liệu hiện có, không thể nói phương pháp nào tốt hơn.`;
   } else {
     tone = 'found';
     const better = arms.B.ctr > arms.A.ctr ? 'B' : 'A', worse = better === 'B' ? 'A' : 'B';
     const lift = arms[worse].ctr > 0 ? ((arms[better].ctr - arms[worse].ctr) / arms[worse].ctr) * 100 : 0;
     title = `Nhóm ${better} (${ONLINE_METHODS[arms[better].method] || arms[better].method}) có CTR cao hơn, có ý nghĩa ở mức 5%`;
-    text = `CTR ${pct(arms[better].ctr)} so với ${pct(arms[worse].ctr)} (cao hơn ${lift.toFixed(1)}% tương đối, p = ${test.p_value}). Xem thêm cột chuyển đổi trước khi đổi phương pháp mặc định: nhấp nhiều hơn chưa chắc mua nhiều hơn.`;
+    text = `CTR ${pct(arms[better].ctr)} so với ${pct(arms[worse].ctr)} (cao hơn ${decimal(lift, 1)}% tương đối, p = ${decimal(test.p_value)}). Xem thêm cột chuyển đổi trước khi đổi phương pháp mặc định: nhấp nhiều hơn chưa chắc mua nhiều hơn.`;
   }
   return (
     <div className={`experiment-verdict is-${tone}`} role="status">
@@ -54,13 +54,28 @@ function ExperimentVerdict({ m }: { m: OnlineMetrics }) {
   );
 }
 
+// The audit entry's summary is the server's raw diff ("a: hybrid → collaborative; enabled: False → True"); read the change
+// from its before / after instead, field by field, in the words the form uses.
+const EXPERIMENT_FIELDS: [string, string][] = [['enabled', 'Trạng thái'], ['a', 'Nhóm A'], ['b', 'Nhóm B'], ['name', 'Tên'], ['hypothesis', 'Giả thuyết']];
+function experimentValue(key: string, value: unknown) {
+  if (key === 'enabled') return value ? 'đang chạy' : 'tắt';
+  if (key === 'a' || key === 'b') return methodLabels[String(value)] || String(value ?? '—');
+  return value ? `“${String(value)}”` : '(trống)';
+}
+function experimentChanges(e: AuditEntry) {
+  if (!e.before || !e.after) return [e.summary];
+  const lines = EXPERIMENT_FIELDS.filter(([key]) => (e.before![key] ?? '') !== (e.after![key] ?? ''))
+    .map(([key, label]) => `${label}: ${experimentValue(key, e.before![key])} → ${experimentValue(key, e.after![key])}`);
+  return lines.length ? lines : [e.summary];
+}
+
 function ExperimentHistory() {
   const { data, error, reload } = useAsync(() => api<AuditEntry[]>('/admin/audit?area=experiment'), []);
   if (error) return <LoadError what="lịch sử thí nghiệm" error={error} onRetry={reload} />;
   if (!data?.length) return null;
   return (
     <article className="admin-panel"><h2>Lịch sử thay đổi thí nghiệm</h2>
-      <ul className="audit-list">{data.slice(0, 10).map(e => <li key={e.id}><div><b>{e.summary}</b><small>{e.by} · {formatDate(e.at)}</small></div></li>)}</ul>
+      <ul className="audit-list">{data.slice(0, 10).map(e => <li key={e.id}><div>{experimentChanges(e).map(line => <b key={line}>{line}</b>)}<small>{e.by} · {formatDate(e.at)}</small></div></li>)}</ul>
     </article>
   );
 }
@@ -81,7 +96,7 @@ export function OnlineSection() {
     const values = Object.fromEntries(new FormData(event.currentTarget)) as Record<string, string>;
     const on = values.enabled === 'on';
     if (!window.confirm(on
-      ? `Bật thí nghiệm: khách trên “Dành cho bạn” được chia hai nhóm (${values.a} / ${values.b}) và thấy gợi ý khác nhau. Tiếp tục?`
+      ? `Bật thí nghiệm: khách trên “Dành cho bạn” được chia hai nhóm (A: ${methodLabels[values.a] || values.a} / B: ${methodLabels[values.b] || values.b}) và thấy gợi ý khác nhau. Tiếp tục?`
       : 'Lưu với thí nghiệm đang tắt: mọi khách dùng Hybrid như bình thường. Tiếp tục?')) return;
     setBusy(true);
     try {
@@ -98,15 +113,42 @@ export function OnlineSection() {
   const test = arms?.test;
   return (
     <>
-      <AdminHead title="Thử nghiệm A/B" description={`So sánh hai cách gợi ý trên người dùng, từ lượt hiển thị và lượt nhấp trong ${m.days} ngày gần nhất.`} />
+      <AdminHead title="Thử nghiệm A/B" description={`So sánh hai cách gợi ý trên người dùng, từ lượt hiển thị và lượt nhấp trong ${m.days} ngày gần nhất`} />
       <ExperimentVerdict m={m} />
       <div className="admin-note">
         Mỗi thẻ gợi ý được tính 1 lượt hiển thị khi ≥ 50% thẻ xuất hiện trên màn hình (mỗi lượt xem trang), 1 lượt nhấp khi người dùng bấm vào thẻ.
         Chuyển đổi = sau khi nhấp, cùng tài khoản thêm sản phẩm đó vào giỏ hoặc mua trong 24 giờ. {num(m.total_events)} sự kiện{m.simulated ? ' (có dữ liệu mô phỏng)' : ''}.
       </div>
-      <div className="online-panels">
+      <Tabs label="Thử nghiệm A/B" tabs={[
+        { id: 'ket-qua', label: 'Kết quả theo nhóm', content: () => (
         <article className="admin-panel">
-          <h2>Thí nghiệm A/B</h2>
+          <h2>Kết quả theo nhóm</h2>
+          {arms ? (
+            <>
+              {/* The two groups side by side (owner, 02/12/2026: "biểu đồ so sánh các biến thể"); group A, the control, stays grey. */}
+              <div className="ab-charts ab-variants">
+                <div><h3>CTR · lượt nhấp / lượt hiển thị</h3><BarChart percent precision={2} items={(['A', 'B'] as const).map(g => ({ label: `${g} · ${ONLINE_METHODS[arms[g].method] || arms[g].method}`, value: arms[g].ctr, note: `${num(arms[g].clicks)} / ${num(arms[g].impressions)}` }))} /></div>
+                <div><h3>Chuyển đổi sau nhấp (24 giờ)</h3><BarChart percent precision={2} items={(['A', 'B'] as const).map(g => ({ label: `${g} · ${ONLINE_METHODS[arms[g].method] || arms[g].method}`, value: arms[g].conversion_rate, note: `${num(arms[g].conversions)} lượt` }))} /></div>
+              </div>
+              <Table cards headers={['Nhóm', 'Phương pháp', 'Số trình duyệt', 'Số tài khoản', 'Hiển thị', 'Nhấp', 'CTR', 'Giỏ hoặc mua', 'Mua', 'Không quan tâm']} rows={(['A', 'B'] as const).map(g => [
+                g === 'A' ? 'A · đối chứng' : 'B · thử', ONLINE_METHODS[arms[g].method] || arms[g].method, num(arms[g].visitors), num(arms[g].users ?? 0), num(arms[g].impressions), num(arms[g].clicks), pct(arms[g].ctr),
+                `${num(arms[g].conversions)} (${pct(arms[g].conversion_rate)})`, num(arms[g].purchases ?? 0), num(arms[g].dismissals ?? 0),
+              ])} />
+              <p className="form-hint">Số trình duyệt = số mã trình duyệt khác nhau (gồm khách); số tài khoản = số người đã đăng nhập khác nhau. Hiển thị và nhấp là tổng số lượt.</p>
+              <p className="ab-test-result">
+                {test
+                  ? <>Kiểm định z hai tỉ lệ cho CTR: z = {decimal(test.z)}, p = {decimal(test.p_value)}. {test.p_value < 0.05 ? 'Khác biệt có ý nghĩa thống kê ở mức 5%.' : 'Chưa đủ bằng chứng để kết luận nhóm nào tốt hơn (p ≥ 0,05).'}</>
+                  : 'Cần có lượt hiển thị ở cả hai nhóm để kiểm định.'}
+              </p>
+              <p className="form-hint">Kiểm định coi mỗi lượt hiển thị là độc lập; lượt của cùng một người có tương quan nên p-value chỉ mang tính tham khảo khi ít người dùng.</p>
+            </>
+          ) : <p>Chưa bật thí nghiệm nào. Bật thí nghiệm để so sánh hai phương pháp trên người dùng thật.</p>}
+        </article>
+        ) },
+        { id: 'cau-hinh', label: 'Cấu hình & lịch sử', content: () => (
+          <>
+        <article className="admin-panel">
+          <h2>Cấu hình thí nghiệm</h2>
           <p>Người dùng (hoặc trình duyệt của khách) được chia ngẫu nhiên nhưng cố định vào nhóm A hoặc B. Trang “Dành riêng cho bạn” ở chế độ tự động dùng phương pháp của nhóm. Đổi phương pháp hoặc bật lại sẽ bắt đầu một lượt thí nghiệm mới.</p>
           <form className="experiment-form" onSubmit={save}>
             <label className="experiment-wide">Tên thí nghiệm<input name="name" maxLength={80} defaultValue={m.experiment.name || ''} placeholder="Ví dụ: Hybrid so với CF trên Dành cho bạn" /></label>
@@ -123,26 +165,10 @@ export function OnlineSection() {
             </dl>
           )}
         </article>
-        <article className="admin-panel">
-          <h2>Kết quả theo nhóm</h2>
-          {arms ? (
-            <>
-              <Table headers={['Nhóm', 'Phương pháp', 'Trình duyệt', 'Tài khoản', 'Hiển thị', 'Nhấp', 'CTR', 'Giỏ hoặc mua', 'Mua', 'Không quan tâm']} rows={(['A', 'B'] as const).map(g => [
-                g === 'A' ? 'A · đối chứng' : 'B · thử', ONLINE_METHODS[arms[g].method] || arms[g].method, num(arms[g].visitors), num(arms[g].users ?? 0), num(arms[g].impressions), num(arms[g].clicks), pct(arms[g].ctr),
-                `${num(arms[g].conversions)} (${pct(arms[g].conversion_rate)})`, num(arms[g].purchases ?? 0), num(arms[g].dismissals ?? 0),
-              ])} />
-              <p className="form-hint">Trình duyệt = số mã trình duyệt khác nhau (gồm khách); Tài khoản = số người đã đăng nhập khác nhau. Hiển thị và nhấp là tổng số lượt.</p>
-              <p style={{ marginTop: 14 }}>
-                {test
-                  ? <>Kiểm định z hai tỉ lệ cho CTR: z = {test.z}, p = {test.p_value}. {test.p_value < 0.05 ? 'Khác biệt có ý nghĩa thống kê ở mức 5%.' : 'Chưa đủ bằng chứng để kết luận nhóm nào tốt hơn (p ≥ 0,05).'}</>
-                  : 'Cần có lượt hiển thị ở cả hai nhóm để kiểm định.'}
-              </p>
-              <p className="form-hint">Kiểm định coi mỗi lượt hiển thị là độc lập; lượt của cùng một người có tương quan nên p-value chỉ mang tính tham khảo khi ít người dùng.</p>
-            </>
-          ) : <p>Chưa bật thí nghiệm nào. Bật thí nghiệm để so sánh hai phương pháp trên người dùng thật.</p>}
-        </article>
-      </div>
-      <ExperimentHistory />
+            <ExperimentHistory />
+          </>
+        ) },
+        { id: 'vi-tri', label: 'Theo vị trí gợi ý', count: m.slots.length, content: () => (
       <article className="admin-panel">
         <h2>Hiệu quả theo vị trí gợi ý</h2>
         {m.slots.length ? (() => {
@@ -159,7 +185,7 @@ export function OnlineSection() {
                 <div><h3>CTR · lượt nhấp / lượt hiển thị</h3><BarChart items={m.slots.map(s => ({ label: label(s), value: s.ctr, note: sample(s), muted: !enough(s) }))} percent precision={2} /></div>
                 <div><h3>Chuyển đổi sau nhấp (24 giờ)</h3><BarChart items={m.slots.map(s => ({ label: label(s), value: s.conversion_rate, note: `${num(s.conversions)} / ${num(s.clicks)} lượt nhấp`, muted: !enough(s) }))} percent precision={2} /></div>
               </div>
-              <Table headers={['Vị trí', 'Phương pháp', 'Người xem', 'Hiển thị', 'Nhấp', 'CTR', 'Chuyển đổi', 'Đủ dữ liệu?']} rows={m.slots.map(s => [
+              <Table cards headers={['Vị trí', 'Phương pháp', 'Người xem', 'Hiển thị', 'Nhấp', 'CTR', 'Chuyển đổi', 'Cỡ mẫu']} rows={m.slots.map(s => [
                 SLOT_LABELS[s.slot] || s.slot, ONLINE_METHODS[s.method] || s.method, num(s.visitors), num(s.impressions), num(s.clicks), pct(s.ctr), `${num(s.conversions)} (${pct(s.conversion_rate)})`,
                 enough(s) ? <span className="status-pill completed">Đủ</span> : <span className="status-pill">Chưa đủ</span>,
               ])} />
@@ -167,6 +193,8 @@ export function OnlineSection() {
           );
         })() : <EmptyState title="Chưa có lượt hiển thị nào" description="Dữ liệu xuất hiện khi người dùng duyệt các dải gợi ý, tìm kiếm hoặc xem phối đồ." button="" icon="eye" />}
       </article>
+        ) },
+      ]} />
     </>
   );
 }

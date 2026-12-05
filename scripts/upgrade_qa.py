@@ -65,10 +65,10 @@ if __name__=='__main__':
             page.locator('[data-expand-description]').click()
             assert page.locator('[data-expand-description]').get_attribute('aria-expanded')=='true'
         page.locator('[data-detail-quantity="1"]').click()
-        assert page.locator('#detail-quantity-value').inner_text()=='2'
+        assert page.locator('#detail-quantity-value').input_value()=='2'
         page.goto(BASE+'/cam-hung/tu-do-toi-gian',wait_until='networkidle')
         assert page.locator('.article-body>section').count()==4
-        assert page.locator('.article-heading h1').inner_text().startswith('Tủ đồ ít hơn.')
+        assert page.locator('.article-heading h1').inner_text().startswith('Tủ đồ ít hơn')
         assert not errors,errors
         page.close()
         # Screenshots with reduced motion also verify this accessibility mode.

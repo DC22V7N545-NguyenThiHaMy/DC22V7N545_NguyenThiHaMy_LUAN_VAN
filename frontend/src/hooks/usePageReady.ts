@@ -2,6 +2,8 @@ import { useEffect } from 'react';
 import { motionAllowed } from '../format';
 import { notifyPageReady, transitionRunning } from './transition';
 
+// The home page's tab title is the SEO title the server put in the first HTML (Cài đặt › SEO, 05/12/2026).
+const FIRST_TITLE = typeof document === 'undefined' ? '' : document.title;
 const REVEAL = '.benefit-strip>div,.category-card,.drop-card,.product-card,.journal-card,.section-heading,.style-tile,.story-copy,.faq-section>div,.quiz-copy';
 /** Large editorial photos open from the bottom edge instead of fading (`.image-reveal` in studio.css). */
 const REVEAL_IMAGE = '.story-image,.article-hero-frame';
@@ -15,7 +17,8 @@ export function usePageReady(ready: boolean, key: string, title?: string) {
     if (!ready) return;
     const main = document.getElementById('main');
     const heading = main?.querySelector('h1')?.textContent;
-    document.title = (title ?? (location.pathname === '/' ? 'Khác biệt từ chính bạn' : heading || 'Khám phá phong cách')) + ' — HỲ.MA';
+    // The shop's name first, so a tab shows "HỲ.MA" however narrow it is (owner, 29/11/2026).
+    document.title = !title && location.pathname === '/' && FIRST_TITLE ? FIRST_TITLE : 'HỲ.MA — ' + (title ?? (location.pathname === '/' ? 'Khác biệt từ chính bạn' : heading || 'Khám phá phong cách'));
     notifyPageReady();
     if (!motionAllowed() || !main) return;
     // A running view transition already cross-fades the page, and the page opening (Opening.tsx) reveals it piece by

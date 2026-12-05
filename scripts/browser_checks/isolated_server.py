@@ -19,7 +19,7 @@ MARKER = HOME / 'server.json'
 for suffix in ('', '-wal', '-shm'):
     Path(str(DB) + suffix).unlink(missing_ok=True)  # a fresh database every run
 os.environ['DATABASE_URL'] = 'sqlite:///' + DB.as_posix()
-for name in ['SMTP_HOST', 'SMTP_USER', 'SMTP_PASSWORD', 'SMTP_FROM', 'GOOGLE_CLIENT_ID', 'GOOGLE_CLIENT_SECRET', 'CORS_ORIGINS',
+for name in ['SMTP_HOST', 'SMTP_USER', 'SMTP_PASSWORD', 'SMTP_FROM', 'GOOGLE_CLIENT_ID', 'GOOGLE_CLIENT_SECRET', 'FACEBOOK_APP_ID', 'FACEBOOK_APP_SECRET', 'CORS_ORIGINS',
              'VIETQR_BANK', 'VIETQR_ACCOUNT_NO', 'PAYOS_CLIENT_ID', 'PAYOS_API_KEY', 'PAYOS_CHECKSUM_KEY']:
     os.environ[name] = ''
 os.environ['CLIP_WARMUP'] = 'false'

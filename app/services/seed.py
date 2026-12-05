@@ -70,6 +70,10 @@ def seed(db):
                                simulated=True, created_at=now() - timedelta(days=30 - j, minutes=index * 3 + j)))
     for p in [products[1], products[2]]:
         db.add(Favorite(user_id=demo.id, product_id=p.id))
+    # Last, after every random draw: the starting stock as simulated "Tồn đầu kỳ" goods-in slips (revision 0014 does the same).
+    from app.services.inventory import create_opening_receipts
+    db.flush()
+    create_opening_receipts(db)
     db.commit()
     from app.services.commerce import ensure_demo_vouchers
     ensure_demo_vouchers(db)

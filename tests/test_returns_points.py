@@ -1,0 +1,274 @@
+"""Exchanges and returns (#9) and reward points (#10): plan 2026-12-03-account-addresses-returns-points, parts B and C."""
+import io
+import json
+from datetime import timedelta
+
+from PIL import Image
+from sqlalchemy import create_engine, delete, inspect, select, text
+
+from app.database import Base, SessionLocal
+from app.models import Order, OrderEvent, PointEntry, ProductVariant, ReturnRequest, Setting, StaffRole, User, Voucher, now
+from app.services.auth import hasher
+from app.services.migrations import upgrade_database
+from app.services.points import BACKFILLED, ensure_backfill
+
+ADDRESS = {'full_name': 'Người kiểm thử', 'phone': '0901234567', 'address': 'Địa chỉ mô phỏng, Thành phố Hồ Chí Minh'}
+
+
+def login(client, email):
+    assert client.post('/api/auth/login', json={'email': email, 'password': 'Hyma@12345'}).status_code == 200
+
+
+def two_sizes(client, skip=()):
+    """A design on sale (not in a sale program) with two sizes in stock: (product, size A, size B)."""
+    for p in client.get('/api/products', params={'limit': 60}).json()['items']:
+        sizes = [v for v in p['variants'] if v['stock'] >= 5]
+        if len(sizes) >= 2 and not p.get('sale_program') and p['id'] not in skip: return p, sizes[0], sizes[1]
+    raise AssertionError('no design with two sizes in stock')
+
+
+def stock(variant_id):
+    with SessionLocal() as db: return db.get(ProductVariant, variant_id).stock
+
+
+def delivered_order(client, lines, voucher=None, shopper='myy@hyma.vn'):
+    """Place an order as `shopper` and take it to "Đã giao" as the admin. Returns the order as the shopper sees it."""
+    login(client, shopper)
+    for item in client.get('/api/cart').json()['items']: client.delete(f'/api/cart/{item["id"]}')
+    for variant_id, quantity in lines: assert client.post('/api/cart', json={'variant_id': variant_id, 'quantity': quantity}).status_code == 201
+    placed = client.post('/api/orders', json={**ADDRESS, **({'voucher_code': voucher} if voucher else {})})
+    assert placed.status_code == 201, placed.text
+    order_id = placed.json()['id']
+    login(client, 'admin@hyma.vn')
+    assert client.patch(f'/api/admin/orders/{order_id}', json={'status': 'Đang giao'}).status_code == 200
+    assert client.patch(f'/api/admin/orders/{order_id}', json={'status': 'Đã giao'}).status_code == 200
+    login(client, shopper)
+    return next(o for o in client.get('/api/orders').json() if o['id'] == order_id)
+
+
+def test_delivery_adds_points_once_and_a_refund_takes_them_back(client):
+    product, size_a, size_b = two_sizes(client)
+    login(client, 'admin@hyma.vn')
+    code = 'RETURN10'
+    assert client.post('/api/admin/vouchers', json={'code': code, 'kind': 'percent', 'value': 10, 'max_discount': 10_000_000}).status_code in (200, 201)
+    try:
+        login(client, 'myy@hyma.vn')
+        start = client.get('/api/points').json()['balance']
+        order = delivered_order(client, [(size_a['id'], 2), (size_b['id'], 1)], voucher=code)
+        points = client.get('/api/points').json()
+        assert points['balance'] == start + order['total'] // 10_000
+        assert points['entries'][0]['kind'] == 'order' and points['entries'][0]['order_id'] == order['id']
+        assert any('điểm thưởng' in e['note'] for e in order['events'] if e['status'] == 'Đã giao')
+        # Delivered again (the admin repeats the request): no second entry.
+        login(client, 'admin@hyma.vn')
+        assert client.patch(f'/api/admin/orders/{order["id"]}', json={'status': 'Đã giao'}).status_code == 200
+        login(client, 'myy@hyma.vn')
+        assert client.get('/api/points').json()['balance'] == points['balance']
+
+        assert order['return_until'] and not order['return_open']
+        line_a = next(i for i in order['items'] if i['size'] == size_a['size'])
+        made = client.post(f'/api/orders/{order["id"]}/returns', json={'kind': 'refund', 'reason': 'loi', 'items': [{'order_item_id': line_a['id'], 'quantity': 1}]})
+        assert made.status_code == 201, made.text
+        request = made.json()
+        subtotal = sum(i['unit_price'] * i['quantity'] for i in order['items'])
+        assert request['refund_amount'] == line_a['unit_price'] - line_a['unit_price'] * order['discount'] // subtotal
+        assert request['status'] == 'Chờ duyệt' and request['next'] == ['Đã duyệt', 'Từ chối']
+        # One open request per order; another shopper cannot see or touch it.
+        again = client.post(f'/api/orders/{order["id"]}/returns', json={'kind': 'refund', 'reason': 'loi', 'items': [{'order_item_id': line_a['id'], 'quantity': 1}]})
+        assert again.status_code == 409
+        assert next(o for o in client.get('/api/orders').json() if o['id'] == order['id'])['return_open'] is True
+        login(client, 'admin@hyma.vn')
+        assert client.post(f'/api/returns/{request["id"]}/cancel').status_code == 404
+        assert client.post(f'/api/orders/{order["id"]}/returns', json={'kind': 'refund', 'reason': 'loi', 'items': [{'order_item_id': line_a['id'], 'quantity': 1}]}).status_code == 404
+
+        # The shop's steps, in order; skipping one or repeating one is refused.
+        stock_before = stock(size_a['id'])
+        assert client.patch(f'/api/admin/returns/{request["id"]}', json={'status': 'Đã hoàn tiền'}).status_code == 409
+        assert client.patch(f'/api/admin/returns/{request["id"]}', json={'status': 'Đã duyệt'}).status_code == 200
+        assert client.patch(f'/api/admin/returns/{request["id"]}', json={'status': 'Đã duyệt'}).status_code == 409
+        received = client.patch(f'/api/admin/returns/{request["id"]}', json={'status': 'Đã nhận hàng trả'})
+        assert received.status_code == 200 and received.json()['next'] == ['Đã hoàn tiền']
+        assert stock(size_a['id']) == stock_before + 1
+        assert client.patch(f'/api/admin/returns/{request["id"]}', json={'status': 'Đã nhận hàng trả'}).status_code == 409
+        assert stock(size_a['id']) == stock_before + 1  # once
+        assert client.patch(f'/api/admin/returns/{request["id"]}', json={'status': 'Đã đổi hàng'}).status_code == 409
+        refunded = client.patch(f'/api/admin/returns/{request["id"]}', json={'status': 'Đã hoàn tiền'})
+        assert refunded.status_code == 200 and refunded.json()['status'] == 'Đã hoàn tiền' and refunded.json()['next'] == []
+        listed = next(r for r in client.get('/api/admin/returns').json() if r['id'] == request['id'])
+        assert listed['customer'] and listed['email'] == 'myy@hyma.vn' and listed['simulated_refund'] is True
+        assert any(a['summary'].startswith(f'Đổi trả #{request["id"]}') for a in client.get('/api/admin/audit').json())
+
+        login(client, 'myy@hyma.vn')
+        after = client.get('/api/points').json()
+        assert after['balance'] == points['balance'] - request['refund_amount'] // 10_000
+        assert after['entries'][0]['kind'] == 'return'
+        mine = client.get('/api/returns').json()[0]
+        assert mine['id'] == request['id'] and mine['status'] == 'Đã hoàn tiền'
+        events = [e['status'] for e in next(o for o in client.get('/api/orders').json() if o['id'] == order['id'])['events']]
+        assert events[-4:] == ['Yêu cầu đổi trả', 'Đổi trả được duyệt', 'Đã nhận hàng trả', 'Đã hoàn tiền (mô phỏng)']
+        # The piece returned cannot be returned again; the other pieces still can.
+        state = next(o for o in client.get('/api/orders').json() if o['id'] == order['id'])
+        assert state['returnable'][str(line_a['id'])] == 1 and state['return_until']
+        over = client.post(f'/api/orders/{order["id"]}/returns', json={'kind': 'refund', 'reason': 'loi', 'items': [{'order_item_id': line_a['id'], 'quantity': 2}]})
+        assert over.status_code == 409
+    finally:
+        with SessionLocal() as db:
+            db.execute(delete(Voucher).where(Voucher.code == code)); db.commit()
+
+
+def test_exchange_refusal_withdrawal_and_new_size_stock(client):
+    product, size_a, size_b = two_sizes(client)
+    order = delivered_order(client, [(size_a['id'], 1)])
+    line = order['items'][0]
+    url = f'/api/orders/{order["id"]}/returns'
+    for bad in [{'kind': 'exchange', 'reason': 'size', 'items': [{'order_item_id': line['id'], 'quantity': 1}]},
+                {'kind': 'refund', 'reason': 'khac', 'items': [{'order_item_id': line['id'], 'quantity': 1}]},
+                {'kind': 'refund', 'reason': 'size', 'items': []},
+                {'kind': 'gift', 'reason': 'size', 'items': [{'order_item_id': line['id'], 'quantity': 1}]}]:
+        assert client.post(url, json=bad).status_code == 422, bad
+    same = {'kind': 'exchange', 'reason': 'size', 'items': [{'order_item_id': line['id'], 'quantity': 1, 'new_size': size_a['size']}]}
+    assert client.post(url, json=same).status_code == 422
+    assert client.post(url, json={'kind': 'exchange', 'reason': 'size', 'items': [{'order_item_id': line['id'], 'quantity': 1, 'new_size': 'XXXXL'}]}).status_code == 422
+    assert client.post(url, json={'kind': 'refund', 'reason': 'size', 'items': [{'order_item_id': 999999, 'quantity': 1}]}).status_code == 422
+    exchange = {'kind': 'exchange', 'reason': 'size', 'note': 'Xin đổi size lớn hơn', 'items': [{'order_item_id': line['id'], 'quantity': 1, 'new_size': size_b['size']}]}
+
+    # Withdrawn by the shopper while waiting; then refused by the shop (a reason is required).
+    first = client.post(url, json=exchange).json()
+    assert first['items'][0]['new_size'] == size_b['size'] and first['refund_amount'] == 0
+    assert client.post(f'/api/returns/{first["id"]}/cancel').json()['status'] == 'Đã rút'
+    assert client.post(f'/api/returns/{first["id"]}/cancel').status_code == 200  # twice: no error
+    second = client.post(url, json=exchange).json()
+    login(client, 'admin@hyma.vn')
+    assert client.patch(f'/api/admin/returns/{second["id"]}', json={'status': 'Từ chối'}).status_code == 422
+    assert client.patch(f'/api/admin/returns/{second["id"]}', json={'status': 'Từ chối', 'admin_note': 'Sản phẩm đã qua sử dụng'}).status_code == 200
+    login(client, 'myy@hyma.vn')
+    assert client.post(f'/api/returns/{second["id"]}/cancel').status_code == 409
+
+    # Accepted: the old size comes back when received, the new size leaves when sent; no stock → 409, nothing moves.
+    third = client.post(url, json=exchange).json()
+    login(client, 'admin@hyma.vn')
+    old_a, old_b = stock(size_a['id']), stock(size_b['id'])
+    for status in ['Đã duyệt', 'Đã nhận hàng trả']:
+        assert client.patch(f'/api/admin/returns/{third["id"]}', json={'status': status}).status_code == 200
+    assert stock(size_a['id']) == old_a + 1
+    with SessionLocal() as db:
+        db.get(ProductVariant, size_b['id']).stock = 0; db.commit()
+    try:
+        assert client.patch(f'/api/admin/returns/{third["id"]}', json={'status': 'Đã đổi hàng'}).status_code == 409
+        with SessionLocal() as db:
+            assert db.get(ReturnRequest, third['id']).status == 'Đã nhận hàng trả'
+            db.get(ProductVariant, size_b['id']).stock = 3; db.commit()
+        assert client.patch(f'/api/admin/returns/{third["id"]}', json={'status': 'Đã hoàn tiền'}).status_code == 409
+        done = client.patch(f'/api/admin/returns/{third["id"]}', json={'status': 'Đã đổi hàng'})
+        assert done.status_code == 200 and stock(size_b['id']) == 2
+    finally:
+        with SessionLocal() as db:
+            db.get(ProductVariant, size_b['id']).stock = old_b; db.commit()
+    login(client, 'myy@hyma.vn')
+    notes = [n['title'] for n in client.get('/api/notifications').json()['items']]
+    assert any('Đã gửi hàng đổi' in t for t in notes)
+
+
+def test_only_delivered_orders_within_30_days(client):
+    product, size_a, _ = two_sizes(client)
+    order = delivered_order(client, [(size_a['id'], 1)])
+    body = {'kind': 'refund', 'reason': 'doi-y', 'items': [{'order_item_id': order['items'][0]['id'], 'quantity': 1}]}
+    with SessionLocal() as db:
+        db.execute(OrderEvent.__table__.update().where(OrderEvent.order_id == order['id'], OrderEvent.status == 'Đã giao').values(created_at=now() - timedelta(days=31)))
+        db.commit()
+    assert next(o for o in client.get('/api/orders').json() if o['id'] == order['id'])['return_until'] is None
+    assert client.post(f'/api/orders/{order["id"]}/returns', json=body).status_code == 409
+    login(client, 'myy@hyma.vn')
+    for item in client.get('/api/cart').json()['items']: client.delete(f'/api/cart/{item["id"]}')
+    client.post('/api/cart', json={'variant_id': size_a['id'], 'quantity': 1})
+    pending = client.post('/api/orders', json=ADDRESS).json()
+    line = next(o for o in client.get('/api/orders').json() if o['id'] == pending['id'])['items'][0]
+    assert client.post(f'/api/orders/{pending["id"]}/returns', json={**body, 'items': [{'order_item_id': line['id'], 'quantity': 1}]}).status_code == 409
+    assert client.post(f'/api/orders/{pending["id"]}/cancel').status_code == 200
+    client.post('/api/auth/logout')
+    assert client.get('/api/returns').status_code == 401
+    assert client.get('/api/points').status_code == 401
+
+
+def test_return_photo_is_re_encoded_and_only_while_waiting(client, tmp_path, monkeypatch):
+    import app.routes.api as api_routes
+    monkeypatch.setattr(api_routes, 'ROOT', tmp_path)  # never write into the real uploads folder
+    product, size_a, _ = two_sizes(client)
+    order = delivered_order(client, [(size_a['id'], 1)])
+    made = client.post(f'/api/orders/{order["id"]}/returns', json={'kind': 'refund', 'reason': 'loi', 'items': [{'order_item_id': order['items'][0]['id'], 'quantity': 1}]}).json()
+    picture = io.BytesIO(); Image.new('RGB', (40, 30), 'red').save(picture, 'PNG')
+    sent = client.post(f'/api/returns/{made["id"]}/photo', files={'file': ('loi.png', picture.getvalue(), 'image/png')})
+    assert sent.status_code == 200 and sent.json()['image'].startswith('/static/uploads/returns/') and sent.json()['image'].endswith('.jpg')
+    assert (tmp_path / 'app' / sent.json()['image'].lstrip('/')).is_file()
+    assert client.post(f'/api/returns/{made["id"]}/photo', files={'file': ('a.txt', b'hello', 'text/plain')}).status_code == 415
+    client.post(f'/api/returns/{made["id"]}/cancel')
+    assert client.post(f'/api/returns/{made["id"]}/photo', files={'file': ('loi.png', picture.getvalue(), 'image/png')}).status_code == 409
+
+
+def test_members_tiers_manual_points_and_permissions(client):
+    login(client, 'admin@hyma.vn')
+    data = client.get('/api/admin/members').json()
+    assert [t['key'] for t in data['tiers']] == ['thanh-vien', 'bac', 'vang', 'kim-cuong'] and data['rate'] == 10_000
+    assert all(m['email'] != 'admin@hyma.vn' for m in data['members'])
+    me = next(m for m in data['members'] if m['email'] == 'myy@hyma.vn')
+    assert client.post(f'/api/admin/members/{me["id"]}/points', json={'change': 0, 'reason': 'Không đổi'}).status_code == 422
+    assert client.post(f'/api/admin/members/{me["id"]}/points', json={'change': 5, 'reason': ''}).status_code == 422
+    assert client.post(f'/api/admin/members/{me["id"]}/points', json={'change': -(me['balance'] + 1), 'reason': 'Trừ quá số dư'}).status_code == 409
+    added = client.post(f'/api/admin/members/{me["id"]}/points', json={'change': 600, 'reason': 'Quà tri ân khách hàng'})
+    assert added.status_code == 201
+    body = added.json()
+    assert body['balance'] == me['balance'] + 600 and body['entries'][0]['kind'] == 'manual' and body['entries'][0]['created_by_name']
+    # Hand-made points do not raise the tier (it follows the points from orders).
+    assert body['tier'] == me['tier'] and body['earned'] == me['earned']
+    assert client.post(f'/api/admin/members/{me["id"]}/points', json={'change': -600, 'reason': 'Hoàn tác thử nghiệm'}).status_code == 201
+    admin_id = client.get('/api/auth/me').json()['id']
+    assert client.get(f'/api/admin/members/{admin_id}/points').status_code == 404
+    assert any('điểm thưởng' in a['summary'] for a in client.get('/api/admin/audit').json())
+
+    # Permissions: Khách hàng opens members, not returns; Bán hàng the other way round.
+    with SessionLocal() as db:
+        roles = [StaffRole(name=f'Vai trò thử {key}', permissions=json.dumps([key])) for key in ('khach-hang', 'ban-hang')]
+        db.add_all(roles); db.flush()
+        for role, email in zip(roles, ('cskh-diem@hyma.vn', 'banhang-doitra@hyma.vn')):
+            db.add(User(full_name='Nhân viên thử', email=email, password_hash=hasher.hash('Hyma@12345'), role='staff', staff_role_id=role.id, email_verified=True))
+        db.commit()
+    try:
+        login(client, 'cskh-diem@hyma.vn')
+        assert client.get('/api/admin/members').status_code == 200 and client.get('/api/admin/returns').status_code == 403
+        login(client, 'banhang-doitra@hyma.vn')
+        assert client.get('/api/admin/returns').status_code == 200 and client.get('/api/admin/members').status_code == 403
+        assert client.post(f'/api/admin/members/{me["id"]}/points', json={'change': 5, 'reason': 'Không được phép'}).status_code == 403
+        login(client, 'myy@hyma.vn')
+        assert client.get('/api/admin/returns').status_code == 403
+    finally:
+        with SessionLocal() as db:
+            db.execute(delete(User).where(User.email.in_(('cskh-diem@hyma.vn', 'banhang-doitra@hyma.vn'))))
+            db.execute(delete(StaffRole).where(StaffRole.name.like('Vai trò thử %'))); db.commit()
+
+
+def test_backfill_gives_points_for_earlier_deliveries_once(client):
+    with SessionLocal() as db:
+        delivered = list(db.scalars(select(Order).where(Order.status == 'Đã giao').order_by(Order.id)))
+        assert delivered, 'the seed has delivered orders'
+        # As if this version had just been installed: no points and no flag yet.
+        db.execute(delete(PointEntry)); db.execute(delete(Setting).where(Setting.key == BACKFILLED)); db.commit()
+        ensure_backfill(db)
+        ensure_backfill(db)  # once
+        entries = list(db.scalars(select(PointEntry).order_by(PointEntry.order_id)))
+        expected = [o for o in delivered if o.total_amount >= 10_000]
+        assert [e.order_id for e in entries] == [o.id for o in expected]
+        assert all(e.change == o.total_amount // 10_000 and e.source == f'order:{o.id}' for e, o in zip(entries, expected))
+        simulated = {u.id for u in db.scalars(select(User).where(User.simulated.is_(True)))}
+        assert all(e.simulated == (e.user_id in simulated) for e in entries)
+
+
+def test_revisions_add_the_new_tables_to_an_existing_database(tmp_path):
+    old = create_engine('sqlite:///' + (tmp_path / 'returns.db').as_posix())
+    Base.metadata.create_all(old)
+    with old.begin() as connection:
+        for table in ['return_items', 'return_requests', 'point_entries']: connection.execute(text(f'DROP TABLE {table}'))
+    upgrade_database(old)
+    upgrade_database(old)  # idempotent
+    tables = set(inspect(old).get_table_names())
+    assert {'return_requests', 'return_items', 'point_entries'} <= tables
+    assert 'source' in {c['name'] for c in inspect(old).get_columns('point_entries')}

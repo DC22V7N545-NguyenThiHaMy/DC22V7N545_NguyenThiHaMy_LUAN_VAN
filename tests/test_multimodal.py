@@ -55,7 +55,7 @@ def test_evaluation_reports_the_multimodal_ablation(monkeypatch):
         assert pair['ci'][0] <= pair['diff'] <= pair['ci'][1] and pair['wins'] + pair['losses'] + pair['ties'] == modality['users']
     hybrid = next(r for r in result['results'] if r['model_name'] == 'hybrid')
     assert abs(hybrid['ndcg_at_k'] - modality['hybrid_ndcg']['fused']) < 1e-9   # the same Hybrid as the main table
-    assert {(p['a'], p['b']) for p in result['confidence']['pairs']} >= {('hybrid', 'als'), ('hybrid', 'rp3beta')}
+    assert {(p['a'], p['b']) for p in result['confidence']['pairs']} >= {('hybrid', 'als'), ('hybrid', 'rp3beta'), ('hybrid', 'ease')}
 
 def test_effective_alpha_follows_the_thesis_rule_unless_turned_off():
     from app.ai.hybrid_recommender import effective_alpha

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent } from 'react';
 import { api } from '../api';
 import { useApp } from '../context';
-import { money } from '../format';
+import { money, priceNow } from '../format';
 import { useAsync } from '../hooks/useAsync';
 import { Icon } from '../icons';
 import type { Product, ProductPage } from '../types';
@@ -98,7 +98,7 @@ export function HeroCarousel({ onSettled, total }: { onSettled?: () => void; tot
     <section className="hyma-hero" aria-labelledby="hyma-hero-title">
       <div className="container hyma-hero-inner">
         <div className="hyma-hero-copy">
-          <span className="hyma-hero-eyebrow">HỲ.MA / TUYỂN TẬP MỚI</span>
+          <span className="hyma-hero-eyebrow">HỲ.MA / tuyển tập mới</span>
           <h1 id="hyma-hero-title">Tủ đồ <br />của bạn, <br /><em>mở ra.</em></h1>
           <p>Những thiết kế được yêu thích nhất đang treo sẵn trên vòng treo. Kéo để xoay, chạm vào một món để xem kỹ.</p>
           <div className="hyma-hero-actions">
@@ -316,7 +316,7 @@ function CenterCarousel({ items }: { items: Product[] | null }) {
             return (
               <A key={p.id} href={`/san-pham/${p.id}`} className={`hc-card ${centre ? 'is-center' : ''}`.trim()} style={place(d)}
                 aria-hidden={hidden || undefined} tabIndex={hidden ? -1 : undefined}
-                aria-label={centre ? `${p.name}, ${money(p.price)}. Xem chi tiết` : `Đưa ${p.name} vào giữa`} onClick={event => pick(event, i, centre)}>
+                aria-label={centre ? `${p.name}, ${money(priceNow(p))}. Xem chi tiết` : `Đưa ${p.name} vào giữa`} onClick={event => pick(event, i, centre)}>
                 <span className="hc-anchor" aria-hidden="true" ref={el => { anchors.current[i] = el; }} />
                 <Img src={ART[p.name] ?? p.thumbnail} alt="" width={480} height={640} loading={Math.abs(offset(i, 0, n)) <= 1 ? 'eager' : 'lazy'}
                   fetchPriority={i === 0 ? 'high' : undefined} sizes="(max-width: 900px) 52vw, 22vw" />
@@ -338,7 +338,7 @@ function CenterCarousel({ items }: { items: Product[] | null }) {
       <div className="hc-bar">
         <span className="hc-hint" aria-hidden="true"><span className="hc-hint-gesture"><Icon name="arrow" /><Icon name="hand" /><Icon name="arrow" /></span><span>Kéo để xoay vòng treo</span></span>
         <A className="hc-current" href={`/san-pham/${current.id}`} aria-live={paused ? 'polite' : 'off'}>
-          <b>{current.name}</b><i aria-hidden="true" /><span>{money(current.price)}</span>
+          <b>{current.name}</b><i aria-hidden="true" /><span>{money(priceNow(current))}</span>
         </A>
         <div className="hc-dots" role="group" aria-label="Chọn thiết kế">
           {items.map((p, i) => <button key={p.id} type="button" aria-label={`${i + 1}: ${p.name}`} aria-current={i === active || undefined} onClick={() => setActive(i)} />)}

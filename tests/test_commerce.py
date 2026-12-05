@@ -125,6 +125,11 @@ def test_payos_link_return_and_webhook(user, monkeypatch):
     assert user.post('/api/payments/payos/webhook', json={'code': '00', 'success': True, 'data': data, 'signature': payos.sign(data)}).json() == {'success': True}
     placed = next(o for o in user.get('/api/orders').json() if o['id'] == order['id'])
     assert placed['payment_status'] == 'Đã thanh toán' and 'FT2610281234' in placed['events'][-1]['note']
+    # Back from payOS with the payment confirmed by payOS: the shopper lands on that order's confirmation.
+    monkeypatch.setattr(payos, '_get', lambda url, headers: {'code': '00', 'data': {'status': 'PAID', 'amount': order['total']}})
+    back = user.get('/api/payments/payos/return', params={'orderCode': payload['orderCode']}, follow_redirects=False)
+    assert back.headers['location'] == f'/thanh-toan?don={order["id"]}'
+    assert [e['status'] for e in next(o for o in user.get('/api/orders').json() if o['id'] == order['id'])['events']].count('Đã thanh toán') == 1
     # Webhook tests from payOS for unknown orders are acknowledged without changes.
     unknown = {**data, 'orderCode': 999999 * payos.ATTEMPT}
     assert user.post('/api/payments/payos/webhook', json={'code': '00', 'success': True, 'data': unknown, 'signature': payos.sign(unknown)}).status_code == 200
@@ -380,3 +385,23 @@ def test_commerce_migration_adds_columns_to_an_old_database(tmp_path):
     assert 'image_path' in {c['name'] for c in inspector.get_columns('reviews')}
     with engine.connect() as connection:
         assert connection.execute(text('SELECT COUNT(*) FROM vouchers')).scalar() == 3
+
+
+def test_voucher_expiry_from_admin(admin):
+    """The admin sets the last day a code works (Việt Nam date); the server stores the start of the next local day and the
+    checkout refuses the code after it (plan 2026-12-02-admin-redesign)."""
+    from datetime import timedelta
+    from app.services.local_time import day_start_utc, local_today
+    today = local_today()
+    created = admin.post('/api/admin/vouchers', json={'code': 'hethan', 'kind': 'fixed', 'value': 10000, 'expires_on': today.isoformat()}).json()
+    assert created['expires_on'] == today.isoformat()
+    assert created['expires_at'].startswith(day_start_utc(today + timedelta(days=1)).isoformat()[:16])
+    fill_cart(admin, 100000)
+    assert admin.post('/api/orders', json={**ADDRESS, 'voucher_code': 'HETHAN'}).status_code == 201
+    past = (today - timedelta(days=1)).isoformat()
+    edited = admin.put(f'/api/admin/vouchers/{created["id"]}', json={'code': 'HETHAN', 'kind': 'fixed', 'value': 10000, 'expires_on': past}).json()
+    assert edited['expires_on'] == past
+    fill_cart(admin, 100000)
+    assert admin.post('/api/orders', json={**ADDRESS, 'voucher_code': 'HETHAN'}).status_code in (400, 409, 422)
+    cleared = admin.put(f'/api/admin/vouchers/{created["id"]}', json={'code': 'HETHAN', 'kind': 'fixed', 'value': 10000}).json()
+    assert cleared['expires_on'] is None and cleared['expires_at'] is None

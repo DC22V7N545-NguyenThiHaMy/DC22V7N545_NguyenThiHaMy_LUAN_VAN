@@ -1,10 +1,13 @@
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
+import useEmblaCarousel from 'embla-carousel-react';
 import { api } from '../api';
 import { A, ErrorState, PageLoading, ProductCard } from '../components/common';
 import { Img } from '../components/Img';
 import { useQuickView } from '../components/ProductDetail';
 import { CampaignHero } from '../components/CampaignHero';
 import { DropStrip } from '../components/DropStrip';
+import { FlashSaleBand } from '../components/FlashSaleBand';
+import { HomeFilms } from '../components/HomeFilms';
 import { LookStage } from '../components/Looks';
 import { categoryGroup, motionAllowed } from '../format';
 import { useAsync } from '../hooks/useAsync';
@@ -21,13 +24,14 @@ function ShopTheLook() {
   // The stage is a line-up of whole models cut out of their photos (scripts/make_cutouts.py); without enough of them it
   // falls back to the looks whose main photo is a studio shot on white.
   const { data } = useAsync(async () => {
-    const [stage, all] = await Promise.all([api<LookPage>('/looks?limit=7&stage=true'), api<LookPage>('/looks?limit=12')]);
+    const [stage, all] = await Promise.all([api<LookPage>('/looks?limit=8&stage=true'), api<LookPage>('/looks?limit=12')]);
     return { stage, all };
   }, []);
   if (!data?.all.looks.length) return null;
   const studio = data.all.looks.filter(look => look.items[0].thumbnail.includes('/catalog-'));
-  const looks = data.stage.looks.length >= 3 ? data.stage.looks.slice(0, 5) : (studio.length >= 3 ? studio : data.all.looks).slice(0, 5);
-  const message = data.all.message;
+  // Eight on the stage since 29/11/2026: the owner's cut-out models, one look and one colour after another (/looks?limit=8).
+  const looks = data.stage.looks.length >= 3 ? data.stage.looks : (studio.length >= 3 ? studio : data.all.looks).slice(0, 5);
+  const message = data.stage.looks.length >= 3 ? data.stage.message : data.all.message;
   return (
     <section className="look-section" aria-labelledby="look-section-title">
       <LookStage looks={looks} />
@@ -44,15 +48,18 @@ function ShopTheLook() {
  * title bar and three traffic-light dots, the model in the middle with a blue selection box around the garment, the
  * label pair either side and a blue pill button. `box` is the garment in the photo, in % of the 3:4 picture
  * (left, top, width, height). The category is found by name in /api/storefront, so its id does not matter.
+ * Kept by the owner after the unslop polish (01/12/2026: "Khôi phục kiểu cũ").
  */
 const DROP_WINDOWS = [
   // The owner's own product photos (25/11/2026), copied as 3:4 JPGs; each box measured with the clothes segmentation model.
   { title: 'ÁO', caption: 'ÁO', category: 'Áo thun', image: 'drop-ao.jpg', alt: 'Người mẫu mặc áo baby tee xanh chanh in chữ H.D.S', box: [32, 18, 38, 31] },
   { title: 'QUẦN', caption: 'QUẦN', category: 'Quần jeans', image: 'drop-quan.jpg', alt: 'Người mẫu mặc quần jeans ống rộng in họa tiết graffiti', box: [29, 38, 42, 47] },
   { title: 'ÁO KHOÁC', caption: 'ÁO KHOÁC', category: 'Áo khoác', image: 'drop-ao-khoac.jpg', alt: 'Người mẫu mặc áo khoác da nâu', box: [29, 17, 45, 34] },
-  // The red canvas bag reaches the left edge of the photo, so it is shown whole ("contain") instead of cropped.
+  // The red canvas bag reaches the left edge of the photo, so it is shown whole ("contain") instead of cropped. The studio
+  // photo had a grey wall that showed as a grey box in the white window: drop-phu-kien-cut.jpg is the same photo cut out
+  // onto white with the segmentation model of scripts/make_cutouts.py (owner, 01/12/2026: "sửa ảnh này lại").
   // Since 26/11/2026 bags and accessories are two categories (Túi, Phụ kiện): this window opens both (group page).
-  { title: 'PHỤ KIỆN', caption: 'PHỤ KIỆN', category: 'Túi & phụ kiện', group: 'accessory', image: 'drop-phu-kien.jpg', alt: 'Người mẫu đeo túi canvas đỏ trên vai', box: [1, 54, 77, 46], whole: true },
+  { title: 'PHỤ KIỆN', caption: 'PHỤ KIỆN', category: 'Túi & phụ kiện', group: 'accessory', image: 'drop-phu-kien-cut.jpg', alt: 'Người mẫu đeo túi canvas đỏ trên vai', box: [1, 54, 77, 46], whole: true },
 ] as const;
 /**
  * The window shows the photo a little narrower than 3:4 (DROP_CROP % of white cut from each side, plus.css aspect-ratio .54),
@@ -106,18 +113,32 @@ function StyleCorner() {
   );
 }
 
-/** A sideways row of product cards with "Mua ngay" / "Thêm vào giỏ" and two arrows (New Arrivals, Best Sellers). */
+/**
+ * A sideways row of product cards with "Mua ngay" / "Thêm vào giỏ" and two arrows (New Arrivals, Best Sellers). Embla
+ * Carousel moves it (plan 2026-12-02-frontend-libraries): drag or swipe, a page of cards per arrow, the arrows switched off
+ * at either end. With reduced motion the arrows jump instead of gliding. A click on a card after a drag is not a click.
+ */
 function ProductRail({ id, items, onQuick, label }: { id: string; items: Product[]; onQuick: (id: number) => void; label: string }) {
-  const rail = useRef<HTMLDivElement>(null);
-  const scrollRail = (direction: number) => rail.current?.scrollBy({ left: direction * (rail.current.clientWidth * 0.8), behavior: motionAllowed() ? 'smooth' : 'instant' });
+  const [viewport, embla] = useEmblaCarousel({ align: 'start', containScroll: 'trimSnaps', slidesToScroll: 'auto', skipSnaps: true });
+  const [edges, setEdges] = useState({ prev: false, next: true });
+  useEffect(() => {
+    if (!embla) return;
+    const update = () => setEdges({ prev: embla.canScrollPrev(), next: embla.canScrollNext() });
+    update();
+    embla.on('select', update).on('reInit', update);
+    return () => { embla.off('select', update).off('reInit', update); };
+  }, [embla]);
+  const scrollRail = (direction: number) => (direction < 0 ? embla?.scrollPrev(!motionAllowed()) : embla?.scrollNext(!motionAllowed()));
   return (
     <div className="rail-wrap">
-      <div className="product-rail" id={id} ref={rail}>{items.map((p, index) => <ProductCard key={p.id} p={p} index={index} onQuick={onQuick} buy />)}</div>
+      <div className="product-rail is-embla" id={id} ref={viewport}>
+        <div className="product-rail-track">{items.map((p, index) => <ProductCard key={p.id} p={p} index={index} onQuick={onQuick} buy />)}</div>
+      </div>
       <div className="rail-controls">
         <span>Kéo ngang để khám phá thêm</span>
         <div>
-          <button data-rail={id} data-direction="-1" aria-label={`${label} trước`} onClick={() => scrollRail(-1)}><Icon name="arrow" /></button>
-          <button data-rail={id} data-direction="1" aria-label={`${label} tiếp theo`} onClick={() => scrollRail(1)}><Icon name="arrow" /></button>
+          <button data-rail={id} data-direction="-1" aria-label={`${label} trước`} disabled={!edges.prev} onClick={() => scrollRail(-1)}><Icon name="arrow" /></button>
+          <button data-rail={id} data-direction="1" aria-label={`${label} tiếp theo`} disabled={!edges.next} onClick={() => scrollRail(1)}><Icon name="arrow" /></button>
         </div>
       </div>
     </div>
@@ -144,12 +165,14 @@ export default function Home() {
 
   // Order (owner's homepage plan, 22/11/2026), under the announcement bar (01) and header (02) from Layout.tsx:
   // 03 campaign hero (one campaign photo at a time) → 04 shop by category (with the running strip above it) → 05 shop the look →
-  // 06 new arrivals → featured items picture → best sellers → style corner (added 23/11/2026) → 07 brand / editorial → 08 footer.
+  // 06 new arrivals / best sellers (one block with two tabs since 02/12/2026) → featured items picture → style corner (added 23/11/2026) → short film and a few words on HỲ.MA (29/11/2026) → 07 brand / editorial → 08 footer.
   // The Hybrid picks live on /danh-rieng-cho-ban.
   return (
     <>
       {/* 03 Hero (owner's spec 2.2): a full-screen fashion campaign, NEW SEASON DROP and SHOP NOW (CampaignHero.tsx). */}
       <CampaignHero onSettled={settleHero} />
+      {/* A running or coming sale program, one slim line (plan 2026-12-05-admin-l3-sales-campaigns); hidden otherwise. */}
+      <FlashSaleBand />
       <DropStrip />
       <section className="container section category-section">
         {/* Heading as in the owner's spec image (22/11/2026), in Vietnamese since 26/11/2026: mono words, an italic "theo", a mono link. */}
@@ -173,7 +196,9 @@ export default function Home() {
                   <div className="drop-stage">
                     <span className="drop-side drop-side-left" aria-hidden="true">HỲ.MA/THU ĐÔNG 26</span>
                     <div className={whole ? 'drop-photo is-whole' : 'drop-photo'}>
-                      <Img src={'/static/images/' + image} alt={alt} loading="lazy" width={960} height={1280} sizes="(max-width: 700px) 60vw, (max-width: 1100px) 30vw, 14vw" />
+                      {/* `sizes` is the width the photo is really drawn at (it fills 98% of the window, cropped to 3:4, so about a
+                          quarter of the page on desktop): the old 14vw made the browser pick the 480px copy and blur it (01/12/2026). */}
+                      <Img src={'/static/images/' + image} alt={alt} loading="lazy" width={960} height={1280} sizes="(max-width: 700px) 100vw, (max-width: 1199px) 60vw, 26vw" />
                       <span className="drop-select" aria-hidden="true" style={dropBox(box, whole)}><i /><i /><i /><i /></span>
                     </div>
                     <span className="drop-side drop-side-right" aria-hidden="true">HÀNG MỚI</span>
@@ -189,38 +214,75 @@ export default function Home() {
         </div>
       </section>
       <ShopTheLook />
-      <section className="container section new-section" aria-labelledby="new-section-title">
-        <div className="shop-cat-head">
-          <h2 className="shop-cat-title" id="new-section-title">Hàng <em>mới</em> về</h2>
-          <A href="/san-pham?sort=newest" className="shop-cat-all">TẤT CẢ HÀNG MỚI <Icon name="arrow" /></A>
-        </div>
-        <span className="list-basis"><Icon name="filter" /> Mới nhất trước · không phải gợi ý AI</span>
-        <ProductRail id="new-rail" items={latest} onQuick={openQuick} label="Thiết kế mới" />
-      </section>
-      {/* Featured items (owner's campaign picture, 23/11/2026): one full-width image under New Arrivals; the whole picture,
-          its SHOP NOW included, opens the most viewed designs. */}
+      {/* New arrivals and best sellers share one block (02/12/2026, to shorten the home page): two tabs over one rail, each
+          list still its own query and its own note that it is not an AI ranking. */}
+      <HomeRails latest={latest} best={data.best.items} onQuick={openQuick} />
+      {/* Featured items (owner's campaign picture, 23/11/2026): one full-width image; the whole picture opens the most viewed
+          designs. The English title printed in the picture sits under a Vietnamese label (02/12/2026); the file is unchanged. */}
       <section className="featured-banner" aria-labelledby="featured-banner-title">
-        <h2 className="visually-hidden" id="featured-banner-title">Featured items</h2>
-        <A href="/san-pham?sort=popular" className="featured-banner-link" aria-label="Featured items: mua ngay các thiết kế nổi bật">
-          <Img src="/static/images/featured-items.jpg" alt="Featured items: người mẫu áo thun kẻ sọc, mũ đỏ và bốn bộ phối streetwear trong khung cửa sổ trên nền đỏ sẫm" loading="lazy" width={2048} height={1152} sizes="100vw" />
+        <h2 className="visually-hidden" id="featured-banner-title">Thiết kế nổi bật</h2>
+        <A href="/san-pham?sort=popular" className="featured-banner-link" aria-label="Thiết kế nổi bật: xem các thiết kế được xem nhiều nhất">
+          <Img src="/static/images/featured-items.jpg" alt="Thiết kế nổi bật: người mẫu áo thun kẻ sọc, mũ đỏ và bốn bộ phối streetwear trong khung cửa sổ trên nền đỏ sẫm" loading="lazy" width={2048} height={1152} sizes="100vw" />
+          <span className="featured-banner-label" aria-hidden="true">
+            <small>Tuyển chọn HỲ.MA</small>
+            <b>Thiết kế <em>nổi bật</em></b>
+            <i>Xem ngay <Icon name="arrow" /></i>
+          </span>
         </A>
       </section>
-      {/* Best sellers (owner, 23/11/2026: "BEST SELLERS Sản phẩm bán chạy"): the designs bought most often, from the purchase
-          events (sort=bestselling), not an AI ranking. */}
-      {data.best.items.length > 0 && (
-        <section className="container section best-section" aria-labelledby="best-section-title">
-          <div className="shop-cat-head">
-            <h2 className="shop-cat-title" id="best-section-title">Bán <em>chạy</em> nhất</h2>
-            <A href="/san-pham?sort=bestselling" className="shop-cat-all">TẤT CẢ BÁN CHẠY <Icon name="arrow" /></A>
-          </div>
-          <span className="list-basis"><Icon name="filter" /> Sản phẩm bán chạy · theo số lượt mua, không phải gợi ý AI</span>
-          <ProductRail id="best-rail" items={data.best.items} onQuick={openQuick} label="Thiết kế bán chạy" />
-        </section>
-      )}
       <StyleCorner />
+      {/* The shop's short film beside a few words on HỲ.MA (owner, 29/11/2026), just above the journal (HomeFilms.tsx). */}
+      <HomeFilms total={summary.total} />
       {/* 07 The journal (owner, 26/11/2026: in place of the brand block, "Những câu chuyện – CHUYỆN HỲ.MA"), then the footer. */}
       <HomeStories />
     </>
+  );
+}
+
+/** New arrivals and best sellers as two folder tabs over one panel (owner's sample, 03/12/2026; two tabs since 02/12/2026).
+ *  The chosen tab is white and joins the panel, the other is grey. The panel has a centred title and note, then the same
+ *  rail of photo cards as before (image hover, "Thêm vào giỏ" / "Mua ngay"); the rail is rebuilt for each list so the
+ *  carousel starts at its first card. Arrow keys move between the tabs. Best sellers drop out when nothing has sold yet. */
+function HomeRails({ latest, best, onQuick }: { latest: Product[]; best: Product[]; onQuick: (id: number) => void }) {
+  const tabs = [
+    { key: 'new', label: 'Hàng mới về', icon: 'clock', items: latest, href: '/san-pham?sort=newest', all: 'TẤT CẢ HÀNG MỚI',
+      title: 'Thiết kế mới nhất của HỲ.MA', basis: 'Mới nhất trước · không phải gợi ý AI', rail: 'Thiết kế mới' },
+    { key: 'best', label: 'Bán chạy nhất', icon: 'flame', items: best, href: '/san-pham?sort=bestselling', all: 'TẤT CẢ BÁN CHẠY',
+      title: 'Được mua nhiều nhất', basis: 'Sản phẩm bán chạy · theo số lượt mua, không phải gợi ý AI', rail: 'Thiết kế bán chạy' },
+  ].filter(tab => tab.items.length > 0);
+  const [active, setActive] = useState(0);
+  if (!tabs.length) return null;
+  const tab = tabs[Math.min(active, tabs.length - 1)];
+  const move = (event: React.KeyboardEvent, index: number) => {
+    const step = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0;
+    if (!step) return;
+    event.preventDefault();
+    const next = (index + step + tabs.length) % tabs.length;
+    setActive(next);
+    document.getElementById(`home-rails-tab-${tabs[next].key}`)?.focus();
+  };
+  return (
+    <section className="container section new-section home-rails" aria-labelledby="new-section-title">
+      <h2 className="visually-hidden" id="new-section-title">Hàng mới về và bán chạy nhất</h2>
+      <div className="home-rails-folder">
+        <div className="home-rails-tabs" role="tablist" aria-label="Danh sách sản phẩm">
+          {tabs.map((t, i) => (
+            <button key={t.key} type="button" role="tab" id={`home-rails-tab-${t.key}`} className="home-rails-tab" aria-selected={t === tab}
+              aria-controls="home-rails-panel" tabIndex={t === tab ? 0 : -1} onClick={() => setActive(i)} onKeyDown={event => move(event, i)}>
+              <Icon name={t.icon} /><span className="home-rails-label">{t.label}</span>
+            </button>
+          ))}
+        </div>
+        <div id="home-rails-panel" className="home-rails-panel" role="tabpanel" aria-labelledby={`home-rails-tab-${tab.key}`} data-list={tab.key}>
+          <div className="home-rails-intro">
+            <h3>{tab.title}</h3>
+            <span className="list-basis">{tab.basis}</span>
+          </div>
+          <ProductRail key={tab.key} id={`${tab.key}-rail`} items={tab.items} onQuick={onQuick} label={tab.rail} />
+          <A href={tab.href} className="shop-cat-all home-rails-all">{tab.all} <Icon name="arrow" /></A>
+        </div>
+      </div>
+    </section>
   );
 }
 
@@ -231,7 +293,7 @@ function HomeStories() {
   if (!data?.length) return null;
   return (
     <section className="container section home-stories" aria-labelledby="home-stories-title">
-      <span className="small-label home-stories-kicker">CHUYỆN HỲ.MA</span>
+      <span className="small-label home-stories-kicker">Chuyện HỲ.MA</span>
       <div className="shop-cat-head">
         <h2 className="shop-cat-title" id="home-stories-title">Những <em>câu</em> chuyện</h2>
         <A href="/cam-hung" className="shop-cat-all">TẤT CẢ BÀI VIẾT <Icon name="arrow" /></A>

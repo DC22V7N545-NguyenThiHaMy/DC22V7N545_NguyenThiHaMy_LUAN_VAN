@@ -25,6 +25,11 @@ def fold(text: str) -> str:
     return ' '.join(re.findall(r'\w+', text))
 
 
+def slugify(text: str, fallback: str = 'muc') -> str:
+    """'Thu Đông 2026' -> 'thu-dong-2026': folded words joined by hyphens, at most 100 characters (collections, articles)."""
+    return '-'.join(fold(text).split())[:100].strip('-') or fallback
+
+
 def lower(text: str) -> str:
     """Lower case with the accents kept, punctuation as spaces: 'Đầm hoa Rosalie!' → 'đầm hoa rosalie'."""
     return ' '.join(re.findall(r'\w+', unicodedata.normalize('NFC', text or '').lower()))

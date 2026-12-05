@@ -20,7 +20,7 @@ Dữ liệu seed, đơn hàng, thanh toán là mô phỏng và phải luôn đư
 | Database | PostgreSQL 17 (database `hyma`, driver `psycopg`) qua SQLAlchemy 2.0 (`Mapped`/`mapped_column`); SQLite (WAL, foreign keys ON) vẫn được hỗ trợ, là mặc định khi chạy test |
 | Auth | Argon2 (argon2-cffi), session token ngẫu nhiên lưu SHA-256 trong DB, cookie `hyma_session` HttpOnly |
 | AI | NumPy, SciPy CSR, scikit-learn cosine; item-CF, ALS (`app/ai/als.py`, NumPy thuần), CLIP `openai/clip-vit-base-patch32` (mặc định) hoặc SigLIP/SigLIP 2 qua `CLIP_MODEL`, PyTorch + transformers trên CPU |
-| Frontend | React 19 + TypeScript + Vite + react-router trong `frontend/`, build ra `app/static/dist/` (đã commit) và phục vụ qua `app/templates/react.html`; CSS thuần dùng chung ở `app/static/css`. JS thuần cũ (`base.html` + `app/static/js/`) là **phương án dự phòng**: tự dùng khi chưa có build hoặc đặt `FRONTEND=legacy` |
+| Frontend | React 19 + TypeScript + Vite + react-router trong `frontend/` (thư viện giao diện từ 02/12/2026: lucide-react cho biểu tượng, Recharts cho biểu đồ quản trị, Embla Carousel cho slider sản phẩm trang chủ), build ra `app/static/dist/` (đã commit) và phục vụ qua `app/templates/react.html`; CSS thuần dùng chung ở `app/static/css`. JS thuần cũ (`base.html` + `app/static/js/`) là **phương án dự phòng**: tự dùng khi chưa có build hoặc đặt `FRONTEND=legacy` |
 | Test | pytest + FastAPI TestClient; Playwright (tùy chọn, dev) cho QA trình duyệt |
 | Migration | Alembic (`alembic.ini`, `db_migrations/`) chạy sau `create_all` + `migrate()` cũ qua `upgrade_database()` |
 | Đóng gói / CI | `Dockerfile` + `docker-compose.yml` (CPU-only torch, chưa chạy thử trong repo này); GitHub Actions `.github/workflows/ci.yml` |
@@ -79,6 +79,7 @@ Lint chỉ bắt lỗi, không đổi style. Không có formatter: **không ch�
 | `prepare_fashion_dataset.py`, `download_images.py` | Tải từ Internet, ghi đè ảnh trong `app/static/images/` |
 | `*_qa.py`, `final_snapshots.py` | Cần server đang chạy + Chrome; ghi đè ảnh trong `artifacts/` (có commit) |
 | `assign_seasons.py` | Mặc định chỉ đọc, ghi `data/seasons-<ngày>.csv`; `--apply <csv>` ghi cột `products.season` vào database đang dùng |
+| `simulate_searches.py` | Mặc định chỉ đọc, in số lượt tìm sẽ tạo; `--apply` xóa rồi ghi lại các dòng `search_logs` mô phỏng (giữ lượt tìm thật) vào database đang dùng |
 | `init_db.py`, `export_catalog.py`, `preprocess.py` | Ít rủi ro (create_all / xuất CSV) |
 
 ## 6. Quy tắc bắt buộc (tóm tắt — chi tiết trong `.claude/rules/`)

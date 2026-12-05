@@ -1,21 +1,22 @@
-import { useEffect, useMemo, useState, type FormEvent } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { useLocation } from 'react-router';
 import { api } from '../api';
 import { ClothesLine, lineTitle } from '../components/ClothesLine';
+import { hasPolaroidBoard, PolaroidBoard } from '../components/PolaroidBoard';
 import { Breadcrumb, EmptyState, ErrorState, MonoTitle, PageLoading, ProductGrid } from '../components/common';
 import { useQuickView } from '../components/ProductDetail';
 import { useApp } from '../context';
-import { colorHex, GENDERS, genderLabel, groupPageLabel, money, SEASONS, seasonLabel, STYLES } from '../format';
+import { categoryTree, colorHex, GENDERS, genderLabel, groupPageLabel, money, motionAllowed, SEASONS, seasonLabel, STYLES } from '../format';
 import { useAsync } from '../hooks/useAsync';
 import { usePageReady } from '../hooks/usePageReady';
 import { Icon } from '../icons';
-import type { Tracking } from '../track';
+import { useSearchLog, type Tracking } from '../track';
 import type { ProductPage, SemanticResult } from '../types';
 
 const PRICES: [string, string][] = [['', 'Tất cả mức giá'], ['700000', 'Dưới 700.000đ'], ['1000000', 'Dưới 1.000.000đ'], ['1500000', 'Dưới 1.500.000đ'], ['2500000', 'Dưới 2.500.000đ']];
 const SIZES = ['S', 'M', 'L', 'XL', 'Freesize', '35', '36', '37', '38', '39'];
 // Under a clothesline (owner's spec images, 23/11/2026) the sort reads in capitals, newest first by default.
-const LINE_SORTS: [string, string][] = [['newest', 'MỚI NHẤT'], ['featured', 'SẢN PHẨM NỔI BẬT'], ['popular', 'ĐƯỢC YÊU THÍCH'], ['bestselling', 'BÁN CHẠY NHẤT'], ['price-asc', 'GIÁ THẤP ĐẾN CAO'], ['price-desc', 'GIÁ CAO ĐẾN THẤP']];
+const LINE_SORTS: [string, string][] = [['newest', 'Mới nhất'], ['featured', 'Sản phẩm nổi bật'], ['popular', 'Được yêu thích'], ['bestselling', 'Bán chạy nhất'], ['price-asc', 'Giá thấp đến cao'], ['price-desc', 'Giá cao đến thấp']];
 
 /** The two grid sizes of the clothesline pages: big cards (4 a row, 2 on a phone) or small ones (6 a row, 3 on a phone). */
 function DensityIcon({ dense }: { dense: boolean }) {
@@ -35,33 +36,45 @@ interface PageHead { title: string; motto: string; text: string }
  * Title, motto and one line for the catalog head, chosen from the filters (owner's request, 21/11/2026: every page its
  * own words). The first filter that has its own page wins: search, audience, season, category, style, sale, then order.
  */
+/** The whole catalog's title; any other title (a category, a season, a style, a sort, a search) is also the breadcrumb's last
+ *  step (unslop, 01/12/2026). Collection titles match their names in the "Bộ sưu tập" menu. */
+const ALL_TITLE = 'Khám phá mọi thiết kế';
+/** What each style page holds, in plain words (they all used to say the same line). */
+const STYLE_TEXT: Record<string, string> = {
+  'Nữ tính': 'Đầm, chân váy và áo kiểu với bèo, nơ, hoa nhí và gam màu dịu.',
+  'Thanh lịch': 'Sơ mi, blazer, đầm suông và quần tây đường cắt gọn, màu trung tính.',
+  'Tối giản': 'Phom đơn giản, ít chi tiết, màu trơn dễ phối với nhau.',
+  'Năng động': 'Áo thun, hoodie, quần short và giày thể thao để mặc suốt ngày dài.',
+  'Đường phố': 'Áo in đồ họa, jeans ống rộng và phom oversize.',
+  'Cổ điển': 'Caro, chấm bi, len dệt và những phom dáng của các thập niên trước.',
+};
 function pageHead(params: URLSearchParams, categoryName?: string, categoryText?: string): PageHead {
   const q = params.get('q');
-  if (q) return { title: `Kết quả cho “${q}”`, motto: 'Bạn gọi tên, HỲ.MA tìm.', text: 'Có dấu hay không dấu đều hiểu. Thêm một màu hoặc chất liệu, như “đầm đỏ”, để tìm trúng hơn.' };
+  if (q) return { title: `Kết quả cho “${q}”`, motto: 'Bạn gọi tên, HỲ.MA tìm', text: 'Có dấu hay không dấu đều hiểu. Thêm một màu hoặc chất liệu, như “đầm đỏ”, để tìm trúng hơn.' };
   switch (params.get('gender') || '') {
-    case 'Nữ': return { title: 'Nét riêng của nàng', motto: 'Dịu dàng là lựa chọn, không phải giới hạn.', text: 'Những đường may ôm lấy dáng người, để bạn bước ra ngoài với phiên bản mình thích nhất.' };
-    case 'Phụ kiện': return { title: 'Chi tiết làm nên khác biệt', motto: 'Chi tiết nhỏ, dấu ấn lớn.', text: 'Một chiếc túi, một đôi giày, một điểm sáng nơi cổ tay. Đủ để cả bộ đồ nói khác đi.' };
+    case 'Nữ': return { title: 'Nét riêng của nàng', motto: 'Dịu dàng là lựa chọn, không phải giới hạn', text: 'Những đường may ôm lấy dáng người, để bạn bước ra ngoài với phiên bản mình thích nhất.' };
+    case 'Phụ kiện': return { title: 'Chi tiết làm nên khác biệt', motto: 'Chi tiết nhỏ, dấu ấn lớn', text: 'Một chiếc túi, một đôi giày, một điểm sáng nơi cổ tay. Đủ để cả bộ đồ nói khác đi.' };
   }
   switch (params.get('season') || '') {
-    case 'Xuân': return { title: 'Tủ đồ mùa xuân', motto: 'Mặc như một buổi sáng đầu xuân.', text: 'Chất liệu nhẹ tênh, sắc màu tươi tắn, sẵn sàng cho mọi cuộc hẹn khi trời ấm dần.' };
-    case 'Hạ': return { title: 'Tủ đồ mùa hạ', motto: 'Nắng gắt, phong cách thì không.', text: 'Vải mỏng, phom thoáng, gam màu mát mắt. Nhẹ nhõm từ sáng đến tối.' };
-    case 'Thu': return { title: 'Tủ đồ mùa thu', motto: 'Trầm một chút, sâu một chút.', text: 'Gam màu đất và những lớp áo mỏng xếp tầng, vừa đủ ấm cho những chiều se gió.' };
-    case 'Đông': return { title: 'Tủ đồ mùa đông', motto: 'Ấm áp không có nghĩa là cồng kềnh.', text: 'Áo khoác dáng chuẩn, len mềm và những lớp mặc giữ ấm mà vẫn thanh lịch.' };
-    case 'Quanh năm': return { title: 'Mặc đẹp quanh năm', motto: 'Những món không bao giờ lỗi mùa.', text: 'Nền móng của mọi tủ đồ đẹp: dễ phối, bền dáng, mặc được suốt mười hai tháng.' };
+    case 'Xuân': return { title: 'Tủ đồ mùa xuân', motto: 'Mặc như một buổi sáng đầu xuân', text: 'Chất liệu nhẹ tênh, sắc màu tươi tắn, sẵn sàng cho mọi cuộc hẹn khi trời ấm dần.' };
+    case 'Hạ': return { title: 'Tủ đồ mùa hạ', motto: 'Nắng gắt, phong cách thì không', text: 'Vải mỏng, phom thoáng, gam màu mát mắt. Nhẹ nhõm từ sáng đến tối.' };
+    case 'Thu': return { title: 'Tủ đồ mùa thu', motto: 'Trầm một chút, sâu một chút', text: 'Gam màu đất và những lớp áo mỏng xếp tầng, vừa đủ ấm cho những chiều se gió.' };
+    case 'Đông': return { title: 'Tủ đồ mùa đông', motto: 'Ấm áp không có nghĩa là cồng kềnh', text: 'Áo khoác dáng chuẩn, len mềm và những lớp mặc giữ ấm mà vẫn thanh lịch.' };
+    case 'Quanh năm': return { title: 'Mặc đẹp quanh năm', motto: 'Những món không bao giờ lỗi mùa', text: 'Nền móng của mọi tủ đồ đẹp: dễ phối, bền dáng, mặc được suốt mười hai tháng.' };
   }
   const group = groupPageLabel(params.get('group') || '');
-  if (group && !params.get('category')) return { title: group, motto: 'Tuyển chọn kỹ, không chọn nhiều.', text: `${group} của HỲ.MA trên một trang. Lọc theo size, màu hoặc mức giá để gặp đúng món của bạn.` };
+  if (group && !params.get('category')) return { title: group, motto: 'Tuyển chọn kỹ, không chọn nhiều', text: `${group} của HỲ.MA trên một trang. Lọc theo size, màu hoặc mức giá để gặp đúng món của bạn.` };
   // The category's own description (edited in the admin) when it has one (owner, 26/11/2026).
-  if (params.get('category') && categoryName) return { title: categoryName, motto: 'Tuyển chọn kỹ, không chọn nhiều.', text: categoryText?.trim() || `Mọi thiết kế ${categoryName.toLowerCase()} của HỲ.MA. Lọc theo size, màu hoặc mức giá để gặp đúng món của bạn.` };
+  if (params.get('category') && categoryName) return { title: categoryName, motto: 'Tuyển chọn kỹ, không chọn nhiều', text: categoryText?.trim() || `Mọi thiết kế ${categoryName.toLowerCase()} của HỲ.MA. Lọc theo size, màu hoặc mức giá để gặp đúng món của bạn.` };
   const style = params.get('style');
-  if (style) return { title: `Phong cách ${style.toLowerCase()}`, motto: 'Mặc điều bạn yêu. Yêu điều bạn mặc.', text: `Tinh thần ${style.toLowerCase()} trong từng đường may, từ ly cà phê sáng đến buổi hẹn tối.` };
-  if (params.get('sale') === 'true') return { title: 'Ưu đãi đang mở', motto: 'Gu vẫn vậy, giá dễ thương hơn.', text: 'Giá gốc gạch ngang ngay bên cạnh, để bạn thấy rõ mình tiết kiệm được bao nhiêu.' };
+  if (style) return { title: `Phong cách ${style.toLowerCase()}`, motto: 'Mặc điều bạn yêu, yêu điều bạn mặc', text: STYLE_TEXT[style] ?? `Các thiết kế phong cách ${style.toLowerCase()} của HỲ.MA. Lọc theo size, màu, mùa hoặc mức giá.` };
+  if (params.get('sale') === 'true') return { title: 'Đang ưu đãi', motto: 'Gu vẫn vậy, giá dễ thương hơn', text: 'Giá gốc gạch ngang ngay bên cạnh, để bạn thấy rõ mình tiết kiệm được bao nhiêu.' };
   switch (params.get('sort')) {
-    case 'newest': return { title: 'Một mùa cảm hứng mới', motto: 'Vừa cập bến HỲ.MA.', text: 'Những thiết kế mới nhất, món về sau cùng đứng đầu. Ghé sớm để là người chọn trước.' };
-    case 'bestselling': return { title: 'Được chọn nhiều nhất', motto: 'Được chọn, rồi được chọn lại.', text: 'Những thiết kế có nhiều lượt mua nhất trên HỲ.MA, xếp từ cao xuống thấp.' };
-    case 'popular': return { title: 'Được yêu thích nhất', motto: 'Nơi mọi ánh nhìn dừng lại.', text: 'Xếp theo lượt xem, lượt thích, thêm vào giỏ và lượt mua trên HỲ.MA.' };
+    case 'newest': return { title: 'Hàng mới về', motto: 'Vừa cập bến HỲ.MA', text: 'Những thiết kế mới nhất, món về sau cùng đứng đầu. Ghé sớm để là người chọn trước.' };
+    case 'bestselling': return { title: 'Bán chạy nhất', motto: 'Được chọn, rồi được chọn lại', text: 'Những thiết kế có nhiều lượt mua nhất trên HỲ.MA, xếp từ cao xuống thấp.' };
+    case 'popular': return { title: 'Được yêu thích nhất', motto: 'Nơi mọi ánh nhìn dừng lại', text: 'Xếp theo lượt xem, lượt thích, thêm vào giỏ và lượt mua trên HỲ.MA.' };
   }
-  return { title: 'Khám phá mọi thiết kế', motto: 'Chọn có chủ đích. Mặc có phong cách.', text: 'Một thiết kế đúng gu có thể làm đẹp cả một ngày.' };
+  return { title: ALL_TITLE, motto: 'Tuyển chọn Thu Đông 2026', text: 'Áo, quần, đầm, túi và giày của mùa Thu Đông 2026. Lọc theo size, màu, mùa hoặc mức giá.' };
 }
 
 export default function Catalog() {
@@ -77,9 +90,19 @@ export default function Catalog() {
   const [dense, setDense] = useState(() => { try { return localStorage.getItem('hyma_line_dense') === '1'; } catch { return false; } });
   const chooseDense = (value: boolean) => { setDense(value); try { localStorage.setItem('hyma_line_dense', value ? '1' : '0'); } catch { /* private window */ } };
 
+  // The top of the product column: a page change scrolls back to it (owner, 29/11/2026: the page "đứng yên" at the
+  // numbers, so only the highlighted number seemed to move).
+  const listTop = useRef<HTMLDivElement>(null);
+  // The filter column scrolls on its own; it goes back to its top on a reload, another results page, or a visit from
+  // elsewhere (a menu link, Back), but stays put while the visitor picks filters in it (owner, 01/12/2026).
+  // The filter form is rebuilt on every address change (key={search}), which empties the column for a moment and drops
+  // its scroll to 0; a filter change remembers the position here and puts it back.
+  const sidebar = useRef<HTMLElement>(null);
+  const keepSidebar = useRef<number | null>(null);
   const q = params.get('q') || '';
+  const group = params.get('group') || '';
   const semantic = params.get('ai') === '1' && q.length >= 2;
-  const { data, error, reload } = useAsync(async (): Promise<ProductPage & { meaning?: SemanticResult }> => {
+  const { data, error, reload, loading } = useAsync(async (): Promise<ProductPage & { meaning?: SemanticResult }> => {
     if (semantic) {
       const meaning = await api<SemanticResult>(`/search/semantic?q=${encodeURIComponent(q)}&k=24`);
       return { items: meaning.items, total: meaning.items.length, page: 1, pages: 1, meaning };
@@ -90,6 +113,8 @@ export default function Catalog() {
     if (lineMode && !apiParams.get('sort')) apiParams.set('sort', 'newest');
     return api<ProductPage>('/products?' + apiParams);
   }, [search]);
+  // The admin's keyword chart counts a search once its words have settled and its results are shown (FR3 of the plan).
+  useSearchLog(q, semantic ? 'ai' : 'keyword', data && !loading ? data.total : null, (Number(params.get('page')) || 1) === 1);
   const tracking = useMemo<Tracking | undefined>(() => (q ? { slot: 'search', method: semantic ? 'semantic' : 'keyword' } : undefined), [q, semantic]);
   // The page's entry fade runs when the filters change, not on every letter typed in the search box.
   const readyKey = new URLSearchParams(search); readyKey.delete('q'); readyKey.delete('page');
@@ -120,10 +145,27 @@ export default function Catalog() {
 
   /** `replace`: typing in the search box replaces the history entry, so Back leaves the search instead of undoing letters. */
   function updateQuery(changes: Record<string, string>, replace = false) {
+    keepSidebar.current = changes.page ? null : sidebar.current?.scrollTop ?? null;
     const next = new URLSearchParams(window.location.search);
     Object.entries(changes).forEach(([key, value]) => (value ? next.set(key, value) : next.delete(key)));
     go(window.location.pathname + (next.size ? '?' + next : ''), { scroll: false, replace });
   }
+
+  /** Another page of results: the new list loads where the old one was, and the view goes back to its top, under the sticky header. */
+  function goToPage(n: number) {
+    updateQuery({ page: n > 1 ? String(n) : '' });
+    const top = listTop.current;
+    if (!top) return;
+    const header = document.querySelector('.header')?.getBoundingClientRect().bottom ?? 0;
+    window.scrollTo({ top: Math.max(0, top.getBoundingClientRect().top + window.scrollY - Math.max(0, header) - 16), behavior: motionAllowed() ? 'smooth' : 'instant' });
+  }
+
+  // Runs once the column exists (after the first data) and on every change of the address.
+  const loaded = !!data;
+  useLayoutEffect(() => {
+    if (sidebar.current) sidebar.current.scrollTop = keepSidebar.current ?? 0;
+    keepSidebar.current = null;
+  }, [search, loaded]);
 
   if (error) return <ErrorState error={error} onRetry={reload} />;
   if (!data) return <PageLoading label="Đang tải bộ sưu tập…" />;
@@ -137,7 +179,7 @@ export default function Catalog() {
       : key === 'max_price' ? 'Dưới ' + money(+value)
       : key === 'season' ? seasonLabel(value)
       : key === 'group' ? groupPageLabel(value)
-      : key === 'sale' ? 'Đang có ưu đãi' : value;
+      : key === 'sale' ? 'Đang ưu đãi' : value;  // the page's own title (unslop, 02/12/2026)
     return { key, label: name || value };
   });
 
@@ -166,11 +208,12 @@ export default function Catalog() {
   );
   return (
     <section className="container page-space catalog-page">
-      <Breadcrumb label="Bộ sưu tập" />
+      {/* One name for this page across the shop: "Sản phẩm", as in the menu and on product pages; a category or group adds its name (unslop, 01/12/2026). */}
+      <Breadcrumb label={head.title === ALL_TITLE ? 'Sản phẩm' : head.title} previous={head.title !== ALL_TITLE} />
       {/* Compact head (owner's request, 21/11/2026): the title on one line with the intro beside it, so the first screen
           already shows products; its motto now stands beside the title instead of in a box below. Styles: .catalog-intro in plus.css. */}
       <div className="page-intro catalog-intro">
-        <span className="small-label">BỘ SƯU TẬP HỲ.MA</span>
+        <span className="small-label">Bộ sưu tập HỲ.MA</span>
         {/* Catalogue pages wear the clothesline's serif title (owner, 26/11/2026). When a clothesline is really drawn (it needs
             three hangers) the name is shown once, on the wire, and this h1 stays only for screen readers and the tab title
             (.catalog-page:has(.clothes-line) in editorial.css). */}
@@ -180,12 +223,15 @@ export default function Catalog() {
       </div>
       {/* Clothing categories open with their clothesline (owner, 23/11/2026); not bags, shoes or accessories, not a search. */}
       {lineMode && category && <ClothesLine categoryId={category.id} categoryName={category.name} />}
+      {/* The group pages (Tất cả áo / quần / đầm & váy, Túi & phụ kiện) open on a table of polaroids (owner's sample,
+          28/11/2026); not while searching or filtering by category. */}
+      {hasPolaroidBoard(group) && !q && !category && <PolaroidBoard group={group} />}
       {/* Under the clothesline only the bar changes (owner, 23/11/2026: "vẫn giữ bộ lọc y cũ, phần thanh đó chỉ chỉnh như ảnh"):
           Sắp xếp + the order in capitals, the count in the middle, two grid sizes on the right; filters and grid as before. */}
-      <div className="catalog-layout">
-        <aside className={`filter-sidebar ${filtersOpen ? 'mobile-open' : ''}`.trim()} id="filter-sidebar">
+      <div className="catalog-layout" id="catalog-results">
+        <aside ref={sidebar} className={`filter-sidebar ${filtersOpen ? 'mobile-open' : ''}`.trim()} id="filter-sidebar">
           <div className="filter-drawer-head">
-            <div><span className="small-label">CHỌN ĐÚNG GU CỦA BẠN</span><h2>Bộ lọc thiết kế</h2></div>
+            <div><span className="small-label">Chọn đúng gu của bạn</span><h2>Bộ lọc thiết kế</h2></div>
             <button className="icon-btn" data-studio-action="close-filters" aria-label="Đóng bộ lọc" onClick={() => setFiltersOpen(false)}><Icon name="close" /></button>
           </div>
           <form id="filter-form" key={search} onChange={onFilterChange} onSubmit={event => event.preventDefault()}>
@@ -207,7 +253,8 @@ export default function Catalog() {
               <h3>Danh mục <span>−</span></h3>
               <select name="category" aria-label="Danh mục" defaultValue={params.get('category') || ''}>
                 <option value="">Tất cả danh mục</option>
-                {categories.filter(c => c.count !== 0 || c.id === Number(params.get('category'))).map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
+                {/* As a tree (plan 2026-12-05-admin-l2-categories-collections): a parent, then its children set in; picking a parent shows its children's designs too. */}
+                {categoryTree(categories.filter(c => c.count !== 0 || c.id === Number(params.get('category')))).map(({ item: c, depth }) => <option key={c.id} value={c.id}>{depth ? `— ${c.name}` : c.name}</option>)}
               </select>
             </div>
             <div className="filter-group">
@@ -254,22 +301,22 @@ export default function Catalog() {
           </div>
         </aside>
         <button className="filter-scrim" data-studio-action="close-filters" aria-label="Đóng bộ lọc" onClick={() => setFiltersOpen(false)} />
-        <div>
+        <div ref={listTop}>
           <form className={`catalog-search ${params.get('ai') === '1' ? 'ai-mode' : ''}`.trim()} id="catalog-search" onSubmit={event => {
             event.preventDefault();
             updateQuery({ q: typed.trim(), page: '' });
           }}>
             <Icon name="search" />
-            <input name="q" type="search" autoComplete="off" placeholder={params.get('ai') === '1' ? 'Mô tả món bạn muốn, ví dụ: váy trắng đi biển…' : 'Tìm thiết kế bạn yêu…'} value={typed} onChange={event => setTyped(event.target.value)} aria-label="Tìm trong bộ sưu tập" />
+            <input name="q" type="search" autoComplete="off" placeholder={params.get('ai') === '1' ? 'Mô tả món bạn muốn, ví dụ: váy trắng đi biển…' : 'Tìm thiết kế'} value={typed} onChange={event => setTyped(event.target.value)} aria-label="Tìm trong bộ sưu tập" />
             <button type="button" className="ai-search-toggle" aria-pressed={params.get('ai') === '1'} data-action="toggle-ai-search"
               title="Tìm theo ý nghĩa câu mô tả bằng CLIP" onClick={() => {
                 updateQuery({ ai: params.get('ai') === '1' ? '' : '1', q: typed.trim(), page: '' });
-              }}><Icon name="sparkles" /> AI hiểu ý</button>
+              }}>AI hiểu ý</button>
             <button className="icon-btn" type="submit" aria-label="Tìm kiếm"><Icon name="arrow" /></button>
           </form>
           {data.meaning && (
             <div className="semantic-meaning" aria-live="polite">
-              <span className="small-label">HỲ.MA HIỂU LÀ</span>
+              <span className="small-label">HỲ.MA hiểu là</span>
               <div className="semantic-terms">
                 {data.meaning.terms.map(t => <span key={t.vi + t.en}><b>{t.vi}</b> → {t.en}</span>)}
                 {!data.meaning.terms.length && <span>Chưa nhận ra từ khóa thời trang nào. Thử mô tả loại đồ, màu sắc hoặc dịp mặc.</span>}
@@ -298,14 +345,23 @@ export default function Catalog() {
             <p className="semantic-suggest">Từ khóa không khớp tên sản phẩm? <button type="button" className="underlined" onClick={() => updateQuery({ ai: '1', page: '' })}><Icon name="sparkles" /> Thử tìm “{q}” bằng AI</button></p>
           )}
           {data.pages > 1 && (
-            <div className="pagination">
+            <nav className="pagination" aria-label="Phân trang">
+              <button type="button" className="page-step" data-page-step="prev" disabled={current <= 1} onClick={() => goToPage(current - 1)}>‹ Trước</button>
               {Array.from({ length: data.pages }, (_, i) => {
                 const n = i + 1;
-                const hidden = data.pages > 9 && n !== 1 && n !== data.pages && Math.abs(n - current) > 2;
-                return <button key={n} data-page={n} className={data.page === n ? 'active' : ''} aria-label={`Trang ${n}`} hidden={hidden} onClick={() => updateQuery({ page: String(n) })}>{n}</button>;
+                const isHidden = (k: number) => data.pages > 9 && k !== 1 && k !== data.pages && Math.abs(k - current) > 2;
+                const hidden = isHidden(n);
+                return (
+                  <span key={n} className="page-slot" hidden={hidden && isHidden(n - 1)}>
+                    {/* A run of hidden numbers shows as one "…", so the jump from 4 to 13 reads as a gap. */}
+                    {hidden && !isHidden(n - 1) && <span className="page-gap" aria-hidden="true">…</span>}
+                    <button type="button" data-page={n} className={data.page === n ? 'active' : ''} aria-label={`Trang ${n}`} aria-current={data.page === n ? 'page' : undefined} hidden={hidden} onClick={() => goToPage(n)}>{n}</button>
+                  </span>
+                );
               })}
+              <button type="button" className="page-step" data-page-step="next" disabled={current >= data.pages} onClick={() => goToPage(current + 1)}>Sau ›</button>
               <span className="page-description">Trang {current} / {data.pages}</span>
-            </div>
+            </nav>
           )}
         </div>
       </div>

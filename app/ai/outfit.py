@@ -91,8 +91,10 @@ def complete_look(db, product, alternatives=3):
     catalog = active_products(db)
     vectors = load_embeddings(db, catalog)
     look, clip = _slots_for(product, catalog, vectors, alternatives)
-    total = product.price + sum(slot['options'][0]['price'] for slot in look)
-    return {'anchor': serialize_product(product), 'slots': look, 'total': total, 'status': 'clip' if clip else 'rules',
+    anchor = serialize_product(product)
+    # The look's price is what it costs now (after a running sale program, services/pricing.py).
+    total = anchor['current_price'] + sum(slot['options'][0]['current_price'] for slot in look)
+    return {'anchor': anchor, 'slots': look, 'total': total, 'status': 'clip' if clip else 'rules',
             'message': 'Phối theo độ tương đồng thẩm mỹ CLIP, độ hài hòa màu sắc và phong cách.' if clip else 'Phối theo màu sắc và phong cách (CLIP chưa sẵn sàng cho sản phẩm này).'}
 
 # Shop the Look (owner's request 22/11/2026): a page of ready outfits built by the same scoring as complete_look.
@@ -106,32 +108,73 @@ def cutout_for(thumbnail):
     stem = Path(thumbnail or '').stem
     return f'/static/images/cutout/{stem}.webp' if stem and (CUTOUTS / f'{stem}.webp').is_file() else None
 
-def shop_the_look(db, who=None, limit=8, stage=False):
-    """`stage`: only looks whose main piece has a cut-out model (the home page's line-up of models)."""
+# The home stage's line-up (owner, 29/11/2026): the owner's eight cut-out models, in this order so that each look follows one
+# with another model and another colour: blue floral dress, cream puffer, red-orange ruffle dress (third, at the owner's
+# request), pink organza, lavender shirt, green eyelet dress, white tee with grey jeans, red fair isle knit set. Keyed by the
+# photo's name, as the cut-outs are; a cut-out not listed comes after them.
+STAGE_ORDER = ('sp566-1', 'sp697-1', 'sp569-1', 'sp538-1', 'sp354-1', 'sp561-1', 'sp166-1', 'sp559-1')
+# The /phoi-do lookbook's own line-up (owner, 29/11/2026: "không lấy các bộ phối của trang chủ nữa"): the owner's twelve
+# winter photos, one model and one colour after another (red striped polo, grey knit, pink long puffer, blue sweatshirt,
+# red puffer, cream puffer, black velvet track set, red fair isle set, brown teddy coat, peach long puffer, red striped
+# cardigan, yellow sweater). Two of them (sp697-1, sp559-1) also stand on the home stage.
+BOOK_ORDER = ('sp40-1', 'sp554-1', 'sp695-1', 'sp200-1', 'sp694-1', 'sp697-1', 'sp24-1', 'sp559-1', 'sp235-1', 'sp693-1',
+              'sp555-1', 'sp556-1')
+LINEUPS = {'home': STAGE_ORDER, 'book': BOOK_ORDER}
+# Pieces sold in the shop that the model also wears in a stage photo, beside the main one (product ids), shown only while
+# on sale and in stock. Every photo's pieces were looked for in the shop and checked by eye (29/11/2026); the ones not
+# listed (bags, most shoes, skirts…) are not sold here. Look 5 at home: the cream trousers (590, named by the owner).
+# Lookbook: the rust-washed jeans with the striped polo, the blue sweatshirt with the white cargo pants, the velvet
+# pants with the velvet jacket, the studded fold-over boots with the brown teddy coat.
+STAGE_PIECES = {'sp354-1': (590,), 'sp40-1': (32,), 'sp200-1': (264,), 'sp24-1': (28,), 'sp235-1': (45,)}
+
+def shop_the_look(db, who=None, limit=8, stage=False, lineup='home'):
+    """`stage`: only looks whose main piece has a cut-out model: the home page's line-up (`lineup='home'`) or the /phoi-do
+    lookbook's (`'book'`). The cut-outs are chosen by hand, so on the stage any piece with one may lead a look (the cream
+    puffer jacket too), in the line-up's order, and the look holds that piece and the owner's STAGE_PIECES (no CLIP
+    pairing). On the lookbook only its own photos stand; at home a cut-out not listed comes after the listed ones."""
     catalog = active_products(db)
-    vectors = load_embeddings(db, catalog)
-    anchors = [p for p in catalog if category_group(p.category.name) in LOOK_ANCHORS and sum(v.stock for v in p.variants)
-               and (who is None or audience(p) in (who, 'Unisex')) and (not stage or cutout_for(p.thumbnail))]
-    # Round-robin over (audience, style) groups when every audience is shown, over styles otherwise.
-    group = (lambda p: (audience(p) or '', p.style)) if who is None else (lambda p: p.style)
-    by_group = {}
-    for p in sorted(anchors, key=lambda p: (group(p), p.id)):
-        by_group.setdefault(group(p), []).append(p)
-    queues = [by_group[k] for k in sorted(by_group)]
-    order = []
-    while any(queues) and len(order) < limit * 2:
-        for q in queues:
-            if q: order.append(q.pop(0))
+    by_id = {p.id: p for p in catalog}
+    vectors = {} if stage else load_embeddings(db, catalog)
+    lead = (lambda p: category_group(p.category.name) in SLOTS and cutout_for(p.thumbnail)) if stage else \
+        (lambda p: category_group(p.category.name) in LOOK_ANCHORS)
+    anchors = [p for p in catalog if lead(p) and sum(v.stock for v in p.variants) and (who is None or audience(p) in (who, 'Unisex'))]
+    if stage:
+        rank = {stem: i for i, stem in enumerate(LINEUPS[lineup])}
+        if lineup == 'book':
+            anchors = [p for p in anchors if Path(p.thumbnail).stem in rank]
+        order = sorted(anchors, key=lambda p: (rank.get(Path(p.thumbnail).stem, len(rank)), p.id))
+    else:
+        # Round-robin over (audience, style) groups when every audience is shown, over styles otherwise.
+        group = (lambda p: (audience(p) or '', p.style)) if who is None else (lambda p: p.style)
+        by_group = {}
+        for p in sorted(anchors, key=lambda p: (group(p), p.id)):
+            by_group.setdefault(group(p), []).append(p)
+        queues = [by_group[k] for k in sorted(by_group)]
+        order = []
+        while any(queues) and len(order) < limit * 2:
+            for q in queues:
+                if q: order.append(q.pop(0))
     looks, taken = [], set()
     for anchor in order:
-        slots, clip = _slots_for(anchor, catalog, vectors, alternatives=0, taken=frozenset(taken))
-        if len(slots) < 2:
-            continue                    # fewer than three pieces is not a look
-        items = [{**serialize_product(anchor), 'slot': 'Món chính'}] + [{**s['options'][0], 'slot': s['slot']} for s in slots]
+        if stage:
+            # On the stage a look is what the model wears in her photo (owner, 29/11/2026: "chỉ trỏ tới sản phẩm có bộ này,
+            # các sản phẩm khác không liên quan"). Looked at by eye the same day: of each photo's pieces (bag, shoes, hat,
+            # skirt…) only the main one is sold in the shop, so the look is that piece, not pieces picked by CLIP, plus the
+            # pieces the owner names in STAGE_PIECES.
+            extra = [by_id[i] for i in STAGE_PIECES.get(Path(anchor.thumbnail).stem, ()) if i in by_id and sum(v.stock for v in by_id[i].variants)]
+            items = [{**serialize_product(anchor), 'slot': 'Món chính'}] + [{**serialize_product(p), 'slot': 'Trong ảnh'} for p in extra]
+            clip = False
+        else:
+            slots, clip = _slots_for(anchor, catalog, vectors, alternatives=0, taken=frozenset(taken))
+            if len(slots) < 2:
+                continue                    # fewer than three pieces is not a look
+            items = [{**serialize_product(anchor), 'slot': 'Món chính'}] + [{**s['options'][0], 'slot': s['slot']} for s in slots]
         taken.update(item['id'] for item in items)
         looks.append({'id': anchor.id, 'number': len(looks) + 1, 'title': f'BỘ PHỐI {len(looks) + 1:02d}', 'audience': audience(anchor),
                       'style': anchor.style, 'season': anchor.season, 'items': items, 'total': sum(item['price'] for item in items),
                       'status': 'clip' if clip else 'rules', 'cutout': cutout_for(anchor.thumbnail)})
         if len(looks) == limit:
             break
+    if stage:
+        return {'looks': looks, 'message': 'Món người mẫu đang mặc trong ảnh. Bộ phối do AI ghép (CLIP + màu + phong cách) ở trang Phối đồ.'}
     return {'looks': looks, 'message': 'Mỗi bộ ghép từ một món chính: 55% tương đồng thẩm mỹ CLIP + 30% hài hòa màu + 15% cùng phong cách, chỉ món còn hàng.'}
