@@ -43,9 +43,9 @@ Kế hoạch triển khai trước khi code. Đây là **quy ước của dự �
 | [2026-12-02-shop-assistant-chatbot.md](2026-12-02-shop-assistant-chatbot.md) | done |
 | [2026-12-02-frontend-libraries.md](2026-12-02-frontend-libraries.md) | done |
 | [2026-12-03-admin-dashboard-charts.md](2026-12-03-admin-dashboard-charts.md) | done |
-| [2026-12-03-account-small-apis.md](2026-12-03-account-small-apis.md) | draft |
+| [2026-12-03-account-small-apis.md](2026-12-03-account-small-apis.md) | done (05/12/2026) |
 | [2026-12-03-account-addresses-returns-points.md](2026-12-03-account-addresses-returns-points.md) | done (A, B, C, 05/12/2026) |
-| [2026-12-05-admin-backlog.md](2026-12-05-admin-backlog.md) | in-progress (còn #16, #20, #22 Menu, #24) |
+| [2026-12-05-admin-backlog.md](2026-12-05-admin-backlog.md) | in-progress (còn #16) |
 | [2026-12-05-admin-backlog-m.md](2026-12-05-admin-backlog-m.md) | done |
 | [2026-12-05-admin-l1-stock-reviews.md](2026-12-05-admin-l1-stock-reviews.md) | done |
 | [2026-12-05-admin-l2-categories-collections.md](2026-12-05-admin-l2-categories-collections.md) | done |
@@ -53,3 +53,4 @@ Kế hoạch triển khai trước khi code. Đây là **quy ước của dự �
 | [2026-12-05-admin-l4-site-content.md](2026-12-05-admin-l4-site-content.md) | done |
 | [2026-12-05-admin-l5-roles.md](2026-12-05-admin-l5-roles.md) | done |
 | [2026-12-05-admin-settings-reconciliation.md](2026-12-05-admin-settings-reconciliation.md) | done |
+| [2026-12-05-admin-l6-suppliers-menu-pages.md](2026-12-05-admin-l6-suppliers-menu-pages.md) | done |

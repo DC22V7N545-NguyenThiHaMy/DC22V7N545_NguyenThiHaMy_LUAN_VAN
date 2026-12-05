@@ -85,7 +85,8 @@ function RecentlyViewed({ currentId }: { currentId: number }) {
   );
 }
 
-function ReviewForm({ productId, onSaved }: { productId: number; onSaved: () => void }) {
+/** Also opened from "Đánh giá của tôi" on the account page (plan 2026-12-03-account-small-apis). */
+export function ReviewForm({ productId, onSaved }: { productId: number; onSaved: () => void }) {
   const { toast } = useApp();
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);

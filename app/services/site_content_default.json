@@ -146,5 +146,47 @@
       "label": "Câu hỏi thường gặp",
       "href": "/lien-he#cau-hoi"
     }
-  ]
+  ],
+  "menu": {
+    "links": [
+      {
+        "label": "SALE",
+        "href": "/san-pham?sale=true"
+      },
+      {
+        "label": "Phối đồ",
+        "href": "/phoi-do"
+      },
+      {
+        "label": "Cảm hứng",
+        "href": "/cam-hung"
+      },
+      {
+        "label": "Gợi ý AI",
+        "href": "/danh-rieng-cho-ban"
+      },
+      {
+        "label": "Giới thiệu",
+        "href": "/gioi-thieu"
+      },
+      {
+        "label": "Liên hệ",
+        "href": "/lien-he"
+      }
+    ],
+    "cards": [
+      {
+        "href": "/danh-rieng-cho-ban",
+        "image": "/static/images/blazer-linen.jpg",
+        "kicker": "HỲ.MA AI",
+        "title": "Dành riêng cho bạn"
+      },
+      {
+        "href": "/phoi-do",
+        "image": "/static/images/editorial-about-story.jpg",
+        "kicker": "Mua trọn bộ",
+        "title": "Phối đồ trọn bộ"
+      }
+    ]
+  }
 }

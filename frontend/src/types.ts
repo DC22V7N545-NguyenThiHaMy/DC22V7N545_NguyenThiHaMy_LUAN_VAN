@@ -31,6 +31,13 @@ export interface User {
   permissions?: string[]; staff_role?: string | null;
 }
 
+/** A voucher as a shopper sees it (plan 2026-12-03-account-small-apis): `remaining` is null when uses are unlimited. */
+export interface WalletVoucher { code: string; description: string; kind: 'percent' | 'fixed' | 'shipping'; value: number; min_order: number; max_discount: number | null; expires_at: string | null; remaining: number | null }
+export interface VoucherWallet { available: WalletVoucher[]; used: (WalletVoucher & { order_id: number; used_at: string })[]; expired: WalletVoucher[] }
+export interface ReviewToWrite { product_id: number; name: string; thumbnail: string; order_id: number; delivered_at: string | null }
+export interface WrittenReview { id: number; product_id: number; name: string; thumbnail: string; active: boolean; rating: number; comment: string; image: string | null; status: string; status_label: string; created_at: string }
+export interface MyReviews { pending: ReviewToWrite[]; written: WrittenReview[] }
+
 export interface CartItem { id: number; quantity: number; size: string; stock: number; variant_id: number; product: Product }
 export interface Cart { items: CartItem[]; total: number; shipping: number; count: number }
 export const EMPTY_CART: Cart = { items: [], total: 0, shipping: 0, count: 0 };
@@ -121,7 +128,9 @@ export interface AdminCampaign {
   results: { orders: number; revenue: number } | null;
 }
 export interface AdminArticle extends JournalArticle { id: number; status: 'draft' | 'published'; created_by_name: string; published_at: string | null; updated_at: string; created_at: string }
-export interface InfoPage { title: string; content: string }
+// `edited`: rewritten (or made) in Quản trị › Trang tĩnh; it then has an opening paragraph and headed sections, shown plain
+// in place of the designed layout (plan 2026-12-05-admin-l6-suppliers-menu-pages).
+export interface InfoPage { title: string; content: string; edited: boolean; intro?: string; sections?: [string, string][] }
 
 export interface ModelRun { id: number; kind: string; status: 'running' | 'completed' | 'failed'; message: string; result: unknown; created_at: string; finished_at: string | null }
 export interface EmbeddingHealth {

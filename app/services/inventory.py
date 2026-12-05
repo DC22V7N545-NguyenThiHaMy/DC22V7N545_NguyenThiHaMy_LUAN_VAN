@@ -31,11 +31,12 @@ def serialize_receipt(r):
     return {'id': r.id, 'product_id': r.product_id, 'product_name': r.product.name if r.product else '', 'thumbnail': r.product.thumbnail if r.product else '',
             'received_at': r.received_at.isoformat(), 'by': r.created_by_name, 'cost_price': r.cost_price, 'sale_price': r.sale_price,
             'note': r.note, 'simulated': r.simulated, 'items': [{'size': i.size, 'quantity': i.quantity} for i in r.items],
-            'quantity': sum(i.quantity for i in r.items)}
+            'quantity': sum(i.quantity for i in r.items), 'supplier_id': r.supplier_id, 'supplier': r.supplier_name or ''}
 
 
-def receive(db, product, actor, payload, note=None):
-    """Write a slip for `product` and add its lines to the sizes' stock; the caller commits. Returns the slip."""
+def receive(db, product, actor, payload, note=None, supplier=None):
+    """Write a slip for `product` and add its lines to the sizes' stock; the caller commits. Returns the slip. `supplier`
+    (checked by services/suppliers.for_receipt) is named on the slip, its name copied as it is now."""
     if payload.received_at and payload.received_at > local_today():
         raise HTTPException(422, 'Ngày nhập không được ở tương lai.')
     sizes = {v.size: v for v in product.variants if not v.hidden}
@@ -46,7 +47,8 @@ def receive(db, product, actor, payload, note=None):
         raise HTTPException(422, 'Mỗi size chỉ ghi một dòng trên phiếu.')
     receipt = StockReceipt(product_id=product.id, received_at=received_datetime(payload.received_at), created_by=actor.id if actor else None,
                            created_by_name=actor.full_name if actor else 'Hệ thống', cost_price=payload.cost_price, sale_price=payload.sale_price,
-                           note=(payload.note or '').strip() if note is None else note)
+                           note=(payload.note or '').strip() if note is None else note,
+                           supplier_id=supplier.id if supplier else None, supplier_name=supplier.name if supplier else '')
     for item in payload.items:
         variant = sizes[item.size]
         variant.stock += item.quantity
@@ -90,9 +92,9 @@ def product_receipts(db, product_id):
                                                       .order_by(StockReceipt.received_at.desc(), StockReceipt.id.desc()))]
 
 
-def receipts_between(db, since, until, limit=500):
-    """Every slip received in [since, until), newest first, plus the totals of the whole window."""
-    window = (StockReceipt.received_at >= since, StockReceipt.received_at < until)
+def receipts_between(db, since, until, limit=500, supplier_id=None):
+    """Every slip received in [since, until), newest first, plus the totals of the whole window; of one supplier when given."""
+    window = (StockReceipt.received_at >= since, StockReceipt.received_at < until) + ((StockReceipt.supplier_id == supplier_id,) if supplier_id else ())
     rows = db.scalars(select(StockReceipt).where(*window).order_by(StockReceipt.received_at.desc(), StockReceipt.id.desc()).limit(limit))
     count = db.scalar(select(func.count(StockReceipt.id)).where(*window)) or 0
     units = db.scalar(select(func.coalesce(func.sum(StockReceiptItem.quantity), 0)).join(StockReceipt, StockReceipt.id == StockReceiptItem.receipt_id).where(*window))

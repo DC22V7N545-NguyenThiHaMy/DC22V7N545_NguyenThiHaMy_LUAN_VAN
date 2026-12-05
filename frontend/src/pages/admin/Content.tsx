@@ -5,14 +5,16 @@ import { Img } from '../../components/Img';
 import { useApp } from '../../context';
 import { formatDate, num } from '../../format';
 import { Icon } from '../../icons';
-import { journalImage, refreshSiteContent, SITE_CONTENT_DEFAULT, type ContentLink, type HeroSlide, type SiteContent } from '../../siteContent';
+import { journalImage, refreshSiteContent, SITE_CONTENT_DEFAULT, type ContentLink, type HeroSlide, type MenuCard, type SiteContent } from '../../siteContent';
 import type { AdminArticle } from '../../types';
 import { AdminHead, FilterTabs, IconAction, plain, Table, Tabs, useFilterTab } from './adminUi';
 import { useSection } from './hooks';
 import { MAX_PHOTO_BYTES, PHOTO_TYPES, uploadPhoto } from './Products';
 
 /* Nội dung website (plan 2026-12-05-admin-l4-site-content): the words and pictures of the running strip, the campaign
-   banner and the footer's policy links (#22), and the Cảm hứng articles (#23). The layout of the home page and the menus
+   banner and the footer's policy links (#22), and the Cảm hứng articles (#23). Since plan
+   2026-12-05-admin-l6-suppliers-menu-pages also the header menu's simple links and the two cards of the "Sản phẩm" panel
+   (#22 Menu), and the information pages (#24, PagesSection below). The layout of the home page and the two mega panels
    is the owner's design and is not edited here. Everything is plain text; links stay inside the shop (the server checks
    both). Lists are ordered with up and down buttons. */
 
@@ -35,7 +37,7 @@ function RowActions({ index, count, min, name, onMove, onRemove }: { index: numb
 }
 
 /** A list of links (label + an address inside the shop), between `min` and `max` rows. */
-function LinkList({ id, items, min, max, onChange, noun }: { id: string; items: ContentLink[]; min: number; max: number; onChange: (items: ContentLink[]) => void; noun: string }) {
+function LinkList({ id, items, min, max, onChange, noun, labelMax = 80 }: { id: string; items: ContentLink[]; min: number; max: number; onChange: (items: ContentLink[]) => void; noun: string; labelMax?: number }) {
   const set = (i: number, patch: Partial<ContentLink>) => onChange(items.map((item, j) => (j === i ? { ...item, ...patch } : item)));
   return (
     <div className="content-links" data-link-list={id}>
@@ -44,7 +46,7 @@ function LinkList({ id, items, min, max, onChange, noun }: { id: string; items: 
           <li key={i}>
             <span className="content-row-number">{i + 1}</span>
             <div className="field"><label htmlFor={`${id}-label-${i}`}>Chữ hiển thị</label>
-              <input id={`${id}-label-${i}`} value={item.label} maxLength={80} required onChange={e => set(i, { label: e.currentTarget.value })} /></div>
+              <input id={`${id}-label-${i}`} value={item.label} maxLength={labelMax} required onChange={e => set(i, { label: e.currentTarget.value })} /></div>
             <div className="field"><label htmlFor={`${id}-href-${i}`}>Đường dẫn</label>
               <input id={`${id}-href-${i}`} value={item.href} maxLength={300} required pattern="/[^/].*|/" placeholder="/san-pham?sale=true" onChange={e => set(i, { href: e.currentTarget.value })} /></div>
             <RowActions index={i} count={items.length} min={min} name={`${noun} ${i + 1}`} onMove={step => onChange(moved(items, i, step))} onRemove={() => onChange(items.filter((_, j) => j !== i))} />
@@ -100,6 +102,31 @@ function BannerPreview({ slide, index, count }: { slide: HeroSlide; index: numbe
       </figcaption>
       <span className="banner-preview-count">{String(index + 1).padStart(2, '0')} / {String(count).padStart(2, '0')}</span>
     </figure>
+  );
+}
+
+/** One of the two picture cards of the "Sản phẩm" menu panel, with the card as the shop draws it beside the fields. */
+function MenuCardEditor({ card, index, choices, onChange }: { card: MenuCard; index: number; choices: string[]; onChange: (card: MenuCard) => void }) {
+  const id = `menu-card-${index}`;
+  const set = (patch: Partial<MenuCard>) => onChange({ ...card, ...patch });
+  return (
+    <article className="content-slide menu-card-editor" data-menu-card={index}>
+      <header><h3>Thẻ {index + 1}</h3></header>
+      <div className="content-slide-grid">
+        <div>
+          <PictureField id={`${id}-image`} value={card.image} choices={choices} onChange={image => set({ image })} />
+          <span className="mega-card menu-card-preview" aria-hidden="true">
+            <Img src={card.image} alt="" sizes="260px" />
+            <span className="mega-card-copy"><small>{card.kicker}</small><b>{card.title}</b><span className="mega-card-cta">Khám phá <Icon name="arrow" /></span></span>
+          </span>
+        </div>
+        <div>
+          <div className="field"><label htmlFor={`${id}-kicker`}>Dòng nhỏ</label><input id={`${id}-kicker`} value={card.kicker} maxLength={30} required onChange={e => set({ kicker: e.currentTarget.value })} /></div>
+          <div className="field"><label htmlFor={`${id}-title`}>Tiêu đề</label><input id={`${id}-title`} value={card.title} maxLength={40} required onChange={e => set({ title: e.currentTarget.value })} /></div>
+          <div className="field"><label htmlFor={`${id}-href`}>Đường dẫn</label><input id={`${id}-href`} value={card.href} maxLength={300} required pattern="/[^/].*|/" onChange={e => set({ href: e.currentTarget.value })} /></div>
+        </div>
+      </div>
+    </article>
   );
 }
 
@@ -161,7 +188,7 @@ export function SiteContentSection() {
   const content = draft ?? data.content;
   const changed = draft !== null && JSON.stringify(draft) !== JSON.stringify(data.content);
   const edit = (patch: Partial<SiteContent>) => setDraft({ ...content, ...patch });
-  const choices = [...new Set([...SITE_CONTENT_DEFAULT.slides.map(s => s.image), ...data.uploads])];
+  const choices = [...new Set([...SITE_CONTENT_DEFAULT.slides.map(s => s.image), ...SITE_CONTENT_DEFAULT.menu.cards.map(c => c.image), ...data.uploads])];
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setBusy(true);
@@ -174,7 +201,7 @@ export function SiteContentSection() {
   const reset = () => showModal(
     <>
       <h2>Đưa nội dung về mặc định?</h2>
-      <p className="modal-note" style={{ marginBottom: 25 }}>Dải thông báo, banner và link chính sách ở footer trở lại đúng như lúc đầu. Ảnh đã tải lên vẫn nằm trong Thư viện media.</p>
+      <p className="modal-note" style={{ marginBottom: 25 }}>Dải thông báo, banner, link chính sách ở footer và menu đầu trang trở lại đúng như lúc đầu. Ảnh đã tải lên vẫn nằm trong Thư viện media.</p>
       <button className="button primary" data-confirm-reset-content onClick={async event => {
         const button = event.currentTarget; button.disabled = true;
         try { await api('/admin/site-content/reset', { method: 'POST' }); refreshSiteContent(); setDraft(null); closeModal(); toast('Đã đưa nội dung về mặc định.'); reload(); }
@@ -184,7 +211,7 @@ export function SiteContentSection() {
   const part = (children: ReactNode, hint: string) => <><p className="admin-note">{hint}</p>{children}</>;
   return (
     <form id="admin-site-content" onSubmit={save}>
-      <AdminHead title="Nội dung website" description="Chữ và ảnh của dải thông báo, banner trang chủ và link chính sách ở footer. Bố cục trang chủ và menu giữ nguyên theo thiết kế đã chốt."
+      <AdminHead title="Nội dung website" description="Chữ và ảnh của dải thông báo, banner trang chủ, link chính sách ở footer và menu đầu trang. Bố cục trang chủ và hai bảng menu lớn (Sản phẩm, Bộ sưu tập) giữ nguyên theo thiết kế đã chốt."
         action={<span className="content-actions">
           <button type="button" className="button outline small" data-reset-content onClick={reset}>Về mặc định</button>
           <button type="submit" className="button primary small" data-save-content disabled={busy || !changed}><Icon name="check" /> {changed ? 'Lưu thay đổi' : 'Đã lưu'}</button>
@@ -206,6 +233,16 @@ export function SiteContentSection() {
         { id: 'footer', label: 'Footer', count: num(content.footer_policies.length), content: () => part(
           <LinkList id="footer" items={content.footer_policies} min={3} max={8} noun="link" onChange={footer_policies => edit({ footer_policies })} />,
           'Cột “Chính sách” ở chân trang; từ 3 đến 8 link.') },
+        { id: 'menu', label: 'Menu', count: num(content.menu.links.length), content: () => part(
+          <>
+            <h3 className="content-subhead">Liên kết trên thanh menu</h3>
+            <LinkList id="menu-links" items={content.menu.links} min={2} max={7} labelMax={24} noun="liên kết" onChange={links => edit({ menu: { ...content.menu, links } })} />
+            <h3 className="content-subhead">Hai thẻ ảnh trong bảng “Sản phẩm”</h3>
+            {content.menu.cards.map((card, i) => (
+              <MenuCardEditor key={i} card={card} index={i} choices={choices} onChange={next => edit({ menu: { ...content.menu, cards: content.menu.cards.map((c, j) => (j === i ? next : c)) } })} />
+            ))}
+          </>,
+          'Thanh menu trên máy tính: “Trang chủ”, “Sản phẩm”, “Bộ sưu tập” luôn đứng đầu, sau đó là các liên kết dưới đây (2 đến 7, chữ tối đa 24 ký tự để thanh menu nằm trên một dòng). Trên điện thoại, liên kết không có sẵn trong menu điện thoại hiện ở nhóm “HỲ.MA”.') },
       ]} />
       {changed && <p className="content-unsaved" role="status">Có thay đổi chưa lưu. <button type="submit" className="button primary small" disabled={busy}>Lưu thay đổi</button></p>}
     </form>
@@ -418,6 +455,152 @@ function RenameTopic({ name, onSaved }: { name: string; onSaved: () => void }) {
         <div className="form-error">{error}</div>
         <button type="submit" className="button primary wide">Đổi tên <Icon name="check" /></button>
       </form>
+    </>
+  );
+}
+/* Trang tĩnh (#24): the information pages /thong-tin/<slug>. The shop's own four pages (buying guide, delivery, privacy,
+   size guide) can be rewritten: the rewritten copy shows at once, in plain sections in place of the designed layout, and
+   "Khôi phục bản gốc" brings the original back. Giới thiệu and Liên hệ have designed pages of their own and are not
+   edited here. Any other page is the admin's own: a draft until published. */
+
+export interface AdminPage {
+  slug: string; title: string; kind: 'designed' | 'built_in' | 'custom'; status: 'designed' | 'original' | 'edited' | 'draft' | 'published';
+  href: string; intro: string; sections: [string, string][]; updated_at: string | null; updated_by_name: string;
+}
+type PageDraft = { title: string; slug: string; intro: string; sections: [string, string][] };
+
+const PAGE_STATUS: Record<AdminPage['status'], [label: string, pill: string]> = {
+  designed: ['Thiết kế riêng', ''], original: ['Bản gốc', ''], edited: ['Đã sửa', 'completed'], draft: ['Bản nháp', 'warning'], published: ['Đang hiển thị', 'completed'],
+};
+
+/** The page as the shop shows a rewritten one (its own classes): title, opening paragraph, headed sections. */
+function PagePreview({ page }: { page: PageDraft }) {
+  return (
+    <section className="info-page page-preview">
+      <span className="small-label">Chính sách &amp; hướng dẫn</span>
+      <h1 className="page-mono-title">{page.title}</h1>
+      <div className="info-plain">
+        <p className="info-plain-intro">{page.intro}</p>
+        {page.sections.map(([heading, text], i) => <section key={i}><h2>{heading}</h2><p>{text}</p></section>)}
+      </div>
+    </section>
+  );
+}
+
+function PageForm({ item, onSaved }: { item: AdminPage | null; onSaved: () => void }) {
+  const { closeModal, toast } = useApp();
+  const [p, setP] = useState<PageDraft>(() => (item ? { title: item.title, slug: item.slug, intro: item.intro, sections: item.sections } : { title: '', slug: '', intro: '', sections: [] }));
+  const [preview, setPreview] = useState(false);
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  const set = (patch: Partial<PageDraft>) => setP(current => ({ ...current, ...patch }));
+  const setSection = (i: number, at: 0 | 1, value: string) => set({ sections: p.sections.map((s, j) => (j === i ? (at ? [s[0], value] : [value, s[1]]) as [string, string] : s)) });
+  async function submit(event: FormEvent<HTMLFormElement>, publish = false) {
+    event.preventDefault();
+    setError(''); setBusy(true);
+    try {
+      const body = { title: p.title, intro: p.intro, sections: p.sections.map(([heading, text]) => ({ heading, text })), ...(item ? {} : { slug: p.slug }) };
+      const saved = await api<AdminPage>(item ? `/admin/pages/${item.slug}` : '/admin/pages', { method: item ? 'PUT' : 'POST', body });
+      if (publish) await api(`/admin/pages/${saved.slug}/publish`, { method: 'POST' });
+      closeModal();
+      toast(publish ? 'Đã lưu và đăng trang.' : item?.kind === 'built_in' ? 'Đã lưu. Cửa hàng hiện nội dung mới của trang.' : item ? 'Đã lưu trang.' : 'Đã lưu bản nháp.');
+      onSaved();
+    } catch (err) {
+      setError(errorMessage(err));
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <>
+      <h2>{item ? `Sửa “${item.title}”` : 'Tạo trang mới'}</h2>
+      <div className="article-form-switch" role="group" aria-label="Chế độ">
+        <button type="button" aria-pressed={!preview} onClick={() => setPreview(false)}>Soạn</button>
+        <button type="button" aria-pressed={preview} data-page-preview onClick={() => setPreview(true)}>Xem trước</button>
+      </div>
+      {item?.status === 'original' && <p className="admin-note page-layout-note" role="note">Trang này đang có bố cục thiết kế riêng (bảng, các bước, mục lục). Sau khi lưu, cửa hàng hiện trang dạng chữ: mở bài và các đoạn bên dưới. Muốn quay lại bố cục cũ thì bấm “Khôi phục bản gốc” trong danh sách.</p>}
+      {preview ? <PagePreview page={p} /> : (
+        <form id="admin-page-form" className="article-form" onSubmit={event => submit(event)}>
+          <div className="field-row">
+            <div className="field"><label htmlFor="page-title">Tiêu đề</label><input id="page-title" value={p.title} required minLength={2} maxLength={120} onChange={e => set({ title: e.currentTarget.value })} /></div>
+            {item ? <div className="field"><label htmlFor="page-slug">Đường dẫn</label><input id="page-slug" value={`/thong-tin/${item.slug}`} readOnly /></div>
+              : <div className="field"><label htmlFor="page-slug">Đường dẫn (để trống: tự tạo từ tiêu đề)</label><input id="page-slug" value={p.slug} maxLength={120} pattern="[a-z0-9]+(-[a-z0-9]+)*" placeholder="dieu-khoan-su-dung" onChange={e => set({ slug: e.currentTarget.value.trim() })} /></div>}
+          </div>
+          <div className="field"><label htmlFor="page-intro">Mở bài</label><textarea id="page-intro" rows={5} value={p.intro} required minLength={10} maxLength={2000} onChange={e => set({ intro: e.currentTarget.value })} /></div>
+          <fieldset className="article-sections">
+            <legend>Các đoạn <small>{num(p.sections.length)} / 12 · không bắt buộc</small></legend>
+            {p.sections.map(([heading, text], i) => (
+              <div className="article-section-row" key={i} data-page-section={i}>
+                <span className="content-row-number">{i + 1}</span>
+                <div>
+                  <div className="field"><label htmlFor={`page-heading-${i}`}>Tiêu đề đoạn</label><input id={`page-heading-${i}`} value={heading} required minLength={2} maxLength={150} onChange={e => setSection(i, 0, e.currentTarget.value)} /></div>
+                  <div className="field"><label htmlFor={`page-text-${i}`}>Nội dung (chữ thuần)</label><textarea id={`page-text-${i}`} rows={4} value={text} required minLength={10} maxLength={5000} onChange={e => setSection(i, 1, e.currentTarget.value)} /></div>
+                </div>
+                <RowActions index={i} count={p.sections.length} min={0} name={`đoạn ${i + 1}`} onMove={step => set({ sections: moved(p.sections, i, step) })} onRemove={() => set({ sections: p.sections.filter((_, j) => j !== i) })} />
+              </div>
+            ))}
+            <button type="button" className="button outline small" data-add-page-section disabled={p.sections.length >= 12} onClick={() => set({ sections: [...p.sections, ['', '']] })}><Icon name="plus" /> Thêm đoạn</button>
+          </fieldset>
+          <div className="form-error">{error}</div>
+          <div className="article-form-actions">
+            <button type="submit" className={item && item.kind !== 'custom' ? 'button primary' : 'button outline'} disabled={busy}>{item?.kind === 'built_in' ? 'Lưu và hiển thị' : item?.status === 'published' ? 'Lưu thay đổi' : 'Lưu nháp'}</button>
+            {(!item || item.status === 'draft') && <button type="button" className="button primary" data-save-publish-page disabled={busy}
+              onClick={event => { const form = event.currentTarget.form; if (form?.reportValidity()) void submit({ preventDefault() {} } as FormEvent<HTMLFormElement>, true); }}>Lưu và đăng <Icon name="check" /></button>}
+          </div>
+        </form>
+      )}
+      {preview && <div className="form-error">{error}</div>}
+    </>
+  );
+}
+
+export function PagesSection() {
+  const { showModal, closeModal, toast } = useApp();
+  const { data, error, reload } = useSection('trang-tinh', () => api<AdminPage[]>('/admin/pages'));
+  if (error) return <ErrorState error={error} onRetry={reload} />;
+  if (!data) return <SectionLoading />;
+  const form = (item: AdminPage | null) => showModal(<PageForm item={item} onSaved={reload} />, false, item ? 'Sửa trang' : 'Tạo trang mới');
+  const act = (page: AdminPage, action: 'publish' | 'unpublish') => async (event: { currentTarget: HTMLButtonElement }) => {
+    const button = event.currentTarget; button.disabled = true;
+    try { await api(`/admin/pages/${page.slug}/${action}`, { method: 'POST' }); toast(action === 'publish' ? 'Đã đăng trang.' : 'Đã gỡ trang khỏi cửa hàng.'); reload(); }
+    catch (err) { button.disabled = false; toast(`Chưa làm được: ${errorMessage(err)}`, true); }
+  };
+  const remove = (page: AdminPage) => {
+    const restore = page.kind === 'built_in';
+    showModal(
+      <>
+        <h2>{restore ? `Khôi phục bản gốc “${page.title}”?` : `Xóa trang “${page.title}”?`}</h2>
+        <p className="modal-note" style={{ marginBottom: 25 }}>{restore
+          ? 'Nội dung đã sửa bị bỏ; cửa hàng hiện lại trang gốc với bố cục thiết kế riêng.'
+          : 'Trang bị xóa hẳn, đường dẫn của nó không mở được nữa. Muốn tạm ẩn thì dùng “Gỡ khỏi cửa hàng”.'}</p>
+        <button className="button primary" data-confirm-remove-page={page.slug} onClick={async event => {
+          const button = event.currentTarget; button.disabled = true;
+          try { await api(`/admin/pages/${page.slug}`, { method: 'DELETE' }); closeModal(); toast(restore ? 'Đã khôi phục trang gốc.' : 'Đã xóa trang.'); reload(); }
+          catch (err) { button.disabled = false; toast(`Chưa làm được: ${errorMessage(err)}`, true); }
+        }}>{restore ? 'Khôi phục bản gốc' : 'Xác nhận xóa'}</button>
+      </>, true);
+  };
+  const onShop = (page: AdminPage) => page.status !== 'draft';
+  return (
+    <>
+      <AdminHead title="Trang tĩnh" description="Các trang thông tin (/thong-tin/…): hướng dẫn mua hàng, giao hàng, bảo mật, bảng size và các trang tự tạo. Chữ thuần, không HTML."
+        action={<button className="button primary small" data-add-page onClick={() => form(null)}><Icon name="plus" /> Tạo trang mới</button>} />
+      <p className="admin-note">Trang có sẵn của cửa hàng luôn hiển thị; sửa xong là khách thấy ngay và trợ lý mua sắm trả lời theo nội dung mới. Trang tự tạo là bản nháp cho tới khi đăng. Giới thiệu và Liên hệ có thiết kế riêng nên không sửa ở đây.</p>
+      <Table cards headers={['Trang', 'Loại', 'Trạng thái', 'Cập nhật', 'Thao tác']} searchLabel="Tiêu đề, đường dẫn" search={data.map(p => plain(`${p.title} ${p.slug}`))}
+        rows={data.map(page => [
+          <span><b>{page.title}</b><small className="cell-sub">{page.href}</small></span>,
+          page.kind === 'custom' ? 'Tự tạo' : 'Có sẵn',
+          <span className={`status-pill ${PAGE_STATUS[page.status][1]}`.trim()}>{PAGE_STATUS[page.status][0]}</span>,
+          page.updated_at ? <span>{formatDate(page.updated_at)}<small className="cell-sub">{page.updated_by_name}</small></span> : '—',
+          <>
+            {page.kind !== 'designed' && <IconAction kind="edit" label={`Sửa ${page.title}`} data-edit-page={page.slug} onClick={() => form(page)} />}
+            {onShop(page) && <A className="icon-action is-edit" href={page.href} aria-label={`Xem “${page.title}” trên cửa hàng`} title="Xem trên cửa hàng"><Icon name="eye" /></A>}
+            {page.status === 'edited' && <IconAction kind="undo" label={`Khôi phục bản gốc ${page.title}`} data-restore-page={page.slug} onClick={() => remove(page)} />}
+            {page.status === 'draft' && <IconAction kind="confirm" label="Đăng trang" data-publish-page={page.slug} onClick={act(page, 'publish')} />}
+            {page.status === 'published' && <IconAction kind="archive" label="Gỡ khỏi cửa hàng" data-unpublish-page={page.slug} onClick={act(page, 'unpublish')} />}
+            {page.kind === 'custom' && <IconAction kind="delete" label={`Xóa ${page.title}`} data-delete-page={page.slug} onClick={() => remove(page)} />}
+          </>,
+        ])} />
     </>
   );
 }

@@ -4156,3 +4156,68 @@ html body .attention-count { font-family: var(--mono) !important; }
 
 /* Phones: with the bag drawer open, the message sits at the top so it does not cover the checkout button (05/12/2026). */
 @media (max-width: 600px) { body.drawer-open .toast-root { top: 12px; bottom: auto; } }
+
+/* ==== Voucher wallet, "Đánh giá của tôi", sign out other devices (05/12/2026, plan 2026-12-03-account-small-apis). Same
+   cards, chips and colours as the address book above. ==== */
+:root:root:root:root:root:root:root:root:root:root:root body.studio .account-layout :is(.voucher-wallet, .my-reviews) { max-width: 650px; }
+:root:root:root:root:root:root:root:root:root:root:root .voucher-wallet .status-tabs { margin: 14px 0 0; }
+:root:root:root:root:root:root:root:root:root:root:root .voucher-list { list-style: none; margin: 14px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px; }
+:root:root:root:root:root:root:root:root:root:root:root .voucher-list li { display: grid; gap: 6px; align-content: start; padding: 14px 16px; border-radius: var(--hyma-radius); background: var(--hyma-bg-2); color: var(--hyma-text); font-size: 14px; }
+:root:root:root:root:root:root:root:root:root:root:root .voucher-list li p { margin: 0; line-height: 1.5; }
+:root:root:root:root:root:root:root:root:root:root:root .voucher-list li small { font-size: 13px; color: var(--hyma-text); }
+:root:root:root:root:root:root:root:root:root:root:root .voucher-list li .button { justify-self: start; margin-top: 4px; }
+:root:root:root:root:root:root:root:root:root:root:root .voucher-list li.is-spent .voucher-code { background: transparent; border: 1px dashed var(--hy-divider); color: var(--hyma-text); }
+:root:root:root:root:root:root:root:root:root:root:root .voucher-offer { display: flex; gap: 8px; align-items: center; }
+:root:root:root:root:root:root:root:root:root:root:root .voucher-offer svg { width: 18px; height: 18px; flex: none; }
+:root:root:root:root:root:root:root:root:root:root:root .voucher-offer b { font-weight: 600; }
+:root:root:root:root:root:root:root:root:root:root:root .voucher-code { justify-self: start; padding: 3px 10px; border: 1px solid transparent; border-radius: 6px; background: var(--hy-lime); color: #141414; font-size: 14px; font-weight: 600; letter-spacing: .04em; }
+:root:root:root:root:root:root:root:root:root:root:root .my-reviews h3 { display: flex; gap: 8px; align-items: baseline; margin: 18px 0 0; font-size: 15px; font-weight: 600; }
+:root:root:root:root:root:root:root:root:root:root:root .my-reviews h3 span { font-size: 13px; font-weight: 400; font-variant-numeric: tabular-nums; }
+:root:root:root:root:root:root:root:root:root:root:root :is(.review-todo, .review-history) { list-style: none; margin: 8px 0 0; padding: 0; }
+:root:root:root:root:root:root:root:root:root:root:root :is(.review-todo, .review-history) > li { display: grid; grid-template-columns: 56px minmax(0, 1fr) auto; gap: 14px; align-items: center; padding: 12px 0; font-size: 14px; color: var(--hyma-text); }
+:root:root:root:root:root:root:root:root:root:root:root :is(.review-todo, .review-history) > li + li { border-top: 1px solid var(--hy-divider); }
+:root:root:root:root:root:root:root:root:root:root:root :is(.review-todo, .review-history) > li > :is(img, picture) { width: 56px; height: 70px; object-fit: cover; border-radius: 6px; }
+:root:root:root:root:root:root:root:root:root:root:root :is(.review-todo, .review-history) > li > picture img { width: 56px; height: 70px; object-fit: cover; border-radius: 6px; }
+:root:root:root:root:root:root:root:root:root:root:root .review-todo li > span { display: grid; gap: 2px; }
+:root:root:root:root:root:root:root:root:root:root:root .review-todo small { font-size: 13px; color: var(--hyma-text); }
+:root:root:root:root:root:root:root:root:root:root:root .review-history > li { grid-template-columns: 56px minmax(0, 1fr); align-items: start; }
+:root:root:root:root:root:root:root:root:root:root:root .review-history > li > div { display: grid; gap: 4px; }
+:root:root:root:root:root:root:root:root:root:root:root .review-history p { margin: 0; line-height: 1.55; }
+:root:root:root:root:root:root:root:root:root:root:root .review-history time { font-size: 13px; }
+:root:root:root:root:root:root:root:root:root:root:root .review-history-head { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+:root:root:root:root:root:root:root:root:root:root:root .review-stars { letter-spacing: .08em; }
+:root:root:root:root:root:root:root:root:root:root:root .review-history-photo { width: 96px; height: 120px; object-fit: cover; border-radius: 6px; }
+:root:root:root:root:root:root:root:root:root:root:root body.studio .account-review-form h2 { max-width: none; margin: 0 0 12px; padding-right: 32px; }
+:root:root:root:root:root:root:root:root:root:root:root .sign-out-others svg { width: 16px; height: 16px; }
+@media (max-width: 520px) {
+  /* Phone: the review button goes under the design's name so the name keeps its width. */
+  :root:root:root:root:root:root:root:root:root:root:root .review-todo > li { grid-template-columns: 56px minmax(0, 1fr); }
+  :root:root:root:root:root:root:root:root:root:root:root .review-todo > li > .button { grid-column: 2; justify-self: start; }
+}
+
+/* Suppliers, header menu, information pages (plan 2026-12-05-admin-l6-suppliers-menu-pages). */
+/* An information page rewritten in Quản trị › Trang tĩnh: its opening paragraph and headed sections, plain. */
+:root:root:root:root:root:root:root:root:root:root:root body.studio .info-plain { max-width: 760px; }
+:root:root:root:root:root:root:root:root:root:root:root body.studio .info-plain p { white-space: pre-line; line-height: 1.7; }
+:root:root:root:root:root:root:root:root:root:root:root body.studio .info-plain .info-plain-intro { font-size: 18px; }
+:root:root:root:root:root:root:root:root:root:root:root body.studio .info-plain section { scroll-margin-top: 112px; }
+:root:root:root:root:root:root:root:root:root:root:root body.studio .info-plain h2 { margin: 32px 0 8px; font-size: 22px; }
+:root:root:root:root:root:root:root:root:root:root:root body.route-admin .page-preview { padding: 0; }
+:root:root:root:root:root:root:root:root:root:root:root body.route-admin .page-layout-note { margin: 0 0 16px; }
+/* The admin's look at a menu card, drawn like the card in the header's "Sản phẩm" panel. */
+:root:root:root:root:root:root:root:root:root:root:root body.route-admin .menu-card-preview { position: relative; display: block; overflow: hidden; width: 220px; max-width: 100%; aspect-ratio: 4 / 5; margin-top: 14px; color: #fff; }
+:root:root:root:root:root:root:root:root:root:root:root body.route-admin .menu-card-preview::after { display: block; }
+:root:root:root:root:root:root:root:root:root:root:root body.route-admin .menu-card-preview .mega-card-copy :is(small, b, .mega-card-cta) { color: #fff; }
+/* The card itself shows the picture, so the small thumbnail beside the picture field is left out. */
+:root:root:root:root:root:root:root:root:root:root:root body.route-admin .menu-card-editor .content-picture-preview { display: none; }
+/* The menu's links are edited in the admin (2 to 7). Seven of them (ten entries) pushed the bag and account buttons off a
+   1440 px screen: with eight direct links (Trang chủ + seven) the entries sit closer and a touch smaller on every desktop. */
+@media (min-width: 1001px) {
+  :root:root:root:root:root:root:root:root:root:root:root body.studio .desktop-nav:has(> a:nth-of-type(8)) { gap: 0; }
+  :root:root:root:root:root:root:root:root:root:root:root body.studio .desktop-nav:has(> a:nth-of-type(8)) :is(> a, .nav-mega-button) { padding-inline: 6px; font-size: 12px; letter-spacing: .03em; }
+}
+/* Still too wide (long words): Layout.tsx marks the header `nav-crowded` and it uses the menu button, as below 1180 px. */
+@media (min-width: 1180px) {
+  :root:root:root:root:root:root:root:root:root:root:root body.studio .header.nav-crowded .desktop-nav { display: none; }
+  :root:root:root:root:root:root:root:root:root:root:root body.studio .header.nav-crowded .mobile-menu-button { display: inline-flex; }
+}

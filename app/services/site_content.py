@@ -1,6 +1,8 @@
 """The words and pictures of the shop the owner can edit (plan 2026-12-05-admin-l4-site-content, #22): the running strip,
-the campaign banner and the footer's policy links. Kept in `settings` under one key; the layout of the home page and the
-menus is the owner's design and is not edited here. The defaults are app/services/site_content_default.json, the same
+the campaign banner, the footer's policy links and, since plan 2026-12-05-admin-l6-suppliers-menu-pages, the header
+menu's own links and the two picture cards of its "Sản phẩm" menu. Kept in `settings` under one key; the layout of the
+home page and of the menus (Trang chủ, Sản phẩm, Bộ sưu tập, the category columns, the phone menu) is the owner's design
+and is not edited here. The defaults are app/services/site_content_default.json, the same
 file the shop's React code imports, so there is one copy of what the site shows before anything is saved."""
 import json
 from pathlib import Path
@@ -19,7 +21,7 @@ def read(db):
     """What the shop shows: what the admin saved, part by part, or the default for a part never saved."""
     setting = db.get(Setting, KEY)
     saved = json.loads(setting.value) if setting else {}
-    return {**default(), **{key: value for key, value in saved.items() if key in ('ticker', 'slides', 'footer_policies')}}
+    return {**default(), **{key: value for key, value in saved.items() if key in ('ticker', 'slides', 'footer_policies', 'menu')}}
 
 
 def save(db, content):

@@ -309,6 +309,10 @@ class StockReceipt(Base):
     note: Mapped[str] = mapped_column(Text, default='')
     simulated: Mapped[bool] = mapped_column(Boolean, default=False)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=now)
+    # Who delivered it (revision 0027, plan 2026-12-05-admin-l6-suppliers-menu-pages); the name is kept as written, so the
+    # slip still names the supplier after it is renamed or deleted. Empty on the slips written before.
+    supplier_id: Mapped[int | None] = mapped_column(ForeignKey('suppliers.id', ondelete='SET NULL'), nullable=True, index=True)
+    supplier_name: Mapped[str] = mapped_column(String(120), default='', server_default='')
     product: Mapped[Product] = relationship()
     items: Mapped[list['StockReceiptItem']] = relationship(cascade='all, delete-orphan', order_by='StockReceiptItem.id')
 
@@ -549,3 +553,33 @@ class Address(Base):
     is_default: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
     created_at: Mapped[datetime] = mapped_column(DateTime, default=now)
     updated_at: Mapped[datetime] = mapped_column(DateTime, default=now)
+
+class Supplier(Base):
+    """A supplier the shop buys from (revision 0027, plan 2026-12-05-admin-l6-suppliers-menu-pages). One that has
+    delivered is never deleted, only marked as no longer used (`active`), so its slips keep pointing at it."""
+    __tablename__ = 'suppliers'
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str] = mapped_column(String(120), unique=True)
+    contact_name: Mapped[str] = mapped_column(String(100), default='')
+    phone: Mapped[str] = mapped_column(String(20), default='')
+    email: Mapped[str] = mapped_column(String(200), default='')
+    address: Mapped[str] = mapped_column(String(300), default='')
+    note: Mapped[str] = mapped_column(Text, default='')
+    active: Mapped[bool] = mapped_column(Boolean, default=True, server_default=sa_true())
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=now)
+    updated_at: Mapped[datetime] = mapped_column(DateTime, default=now, onupdate=now)
+
+class StaticPage(Base):
+    """An information page /thong-tin/<slug> written in the admin (revision 0027). For a page the shop ships with
+    (services/help_content.py), a row is the admin's edited copy and deleting it brings the original back; any other
+    slug is a page of the admin's own, shown once published. Plain text; `sections` is JSON [[heading, text], …]."""
+    __tablename__ = 'static_pages'
+    id: Mapped[int] = mapped_column(primary_key=True)
+    slug: Mapped[str] = mapped_column(String(120), unique=True)
+    title: Mapped[str] = mapped_column(String(120))
+    intro: Mapped[str] = mapped_column(Text, default='')
+    sections: Mapped[str] = mapped_column(Text, default='[]')
+    status: Mapped[str] = mapped_column(String(10), default='draft', server_default='draft')
+    updated_by_name: Mapped[str] = mapped_column(String(100), default='')
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=now)
+    updated_at: Mapped[datetime] = mapped_column(DateTime, default=now, onupdate=now)

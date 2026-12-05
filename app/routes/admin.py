@@ -8,7 +8,7 @@ from sqlalchemy import delete, select, func
 from sqlalchemy.exc import IntegrityError
 from app.database import get_db, SessionLocal
 from app.models import Product, ProductVariant, ProductImage, User, Order, Interaction, ProductEmbedding, ModelRun, ModelEvaluation, Setting, Category, Brand, NewsletterSubscriber, now
-from app.schemas import NoticeSettingsIn, PointAdjustIn, ReturnUpdate, ProductIn, TaxonomyIn, AISettings, OrderStatus, Experiment, ModelSettings, VoucherIn, PaymentConfirm, AdminUserIn, AdminUserUpdate, ReceiptIn, NoticeIn, StoreInfoIn, SeoIn, IssueIn, StocktakeIn, ReviewModerationIn, CollectionIn, CollectionProductsIn, SiteContentIn, ArticleIn, ArticleCategoryIn, SaleProgramIn, CampaignIn, StaffRoleIn
+from app.schemas import NoticeSettingsIn, PointAdjustIn, ReturnUpdate, ProductIn, TaxonomyIn, AISettings, OrderStatus, Experiment, ModelSettings, VoucherIn, PaymentConfirm, AdminUserIn, AdminUserUpdate, ReceiptIn, NoticeIn, StoreInfoIn, SeoIn, IssueIn, StocktakeIn, ReviewModerationIn, CollectionIn, CollectionProductsIn, SiteContentIn, ArticleIn, ArticleCategoryIn, SaleProgramIn, CampaignIn, StaffRoleIn, StaticPageIn, SupplierIn
 from app.services import admin_ops, audit, inventory
 from app.services.auth import hasher, revoke_sessions
 from app.services.permissions import allow, gate, permissions_of, staff_user
@@ -158,13 +158,15 @@ def receive_stock(product_id: int, payload: ReceiptIn, db=Depends(get_db), user=
     if not product or not product.active: raise HTTPException(404, 'Không tìm thấy sản phẩm đang bán.')
     if payload.sale_price != product.price and product.original_price and payload.sale_price >= product.original_price:
         raise HTTPException(422, 'Giá bán phải thấp hơn giá gốc đang ghi trên sản phẩm.')
+    from app.services.suppliers import for_receipt
+    supplier = for_receipt(db, payload.supplier_id)
     old_price, old_stock = product.price, sum(v.stock for v in product.variants)
-    receipt = inventory.receive(db, product, user, payload)
+    receipt = inventory.receive(db, product, user, payload, supplier=supplier)
     product.price = payload.sale_price
     db.flush()
     notified = notify_product_change(db, product, old_price, old_stock)
     sizes = ', '.join(f'{i.size}×{i.quantity}' for i in payload.items)
-    audit.record(db, user, 'product', f'Nhập hàng #{product.id} {product.name}: {sizes}' + (f'; giá bán {old_price:,}đ → {product.price:,}đ'.replace(',', '.') if product.price != old_price else ''))
+    audit.record(db, user, 'product', f'Nhập hàng #{product.id} {product.name}: {sizes}' + (f' từ {supplier.name}' if supplier else '') + (f'; giá bán {old_price:,}đ → {product.price:,}đ'.replace(',', '.') if product.price != old_price else ''))
     db.commit()
     return {**inventory.serialize_receipt(receipt), 'notified': notified, 'stock': sum(v.stock for v in product.variants if not v.hidden), 'price': product.price}
 
@@ -177,10 +179,10 @@ def date_window(start, end, default_days=30, longest=366):
     return start, end
 
 @router.get('/receipts', dependencies=allow('san-pham'))
-def receipts(start: date | None = None, end: date | None = None, db=Depends(get_db)):
+def receipts(start: date | None = None, end: date | None = None, supplier_id: int | None = None, db=Depends(get_db)):
     start, end = date_window(start, end)
     return {'start': start.isoformat(), 'end': end.isoformat(),
-            **inventory.receipts_between(db, day_start_utc(start), day_start_utc(end + timedelta(days=1)))}
+            **inventory.receipts_between(db, day_start_utc(start), day_start_utc(end + timedelta(days=1)), supplier_id=supplier_id)}
 
 @router.get('/stats', dependencies=allow('phan-tich'))
 def stats(start: date | None = None, end: date | None = None, low: int = Query(5, ge=0, le=1000), limit: int = Query(20, ge=1, le=100), db=Depends(get_db)):
@@ -512,7 +514,7 @@ def confirm_payment(order_id: int, payload: PaymentConfirm, db=Depends(get_db)):
 
 # Which permissions see an audit area, and which may download an export (plan 2026-12-05-admin-l5-roles).
 AUDIT_PERMISSIONS = {'hybrid': ('ai',), 'model': ('ai',), 'experiment': ('ai',), 'job': ('ai',), 'import': ('ai',), 'order': ('ban-hang',),
-                     'product': ('san-pham',), 'inventory': ('san-pham',), 'collection': ('san-pham',), 'user': ('khach-hang',),
+                     'product': ('san-pham',), 'inventory': ('san-pham',), 'collection': ('san-pham',), 'supplier': ('san-pham',), 'user': ('khach-hang',),
                      'review': ('khach-hang',), 'voucher': ('marketing',), 'notification': ('marketing',), 'sale': ('marketing',),
                      'media': ('noi-dung',), 'content': ('noi-dung',), 'settings': ('he-thong',)}
 EXPORT_PERMISSIONS = {'orders': ('ban-hang', 'phan-tich'), 'products': ('san-pham', 'phan-tich'), 'interactions': ('khach-hang', 'ai', 'phan-tich'),
@@ -1140,8 +1142,11 @@ def site_content(db=Depends(get_db)):
 def save_site_content(payload: SiteContentIn, db=Depends(get_db), user=Depends(staff_user)):
     from app.services import site_content
     before = site_content.read(db)
-    after = site_content.save(db, payload.model_dump())
-    parts = [label for key, label in [('ticker', 'dải thông báo'), ('slides', 'banner'), ('footer_policies', 'link chính sách ở footer')] if before[key] != after[key]]
+    content = payload.model_dump()
+    # An older page sends no menu: the saved one stays (plan 2026-12-05-admin-l6-suppliers-menu-pages).
+    if content['menu'] is None: content['menu'] = before['menu']
+    after = site_content.save(db, content)
+    parts = [label for key, label in [('ticker', 'dải thông báo'), ('slides', 'banner'), ('footer_policies', 'link chính sách ở footer'), ('menu', 'menu')] if before[key] != after[key]]
     if parts:
         audit.record(db, user, 'content', 'Sửa ' + ', '.join(parts), {k: before[k] for k in after if before[k] != after[k]}, {k: after[k] for k in after if before[k] != after[k]})
     db.commit()
@@ -1153,7 +1158,7 @@ def reset_site_content(db=Depends(get_db), user=Depends(staff_user)):
     before = site_content.read(db)
     after = site_content.reset(db)
     if before != after:
-        audit.record(db, user, 'content', 'Đưa dải thông báo, banner và footer về nội dung mặc định', before, after)
+        audit.record(db, user, 'content', 'Đưa dải thông báo, banner, menu và footer về nội dung mặc định', before, after)
     db.commit()
     return after
 
@@ -1405,3 +1410,102 @@ def delete_role(role_id: int, db=Depends(get_db), user=Depends(staff_user)):
     audit.record(db, user, 'user', f'Xóa vai trò “{role.name}”', {'permissions': role_keys(role)}, None)
     db.delete(role); db.commit()
     return {'ok': True}
+# ---- Suppliers (#20, plan 2026-12-05-admin-l6-suppliers-menu-pages); the audit area is `supplier`. ----
+def supplier_or_404(db, supplier_id):
+    from app.models import Supplier
+    supplier = db.get(Supplier, supplier_id)
+    if not supplier: raise HTTPException(404, 'Không tìm thấy nhà cung cấp.')
+    return supplier
+
+SUPPLIER_FIELDS = ['name', 'contact_name', 'phone', 'email', 'address', 'note', 'active']
+
+@router.get('/suppliers', dependencies=allow('san-pham'))
+def suppliers(db=Depends(get_db)):
+    from app.services.suppliers import listing
+    return listing(db)
+
+@router.post('/suppliers', dependencies=allow('san-pham'), status_code=201)
+def create_supplier(payload: SupplierIn, db=Depends(get_db), user=Depends(staff_user)):
+    from app.models import Supplier
+    from app.services.suppliers import check_name, serialize
+    check_name(db, payload.name)
+    supplier = Supplier(**payload.model_dump())
+    db.add(supplier); db.flush()
+    audit.record(db, user, 'supplier', f'Thêm nhà cung cấp “{supplier.name}”', None, payload.model_dump())
+    db.commit()
+    return serialize(supplier)
+
+@router.put('/suppliers/{supplier_id}', dependencies=allow('san-pham'))
+def edit_supplier(supplier_id: int, payload: SupplierIn, db=Depends(get_db), user=Depends(staff_user)):
+    from app.services.suppliers import check_name, deliveries, serialize
+    supplier = supplier_or_404(db, supplier_id)
+    check_name(db, payload.name, supplier.id)
+    before = {k: getattr(supplier, k) for k in SUPPLIER_FIELDS}
+    for key, value in payload.model_dump().items(): setattr(supplier, key, value)
+    changed = [k for k in SUPPLIER_FIELDS if before[k] != getattr(supplier, k)]
+    if changed:
+        what = 'Ngừng hợp tác với' if changed == ['active'] and not supplier.active else 'Hợp tác lại với' if changed == ['active'] else 'Sửa nhà cung cấp'
+        audit.record(db, user, 'supplier', f'{what} “{supplier.name}”', {k: before[k] for k in changed}, {k: getattr(supplier, k) for k in changed})
+    db.commit()
+    return serialize(supplier, deliveries(db).get(supplier.id))
+
+@router.delete('/suppliers/{supplier_id}', dependencies=allow('san-pham'))
+def delete_supplier(supplier_id: int, db=Depends(get_db), user=Depends(staff_user)):
+    """Only a supplier with no goods-in slip; one that has delivered is marked as no longer used instead."""
+    from app.services.suppliers import has_deliveries
+    supplier = supplier_or_404(db, supplier_id)
+    if has_deliveries(db, supplier.id):
+        raise HTTPException(409, 'Nhà cung cấp này đã có phiếu nhập nên không xóa được. Hãy chọn “Ngừng hợp tác”.')
+    audit.record(db, user, 'supplier', f'Xóa nhà cung cấp “{supplier.name}”', {'name': supplier.name}, None)
+    db.delete(supplier); db.commit()
+    return {'ok': True}
+
+# ---- Information pages (#24, same plan); the audit area is `content`. ----
+@router.get('/pages', dependencies=allow('noi-dung'))
+def static_pages(db=Depends(get_db)):
+    from app.services.pages import admin_list
+    return admin_list(db)
+
+@router.post('/pages', dependencies=allow('noi-dung'), status_code=201)
+def create_static_page(payload: StaticPageIn, db=Depends(get_db), user=Depends(staff_user)):
+    """A new page starts as a draft; the shop does not show it until it is published."""
+    from app.services import pages
+    page = pages.create(db, payload, user)
+    audit.record(db, user, 'content', f'Viết trang “{page.title}” (nháp)', None, {'slug': page.slug})
+    db.commit()
+    return pages.one(db, page.slug)
+
+@router.put('/pages/{slug}', dependencies=allow('noi-dung'))
+def save_static_page(slug: str, payload: StaticPageIn, db=Depends(get_db), user=Depends(staff_user)):
+    from app.services import pages
+    before = pages.one(db, slug)
+    page, created = pages.save(db, slug, payload, user)
+    after = pages.one(db, slug)
+    changed = [k for k in ('title', 'intro', 'sections') if before[k] != after[k]]
+    if created or changed:
+        audit.record(db, user, 'content', f'Sửa trang “{page.title}”' + (' (thay bản gốc)' if created else ''),
+                     {k: before[k] for k in changed}, {k: after[k] for k in changed})
+    db.commit()
+    return after
+
+@router.post('/pages/{slug}/{action}', dependencies=allow('noi-dung'))
+def publish_static_page(slug: str, action: str, db=Depends(get_db), user=Depends(staff_user)):
+    """publish: on the shop at /thong-tin/<slug>; unpublish: back to draft. Pages of the admin's own only."""
+    from app.services import pages
+    if action not in ('publish', 'unpublish'): raise HTTPException(404, 'Không có thao tác này.')
+    before = pages.one(db, slug)['status']
+    page = pages.set_published(db, slug, action == 'publish')
+    if page.status != before:
+        audit.record(db, user, 'content', f"{'Đăng' if page.status == 'published' else 'Gỡ'} trang “{page.title}”", {'status': before}, {'status': page.status})
+    db.commit()
+    return pages.one(db, slug)
+
+@router.delete('/pages/{slug}', dependencies=allow('noi-dung'))
+def delete_static_page(slug: str, db=Depends(get_db), user=Depends(staff_user)):
+    """A shipped page goes back to its original; a page of the admin's own is deleted."""
+    from app.services import pages
+    from app.services.help_content import INFO_PAGES
+    title = pages.remove(db, slug)
+    audit.record(db, user, 'content', f'Đưa trang “{title}” về bản gốc' if slug in INFO_PAGES else f'Xóa trang “{title}”', {'slug': slug}, None)
+    db.commit()
+    return pages.one(db, slug) if slug in INFO_PAGES else {'ok': True}

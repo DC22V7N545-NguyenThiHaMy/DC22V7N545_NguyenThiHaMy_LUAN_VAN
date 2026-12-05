@@ -13,7 +13,7 @@ import { usePageReady } from '../hooks/usePageReady';
 import { Icon } from '../icons';
 import { PaymentLogo } from '../components/PaymentLogo';
 import { VietQRCard } from '../components/VietQR';
-import type { Address, AddressBook as AddressBookData, AppNotification, Order, PointsSummary, Product, ShippingZone, User, VietQRInfo } from '../types';
+import type { Address, AddressBook as AddressBookData, AppNotification, MyReviews, Order, PointsSummary, Product, ReviewToWrite, ShippingZone, User, VietQRInfo, VoucherWallet, WalletVoucher } from '../types';
 import { addressKey, addressLine, splitOrderAddress } from '../addresses';
 import { AuthPanel } from './Auth';
 
@@ -26,6 +26,8 @@ const ACCOUNT_MENU = [
     { href: '/don-hang', icon: 'box', text: 'Đơn hàng của tôi' },
     { href: '/doi-tra', icon: 'return', text: 'Đổi trả & hoàn tiền' },
     { href: '/diem-thuong', icon: 'award', text: 'Điểm thưởng' },
+    { href: '/tai-khoan#voucher', icon: 'ticket', text: 'Voucher của tôi' },
+    { href: '/tai-khoan#danh-gia', icon: 'chat', text: 'Đánh giá của tôi' },
     { href: '/tai-khoan#dia-chi', icon: 'pin', text: 'Sổ địa chỉ' },
     { href: '/yeu-thich', icon: 'heart', text: 'Sản phẩm yêu thích' },
     { href: '/thong-bao', icon: 'bell', text: 'Thông báo' },
@@ -134,6 +136,31 @@ function PasswordForm() {
   );
 }
 
+/** Sign the account out on every other device without changing the password (plan 2026-12-03-account-small-apis). */
+function SignOutOthers() {
+  const { toast } = useApp();
+  const [busy, setBusy] = useState(false);
+  async function signOut() {
+    if (!window.confirm('Đăng xuất tài khoản trên mọi thiết bị khác? Thiết bị bạn đang dùng vẫn giữ đăng nhập.')) return;
+    setBusy(true);
+    try {
+      const result = await api<{ signed_out: number }>('/auth/logout-others', { method: 'POST' });
+      toast(result.signed_out ? `Đã đăng xuất ${result.signed_out} phiên trên thiết bị khác.` : 'Không có thiết bị nào khác đang đăng nhập.');
+    } catch (err) {
+      toast(errorMessage(err), true);
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <div className="profile-form password-form sign-out-others">
+      <h2>Đăng xuất mọi thiết bị khác</h2>
+      <p className="form-hint">Nghi tài khoản đang mở trên một máy lạ? Mọi thiết bị khác sẽ phải đăng nhập lại; mật khẩu giữ nguyên.</p>
+      <button type="button" className="button outline" data-logout-others disabled={busy} aria-busy={busy || undefined} onClick={() => void signOut()}><Icon name="logout" /> {busy ? 'Đang đăng xuất…' : 'Đăng xuất thiết bị khác'}</button>
+    </div>
+  );
+}
+
 function ProfileForm({ user, onSaved }: { user: User; onSaved: () => void }) {
   const { setUser, toast, showModal } = useApp();
   const [error, setError] = useState('');
@@ -147,7 +174,7 @@ function ProfileForm({ user, onSaved }: { user: User; onSaved: () => void }) {
     setBusy(true);
     try {
       setUser(await api<User>('/profile', { method: 'PUT', body: { ...values, budget: +values.budget } }));
-      toast('Đã lưu sở thích. Chúng mình hiểu bạn thêm một chút.');
+      toast('Đã lưu hồ sơ. Chúng mình hiểu bạn thêm một chút.');
       onSaved();
     } catch (err) {
       setError(errorMessage(err));
@@ -169,6 +196,10 @@ function ProfileForm({ user, onSaved }: { user: User; onSaved: () => void }) {
         <div className="field"><label htmlFor="profile-name">Họ và tên</label><input id="profile-name" name="full_name" defaultValue={user.full_name} required minLength={2} maxLength={100} autoComplete="name" /></div>
         {/* Signing in uses this address, so it is shown, not edited here. */}
         <div className="field"><label htmlFor="profile-email">Email</label><input id="profile-email" type="email" value={user.email} readOnly aria-describedby="profile-email-hint" /><span className="form-hint" id="profile-email-hint">Email đăng nhập, không đổi được tại đây.</span></div>
+      </div>
+      <div className="field-row">
+        {/* Filled in at checkout when no saved address is picked; leaving it empty removes it. */}
+        <div className="field"><label htmlFor="profile-phone">Số điện thoại</label><input id="profile-phone" name="phone" type="tel" defaultValue={user.phone ?? ''} pattern="0[0-9]{9,10}" placeholder="09xxxxxxxx" maxLength={11} autoComplete="tel" aria-describedby="profile-phone-hint" /><span className="form-hint" id="profile-phone-hint">Điền sẵn khi thanh toán. Để trống nếu không muốn lưu.</span></div>
       </div>
       <div className="field-row">
         <div className="field"><label htmlFor="profile-gender">Bạn quan tâm</label>
@@ -314,6 +345,121 @@ function AddressBook({ orders }: { orders: Order[] | undefined }) {
   );
 }
 
+const VOUCHER_GROUPS = [['available', 'Dùng được'], ['used', 'Đã dùng'], ['expired', 'Hết hạn']] as const;
+
+/** What a voucher gives, in one line: "Giảm 10% · tối đa 100.000₫", "Giảm 50.000₫", "Miễn phí vận chuyển · tối đa 30.000₫". */
+function voucherOffer(v: WalletVoucher) {
+  if (v.kind === 'shipping') return `Miễn phí vận chuyển · tối đa ${money(v.value)}`;
+  if (v.kind === 'percent') return `Giảm ${v.value}%${v.max_discount ? ` · tối đa ${money(v.max_discount)}` : ''}`;
+  return `Giảm ${money(v.value)}`;
+}
+
+/** Voucher wallet (plan 2026-12-03-account-small-apis): codes usable now, codes used on the shopper's orders, codes run out. */
+function VoucherWalletCard() {
+  const { toast } = useApp();
+  const { data, error, reload } = useAsync(() => api<VoucherWallet>('/vouchers'), []);
+  const [group, setGroup] = useState<(typeof VOUCHER_GROUPS)[number][0]>('available');
+  async function copy(code: string) {
+    try {
+      await navigator.clipboard.writeText(code);
+      toast(`Đã sao chép mã ${code}. Dán vào ô mã giảm giá khi thanh toán.`);
+    } catch {
+      toast(`Chưa sao chép được. Hãy ghi lại mã ${code} để nhập khi thanh toán.`, true);
+    }
+  }
+  const items: (WalletVoucher & { order_id?: number; used_at?: string })[] = data ? data[group] : [];
+  return (
+    <section id="voucher" className="account-card voucher-wallet" aria-labelledby="voucher-title">
+      <h2 id="voucher-title">Voucher của tôi</h2>
+      <p className="form-hint">Nhập mã ở bước thanh toán; mỗi đơn dùng một mã. Mã của cửa hàng mẫu, giảm giá trên đơn mô phỏng.</p>
+      {error ? <LoadError what="voucher" error={error} onRetry={reload} /> : !data ? <SectionLoading label="Đang tải voucher…" /> : (
+        <>
+          <nav className="status-tabs" aria-label="Nhóm voucher">
+            {VOUCHER_GROUPS.map(([key, label]) => <button key={key} type="button" aria-pressed={group === key} onClick={() => setGroup(key)}>{label}<span>{data[key].length}</span></button>)}
+          </nav>
+          {items.length ? (
+            <ul className="voucher-list">
+              {items.map(v => (
+                <li key={v.order_id ? `${v.code}-${v.order_id}` : v.code} data-voucher={v.code} className={group === 'available' ? undefined : 'is-spent'}>
+                  <span className="voucher-offer"><Icon name="ticket" /><b>{voucherOffer(v)}</b></span>
+                  <code className="voucher-code">{v.code}</code>
+                  {v.description && <p>{v.description}</p>}
+                  <small>
+                    {[v.min_order ? `Đơn từ ${money(v.min_order)}` : 'Mọi đơn hàng',
+                      v.expires_at ? `${group === 'expired' ? 'Hết hạn' : 'Hạn dùng'} ${formatDate(v.expires_at)}` : 'Không thời hạn',
+                      ...(group !== 'used' && v.remaining !== null ? [v.remaining ? `Còn ${v.remaining} lượt` : 'Đã hết lượt'] : [])].join(' · ')}
+                  </small>
+                  {group === 'available' && <button type="button" className="button outline small" data-voucher-copy={v.code} onClick={() => void copy(v.code)}>Sao chép mã</button>}
+                  {v.order_id && v.used_at && <A href={`/don-hang#don-${v.order_id}`} className="underlined">Đơn #{orderCode(v.order_id)} · {formatDate(v.used_at)}</A>}
+                </li>
+              ))}
+            </ul>
+          ) : <p className="address-empty">{group === 'available' ? 'Hiện chưa có mã nào dùng được.' : group === 'used' ? 'Bạn chưa dùng mã nào cho đơn hàng.' : 'Không có mã nào hết hạn.'}</p>}
+        </>
+      )}
+    </section>
+  );
+}
+
+const STARS = (rating: number) => '★★★★★'.slice(0, rating) + '☆☆☆☆☆'.slice(0, 5 - rating);
+
+/** "Đánh giá của tôi" (plan 2026-12-03-account-small-apis): delivered designs waiting for a review, and the reviews written. */
+function MyReviewsCard() {
+  const { showModal, closeModal, toast } = useApp();
+  const { data, error, reload } = useAsync(() => api<MyReviews>('/my/reviews'), []);
+  const { pending, run } = usePending();
+  // The form lives with the product page's code and loads with it.
+  const write = (item: ReviewToWrite) => run(`review-${item.product_id}`, async () => {
+    try {
+      const { ReviewForm } = await import('./Detail');
+      showModal(<div className="account-review-form"><h2>Đánh giá “{item.name}”</h2><ReviewForm productId={item.product_id} onSaved={() => { closeModal(); reload(); }} /></div>, true, `Đánh giá ${item.name}`);
+    } catch (err) {
+      toast(errorMessage(err), true);
+    }
+  });
+  return (
+    <section id="danh-gia" className="account-card my-reviews" aria-labelledby="my-reviews-title">
+      <h2 id="my-reviews-title">Đánh giá của tôi</h2>
+      {error ? <LoadError what="đánh giá" error={error} onRetry={reload} /> : !data ? <SectionLoading label="Đang tải đánh giá…" /> : (
+        <>
+          <h3>Chờ đánh giá <span>{data.pending.length}</span></h3>
+          {data.pending.length ? (
+            <ul className="review-todo">
+              {data.pending.map(item => (
+                <li key={item.product_id} data-review-pending={item.product_id}>
+                  <Img src={item.thumbnail} alt="" sizes="56px" />
+                  <span><A href={`/san-pham/${item.product_id}`}>{item.name}</A><small>Đơn #{orderCode(item.order_id)}{item.delivered_at ? ` · giao ngày ${formatDate(item.delivered_at)}` : ''}</small></span>
+                  <button type="button" className="button primary small" disabled={pending(`review-${item.product_id}`)} aria-busy={pending(`review-${item.product_id}`) || undefined} onClick={() => void write(item)}>Viết đánh giá</button>
+                </li>
+              ))}
+            </ul>
+          ) : <p className="address-empty">Không còn món nào chờ đánh giá. Món trong đơn đã giao sẽ hiện ở đây.</p>}
+          <h3>Đã viết <span>{data.written.length}</span></h3>
+          {data.written.length ? (
+            <ul className="review-history">
+              {data.written.map(r => (
+                <li key={r.id} data-review-written={r.product_id}>
+                  <Img src={r.thumbnail} alt="" sizes="56px" />
+                  <div>
+                    <span className="review-history-head">
+                      {r.active ? <A href={`/san-pham/${r.product_id}`}>{r.name}</A> : <b>{r.name}</b>}
+                      {r.status !== 'published' && <span className="order-status">{r.status_label}</span>}
+                    </span>
+                    <span className="review-stars" role="img" aria-label={`${r.rating} trên 5 sao`}>{STARS(r.rating)}</span>
+                    <p>{r.comment}</p>
+                    {r.image && <img className="review-history-photo" src={r.image} alt={`Ảnh thực tế kèm đánh giá ${r.name}`} loading="lazy" />}
+                    <time>{formatDate(r.created_at)}</time>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          ) : <p className="address-empty">Bạn chưa viết đánh giá nào.</p>}
+        </>
+      )}
+    </section>
+  );
+}
+
 /** Account at a glance: orders, favourites, recently viewed and reward points, each a way into its page. */
 function AccountOverview({ orders, viewed, points }: { orders: number | null; viewed: number; points: PointsSummary | undefined }) {
   const { favorites } = useApp();
@@ -378,7 +524,10 @@ export function AccountPage() {
           {ordersError ? <LoadError what="đơn gần đây" error={ordersError} onRetry={reloadOrders} /> : orders ? <RecentOrders orders={orders} /> : <SectionLoading label="Đang tải đơn gần đây…" />}
           <ProfileForm user={user} onSaved={reload} />
           <AddressBook orders={orders} />
+          <VoucherWalletCard />
+          <MyReviewsCard />
           <PasswordForm />
+          <SignOutOthers />
           {history.length > 0 && (
             <>
               <div className="section-heading account-history-heading" style={{ marginTop: 48 }}><div><span className="small-label">Dấu chân phong cách</span><h2>Bạn đã <em>ghé xem</em></h2></div></div>

@@ -1,6 +1,6 @@
 ---
 title: Trang tài khoản — số điện thoại, voucher, đánh giá của tôi, đăng xuất mọi thiết bị
-status: draft
+status: done
 created: 2026-12-03
 owner: chủ dự án (bảng "Trang tài khoản khách hàng (My Account)", 03/12/2026)
 related: [2026-12-03-account-addresses-returns-points.md]
@@ -122,10 +122,10 @@ Cart.tsx (thanh toán) ← user.phone (đã có trong /api/auth/me)
 | `logout-others` xóa cả phiên hiện tại | Khách bị văng | So `token_hash` của cookie hiện tại, có test |
 
 ## 14. Definition of Done
-- [ ] Acceptance criteria đạt
-- [ ] `pytest -q` chạy, không lỗi mới (ghi kết quả)
-- [ ] Docs/README cập nhật
-- [ ] Review (`/change-review`) không còn mục Nghiêm trọng
+- [x] Acceptance criteria đạt
+- [x] `pytest -q` chạy, không lỗi mới (ghi kết quả)
+- [x] Docs/README cập nhật
+- [ ] Review (`/change-review`) không còn mục Nghiêm trọng (chưa chạy skill; chỉ tự rà diff)
 
 ## Decisions
 | Ngày | Quyết định | Người chốt |
@@ -133,6 +133,14 @@ Cart.tsx (thanh toán) ← user.phone (đã có trong /api/auth/me)
 | 03/12/2026 | Bốn mục này đưa vào plan; giao diện thuần (Tổng quan, menu, thẻ đơn) đã làm riêng | Chủ dự án (chọn trong câu hỏi) |
 | 03/12/2026 | Email chỉ xem, không đổi trong hồ sơ (đổi email cần xác minh lại, ngoài phạm vi) | Đề xuất, chờ duyệt |
 | 03/12/2026 | Không làm danh sách từng phiên (thiết bị, thời gian) vì cần thêm cột vào `sessions` | Đề xuất, chờ duyệt |
+| 05/12/2026 | Duyệt plan và triển khai cả bốn mục | Chủ dự án ("làm mục 1 đi") |
+| 05/12/2026 | Thay đổi so với bản 03/12 vì code đã đổi: đơn **đã hủy** không tính vào `used` (hủy đơn trả lại lượt dùng mã); `written` trả thêm `status` (duyệt đánh giá, revision 0017) và `active` (sản phẩm còn bán); `pending` chỉ gồm sản phẩm còn bán, vì `POST /reviews` từ chối sản phẩm đã ẩn | AI, theo code hiện tại |
 
 ## Progress log
 - 2026-12-03: tạo plan (draft).
+- 2026-12-05: được duyệt, bắt đầu triển khai.
+- 2026-12-05: xong cả bốn mục.
+  - Backend: `Profile.phone` (`app/schemas`), `PUT /profile` ghi `phone` khi có gửi; `GET /api/vouchers` (`commerce.vouchers_for`, `serialize_voucher`); `GET /api/my/reviews` (`reviews.mine`); `POST /api/auth/logout-others`. Không đổi model, không revision Alembic.
+  - Giao diện: `Account.tsx` (menu thêm 2 mục, ô số điện thoại, `VoucherWalletCard`, `MyReviewsCard`, `SignOutOthers`), `Cart.tsx` (điền sẵn SĐT khi nhập địa chỉ mới), `Detail.tsx` (xuất `ReviewForm`), `types.ts`; CSS khối "Voucher wallet" cuối `editorial.css`.
+  - Kiểm chứng: `tests/test_account_tabs.py` 5/5; `pytest -q` toàn bộ trên SQLite 282 passed, 5 skipped; ruff sạch; typecheck, oxlint sạch; vitest 88/88; build xong (cảnh báo chunk > 600 kB là của `chunk-ChRqr3ac.js`, không đổi trong lần build này). Playwright trên server cô lập 8012: 16/16 (1440 px sáng, 390 px tối, không cuộn ngang, chữ nhỏ nhất 12 px, không lỗi console).
+  - Chưa kiểm chứng: `pytest` trên PostgreSQL (truy vấn `reviews.mine` có `GROUP BY` theo khóa chính, hợp lệ trên PostgreSQL nhưng chưa chạy thử); chưa chạy `/change-review`.

@@ -19,7 +19,8 @@ import { MediaSection, NoticesSection, ReviewsSection, SegmentsSection, StockMov
 import { SettingsSection } from './Settings';
 import { IssuesSection, StocktakesSection } from './StockOps';
 import { CollectionsSection } from './Collections';
-import { ArticlesSection, SiteContentSection } from './Content';
+import { ArticlesSection, PagesSection, SiteContentSection } from './Content';
+import { SuppliersSection } from './Suppliers';
 import { CampaignsSection, SaleProgramsSection } from './Marketing';
 import { RolesSection } from './Roles';
 import { ReturnsSection } from './Returns';
@@ -78,6 +79,8 @@ function Section({ section }: { section: string }) {
     case 'bo-suu-tap': return <CollectionsSection />;
     case 'noi-dung': return <SiteContentSection />;
     case 'bai-viet': return <ArticlesSection />;
+    case 'trang-tinh': return <PagesSection />;
+    case 'nha-cung-cap': return <SuppliersSection />;
     case 'flash-sale': case 'chuong-trinh-giam-gia': return <SaleProgramsSection key={section} section={section} />;
     case 'email-marketing': case 'chien-dich': return <CampaignsSection key={section} section={section} />;
     case 'vai-tro': return <RolesSection />;

@@ -113,6 +113,16 @@ class Profile(BaseModel):
     style: str = Field(default='', max_length=100)
     color: str = Field(default='', max_length=50)
     budget: int = Field(default=2000000, ge=0, le=100000000)
+    # Optional (plan 2026-12-03-account-small-apis): left out keeps the saved number, empty clears it.
+    phone: str | None = Field(default=None, max_length=20)
+
+    @field_validator('phone')
+    @classmethod
+    def phone_valid(cls, value):
+        value = re.sub(r'\s+', '', value or '')
+        if value and not re.fullmatch(r'0\d{9,10}', value):
+            raise ValueError('Số điện thoại gồm 10–11 chữ số, bắt đầu bằng 0')
+        return value or None
 
 class CartAdd(BaseModel):
     variant_id: int
@@ -355,6 +365,8 @@ class ReceiptIn(BaseModel):
     sale_price: int = Field(gt=0, le=100000000)
     note: str = Field(default='', max_length=300)
     items: list[ReceiptItemIn] = Field(min_length=1, max_length=20)
+    # One of the shop's suppliers in use (plan 2026-12-05-admin-l6-suppliers-menu-pages); left out: none recorded.
+    supplier_id: int | None = None
 # ---- Admin backlog, round M (plan 2026-12-05-admin-backlog-m) ----
 class NoticeIn(BaseModel):
     """An in-app notice to a group of shoppers (#13). No email is sent."""
@@ -478,10 +490,35 @@ class HeroSlideIn(BaseModel):
     def plain(cls, value):
         return _text(value)
 
+class MenuLink(ContentLink):
+    """A link of the header menu (plan 2026-12-05-admin-l6-suppliers-menu-pages): short, so the bar keeps one line."""
+    label: str = Field(min_length=1, max_length=24)
+
+class MenuCard(BaseModel):
+    """One of the two picture cards of the "Sản phẩm" menu."""
+    href: InternalHref
+    image: ImagePath
+    kicker: str = Field(min_length=1, max_length=30)
+    title: str = Field(min_length=1, max_length=40)
+
+    @field_validator('kicker', 'title')
+    @classmethod
+    def plain(cls, value):
+        value = _text(value)
+        if not value: raise ValueError('Cần có chữ')
+        return value
+
+class MenuIn(BaseModel):
+    """The header menu's own links (after Trang chủ, Sản phẩm, Bộ sưu tập, which stay) and the "Sản phẩm" cards."""
+    links: list[MenuLink] = Field(min_length=2, max_length=7)
+    cards: list[MenuCard] = Field(min_length=2, max_length=2)
+
 class SiteContentIn(BaseModel):
     ticker: list[ContentLink] = Field(min_length=3, max_length=10)
     slides: list[HeroSlideIn] = Field(min_length=1, max_length=5)
     footer_policies: list[ContentLink] = Field(min_length=3, max_length=8)
+    # Left out (an older page): the saved menu stays as it is.
+    menu: MenuIn | None = None
 
 class ArticleSectionIn(BaseModel):
     heading: str = Field(min_length=2, max_length=150)
@@ -657,3 +694,64 @@ class NoticeSettingsIn(BaseModel):
     favorite_email: StrictBool
     review_result: StrictBool
     contact_email: StrictBool
+# ---- Suppliers (#20) and information pages (#24), plan 2026-12-05-admin-l6-suppliers-menu-pages ----
+class SupplierIn(BaseModel):
+    name: str = Field(min_length=2, max_length=120)
+    contact_name: str = Field(default='', max_length=100)
+    phone: str = Field(default='', max_length=20)
+    email: str = Field(default='', max_length=200)
+    address: str = Field(default='', max_length=300)
+    note: str = Field(default='', max_length=500)
+    active: bool = True
+
+    @field_validator('name', 'contact_name', 'address')
+    @classmethod
+    def plain(cls, value):
+        return _text(value)
+
+    @field_validator('name')
+    @classmethod
+    def long_enough(cls, value):
+        if len(value) < 2: raise ValueError('Tên nhà cung cấp cần ít nhất 2 ký tự')
+        return value
+
+    @field_validator('note')
+    @classmethod
+    def note_trimmed(cls, value):
+        return value.strip()
+
+    @field_validator('phone')
+    @classmethod
+    def phone_valid(cls, value):
+        value = value.strip()
+        if value and not re.fullmatch(r'[0-9 +().-]{8,20}', value):
+            raise ValueError('Số điện thoại gồm 8–20 ký tự: chữ số, dấu cách, + ( ) . -')
+        return value
+
+    @field_validator('email')
+    @classmethod
+    def email_valid(cls, value):
+        return clean_email(value) if value.strip() else ''
+
+class StaticPageIn(BaseModel):
+    """An information page: a title, an opening paragraph and headed sections, all plain text."""
+    title: str = Field(min_length=2, max_length=120)
+    intro: str = Field(min_length=10, max_length=2000)
+    # A short page (the size guide) is its opening paragraph alone.
+    sections: list[ArticleSectionIn] = Field(default=[], max_length=12)
+    # Only when making a page of the admin's own; empty: made from the title.
+    slug: str = Field(default='', max_length=120, pattern=r'^([a-z0-9]+(-[a-z0-9]+)*)?$')
+
+    @field_validator('title')
+    @classmethod
+    def plain(cls, value):
+        value = _text(value)
+        if len(value) < 2: raise ValueError('Tiêu đề cần ít nhất 2 ký tự')
+        return value
+
+    @field_validator('intro')
+    @classmethod
+    def intro_trimmed(cls, value):
+        value = value.strip()
+        if len(value) < 10: raise ValueError('Mở bài cần ít nhất 10 ký tự')
+        return value

@@ -54,7 +54,7 @@ const ADMIN_NAV: NavGroup[] = [
     { label: 'Kho hàng', items: [
       { label: 'Tồn kho', href: `${Q}#ton-kho` }, { label: 'Nhập kho', href: `${Q}/san-pham?loc=phieu-nhap` },
       { label: 'Xuất kho', href: `${Q}/xuat-kho` }, { label: 'Kiểm kê', href: `${Q}/kiem-ke` }, { label: 'Lịch sử biến động', href: `${Q}/bien-dong-kho` }] },
-    { label: 'Nhà cung cấp' },
+    { label: 'Nhà cung cấp', href: `${Q}/nha-cung-cap` },
   ] },
   { key: 'khach-hang', label: 'Khách hàng', icon: 'users', subs: [
     { label: 'Khách hàng', items: [
@@ -73,10 +73,10 @@ const ADMIN_NAV: NavGroup[] = [
       { label: 'Phương pháp & bằng chứng', href: `${Q}/phuong-phap` }, { label: 'Thử nghiệm A/B', href: `${Q}/online` }, { label: 'Dữ liệu', href: `${Q}/dataset` }] },
   ] },
   { key: 'noi-dung', label: 'Nội dung website', icon: 'layout', subs: [
-    // Trang chủ: its running strip; Menu stays the owner's fixed design (plan 2026-12-05-admin-l4-site-content).
-    { label: 'Giao diện website', items: [{ label: 'Trang chủ', href: `${Q}/noi-dung#dai-thong-bao` }, { label: 'Banner', href: `${Q}/noi-dung#banner` }, { label: 'Menu' }, { label: 'Footer', href: `${Q}/noi-dung#footer` }, { label: 'Theme', href: `${Q}/cai-dat#giao-dien` }] },
+    // Trang chủ: its running strip (plan 2026-12-05-admin-l4-site-content); Menu: its own links and the "Sản phẩm" cards (plan 2026-12-05-admin-l6-suppliers-menu-pages).
+    { label: 'Giao diện website', items: [{ label: 'Trang chủ', href: `${Q}/noi-dung#dai-thong-bao` }, { label: 'Banner', href: `${Q}/noi-dung#banner` }, { label: 'Menu', href: `${Q}/noi-dung#menu` }, { label: 'Footer', href: `${Q}/noi-dung#footer` }, { label: 'Theme', href: `${Q}/cai-dat#giao-dien` }] },
     { label: 'Bài viết', items: [{ label: 'Danh sách bài viết', href: `${Q}/bai-viet` }, { label: 'Danh mục bài viết', href: `${Q}/bai-viet#chuyen-muc` }] },
-    { label: 'Trang tĩnh' },
+    { label: 'Trang tĩnh', href: `${Q}/trang-tinh` },
     { label: 'Thư viện media', href: `${Q}/media` },
   ] },
   { key: 'phan-tich', label: 'Phân tích', icon: 'chart', subs: [
@@ -99,6 +99,7 @@ const SECTION_TITLES: Record<string, string> = {
   'phuong-phap': 'Phương pháp & bằng chứng', online: 'Thử nghiệm A/B', dataset: 'Dữ liệu', 'cai-dat': 'Cài đặt',
   'giao-dich': 'Giao dịch', 'doi-soat': 'Đối soát', 'bien-the': 'Biến thể sản phẩm', 'nhat-ky': 'Nhật ký hoạt động',
   'bien-dong-kho': 'Lịch sử biến động kho', 'danh-gia-khach': 'Tất cả đánh giá', 'nhom-khach': 'Phân nhóm khách hàng', 'thong-bao': 'Thông báo', media: 'Thư viện media', 'xuat-kho': 'Xuất kho', 'kiem-ke': 'Kiểm kê', 'bo-suu-tap': 'Bộ sưu tập', 'noi-dung': 'Nội dung website', 'bai-viet': 'Bài viết',
+  'nha-cung-cap': 'Nhà cung cấp', 'trang-tinh': 'Trang tĩnh',
   'vai-tro': 'Vai trò & phân quyền', 'doi-tra': 'Đổi trả & hoàn tiền', 'thanh-vien': 'Thành viên', 'flash-sale': 'Flash Sale', 'chuong-trinh-giam-gia': 'Chương trình giảm giá', 'email-marketing': 'Email marketing', 'chien-dich': 'Chiến dịch quảng bá',
 };
 export const sectionTitle = (section: string) => SECTION_TITLES[section];
@@ -116,12 +117,12 @@ export const SECTION_PERMISSIONS: Record<string, string[]> = {
   '': ['tong-quan'],
   'don-hang': ['ban-hang'], 'giao-dich': ['ban-hang'], 'doi-soat': ['ban-hang', 'phan-tich'], 'doi-tra': ['ban-hang'],
   'san-pham': ['san-pham'], 'bien-the': ['san-pham'], 'danh-muc': ['san-pham'], 'thuong-hieu': ['san-pham'], 'bo-suu-tap': ['san-pham'],
-  'xuat-kho': ['san-pham'], 'kiem-ke': ['san-pham'], 'bien-dong-kho': ['san-pham'],
+  'xuat-kho': ['san-pham'], 'kiem-ke': ['san-pham'], 'bien-dong-kho': ['san-pham'], 'nha-cung-cap': ['san-pham'],
   'nguoi-dung': ['khach-hang', 'he-thong'], 'tuong-tac': ['khach-hang'], 'nhom-khach': ['khach-hang'], 'danh-gia-khach': ['khach-hang'], 'thanh-vien': ['khach-hang'],
   'ma-giam-gia': ['marketing'], 'flash-sale': ['marketing'], 'chuong-trinh-giam-gia': ['marketing'], 'email-marketing': ['marketing'],
   'thong-bao': ['marketing'], 'chien-dich': ['marketing', 'phan-tich'],
   ai: ['ai'], 'danh-gia': ['ai'], 'phuong-phap': ['ai'], online: ['ai'], dataset: ['ai'],
-  'noi-dung': ['noi-dung'], 'bai-viet': ['noi-dung'], media: ['noi-dung'],
+  'noi-dung': ['noi-dung'], 'bai-viet': ['noi-dung'], media: ['noi-dung'], 'trang-tinh': ['noi-dung'],
   'thong-ke': ['phan-tich'],
   'nhat-ky': ['he-thong'], 'cai-dat': ['he-thong'], 'vai-tro': ['he-thong'],
 };
@@ -170,7 +171,7 @@ const WRAP = new Set(['Mô tả', 'Điều kiện', 'Ghi chú']);
 // 'Danh mục cha', 'Nhóm' (plan 2026-12-05-admin-l2-categories-collections): the category tree's six columns fit at 1440px.
 const TIGHT = new Set(['Biến thể', 'Danh mục', 'Danh mục cha', 'Nhóm', 'Mùa', 'Nhập gần nhất', 'Size', 'Loại', 'Giá trị', 'Người nhập']);
 // Columns holding numbers: right-aligned so digits line up.
-const NUMERIC = new Set(['Số sản phẩm', 'Giá bán', 'Giá', 'Tồn kho', 'Tổng tiền', 'Điểm tương tác', 'Đã bán', 'Doanh thu', 'Đơn tối thiểu', 'Đã dùng', 'Trọng số', 'K', 'Precision', 'Recall', 'NDCG', 'Hit Rate', 'Coverage', 'Thời gian', 'Người xem', 'Hiển thị', 'Nhấp', 'CTR', 'Chuyển đổi', 'Số lượng', 'Giá nhập', 'Giá vốn', 'Lãi gộp', 'Tồn còn', 'Bán/ngày', 'Còn đủ bán', 'Đơn', 'Tiền hàng', 'Độ mới (bit)', 'Độ đa dạng', 'Độ phủ catalog', 'NDCG (validation)', 'Hit Rate (validation)', 'Số trình duyệt', 'Số tài khoản', 'Giỏ hoặc mua', 'Mua', 'Không quan tâm', 'Tổng tồn', 'Chênh lệch']);
+const NUMERIC = new Set(['Số sản phẩm', 'Phiếu nhập', 'Giá bán', 'Giá', 'Tồn kho', 'Tổng tiền', 'Điểm tương tác', 'Đã bán', 'Doanh thu', 'Đơn tối thiểu', 'Đã dùng', 'Trọng số', 'K', 'Precision', 'Recall', 'NDCG', 'Hit Rate', 'Coverage', 'Thời gian', 'Người xem', 'Hiển thị', 'Nhấp', 'CTR', 'Chuyển đổi', 'Số lượng', 'Giá nhập', 'Giá vốn', 'Lãi gộp', 'Tồn còn', 'Bán/ngày', 'Còn đủ bán', 'Đơn', 'Tiền hàng', 'Độ mới (bit)', 'Độ đa dạng', 'Độ phủ catalog', 'NDCG (validation)', 'Hit Rate (validation)', 'Số trình duyệt', 'Số tài khoản', 'Giỏ hoặc mua', 'Mua', 'Không quan tâm', 'Tổng tồn', 'Chênh lệch']);
 /** Search ignores case and Vietnamese accents. */
 export const plain = (text: string) => text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/gi, 'd').toLowerCase();
 

@@ -62,11 +62,11 @@ Dữ liệu hiện có được kiểm tra trong `app/models/__init__.py` ngày 
 | 17 | Danh mục › Danh mục cha, Danh mục con | L | Có: `categories.parent_id` | Ảnh hưởng bộ lọc cửa hàng, menu, import CSV. |
 | 18 | Sản phẩm › Bộ sưu tập (Collections, Lookbook) | L | Có | Cần bảng bộ sưu tập (tên, ảnh bìa, danh sách sản phẩm có thứ tự) + màn hình sắp xếp + trang hiển thị ở cửa hàng. |
 | 19 | Sản phẩm › Kho hàng › Xuất kho, Kiểm kê | L | Có | Phiếu xuất và phiếu kiểm kê, cùng kiểu với `stock_receipts`. Tồn kho đổi trong transaction có điều kiện. |
-| 20 | Sản phẩm › Nhà cung cấp | M | Có | Bảng nhà cung cấp; gắn vào phiếu nhập (#19 dùng lại). |
+| 20 | Sản phẩm › Nhà cung cấp | M | Có | **Xong 05/12/2026** (plan l6). Bảng nhà cung cấp; gắn vào phiếu nhập (#19 dùng lại). |
 | 21 | Bán hàng › Thanh toán › Đối soát | M | Có thể | Đối chiếu đơn đã thanh toán với giao dịch payOS/VietQR. Vì thanh toán là mô phỏng nên phần này chỉ để minh họa. |
-| 22 | Nội dung › Trang chủ, Banner, Menu, Footer | L | Có (hoặc `settings`) | Nội dung hiện viết cứng trong React. Cần lưu cấu hình và đổi giao diện cửa hàng sang đọc cấu hình. |
+| 22 | Nội dung › Trang chủ, Banner, Menu, Footer | L | Có (hoặc `settings`) | Nội dung hiện viết cứng trong React. Cần lưu cấu hình và đổi giao diện cửa hàng sang đọc cấu hình. **Xong** (Menu: plan l6, 05/12/2026). |
 | 23 | Nội dung › Bài viết (danh sách, danh mục) | L | Có | Journal hiện là dict cứng trong `app/routes/storefront.py`. Cần bảng bài viết và trình soạn thảo. |
-| 24 | Nội dung › Trang tĩnh | M | Có | Giới thiệu, Liên hệ, chính sách hiện là trang React cứng. |
+| 24 | Nội dung › Trang tĩnh | M | Có | **Xong 05/12/2026** (plan l6): 4 trang chính sách sửa được, trang tự tạo; Giới thiệu, Liên hệ giữ thiết kế riêng. |
 | 25 | Nội dung › Thư viện media | M | Không | Liệt kê `app/static/uploads/`; xóa ảnh phải kiểm tra còn dùng không. Không được xóa `app/static/images/` (AGENTS §9). |
 | 26 | Hệ thống › Vai trò & phân quyền | L | Có | Hiện chỉ có `users.role` = user/admin. Phân quyền theo nhóm đổi toàn bộ `admin_user`; rủi ro bảo mật cao. |
 | 27 | Hệ thống › Cài đặt › Cửa hàng, Thông báo, SEO, Tích hợp | M | Không (`settings`) | Lưu vào bảng `settings` dạng khóa-giá trị. Tích hợp không được lộ bí mật `.env`; chỉ hiện "đã cấu hình". |
@@ -89,6 +89,7 @@ Dữ liệu hiện có được kiểm tra trong `app/models/__init__.py` ngày 
 | 05/12/2026 | Làm 5 mục nhỏ #1–#5, chỉ giao diện trên API sẵn có (không endpoint, không bảng mới) | Chủ dự án ("làm 5 mục nhỏ trong backlog đi") |
 | 05/12/2026 | Sidebar chỉ mở một nhóm một lúc; nhóm chứa trang đang mở tự mở | Đề xuất theo câu "Không cần hiển thị mọi menu con cùng lúc" |
 | 05/12/2026 | Đợt L làm #8, #19, #17, #18, #12, #14, #22, #23, #26 trong 5 plan `2026-12-05-admin-l1…l5`; #9, #10 chờ plan tài khoản | Chủ dự án ("làm tiếp đợt L trong backlog đi") |
+| 05/12/2026 | Làm #20, #22 (Menu), #24 trong plan `2026-12-05-admin-l6-suppliers-menu-pages` | Chủ dự án ("làm tiếp Ba mục #20, #22, #24 đi") |
 
 ## Progress log
 - 2026-12-05: tạo backlog (draft).
@@ -108,4 +109,5 @@ Dữ liệu hiện có được kiểm tra trong `app/models/__init__.py` ngày 
 - 2026-12-05: xong đợt L phần 3 (#12 Flash Sale, chương trình giảm giá; #14 email marketing mô phỏng), chi tiết ở [2026-12-05-admin-l3-sales-campaigns.md](2026-12-05-admin-l3-sales-campaigns.md).
 - 2026-12-05: xong đợt L phần 5 (#26 vai trò và phân quyền), chi tiết ở [2026-12-05-admin-l5-roles.md](2026-12-05-admin-l5-roles.md). Đợt L xong cả 5 phần; #9, #10 vẫn chờ plan tài khoản.
 - 2026-12-05: xong #9 (đổi trả & hoàn tiền) và #10 (thành viên: điểm thưởng + hạng) theo phần B, C của [2026-12-03-account-addresses-returns-points.md](2026-12-03-account-addresses-returns-points.md); sidebar Bán hàng › Đổi trả & hoàn tiền (3 link) và Khách hàng › Thành viên không còn "Sắp có".
+- 2026-12-05: xong #20 (nhà cung cấp), #22 phần Menu và #24 (trang tĩnh), chi tiết ở [2026-12-05-admin-l6-suppliers-menu-pages.md](2026-12-05-admin-l6-suppliers-menu-pages.md). Sidebar chỉ còn #16 Thuộc tính ghi "Sắp có".
 - 2026-12-05: xong #27 phần còn lại (Thông báo, Tích hợp) và #21 (Đối soát), chi tiết ở [2026-12-05-admin-settings-reconciliation.md](2026-12-05-admin-settings-reconciliation.md). Sidebar Hệ thống › Cài đặt và Bán hàng › Thanh toán không còn "Sắp có".

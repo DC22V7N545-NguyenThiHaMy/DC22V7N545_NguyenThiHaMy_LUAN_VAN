@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties, type FormEvent, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
+import { Fragment, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type FormEvent, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
 import { useLocation } from 'react-router';
 import { api, errorMessage } from '../api';
 import { useApp } from '../context';
@@ -66,11 +66,15 @@ const MEGA_GROUPS: [title: string, groups: CategoryGroup[], href: string, all?: 
 ];
 type MegaId = '' | 'products' | 'collection';
 type MegaCard = [href: string, img: string, kicker: string, title: string];
-// Card photos changed 29/11/2026 (owner: "thay đổi 4 ảnh này thành ảnh khác").
-const MEGA_CARDS: MegaCard[] = [
-  ['/danh-rieng-cho-ban', '/static/images/blazer-linen.jpg', 'HỲ.MA AI', 'Dành riêng cho bạn'],
-  ['/phoi-do', '/static/images/editorial-about-story.jpg', 'Mua trọn bộ', 'Phối đồ trọn bộ'],
-];
+// The two cards of the "Sản phẩm" panel and the simple links after "Bộ sưu tập" are edited in Quản trị › Nội dung website ›
+// Menu since 05/12/2026 (plan 2026-12-05-admin-l6-suppliers-menu-pages); the two mega panels stay as built.
+// The shop's own links keep their data-nav key (the active mark, browser checks) and the AI link its style, by address.
+const NAV_KEYS: Record<string, [key: string, className?: string]> = {
+  '/san-pham?sale=true': ['sale'], '/phoi-do': ['looks'], '/cam-hung': ['journal'], '/danh-rieng-cho-ban': ['foryou', 'for-you-nav'],
+  '/gioi-thieu': ['about'], '/lien-he': ['contact'],
+};
+// Addresses the phone menu already lists in its fixed groups; the menu's other links go under "HỲ.MA".
+const MOBILE_FIXED = new Set(['/san-pham', '/san-pham?sort=newest', '/san-pham?sale=true', '/phoi-do', '/cam-hung', '/danh-rieng-cho-ban', '/tim-bang-anh', '/so-sanh']);
 // "Bộ sưu tập" mega menu (owner, 25/11/2026): new, best sellers, most loved, and the collection of each season.
 const COLLECTION_PICKS: [string, string][] = [
   ['/san-pham?sort=newest', 'Sản phẩm mới'],
@@ -123,7 +127,8 @@ function Header({ scrolled }: { scrolled: boolean }) {
     event.preventDefault();
     openCart();
   };
-  // Unread notifications, refreshed on every navigation while signed in.
+  // Unread notifications while signed in: read on every navigation, every minute while the tab is in view, and as soon as
+  // the shopper comes back to the tab (owner, 05/12/2026: the bell updates by itself). A hidden tab does not ask.
   const [unread, setUnread] = useState(0);
   useEffect(() => {
     const clear = () => setUnread(0);
@@ -133,8 +138,12 @@ function Header({ scrolled }: { scrolled: boolean }) {
   useEffect(() => {
     if (!user) { setUnread(0); return; }
     let live = true;
-    api<{ unread: number }>('/notifications').then(n => { if (live) setUnread(n.unread); }).catch(() => undefined);
-    return () => { live = false; };
+    const read = () => api<{ unread: number }>('/notifications').then(n => { if (live) setUnread(n.unread); }).catch(() => undefined);
+    void read();
+    const timer = window.setInterval(() => { if (document.visibilityState === 'visible') void read(); }, 60000);
+    const onVisible = () => { if (document.visibilityState === 'visible') void read(); };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => { live = false; window.clearInterval(timer); document.removeEventListener('visibilitychange', onVisible); };
   }, [user?.id, location.pathname]); // eslint-disable-line react-hooks/exhaustive-deps
   const [searchOpen, setSearchOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -174,6 +183,25 @@ function Header({ scrolled }: { scrolled: boolean }) {
   const { theme, toggle } = useTheme();
   // The paths it compares are plain ASCII, so the raw pathname will do (decoding a malformed one would throw).
   const nav = activeNav(location.pathname, new URLSearchParams(location.search));
+  const { menu } = useSiteContent();
+  // The menu's links are edited in the admin (up to seven, 24 letters each), so they may not fit beside the icons. Then
+  // the header uses the menu button (☰), as narrow screens do, until the window is wider than where it stopped fitting.
+  const headerInner = useRef<HTMLDivElement>(null);
+  const [crowdedBelow, setCrowdedBelow] = useState(0);
+  useLayoutEffect(() => {
+    const check = () => {
+      const width = document.documentElement.clientWidth;
+      if (crowdedBelow) { if (width > crowdedBelow) setCrowdedBelow(0); return; }
+      const links = headerInner.current?.querySelector('.desktop-nav'), actions = headerInner.current?.querySelector('.header-actions');
+      if (!links || !actions || !links.getClientRects().length) return; // hidden: the narrow layout already
+      const n = links.getBoundingClientRect(), a = actions.getBoundingClientRect();
+      if (n.right > a.left + 1 || a.right > width + 1) setCrowdedBelow(width);
+    };
+    check();
+    void document.fonts?.ready.then(check);
+    window.addEventListener('resize', check);
+    return () => window.removeEventListener('resize', check);
+  }, [crowdedBelow, menu, user]);
 
   // Panels close whenever the route changes, like the old go().
   useEffect(() => { setSearchOpen(false); setMenuOpen(false); setMega(''); }, [location.pathname, location.search]);
@@ -213,14 +241,14 @@ function Header({ scrolled }: { scrolled: boolean }) {
   // Categories whose name holds the words typed, shown above the product suggestions (owner, 02/12/2026: "gợi ý trực tiếp").
   const typed = query.trim().toLocaleLowerCase('vi');
   const matchingCategories = typed.length >= 2 ? shopCategories.filter(c => c.name.toLocaleLowerCase('vi').includes(typed)).slice(0, 4) : [];
-  const link = (key: string, href: string, label: ReactNode, className?: string) => (
-    <A href={href} data-nav={key} className={[className, nav === key ? 'active' : ''].filter(Boolean).join(' ') || undefined}>{label}</A>
+  const link = (key: string, href: string, label: ReactNode, className?: string, on = nav === key) => (
+    <A href={href} data-nav={key} className={[className, on ? 'active' : ''].filter(Boolean).join(' ') || undefined}>{label}</A>
   );
 
   const initial = (user?.full_name || user?.email || '').trim().charAt(0).toUpperCase();
   return (
-    <header className={`header ${scrolled ? 'header-scrolled' : ''}`.trim()}>
-      <div className="header-inner">
+    <header className={['header', scrolled && 'header-scrolled', crowdedBelow > 0 && 'nav-crowded'].filter(Boolean).join(' ')}>
+      <div className="header-inner" ref={headerInner}>
         <A href="/" className="wordmark" aria-label="HỲ.MA — Trang chủ"><span className="logo-thin">HỲ.</span><span className="logo-bold">MA</span></A>
         <nav className="desktop-nav" aria-label="Menu chính">
           {link('home', '/', 'Trang chủ')}
@@ -240,7 +268,7 @@ function Header({ scrolled }: { scrolled: boolean }) {
                   </div>
                 ))}
               </div>
-              <MegaCards cards={MEGA_CARDS} />
+              <MegaCards cards={menu.cards.map(c => [c.href, c.image, c.kicker, c.title])} />
               <div className="mega-band">
                 <span className="mega-band-label">Theo phong cách</span>
                 <div className="mega-band-links">
@@ -276,12 +304,10 @@ function Header({ scrolled }: { scrolled: boolean }) {
               <MegaCards cards={collectionCards(season)} />
             </div>
           </div>
-          {link('sale', '/san-pham?sale=true', 'SALE')}
-          {link('looks', '/phoi-do', 'Phối đồ')}
-          {link('journal', '/cam-hung', 'Cảm hứng')}
-          {link('foryou', '/danh-rieng-cho-ban', 'Gợi ý AI', 'for-you-nav')}
-          {link('about', '/gioi-thieu', 'Giới thiệu')}
-          {link('contact', '/lien-he', 'Liên hệ')}
+          {menu.links.map(({ label, href }, i) => {
+            const [key, className] = NAV_KEYS[href] ?? [`menu-${i}`];
+            return <Fragment key={`${i}-${href}`}>{link(key, href, label, className, NAV_KEYS[href] ? nav === key : location.pathname + location.search === href)}</Fragment>;
+          })}
         </nav>
         <div className="header-actions">
           <button className="icon-btn" data-action="search" aria-label="Tìm kiếm" title="Tìm kiếm" onClick={() => setSearchOpen(open => !open)}><Icon name="search" /></button>
@@ -361,7 +387,7 @@ function Header({ scrolled }: { scrolled: boolean }) {
         </div>
         <div className="mobile-nav-group">
           <span className="mega-label">HỲ.MA</span>
-          <A href="/gioi-thieu">Giới thiệu</A><A href="/lien-he">Liên hệ</A>
+          {menu.links.filter(l => !MOBILE_FIXED.has(l.href)).map(({ label, href }, i) => <A key={`${i}-${href}`} href={href}>{label}</A>)}
         </div>
         <button className="theme-toggle-row" onClick={toggle}><Icon name={theme === 'dark' ? 'sun' : 'moon'} /> {theme === 'dark' ? 'Giao diện sáng' : 'Giao diện tối'}</button>
       </nav>

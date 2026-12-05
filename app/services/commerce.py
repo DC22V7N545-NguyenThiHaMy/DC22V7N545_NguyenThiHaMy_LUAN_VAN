@@ -65,6 +65,32 @@ def price_with_voucher(db, code, subtotal, province=None):
         discount = min(discount, voucher.max_discount)
     return voucher, min(discount, subtotal), 0
 
+def serialize_voucher(voucher):
+    """What a shopper sees of a voucher: no id, and uses left instead of the raw counts."""
+    remaining = None if voucher.usage_limit is None else max(voucher.usage_limit - voucher.used_count, 0)
+    return {'code': voucher.code, 'description': voucher.description, 'kind': voucher.kind, 'value': voucher.value, 'min_order': voucher.min_order,
+            'max_discount': voucher.max_discount, 'expires_at': voucher.expires_at.isoformat() if voucher.expires_at else None, 'remaining': remaining}
+
+def vouchers_for(db, user):
+    """The shopper's voucher wallet (plan 2026-12-03-account-small-apis). A code switched off never shows as available or
+    expired, so a code the shop has not released stays hidden; it shows under `used` only to someone whose order has it.
+    A cancelled order gave its use back (cancel_order), so it does not count as used."""
+    moment = now()
+    vouchers = list(db.scalars(select(Voucher).order_by(Voucher.created_at.desc(), Voucher.id.desc())))
+    by_code = {v.code: v for v in vouchers}
+    available, expired = [], []
+    for voucher in vouchers:
+        if not voucher.active:
+            continue
+        over = (voucher.expires_at is not None and voucher.expires_at < moment) or (voucher.usage_limit is not None and voucher.used_count >= voucher.usage_limit)
+        (expired if over else available).append(serialize_voucher(voucher))
+    used = [{**serialize_voucher(by_code[code]), 'order_id': order_id, 'used_at': created_at.isoformat()}
+            for code, order_id, created_at in db.execute(select(Order.voucher_code, Order.id, Order.created_at)
+                                                        .where(Order.user_id == user.id, Order.voucher_code.is_not(None), Order.status != 'Đã hủy')
+                                                        .order_by(Order.created_at.desc(), Order.id.desc()))
+            if code in by_code]
+    return {'available': available, 'used': used, 'expired': expired}
+
 def claim_voucher(db, voucher):
     """Count one use atomically, so two checkouts cannot both take the last use. Returns False when it ran out meanwhile."""
     changed = db.execute(update(Voucher).where(Voucher.id == voucher.id, (Voucher.usage_limit.is_(None)) | (Voucher.used_count < Voucher.usage_limit))

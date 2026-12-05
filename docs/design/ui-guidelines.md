@@ -1082,7 +1082,7 @@ Theo bảng mẫu Checkout của chủ dự án. Bố cục hai cột giữ nguy
 - **Tổng quan**: ba ô số liệu, rồi "Đơn gần đây": 3 đơn mới nhất, mỗi dòng có mã, ngày, số món, trạng thái và tổng tiền, mở `/don-hang#don-<id>`. Có link "Xem tất cả N đơn" khi hơn 3 đơn.
 - **Hồ sơ cá nhân**: ảnh đại diện (nút Thêm / Đổi ảnh mở cùng hộp thoại như ở thanh bên), họ tên, email chỉ xem (email đăng nhập), sở thích. Nút lưu là "Lưu hồ sơ".
 - **Thẻ đơn**: thêm dòng "Giao đến" (tên, SĐT, địa chỉ), và các dòng Tạm tính / Phí vận chuyển / Giảm giá ngay trên Tổng cộng.
-- Các tab còn lại (Voucher, Đánh giá, Đăng xuất mọi thiết bị, số điện thoại) chờ plan `2026-12-03-account-small-apis`. Sổ địa chỉ sửa được, Đổi trả, Điểm thưởng đã làm ngày 05/12/2026 (plan `2026-12-03-account-addresses-returns-points`, xem các mục bên dưới).
+- Voucher, Đánh giá, Đăng xuất mọi thiết bị khác và số điện thoại đã làm ngày 05/12/2026 (plan `2026-12-03-account-small-apis`, xem mục "Voucher, Đánh giá của tôi, thiết bị khác" bên dưới). Sổ địa chỉ sửa được, Đổi trả, Điểm thưởng đã làm ngày 05/12/2026 (plan `2026-12-03-account-addresses-returns-points`, xem các mục bên dưới).
 
 ### SALE đỏ trên menu, ô trạng thái đơn quản trị (03/12/2026)
 
@@ -1167,7 +1167,7 @@ Mã ở `pages/admin/Products.tsx` (Danh mục), `pages/admin/Collections.tsx`, 
 Mã ở `pages/admin/Content.tsx`, `siteContent.ts` (đọc `/api/site-content`, mặc định là chính file `app/services/site_content_default.json`), `components/Layout.tsx` (dải thông báo, footer), `components/CampaignHero.tsx`. CSS là khối "Admin backlog round L, part 4" cuối `editorial.css`. Plan: `.claude/plans/2026-12-05-admin-l4-site-content.md`.
 
 - **Nội dung website** (`/quan-tri/noi-dung`):
-  - Ba tab: Dải thông báo, Banner trang chủ, Footer; sidebar "Trang chủ", "Banner", "Footer" mở đúng tab. "Menu" vẫn "Sắp có": mega menu là thiết kế đã chốt.
+  - Ba tab: Dải thông báo, Banner trang chủ, Footer; sidebar "Trang chủ", "Banner", "Footer" mở đúng tab. Từ cùng ngày có thêm tab Menu (xem mục "Nhà cung cấp, menu, trang tĩnh" bên dưới).
   - Mỗi dòng (link hoặc ảnh banner) có ba nút biểu tượng lên, xuống, bỏ; nút bỏ tắt kèm lý do khi đã ở số tối thiểu.
   - Ảnh banner: chọn ảnh có sẵn hoặc tải ảnh mới, kèm khung xem trước. Khung xem trước dùng CSS riêng của trang quản trị, chỉ gần giống banner thật (CSS banner thật chỉ áp dụng trên cửa hàng).
   - Cách cắt khung của ba ảnh gốc đi theo đường dẫn ảnh, không theo vị trí, nên ảnh mới nhận khung thường.
@@ -1207,6 +1207,17 @@ Mã ở `pages/ReturnsPoints.tsx` (form, `/doi-tra`, `/diem-thuong`), `returns.t
 - **Quản trị Đổi trả:** tab Đang xử lý, Chờ duyệt (đếm nổi bật), Yêu cầu hoàn tiền, Yêu cầu đổi size, Lịch sử xử lý, Tất cả; bảng dùng `status-pill` của quản trị. Modal chi tiết có tiến độ, thông tin khách/đơn, dòng hàng, ảnh khách gửi, ô ghi chú cho khách (bắt buộc khi từ chối) và chỉ những nút bước kế tiếp hợp lệ; câu giải thích tác dụng của từng nút nằm dưới hàng nút.
 - **Quản trị Thành viên:** tab theo hạng, bảng khách / hạng / tích lũy / số dư / thay đổi gần nhất; nút xem lịch sử điểm và nút điều chỉnh (nút chọn Cộng/Trừ, số điểm, lý do bắt buộc).
 
+### Voucher, Đánh giá của tôi, thiết bị khác (05/12/2026)
+
+Mã ở `pages/Account.tsx` (`VoucherWalletCard`, `MyReviewsCard`, `SignOutOthers`, ô `profile-phone` trong `ProfileForm`); form đánh giá dùng lại `ReviewForm` của `pages/Detail.tsx`, nạp khi bấm. CSS là khối "Voucher wallet" cuối `editorial.css`. Plan: `.claude/plans/2026-12-03-account-small-apis.md`.
+
+- **Menu trái:** thêm "Voucher của tôi" (biểu tượng vé, `#voucher`) và "Đánh giá của tôi" (biểu tượng tin nhắn, `#danh-gia`) sau Điểm thưởng.
+- **Voucher của tôi:** thẻ `account-card` rộng tối đa 650 px như Sổ địa chỉ; ba nút lọc `status-tabs` (Dùng được, Đã dùng, Hết hạn, có số đếm). Mỗi mã một thẻ nền xám trong lưới tự chia cột (tối thiểu 240 px): dòng ưu đãi đậm có biểu tượng vé, mã trên nền chanh chữ mực, mô tả, dòng điều kiện (đơn tối thiểu · hạn dùng · lượt còn lại), nút viền "Sao chép mã" (chỉ ở nhóm Dùng được, có thông báo). Mã ở nhóm Đã dùng và Hết hạn đổi sang viền đứt không nền; mã đã dùng có liên kết tới đơn (`/don-hang#don-<id>`).
+- **Đánh giá của tôi:** hai tiêu đề nhỏ có số đếm. "Chờ đánh giá": ảnh 56×70, tên (liên kết sản phẩm), mã đơn và ngày giao, nút đen "Viết đánh giá" bên phải (điện thoại: xuống dưới tên). Nút mở modal nhỏ có tiêu đề "Đánh giá “tên”" và form đánh giá như trang sản phẩm; lưu xong modal đóng và món chuyển sang "Đã viết". "Đã viết": ảnh, tên (chỉ là liên kết khi sản phẩm còn bán), nhãn trạng thái khi chưa đăng, sao ★, nội dung, ảnh thực tế 96×120, ngày.
+- **Bảo mật:** dưới form đổi mật khẩu, cùng kiểu đường kẻ trên: tiêu đề "Đăng xuất mọi thiết bị khác", một câu giải thích, nút viền có biểu tượng đăng xuất; hỏi xác nhận, xong báo số phiên đã đăng xuất.
+- **Hồ sơ:** ô "Số điện thoại" (một hàng riêng, gợi ý "Điền sẵn khi thanh toán").
+- Kiểm tra 05/12/2026 trên server cô lập 8012: 1440 px sáng và 390 px tối, không cuộn ngang, chữ nhỏ nhất 12 px, không lỗi console.
+
 ### Sổ địa chỉ (05/12/2026)
 
 Mã ở `pages/Account.tsx` (`AddressBook`, `AddressForm`), `pages/Cart.tsx` (`CheckoutPage`), `addresses.ts` (khóa so trùng, ghép/tách "đường, tỉnh"). CSS là khối "Address book" cuối `editorial.css`. Plan: `.claude/plans/2026-12-03-account-addresses-returns-points.md` phần A.
@@ -1231,3 +1242,14 @@ Lấy theo hai nút trong khung tìm kiếm trên header; chỉ áp cho chuột 
 - Theo "Xem tất cả": nút đặc, nút viền, tab, liên kết chữ, phân trang, dòng hỏi đáp / mục gập chuyển nền chanh `#c6f432`, chữ mực.
 - Theo "Tìm bằng ảnh": nút biểu tượng nhẹ (hiện mật khẩu, so sánh, đổi món, số lượng, "Không quan tâm") hiện nền tròn xám; biểu tượng nghiêng nhẹ.
 - Giữ nguyên: ô màu, ảnh, tên sản phẩm, nút đóng ×, chấm chuyển ảnh, logo, tab đang chọn.
+### Nhà cung cấp, menu, trang tĩnh: backlog #20, #22, #24 (05/12/2026)
+
+Mã ở `pages/admin/Suppliers.tsx`, `pages/admin/Stock.tsx` (ô chọn và cột nhà cung cấp), `pages/admin/Content.tsx` (tab Menu, `PagesSection`), `components/Layout.tsx` (menu đầu trang), `pages/Journal.tsx` (`InfoPageView`). CSS là khối "Suppliers, header menu, information pages" cuối `editorial.css`. Plan: `.claude/plans/2026-12-05-admin-l6-suppliers-menu-pages.md`. Sau đợt này sidebar chỉ còn "Thuộc tính" (#16) ghi "Sắp có".
+
+- **Nhà cung cấp** (`/quan-tri/nha-cung-cap`): tab lọc Tất cả / Đang hợp tác / Đã ngừng; bảng tên (địa chỉ dòng nhỏ), liên hệ (điện thoại · email dòng nhỏ), Phiếu nhập, Số lượng, Tiền hàng (canh phải), Nhập gần nhất, trạng thái. Nút: sửa, xem phiếu nhập (mở Sản phẩm › Phiếu nhập đã lọc theo nhà cung cấp, một năm tính tới lần nhập cuối), ngừng / hợp tác lại, xóa. Nút xóa tắt kèm lý do khi đã có phiếu.
+- **Nhập hàng**: ô "Nhà cung cấp" (chỉ nhà cung cấp đang hợp tác, mặc định theo phiếu trước) đứng cạnh ngày nhập; ghi chú xuống một hàng riêng. Lịch sử nhập ghi tên nhà cung cấp. **Phiếu nhập**: cột Nhà cung cấp; ô chọn nhà cung cấp nằm trong khung khoảng ngày, áp dụng cùng nút "Xem".
+- **Menu** (tab `#menu` của Nội dung website): danh sách link như dải thông báo (chữ tối đa 24 ký tự, 2–7 link), rồi hai thẻ ảnh; mỗi thẻ có ô chọn ảnh và bản xem trước vẽ giống thẻ trong bảng "Sản phẩm" (lớp phủ tối, chữ trắng).
+- **Header cửa hàng**: link sẵn có giữ `data-nav` và class (`for-you-nav`) theo đường dẫn. Khi có 7 link (8 link trực tiếp tính cả Trang chủ), các mục thu khoảng cách và cỡ chữ 12 px. Nếu vẫn không vừa (chữ dài hoặc cửa sổ hẹp), header gắn class `nav-crowded` và dùng nút menu (☰) như màn dưới 1180 px, cho tới khi cửa sổ rộng hơn chỗ đã chật. Kiểm tra 05/12/2026: menu mặc định cũng đã tràn ngang sẵn 13–39 px ở 1180–1280 px khi đã đăng nhập; nay ở các độ rộng đó header dùng nút menu thay vì tràn. Menu điện thoại: link không có sẵn trong các nhóm cố định hiện ở nhóm "HỲ.MA".
+- **Trang tĩnh** (`/quan-tri/trang-tinh`): bảng Trang (đường dẫn dòng nhỏ), Loại (Có sẵn / Tự tạo), Trạng thái (Thiết kế riêng, Bản gốc, Đã sửa, Bản nháp, Đang hiển thị), Cập nhật (người sửa dòng nhỏ). Form hai chế độ Soạn / Xem trước như Bài viết; trang có sẵn chưa sửa có ghi chú rằng lưu sẽ thay bố cục thiết kế bằng bố cục chữ. Giới thiệu, Liên hệ chỉ có nút xem.
+- **Trang thông tin đã sửa** (`.info-plain`, rộng tối đa 760 px): mở bài 18 px, mỗi đoạn một tiêu đề 22 px; xuống dòng trong chữ được giữ. Id của mỗi đoạn là tiêu đề bỏ dấu (Đổi trả → `doi-tra`), nên link `#doi-tra` từ trang sản phẩm vẫn tới đúng chỗ.
+- Kiểm tra 05/12/2026 trên server cô lập 8012: 1440 px sáng, 1280 px đã đăng nhập, 390 px tối; 30/30 mục, không cuộn ngang, không lỗi trang.

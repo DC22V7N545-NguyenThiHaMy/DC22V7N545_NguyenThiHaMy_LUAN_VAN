@@ -288,7 +288,8 @@ export function CheckoutPage() {
   // book cannot be read the form simply starts empty, as before.
   const { data: book } = useAsync(() => (user && !confirmId ? api<AddressBook>('/addresses').catch(() => undefined) : Promise.resolve(undefined)), [user?.id, confirmId]);
   const [choice, setChoice] = useState('');  // '' until the book is read, then a saved address id or 'new'
-  const [where, setWhere] = useState({ full_name: user?.full_name ?? '', phone: '', address: '' });
+  // A new address starts from the account's name and phone (plan 2026-12-03-account-small-apis); edits here stay with the order.
+  const [where, setWhere] = useState({ full_name: user?.full_name ?? '', phone: user?.phone ?? '', address: '' });
   function pick(a: Address) {
     setChoice(String(a.id));
     setWhere({ full_name: a.full_name, phone: a.phone, address: a.address });
@@ -298,7 +299,7 @@ export function CheckoutPage() {
     const saved = book?.addresses.find(a => String(a.id) === value);
     if (saved) { pick(saved); return; }
     setChoice('new');
-    setWhere({ full_name: user?.full_name ?? '', phone: '', address: '' });
+    setWhere({ full_name: user?.full_name ?? '', phone: user?.phone ?? '', address: '' });
     setProvince('');
   }
   // Changing a filled-in field makes it a new address (which may then be saved), without clearing what was typed.
@@ -310,7 +311,7 @@ export function CheckoutPage() {
     if (choice || !book) return;
     const first = book.addresses.find(a => a.is_default) ?? book.addresses[0];
     if (first) pick(first);
-    else { setChoice('new'); setWhere(w => ({ ...w, full_name: w.full_name || user?.full_name || '' })); }
+    else { setChoice('new'); setWhere(w => ({ ...w, full_name: w.full_name || user?.full_name || '', phone: w.phone || user?.phone || '' })); }
   }, [book]); // eslint-disable-line react-hooks/exhaustive-deps
 
   async function applyVoucher(text = code) {

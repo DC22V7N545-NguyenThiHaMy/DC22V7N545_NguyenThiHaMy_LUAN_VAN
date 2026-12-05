@@ -4,7 +4,7 @@ One message in, one answer out. The message is folded (accents and capitals do n
 read for an intent: an order question, a policy question (delivery and returns, payment, sizes, privacy), image search,
 contact, a product search with its conditions (kind, colour, audience, style from the semantic-search glossary, plus a
 price range), "suggest something for me", a greeting. Every figure in an answer (price, stock, order status) comes from
-the database, and policy answers quote the information pages (app/services/help_content.py). What it cannot read, it says
+the database, and policy answers quote the information pages (app/services/pages.py: the admin's rewritten copy, else help_content.py). What it cannot read, it says
 so and points to the contact page. Nothing of the conversation is stored.
 """
 import re
@@ -14,7 +14,6 @@ from sqlalchemy import select
 from app.ai.semantic_search import FILTER_GROUPS, attribute_matches, interpret
 from app.models import Order
 from app.repositories.catalog import active_products, category_group, serialize_product
-from app.services.help_content import INFO_PAGES
 from app.services.search import fold, lower, match as search_match
 
 MAX_PRODUCTS = 4
@@ -203,8 +202,10 @@ def product_answer(db, message: str):
 
 
 # ---- other intents -----------------------------------------------------------------------------------------------
-def policy_answer(slug: str, intent: str):
-    title, content = INFO_PAGES[slug]
+def policy_answer(db, slug: str, intent: str):
+    from app.services.pages import info
+    page = info(db, slug)
+    title, content = page['title'], page['content']
     sentences = [s.strip() for s in re.split(r'(?<=[.!?])\s+', content) if s.strip()]
     if intent == 'returns':
         picked = [s for s in sentences if 'đổi' in s.lower()] or sentences[:2]
@@ -256,7 +257,7 @@ def answer(db, message: str, user=None, viewed: list[int] | None = None) -> dict
         result = order_answer(db, user)
     elif intent in POLICY and not (intent == 'size' and interpret(message)['filters'].get('category')):
         # "đầm size M dưới 1 triệu" is a product search, "chọn size thế nào" a size question.
-        result = policy_answer(POLICY[intent], intent)
+        result = policy_answer(db, POLICY[intent], intent)
     elif intent == 'image':
         result = {'reply': 'Bạn có thể tải một tấm ảnh lên trang Tìm bằng ảnh; CLIP sẽ tìm những thiết kế có hình dáng và màu sắc gần nhất.',
                   'products': [], 'links': [{'label': 'Tìm bằng ảnh', 'href': '/tim-bang-anh'}], 'intent': 'image'}

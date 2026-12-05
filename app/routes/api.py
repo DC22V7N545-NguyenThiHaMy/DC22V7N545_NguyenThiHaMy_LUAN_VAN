@@ -26,7 +26,9 @@ def health():
 @router.put('/profile')
 def profile(payload: Profile, user=Depends(current_user), db: Session = Depends(get_db)):
     user.full_name = payload.full_name.strip()
-    user.preferences = json.dumps(payload.model_dump(exclude={'full_name'}), ensure_ascii=False)
+    user.preferences = json.dumps(payload.model_dump(exclude={'full_name', 'phone'}), ensure_ascii=False)
+    if 'phone' in payload.model_fields_set:
+        user.phone = payload.phone
     db.commit()
     return public_user(user)
 
@@ -200,6 +202,11 @@ def add_review(product_id: int, payload: ReviewIn, user=Depends(current_user), d
     db.commit()
     return {'ok': True, 'status': review.status}
 
+@router.get('/my/reviews')
+def my_reviews(user=Depends(current_user), db: Session = Depends(get_db)):
+    from app.services.reviews import mine
+    return mine(db, user)
+
 @router.post('/reviews/{review_id}/report', status_code=201)
 def report_review(review_id: int, payload: ReviewReportIn, request: Request, user=Depends(current_user), db: Session = Depends(get_db)):
     """A shopper tells the shop a review breaks the rules; the admin decides (it is never hidden automatically)."""
@@ -315,6 +322,11 @@ def voucher_preview(code: str = Query(min_length=1, max_length=30), province: st
     shipping = shipping_fee(subtotal, province or None)
     return {'code': voucher.code, 'description': voucher.description, 'discount': discount, 'shipping_discount': shipping_discount,
             'subtotal': subtotal, 'shipping': shipping, 'total': subtotal - discount + shipping - shipping_discount}
+
+@router.get('/vouchers')
+def my_vouchers(user=Depends(current_user), db: Session = Depends(get_db)):
+    from app.services.commerce import vouchers_for
+    return vouchers_for(db, user)
 
 def gateway_module(method):
     from app.services import payos, vietqr
@@ -839,7 +851,9 @@ def assistant(payload: AssistantIn, user=Depends(optional_user), db: Session = D
     return answer(db, payload.message, user, payload.viewed)
 
 @router.get('/info/{slug}')
-def info(slug: str):
-    from app.services.help_content import INFO_PAGES
-    if slug not in INFO_PAGES: raise HTTPException(404, 'Không tìm thấy trang.')
-    return dict(zip(['title', 'content'], INFO_PAGES[slug]))
+def info(slug: str, db: Session = Depends(get_db)):
+    """A shipped page, the admin's rewritten copy of it, or a published page of the admin's own (services/pages.py)."""
+    from app.services.pages import info as page_info
+    page = page_info(db, slug)
+    if not page: raise HTTPException(404, 'Không tìm thấy trang.')
+    return page

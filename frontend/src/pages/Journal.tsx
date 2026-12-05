@@ -309,6 +309,8 @@ const MOVED: Partial<Record<string, string>> = { 've-chung-toi': '/gioi-thieu', 
 
 const STRUCTURED: Partial<Record<string, () => ReactNode>> = { 'mua-hang': PurchaseGuide, 'giao-hang': ShippingPolicy, 'kich-thuoc': SizePolicy, 'bao-mat': PrivacyPolicy };
 
+const anchorOf = (heading: string) => heading.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/gi, 'd').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+
 export function InfoPageView() {
   const { slug = '' } = useParams();
   // The shop's own pages since 25/11/2026: the old addresses still work and land there (with any #part).
@@ -324,13 +326,20 @@ export function InfoPageView() {
   if (moved) return <Navigate to={moved + window.location.hash} replace />;
   if (error) return <ErrorState error={error} onRetry={reload} />;
   if (!p) return <PageLoading label="Đang tải trang…" />;
-  const Body = STRUCTURED[slug];
+  // A page rewritten in the admin shows its own words, plain; the designed layout returns when it is restored.
+  const Body = p.edited ? undefined : STRUCTURED[slug];
   return (
     <section className={`info-page${Body ? ' info-structured' : ''}`}>
       <Breadcrumb label={p.title} />
       <span className="small-label">Chính sách &amp; hướng dẫn</span>
       <h1 className="page-mono-title"><MonoTitle title={p.title} /></h1>
-      {Body ? <Body /> : <p>{p.content}</p>}
+      {Body ? <Body /> : p.edited ? (
+        <div className="info-plain">
+          <p className="info-plain-intro">{p.intro}</p>
+          {/* Each section's id is its heading without accents (Đổi trả → doi-tra), so links to a part (#doi-tra) still land. */}
+          {p.sections?.map(([heading, text], i) => <section key={i} id={anchorOf(heading)}><h2>{heading}</h2><p>{text}</p></section>)}
+        </div>
+      ) : <p>{p.content}</p>}
       <A className="underlined" href="/san-pham" style={{ marginTop: 36 }}>Xem sản phẩm <Icon name="arrow" /></A>
     </section>
   );

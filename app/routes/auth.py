@@ -5,12 +5,12 @@ import re
 import secrets
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from fastapi.responses import RedirectResponse
-from sqlalchemy import delete, select, or_
+from sqlalchemy import delete, func, select, or_
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 from app.config import settings
 from app.database import get_db
-from app.models import User, Session as AuthSession
+from app.models import User, Session as AuthSession, now
 from app.schemas import Register, Login, VerifyEmail, ResendCode, EmailIn, ResetPassword, ChangePassword
 from app.services import facebook_oauth, google_oauth, mailer
 from app.services.auth import current_user, optional_user, start_session, hasher, verify_password, public_user, throttle, revoke_sessions
@@ -122,6 +122,19 @@ def change_password(payload: ChangePassword, response: Response, request: Reques
     db.commit()
     start_session(db, account, response)
     return {'ok': True, 'message': 'Đã đổi mật khẩu. Các phiên đăng nhập khác đã được đăng xuất.'}
+
+@router.post('/logout-others')
+def logout_others(request: Request, user=Depends(current_user), db: Session = Depends(get_db)):
+    """Sign the account out on every other device, keeping this one (plan 2026-12-03-account-small-apis)."""
+    throttle(request)
+    # current_user has already checked the cookie, so it is present and names a live session of this account.
+    this_session = hashlib.sha256(request.cookies['hyma_session'].encode()).hexdigest()
+    others = (AuthSession.user_id == user.id) & (AuthSession.token_hash != this_session)
+    # Only live sessions are counted for the message; expired leftovers go too.
+    signed_out = db.scalar(select(func.count()).select_from(AuthSession).where(others, AuthSession.expires_at > now()))
+    db.execute(delete(AuthSession).where(others))
+    db.commit()
+    return {'ok': True, 'signed_out': signed_out}
 
 @router.post('/logout')
 def logout(request: Request, response: Response, db: Session = Depends(get_db)):

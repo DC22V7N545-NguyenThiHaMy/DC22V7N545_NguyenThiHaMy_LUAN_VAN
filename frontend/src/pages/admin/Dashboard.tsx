@@ -110,7 +110,7 @@ export const AUDIT_AREAS: Record<string, [label: string, href: string]> = {
   user: ['Người dùng', '/quan-tri/nguoi-dung'], voucher: ['Mã giảm giá', '/quan-tri/ma-giam-gia'],
   review: ['Đánh giá', '/quan-tri/danh-gia-khach'], notification: ['Thông báo', '/quan-tri/thong-bao'], media: ['Thư viện media', '/quan-tri/media'],
   settings: ['Cài đặt', '/quan-tri/cai-dat'], inventory: ['Kho hàng', '/quan-tri/bien-dong-kho'], collection: ['Bộ sưu tập', '/quan-tri/bo-suu-tap'], content: ['Nội dung website', '/quan-tri/noi-dung'],
-  sale: ['Khuyến mãi & chiến dịch', '/quan-tri/flash-sale'],
+  sale: ['Khuyến mãi & chiến dịch', '/quan-tri/flash-sale'], supplier: ['Nhà cung cấp', '/quan-tri/nha-cung-cap'],
 };
 /**
  * What happened lately, newest first, from three real sources: new orders, AI tasks and changes to the recommender's

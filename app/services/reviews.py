@@ -5,12 +5,44 @@ import json
 from fastapi import HTTPException
 from sqlalchemy import func, select
 
-from app.models import Notification, Product, Review, ReviewReport, Setting
+from app.models import Notification, Order, OrderEvent, OrderItem, Product, ProductVariant, Review, ReviewReport, Setting
 
 MODERATION_KEY = 'review_moderation'
 PUBLISHED = Review.status == 'published'
 STATUSES = {'published': 'Đã đăng', 'pending': 'Chờ duyệt', 'rejected': 'Đã từ chối'}
 REPORT_REASONS = {'spam': 'Spam, quảng cáo', 'xuc-pham': 'Ngôn từ xúc phạm', 'sai-san-pham': 'Không đúng sản phẩm', 'khac': 'Lý do khác'}
+
+
+def mine(db, user):
+    """A shopper's reviews page (plan 2026-12-03-account-small-apis). `pending`: designs from their delivered orders that
+    they have not reviewed yet, once each, newest delivery first; only designs still on sale, since a review of a hidden
+    one is refused. `written`: their own reviews, newest first. Simulated reviews are left out of both: writing a real
+    review replaces one (add_review), so its design still waits for a review."""
+    written = list(db.scalars(select(Review).where(Review.user_id == user.id, Review.simulated.is_(False))
+                              .order_by(Review.created_at.desc(), Review.id.desc())))
+    reviewed = {r.product_id for r in written}
+    delivered = func.max(OrderEvent.created_at).label('delivered_at')
+    rows = db.execute(select(Product, Order.id, delivered)
+                      .join(ProductVariant, ProductVariant.product_id == Product.id)
+                      .join(OrderItem, OrderItem.product_variant_id == ProductVariant.id)
+                      .join(Order, Order.id == OrderItem.order_id)
+                      .outerjoin(OrderEvent, (OrderEvent.order_id == Order.id) & (OrderEvent.status == 'Đã giao'))
+                      .where(Order.user_id == user.id, Order.status == 'Đã giao', Product.active.is_(True))
+                      .group_by(Product.id, Order.id)
+                      .order_by(Order.created_at.desc(), Order.id.desc(), Product.id))
+    pending, seen = [], set()
+    for product, order_id, delivered_at in rows:
+        if product.id in reviewed or product.id in seen:
+            continue
+        seen.add(product.id)
+        pending.append({'product_id': product.id, 'name': product.name, 'thumbnail': product.thumbnail, 'order_id': order_id,
+                        'delivered_at': delivered_at.isoformat() if delivered_at else None})
+    products = {p.id: p for p in db.scalars(select(Product).where(Product.id.in_(reviewed)))} if reviewed else {}
+    return {'pending': pending,
+            'written': [{'id': r.id, 'product_id': r.product_id, 'name': products[r.product_id].name, 'thumbnail': products[r.product_id].thumbnail,
+                         'active': products[r.product_id].active, 'rating': r.rating, 'comment': r.comment, 'image': r.image_path,
+                         'status': r.status, 'status_label': STATUSES.get(r.status, r.status), 'created_at': r.created_at.isoformat()}
+                        for r in written]}
 
 
 def moderation_on(db):
