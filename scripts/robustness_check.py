@@ -2,7 +2,7 @@
 
 For each generator seed, as many behaviour shoppers as the live database has (the 'users' of the expand_behaviour summary
 in settings, 1,500 since 2026-11-28; 600 before) are re-simulated IN MEMORY (demo_data.simulate_shoppers, same fixed
-parameters) next to the seed accounts already in the database; the live behaviour shoppers (mophong*) are left out.
+parameters) next to the seed accounts already in the database; the live behaviour shoppers (simulated, no password) are left out.
 Hybrid and its ablations use the live alpha setting (0.75 since 2026-11-28; 0.5 before); 'hybrid_thesis' keeps 0.5.
 Every method is scored with the same leave-last-item-out split as app/ai/evaluation.py:
 - 'hybrid': the configuration chosen on validation for the thesis topic, CF + CLIP only (PRESETS['shop']);
@@ -99,7 +99,9 @@ if __name__ == '__main__':
         fusions = {w: fused_embeddings(db, products, w) for w in {0.0, 0.3, 0.6, 1.0, PRESETS['shop']['image_weight']}}
         if any(len(v) != len(products) for v in fusions.values()):
             sys.exit('Cần tạo đầy đủ embedding CLIP trước.')
-        behaviour = set(db.scalars(select(User.id).where(User.email.like('mophong%'))))
+        # Behaviour shoppers are the simulated accounts without a password (expand_behaviour); not matched by e-mail, since
+        # the 260 of them who write demo reviews got name-based addresses on 2026-12-06.
+        behaviour = set(db.scalars(select(User.id).where(User.simulated.is_(True), User.password_hash == '')))
         base_rows = [Row(r.id, r.user_id, r.product_id, r.interaction_type, r.interaction_weight, r.created_at, r.simulated)
                      for r in db.scalars(select(Interaction).order_by(Interaction.created_at, Interaction.id)) if r.user_id not in behaviour]
         text_S = text_similarity(products)

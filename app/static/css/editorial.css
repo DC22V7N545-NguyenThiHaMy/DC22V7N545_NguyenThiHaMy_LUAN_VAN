@@ -3740,7 +3740,7 @@ html body .attention-count { font-family: var(--mono) !important; }
 
 /* ==== Admin backlog round L, part 1 (05/12/2026, plan 2026-12-05-admin-l1-stock-reviews): goods out, stock counts,
    review moderation and reports. Reuses the admin's cards, pills and tables; two small additions on the product page. */
-:root:root:root:root:root:root:root:root:root:root:root body.route-admin .review-cell { flex-wrap: wrap; }
+:root:root:root:root:root:root:root:root:root:root:root body.route-admin .review-cell { flex-wrap: wrap; white-space: normal; } /* admin tables are nowrap: a long comment pushed the status and actions off the table */
 :root:root:root:root:root:root:root:root:root:root:root body.route-admin .review-reports { flex-basis: 100%; display: grid; gap: 2px; margin: 4px 0 0; padding: 8px 0 0; border-top: 1px dashed var(--adm-soft); list-style: none; font-size: 12px; line-height: 18px; color: var(--adm-body); }
 :root:root:root:root:root:root:root:root:root:root:root body.route-admin .review-reports b { font-weight: 600; color: var(--adm-ink); }
 :root:root:root:root:root:root:root:root:root:root:root body.route-admin .count-diff { display: block; margin-top: 4px; font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; }
