@@ -27,7 +27,8 @@ flowchart LR
   subgraph OFF["Offline: chạy nền, không chạy trong request"]
     A["Catalog sản phẩm"] --> B["Kiểm tra ảnh và mô tả"]
     B --> C["Embedding CLIP<br/>data/embeddings/*.npz"]
-    D[("Bảng interactions")] --> E["Ma trận người dùng × sản phẩm<br/>mô hình hành vi trong bộ nhớ"]
+    D[("Bảng interactions")] --> G["Loại tài khoản quản trị hiện tại"]
+    G --> E["Ma trận người dùng × sản phẩm<br/>mô hình hành vi trong bộ nhớ"]
     C --> F["Đánh giá offline<br/>bảng model_runs"]
     E --> F
   end
@@ -49,6 +50,9 @@ flowchart LR
 - **Tách offline/online.** Request chỉ đọc embedding đã tạo và mô hình đang giữ trong bộ nhớ. Việc duy nhất có thể nặng là fit lại mô
   hình hành vi một lần, ở request gợi ý đầu tiên sau khi tương tác thay đổi (`hybrid_recommender.fitted`, bộ nhớ đệm theo số lượng,
   id, thời điểm và tổng trọng số tương tác).
+- **Lọc hành vi nội bộ.** `shopper_only` dùng vai trò hiện tại để lọc khi xây CF, đánh giá, kiểm tra độ bền, tính khóa cache và thống kê hành vi. Ghi `Interaction` và `RecEvent` mới bỏ qua người đang có vai trò `admin`. Báo cáo A/B vẫn tính lưu lượng ẩn danh hợp lệ. Bản xuất thô giữ dữ liệu lịch sử và có cột “Nội bộ”. Nếu quản trị viên được chuyển thành khách, các tương tác cũ của tài khoản đó sẽ được tính trở lại.
+- **Tín hiệu mua.** `purchase` là đặt đơn thành công (ý định mua mạnh), ghi trong transaction checkout, một lần cho mỗi sản phẩm trong đơn. Thanh toán trực tuyến có thể đến sau. Hủy hay hết hạn giữ lại tín hiệu đã ghi. Bộ sinh lịch sử mô phỏng có thể tạo tín hiệu mua không gắn đơn. Dữ liệu hiện chưa có cột nguồn hoặc ID đơn trong bảng tương tác.
+- **API gợi ý tạm lỗi.** Trang chủ và Dành cho bạn lấy danh sách phổ biến từ catalog, có nhãn chưa cá nhân hóa và bỏ qua ghi nhận hiển thị/nhấp cho A/B. Trang chi tiết giữ thông tin và thao tác mua, đồng thời cho thử lại trong khối Sản phẩm tương tự.
 - **Không có bước publish thủ công.** Phiên bản đang phục vụ được nhận diện bằng mã `v-xxxxxxxx`: băm của id tương tác cuối, số sản
   phẩm, mô hình CLIP, số embedding hợp lệ, cấu hình và α. Trang “Phương pháp & bằng chứng” so mã này với ảnh chụp dữ liệu của lần
   đánh giá gần nhất và báo khi hai bên không khớp.

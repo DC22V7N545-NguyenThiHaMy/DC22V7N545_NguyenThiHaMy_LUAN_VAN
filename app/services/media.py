@@ -7,7 +7,7 @@ from fastapi import HTTPException
 from sqlalchemy import select
 
 from app.config import ROOT
-from app.models import Article, Collection, Product, ProductImage, ReturnRequest, Review, User
+from app.models import Article, Collection, OrderItem, Product, ProductImage, ReturnRequest, Review, User
 
 UPLOADS = ROOT / 'app/static/uploads'
 PREFIX = '/static/uploads/'
@@ -26,6 +26,11 @@ def usage(db):
         add(thumb, f'Sản phẩm #{pid} · {name}')
     for pid, name, path in db.execute(select(ProductImage.product_id, Product.name, ProductImage.image_path).join(Product, Product.id == ProductImage.product_id).order_by(ProductImage.id)):
         add(path, f'Sản phẩm #{pid} · {name}')
+    # Catalog edits can leave an uploaded picture referenced only by the order history.
+    order_photos = select(OrderItem.order_id, OrderItem.product_thumbnail).where(
+        OrderItem.product_thumbnail.startswith(PREFIX)).distinct().order_by(OrderItem.order_id, OrderItem.product_thumbnail)
+    for order_id, path in db.execute(order_photos):
+        add(path, f'Ảnh lịch sử đơn #{order_id}')
     for rid, path in db.execute(select(Review.id, Review.image_path).where(Review.image_path.is_not(None)).order_by(Review.id)):
         add(path, f'Đánh giá #{rid}')
     # Photos sent with an exchange or return request (plan 2026-12-03-account-addresses-returns-points, part B).

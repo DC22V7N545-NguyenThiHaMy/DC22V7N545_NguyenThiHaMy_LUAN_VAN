@@ -50,7 +50,7 @@ class AdminUserUpdate(EmailIn):
     full_name: str = Field(min_length=2, max_length=100)
     username: str | None = Field(default=None, max_length=30)
     phone: str | None = Field(default=None, max_length=20)
-    role: Literal['user', 'admin'] = 'user'
+    role: Literal['user', 'admin'] | None = None
     staff_role_id: None = None
     password: str | None = Field(default=None, max_length=128)
 
@@ -87,11 +87,21 @@ class AdminUserUpdate(EmailIn):
 
 class AdminUserIn(AdminUserUpdate):
     """A new account created by an admin: a password is required."""
+    role: Literal['user', 'admin'] = 'user'
+
     @model_validator(mode='after')
     def password_required(self):
         if not self.password:
             raise ValueError('Cần đặt mật khẩu (ít nhất 8 ký tự) cho tài khoản mới')
         return self
+
+class UserLockIn(BaseModel):
+    reason: Annotated[str, Field(min_length=1, max_length=200)]
+
+    @field_validator('reason', mode='before')
+    @classmethod
+    def trim_reason(cls, value):
+        return value.strip() if isinstance(value, str) else value
 
 class Login(BaseModel):
     # `email` is kept so older clients keep working; either field may hold an email or a username.

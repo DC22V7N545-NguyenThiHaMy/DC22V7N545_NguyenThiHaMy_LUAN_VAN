@@ -26,6 +26,7 @@ from app.config import ROOT
 from app.database import SessionLocal
 from app.models import Interaction, User, now
 from app.repositories.catalog import active_products
+from app.repositories.interactions import shopper_only
 from app.models import Setting
 from app.services.demo_data import BEHAVIOUR_KEY, BEHAVIOUR_SEED, catalog_attributes, simulate_shoppers
 from app.services.interactions import WEIGHTS
@@ -102,8 +103,9 @@ if __name__ == '__main__':
         # Behaviour shoppers are the simulated accounts without a password (expand_behaviour); not matched by e-mail, since
         # the 260 of them who write demo reviews got name-based addresses on 2026-12-06.
         behaviour = set(db.scalars(select(User.id).where(User.simulated.is_(True), User.password_hash == '')))
+        query = shopper_only(select(Interaction).order_by(Interaction.created_at, Interaction.id))
         base_rows = [Row(r.id, r.user_id, r.product_id, r.interaction_type, r.interaction_weight, r.created_at, r.simulated)
-                     for r in db.scalars(select(Interaction).order_by(Interaction.created_at, Interaction.id)) if r.user_id not in behaviour]
+                     for r in db.scalars(query) if r.user_id not in behaviour]
         text_S = text_similarity(products)
         summary_row = db.get(Setting, BEHAVIOUR_KEY)
         shoppers = json.loads(summary_row.value).get('users', 600) if summary_row else 600
@@ -125,6 +127,7 @@ if __name__ == '__main__':
     for p in wins:
         print(f'{p:24s} hybrid hơn có ý nghĩa: {wins[p]}/{len(SEEDS)} seed, kém có ý nghĩa: {losses[p]}/{len(SEEDS)}')
     out = ROOT / f'artifacts/robustness-{datetime.now().date().isoformat()}.json'  # local date, like the other artifacts
-    out.write_text(json.dumps({'protocol': __doc__, 'k': K, 'alpha': alpha, 'shoppers': shoppers, 'preset': PRESETS['shop'], 'seeds': SEEDS, 'summary': summary,
-                               'significant_wins': wins, 'significant_losses': losses, 'runs': results}, ensure_ascii=False, indent=1), encoding='utf-8')
+    with out.open('x', encoding='utf-8') as report:
+        json.dump({'protocol': __doc__, 'k': K, 'alpha': alpha, 'shoppers': shoppers, 'preset': PRESETS['shop'], 'seeds': SEEDS, 'summary': summary,
+                   'significant_wins': wins, 'significant_losses': losses, 'runs': results}, report, ensure_ascii=False, indent=1)
     print(out)

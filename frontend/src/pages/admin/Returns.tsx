@@ -99,7 +99,7 @@ function ReturnDetail({ request, onDone }: { request: ReturnRequest; onDone: () 
       </dl>
       <ul className="return-detail-lines">
         {request.items.map(line => (
-          <li key={line.order_item_id}><Img src={line.thumbnail} alt="" sizes="48px" /><span><b>{line.name}</b><small>Size {line.size}{line.new_size ? ` → đổi sang ${line.new_size}` : ''} · SL {line.quantity} · {money(line.unit_price)}</small></span></li>
+          <li key={line.order_item_id}><Img src={line.thumbnail} alt="" sizes="48px" /><span><b>{line.name}</b><small>Size {line.size}{line.new_size ? ` → đổi sang ${line.new_size}` : ''}{line.color ? ` · ${line.color}` : ''} · SL {line.quantity} · {money(line.unit_price)}</small></span></li>
         ))}
       </ul>
       {request.image && <a className="return-photo" href={request.image} target="_blank" rel="noreferrer"><img src={request.image} alt="Ảnh khách gửi kèm" /></a>}

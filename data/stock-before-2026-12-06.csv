@@ -1,0 +1,1330 @@
+﻿product_id,name,variant_id,size,hidden,stock_before
+1,Váy caro đỏ buộc eo,1,S,False,15
+1,Váy caro đỏ buộc eo,2595,M,False,25
+1,Váy caro đỏ buộc eo,2596,L,False,20
+1,Váy caro đỏ buộc eo,2597,XL,False,10
+2,Váy sơ mi caro xanh navy buộc eo,5,S,False,15
+2,Váy sơ mi caro xanh navy buộc eo,6,M,False,25
+2,Váy sơ mi caro xanh navy buộc eo,7,L,False,20
+2,Váy sơ mi caro xanh navy buộc eo,1119,XL,False,10
+3,Váy chấm bi xanh lá cổ V đuôi bèo,9,S,False,15
+3,Váy chấm bi xanh lá cổ V đuôi bèo,10,M,False,25
+3,Váy chấm bi xanh lá cổ V đuôi bèo,11,L,False,20
+3,Váy chấm bi xanh lá cổ V đuôi bèo,12,XL,False,10
+4,Váy midi kem tay phồng thắt đai,13,S,False,15
+4,Váy midi kem tay phồng thắt đai,14,M,False,25
+4,Váy midi kem tay phồng thắt đai,15,L,False,20
+4,Váy midi kem tay phồng thắt đai,16,XL,False,10
+5,Đầm midi hoa nhí xanh kèm thắt lưng,17,S,False,15
+5,Đầm midi hoa nhí xanh kèm thắt lưng,18,M,False,25
+5,Đầm midi hoa nhí xanh kèm thắt lưng,19,L,False,20
+5,Đầm midi hoa nhí xanh kèm thắt lưng,20,XL,False,10
+6,Áo vest denim xanh không tay,21,S,False,15
+6,Áo vest denim xanh không tay,22,M,False,25
+6,Áo vest denim xanh không tay,23,L,False,20
+6,Áo vest denim xanh không tay,24,XL,False,10
+7,Áo cardigan len đỏ họa tiết thêu,25,S,False,15
+7,Áo cardigan len đỏ họa tiết thêu,26,M,False,25
+7,Áo cardigan len đỏ họa tiết thêu,27,L,False,20
+7,Áo cardigan len đỏ họa tiết thêu,28,XL,False,10
+8,Váy chấm bi kem tay cánh tiên,29,S,False,15
+8,Váy chấm bi kem tay cánh tiên,30,M,False,25
+8,Váy chấm bi kem tay cánh tiên,31,L,False,20
+8,Váy chấm bi kem tay cánh tiên,32,XL,False,10
+9,Quần jeans ống rộng baggy in graffiti xanh nhạt,33,S,False,15
+9,Quần jeans ống rộng baggy in graffiti xanh nhạt,34,M,False,25
+9,Quần jeans ống rộng baggy in graffiti xanh nhạt,35,L,False,20
+10,Áo hoodie khóa kéo đen in hình lá cờ,37,S,False,15
+10,Áo hoodie khóa kéo đen in hình lá cờ,38,M,False,25
+10,Áo hoodie khóa kéo đen in hình lá cờ,39,L,False,20
+13,Giày boots cao gót nữ cổ gập đính đinh,46,35,False,6
+13,Giày boots cao gót nữ cổ gập đính đinh,47,36,False,12
+13,Giày boots cao gót nữ cổ gập đính đinh,48,37,False,15
+13,Giày boots cao gót nữ cổ gập đính đinh,49,38,False,12
+13,Giày boots cao gót nữ cổ gập đính đinh,50,39,False,6
+15,Áo khoác rằn ri be xám cổ đứng,55,S,False,15
+15,Áo khoác rằn ri be xám cổ đứng,56,M,False,25
+15,Áo khoác rằn ri be xám cổ đứng,57,L,False,0
+16,Quần short jeans lửng ống rộng wash loang,59,S,False,15
+16,Quần short jeans lửng ống rộng wash loang,60,M,False,25
+16,Quần short jeans lửng ống rộng wash loang,61,L,False,20
+17,Áo khoác da bomber nâu wash loang,63,S,False,15
+17,Áo khoác da bomber nâu wash loang,64,M,False,25
+17,Áo khoác da bomber nâu wash loang,65,L,False,20
+19,Quần jeans ống rộng xanh vintage chỉ nổi,71,S,False,15
+19,Quần jeans ống rộng xanh vintage chỉ nổi,72,M,False,0
+19,Quần jeans ống rộng xanh vintage chỉ nổi,73,L,False,20
+20,Áo sweater nỉ đen in chữ,75,S,False,15
+20,Áo sweater nỉ đen in chữ,76,M,False,25
+20,Áo sweater nỉ đen in chữ,77,L,False,20
+22,Giày sandals slingback mũi nhọn đế bệt màu be,81,37,False,15
+22,Giày sandals slingback mũi nhọn đế bệt màu be,82,38,False,12
+22,Giày sandals slingback mũi nhọn đế bệt màu be,83,39,False,6
+22,Giày sandals slingback mũi nhọn đế bệt màu be,80,36,False,12
+24,Áo khoác nhung đen phối sọc,85,S,False,15
+24,Áo khoác nhung đen phối sọc,86,M,False,25
+24,Áo khoác nhung đen phối sọc,87,L,False,20
+25,Giày sandals đế dày quai chéo màu kem,89,36,False,12
+25,Giày sandals đế dày quai chéo màu kem,90,37,False,15
+25,Giày sandals đế dày quai chéo màu kem,91,38,False,12
+25,Giày sandals đế dày quai chéo màu kem,92,39,False,6
+28,Quần nhung đen ống rộng phối sọc,99,S,False,15
+28,Quần nhung đen ống rộng phối sọc,100,M,False,25
+28,Quần nhung đen ống rộng phối sọc,101,L,False,20
+32,Quần jeans ống loe cạp trễ wash xanh rêu,106,S,False,15
+32,Quần jeans ống loe cạp trễ wash xanh rêu,107,M,False,25
+32,Quần jeans ống loe cạp trễ wash xanh rêu,108,L,False,20
+36,Váy nâu không tay xếp tầng,117,S,False,15
+36,Váy nâu không tay xếp tầng,118,M,False,25
+36,Váy nâu không tay xếp tầng,119,L,False,20
+36,Váy nâu không tay xếp tầng,120,XL,False,10
+40,Áo len polo sọc đỏ trắng,128,S,False,15
+40,Áo len polo sọc đỏ trắng,129,M,False,0
+40,Áo len polo sọc đỏ trắng,130,L,False,20
+42,Chân váy mini xếp ly rằn ri,133,S,False,15
+42,Chân váy mini xếp ly rằn ri,134,M,False,0
+43,Giày sandals đế dày quai ngang xanh rêu,137,39,False,6
+43,Giày sandals đế dày quai ngang xanh rêu,1103,35,False,6
+43,Giày sandals đế dày quai ngang xanh rêu,1104,36,False,12
+43,Giày sandals đế dày quai ngang xanh rêu,1105,37,False,15
+43,Giày sandals đế dày quai ngang xanh rêu,1106,38,False,12
+45,Giày boots cổ cao kiểu Pháp,143,36,False,12
+45,Giày boots cổ cao kiểu Pháp,144,37,False,15
+45,Giày boots cổ cao kiểu Pháp,145,38,False,12
+45,Giày boots cổ cao kiểu Pháp,146,39,False,6
+48,Áo thun dài tay trắng in hình đồ họa,149,S,False,0
+48,Áo thun dài tay trắng in hình đồ họa,150,M,False,25
+48,Áo thun dài tay trắng in hình đồ họa,151,L,False,0
+50,Quần short túi hộp rằn ri xám than,154,S,False,15
+50,Quần short túi hộp rằn ri xám than,155,M,False,25
+50,Quần short túi hộp rằn ri xám than,156,L,False,20
+50,Quần short túi hộp rằn ri xám than,157,XL,False,10
+51,Giày sandals đế bệt quai chéo màu khaki,158,36,False,12
+51,Giày sandals đế bệt quai chéo màu khaki,159,37,False,15
+51,Giày sandals đế bệt quai chéo màu khaki,160,38,False,12
+51,Giày sandals đế bệt quai chéo màu khaki,161,39,False,6
+53,Quần short jeans lửng be bạc gấu tua,163,S,False,15
+53,Quần short jeans lửng be bạc gấu tua,164,M,False,25
+53,Quần short jeans lửng be bạc gấu tua,165,L,False,0
+55,Giày sandals đế thấp quai cổ chân xanh navy,168,36,False,12
+55,Giày sandals đế thấp quai cổ chân xanh navy,169,37,False,15
+55,Giày sandals đế thấp quai cổ chân xanh navy,170,38,False,12
+55,Giày sandals đế thấp quai cổ chân xanh navy,171,39,False,6
+58,Giày búp bê mũi phối đen màu nâu socola,178,36,False,12
+58,Giày búp bê mũi phối đen màu nâu socola,179,37,False,15
+58,Giày búp bê mũi phối đen màu nâu socola,180,38,False,12
+58,Giày búp bê mũi phối đen màu nâu socola,181,39,False,6
+60,Áo thun hồng nhuộm loang tay lỡ,183,S,False,0
+60,Áo thun hồng nhuộm loang tay lỡ,184,M,False,25
+60,Áo thun hồng nhuộm loang tay lỡ,185,L,False,20
+60,Áo thun hồng nhuộm loang tay lỡ,186,XL,False,0
+61,Áo thun xám in họa tiết,187,S,False,15
+61,Áo thun xám in họa tiết,188,M,False,25
+61,Áo thun xám in họa tiết,189,L,False,20
+61,Áo thun xám in họa tiết,190,XL,False,0
+63,Áo thun xám viền navy in chữ varsity,192,S,False,15
+63,Áo thun xám viền navy in chữ varsity,193,M,False,25
+63,Áo thun xám viền navy in chữ varsity,194,L,False,20
+67,Giày búp bê nữ đế bệt họa tiết da báo phối nơ,199,39,False,6
+67,Giày búp bê nữ đế bệt họa tiết da báo phối nơ,1107,35,False,6
+67,Giày búp bê nữ đế bệt họa tiết da báo phối nơ,1108,36,False,12
+67,Giày búp bê nữ đế bệt họa tiết da báo phối nơ,1109,37,False,15
+67,Giày búp bê nữ đế bệt họa tiết da báo phối nơ,1110,38,False,12
+68,Áo thun dài tay rằn ri xanh rêu,204,S,False,15
+68,Áo thun dài tay rằn ri xanh rêu,205,M,False,0
+68,Áo thun dài tay rằn ri xanh rêu,206,L,False,0
+69,Áo thun đen in chữ viết tay,208,S,False,15
+69,Áo thun đen in chữ viết tay,209,M,False,25
+69,Áo thun đen in chữ viết tay,210,L,False,20
+69,Áo thun đen in chữ viết tay,211,XL,False,10
+72,Áo thun dài tay kẻ sọc đen kem,218,S,False,15
+72,Áo thun dài tay kẻ sọc đen kem,219,M,False,25
+72,Áo thun dài tay kẻ sọc đen kem,220,L,False,20
+73,Quần jeans ống rộng đen wash xám,222,S,False,15
+73,Quần jeans ống rộng đen wash xám,223,M,False,25
+73,Quần jeans ống rộng đen wash xám,224,L,False,0
+74,Áo thun dáng dài rằn ri nâu,226,S,False,15
+74,Áo thun dáng dài rằn ri nâu,227,M,False,25
+74,Áo thun dáng dài rằn ri nâu,228,L,False,20
+74,Áo thun dáng dài rằn ri nâu,229,XL,False,0
+83,Váy midi chữ A trắng hoa xanh tay phồng,245,S,False,15
+83,Váy midi chữ A trắng hoa xanh tay phồng,246,M,False,25
+83,Váy midi chữ A trắng hoa xanh tay phồng,247,L,False,20
+83,Váy midi chữ A trắng hoa xanh tay phồng,248,XL,False,10
+84,Áo khoác nỉ có mũ nâu nhạt,249,S,False,15
+84,Áo khoác nỉ có mũ nâu nhạt,250,M,False,25
+84,Áo khoác nỉ có mũ nâu nhạt,251,L,False,20
+88,Áo len kem in chữ lớn,260,S,False,15
+88,Áo len kem in chữ lớn,261,M,False,25
+88,Áo len kem in chữ lớn,262,L,False,20
+90,Giày búp bê da lộn đan nâu bò thắt nơ,269,36,False,12
+90,Giày búp bê da lộn đan nâu bò thắt nơ,270,37,False,15
+90,Giày búp bê da lộn đan nâu bò thắt nơ,271,38,False,12
+90,Giày búp bê da lộn đan nâu bò thắt nơ,272,39,False,6
+97,Áo hoodie khóa kéo xanh da trời chấm bi,283,S,False,15
+97,Áo hoodie khóa kéo xanh da trời chấm bi,284,M,False,25
+97,Áo hoodie khóa kéo xanh da trời chấm bi,285,L,False,20
+98,Áo hoodie đỏ in chữ sao băng,287,S,False,15
+98,Áo hoodie đỏ in chữ sao băng,288,M,False,25
+98,Áo hoodie đỏ in chữ sao băng,289,L,False,20
+99,Áo thun hồng thêu chữ nhỏ,291,S,False,15
+99,Áo thun hồng thêu chữ nhỏ,292,M,False,25
+99,Áo thun hồng thêu chữ nhỏ,293,L,False,20
+99,Áo thun hồng thêu chữ nhỏ,294,XL,False,10
+100,Giày búp bê slingback trắng đính đinh tán,295,36,False,12
+100,Giày búp bê slingback trắng đính đinh tán,296,37,False,15
+100,Giày búp bê slingback trắng đính đinh tán,297,38,False,12
+100,Giày búp bê slingback trắng đính đinh tán,298,39,False,6
+101,Giày cao gót slingback mũi nhọn đỏ rượu,302,39,False,6
+101,Giày cao gót slingback mũi nhọn đỏ rượu,299,36,False,12
+101,Giày cao gót slingback mũi nhọn đỏ rượu,300,37,False,15
+101,Giày cao gót slingback mũi nhọn đỏ rượu,301,38,False,12
+103,Áo thun trắng in chữ nhỏ,304,S,False,15
+103,Áo thun trắng in chữ nhỏ,305,M,False,25
+103,Áo thun trắng in chữ nhỏ,306,L,False,20
+103,Áo thun trắng in chữ nhỏ,307,XL,False,10
+105,Áo baby tee đỏ in chữ vàng,309,S,False,15
+105,Áo baby tee đỏ in chữ vàng,310,M,False,25
+105,Áo baby tee đỏ in chữ vàng,311,L,False,0
+111,Quần jeans ống rộng wash xanh nhạt,326,S,False,15
+111,Quần jeans ống rộng wash xanh nhạt,327,M,False,25
+111,Quần jeans ống rộng wash xanh nhạt,328,L,False,20
+111,Quần jeans ống rộng wash xanh nhạt,329,XL,False,10
+112,Áo thun knit đen in chữ dấu mộc,330,S,False,15
+112,Áo thun knit đen in chữ dấu mộc,331,M,False,25
+112,Áo thun knit đen in chữ dấu mộc,332,L,False,20
+113,Áo thun knit xám in chữ dấu mộc,334,S,False,15
+113,Áo thun knit xám in chữ dấu mộc,335,M,False,25
+113,Áo thun knit xám in chữ dấu mộc,336,L,False,20
+116,Giày cao gót slingback mũi nhọn đen gót kim loại,340,39,False,6
+116,Giày cao gót slingback mũi nhọn đen gót kim loại,1111,35,False,6
+116,Giày cao gót slingback mũi nhọn đen gót kim loại,1112,36,False,12
+116,Giày cao gót slingback mũi nhọn đen gót kim loại,1113,37,False,15
+116,Giày cao gót slingback mũi nhọn đen gót kim loại,1114,38,False,12
+117,Quần short ren đen,345,S,False,15
+117,Quần short ren đen,346,M,False,25
+117,Quần short ren đen,347,L,False,20
+117,Quần short ren đen,348,XL,False,10
+120,Áo baby tee xanh cốm in chữ đỏ,351,S,False,15
+120,Áo baby tee xanh cốm in chữ đỏ,352,M,False,25
+120,Áo baby tee xanh cốm in chữ đỏ,353,L,False,20
+121,Áo thun dài tay xanh ngọc nhạt,355,S,False,15
+121,Áo thun dài tay xanh ngọc nhạt,356,M,False,25
+121,Áo thun dài tay xanh ngọc nhạt,357,L,False,20
+124,Áo thun ba lỗ đen wash bạc,361,S,False,15
+124,Áo thun ba lỗ đen wash bạc,362,M,False,25
+126,Áo khoác denim đen dáng ngắn,366,S,False,15
+126,Áo khoác denim đen dáng ngắn,367,M,False,25
+126,Áo khoác denim đen dáng ngắn,368,L,False,20
+127,Quần jeans ống rộng xanh đậm viền thêu,370,S,False,15
+127,Quần jeans ống rộng xanh đậm viền thêu,371,M,False,25
+127,Quần jeans ống rộng xanh đậm viền thêu,372,L,False,20
+127,Quần jeans ống rộng xanh đậm viền thêu,373,XL,False,10
+128,Áo sơ mi xám viền sờn,374,S,False,15
+128,Áo sơ mi xám viền sờn,375,M,False,25
+128,Áo sơ mi xám viền sờn,376,L,False,20
+130,Chân váy bút chì midi trắng,383,S,False,15
+130,Chân váy bút chì midi trắng,384,M,False,25
+130,Chân váy bút chì midi trắng,385,L,False,20
+130,Chân váy bút chì midi trắng,386,XL,False,10
+132,Áo thun dài tay xanh da trời nhạt,388,S,False,15
+132,Áo thun dài tay xanh da trời nhạt,389,M,False,25
+132,Áo thun dài tay xanh da trời nhạt,390,L,False,20
+134,Giày cao gót bít mũi nhọn màu be,393,36,False,12
+134,Giày cao gót bít mũi nhọn màu be,394,37,False,15
+134,Giày cao gót bít mũi nhọn màu be,395,38,False,12
+134,Giày cao gót bít mũi nhọn màu be,396,39,False,6
+139,Chân váy chữ A tafta đen,401,S,False,15
+139,Chân váy chữ A tafta đen,402,M,False,25
+139,Chân váy chữ A tafta đen,403,L,False,20
+139,Chân váy chữ A tafta đen,404,XL,False,10
+140,Áo thun đen in hình khuôn mặt,405,S,False,15
+140,Áo thun đen in hình khuôn mặt,406,M,False,25
+140,Áo thun đen in hình khuôn mặt,407,L,False,20
+140,Áo thun đen in hình khuôn mặt,408,XL,False,10
+142,Áo thun dài tay lưới xanh rêu,414,S,False,15
+142,Áo thun dài tay lưới xanh rêu,415,M,False,25
+142,Áo thun dài tay lưới xanh rêu,416,L,False,20
+143,Áo baby tee be in chữ nhỏ,418,S,True,0
+143,Áo baby tee be in chữ nhỏ,2598,Freesize,False,30
+148,Áo thun dài tay rằn ri nâu in hình đầu lâu,430,S,False,15
+148,Áo thun dài tay rằn ri nâu in hình đầu lâu,431,M,False,25
+148,Áo thun dài tay rằn ri nâu in hình đầu lâu,432,L,False,0
+152,Bộ áo cardigan nâu và chân váy caro dài,448,S,False,15
+152,Bộ áo cardigan nâu và chân váy caro dài,449,M,False,25
+152,Bộ áo cardigan nâu và chân váy caro dài,450,L,False,20
+152,Bộ áo cardigan nâu và chân váy caro dài,451,XL,False,10
+153,Giày mules cao gót nữ chấm bi đính nơ,452,36,False,12
+153,Giày mules cao gót nữ chấm bi đính nơ,453,37,False,15
+153,Giày mules cao gót nữ chấm bi đính nơ,454,38,False,12
+153,Giày mules cao gót nữ chấm bi đính nơ,455,39,False,6
+156,Áo thun đen in họa tiết đá vỡ,462,S,False,15
+156,Áo thun đen in họa tiết đá vỡ,463,M,False,15
+156,Áo thun đen in họa tiết đá vỡ,464,L,False,15
+156,Áo thun đen in họa tiết đá vỡ,465,XL,False,15
+159,Quần jeans đen ống rộng đường may cong,472,S,False,15
+159,Quần jeans đen ống rộng đường may cong,473,M,False,0
+159,Quần jeans đen ống rộng đường may cong,474,L,False,0
+161,Áo thun đen ôm dáng in chữ xám,477,S,True,0
+161,Áo thun đen ôm dáng in chữ xám,2599,Freesize,False,30
+162,Giày mules cao gót nữ quai đan chéo,481,36,False,12
+162,Giày mules cao gót nữ quai đan chéo,482,37,False,15
+162,Giày mules cao gót nữ quai đan chéo,483,38,False,12
+162,Giày mules cao gót nữ quai đan chéo,484,39,False,6
+166,Áo thun dài tay trắng in chữ nhỏ,492,S,False,15
+166,Áo thun dài tay trắng in chữ nhỏ,493,M,False,25
+166,Áo thun dài tay trắng in chữ nhỏ,494,L,False,20
+171,Áo baby tee kem in chữ gothic,2600,Freesize,False,30
+173,Dép kẹp đế dày màu kem,509,36,False,12
+173,Dép kẹp đế dày màu kem,510,37,False,15
+173,Dép kẹp đế dày màu kem,511,38,False,12
+173,Dép kẹp đế dày màu kem,512,39,False,6
+174,Áo thun xám xanh in chữ nhỏ,513,S,False,0
+174,Áo thun xám xanh in chữ nhỏ,514,M,False,25
+174,Áo thun xám xanh in chữ nhỏ,515,L,False,20
+174,Áo thun xám xanh in chữ nhỏ,516,XL,False,0
+175,Áo thun ba lỗ trắng in thánh giá,517,S,True,0
+175,Áo thun ba lỗ trắng in thánh giá,2601,Freesize,False,30
+178,Túi đeo chéo mini tua rua,526,Freesize,False,15
+180,Quần nhung tăm ống suông xanh rêu,532,S,False,15
+180,Quần nhung tăm ống suông xanh rêu,533,M,False,25
+180,Quần nhung tăm ống suông xanh rêu,534,L,False,20
+180,Quần nhung tăm ống suông xanh rêu,535,XL,False,10
+182,Áo thun trắng ôm dáng in chữ ngược,541,S,True,0
+182,Áo thun trắng ôm dáng in chữ ngược,2602,Freesize,False,30
+183,Mũ lưỡi trai đỏ thêu chữ varsity,545,Freesize,False,30
+189,Túi xách canvas đỏ,559,Freesize,False,15
+190,Quần linen xếp dây,560,S,False,15
+190,Quần linen xếp dây,561,M,False,25
+190,Quần linen xếp dây,562,L,False,20
+190,Quần linen xếp dây,563,XL,False,10
+191,Áo thun ba lỗ trắng bo gân,564,S,True,0
+191,Áo thun ba lỗ trắng bo gân,774,Freesize,False,30
+193,Giày mules nữ đế bệt mũi tròn,569,36,False,12
+193,Giày mules nữ đế bệt mũi tròn,570,37,False,15
+193,Giày mules nữ đế bệt mũi tròn,571,38,False,12
+193,Giày mules nữ đế bệt mũi tròn,572,39,False,6
+196,Quần short chino,579,S,False,15
+196,Quần short chino,580,M,False,25
+196,Quần short chino,581,L,False,20
+196,Quần short chino,582,XL,False,10
+198,Áo khoác trench nâu kèm thắt lưng,584,S,False,15
+198,Áo khoác trench nâu kèm thắt lưng,585,M,False,25
+198,Áo khoác trench nâu kèm thắt lưng,586,L,False,20
+198,Áo khoác trench nâu kèm thắt lưng,587,XL,False,10
+200,Quần cargo trắng,589,S,False,15
+200,Quần cargo trắng,590,M,False,25
+200,Quần cargo trắng,591,L,False,20
+200,Quần cargo trắng,592,XL,False,10
+205,Giày mules da lộn xám đế thấp,600,39,False,6
+205,Giày mules da lộn xám đế thấp,597,36,False,12
+205,Giày mules da lộn xám đế thấp,598,37,False,15
+205,Giày mules da lộn xám đế thấp,599,38,False,12
+206,Áo jersey lưới hồng in số 777,601,S,False,15
+206,Áo jersey lưới hồng in số 777,602,M,False,25
+206,Áo jersey lưới hồng in số 777,603,L,False,20
+206,Áo jersey lưới hồng in số 777,604,XL,False,10
+212,Giày boots cao gót nữ phối dây khóa gài,617,36,False,12
+212,Giày boots cao gót nữ phối dây khóa gài,618,37,False,15
+212,Giày boots cao gót nữ phối dây khóa gài,619,38,False,12
+212,Giày boots cao gót nữ phối dây khóa gài,620,39,False,6
+213,Quần jeans ống loe,621,S,False,15
+213,Quần jeans ống loe,622,M,False,25
+213,Quần jeans ống loe,623,L,False,20
+213,Quần jeans ống loe,624,XL,False,10
+215,Áo thun dài tay raglan trắng phối navy,626,S,False,15
+215,Áo thun dài tay raglan trắng phối navy,627,M,False,25
+215,Áo thun dài tay raglan trắng phối navy,628,L,False,20
+216,Quần jeans ống loe dáng ôm cạp thấp,630,S,False,15
+216,Quần jeans ống loe dáng ôm cạp thấp,631,M,False,25
+216,Quần jeans ống loe dáng ôm cạp thấp,632,L,False,20
+216,Quần jeans ống loe dáng ôm cạp thấp,633,XL,False,10
+217,Áo sơ mi xám tay ngắn in tranh hoa,634,S,False,0
+217,Áo sơ mi xám tay ngắn in tranh hoa,635,M,False,25
+217,Áo sơ mi xám tay ngắn in tranh hoa,636,L,False,0
+218,Quần jeans ống rộng đen,638,S,False,15
+218,Quần jeans ống rộng đen,639,M,False,25
+218,Quần jeans ống rộng đen,640,L,False,20
+218,Quần jeans ống rộng đen,641,XL,False,10
+220,Áo polo xám thêu logo,647,S,False,15
+220,Áo polo xám thêu logo,648,M,False,25
+220,Áo polo xám thêu logo,649,L,False,20
+220,Áo polo xám thêu logo,650,XL,False,0
+221,Giày sneakers đế dày hồng đất họa tiết monogram,651,36,False,12
+221,Giày sneakers đế dày hồng đất họa tiết monogram,652,37,False,15
+221,Giày sneakers đế dày hồng đất họa tiết monogram,653,38,False,12
+221,Giày sneakers đế dày hồng đất họa tiết monogram,654,39,False,6
+222,Áo sơ mi flannel caro xanh lá nâu,655,S,False,15
+222,Áo sơ mi flannel caro xanh lá nâu,656,M,False,25
+222,Áo sơ mi flannel caro xanh lá nâu,657,L,False,20
+225,Áo thun ba lỗ nâu dáng dài in đồ họa,661,S,False,15
+225,Áo thun ba lỗ nâu dáng dài in đồ họa,662,M,False,25
+228,Giày sneakers đế dày cổ thấp màu trắng,667,39,False,6
+228,Giày sneakers đế dày cổ thấp màu trắng,1099,35,False,6
+228,Giày sneakers đế dày cổ thấp màu trắng,1100,36,False,12
+228,Giày sneakers đế dày cổ thấp màu trắng,1101,37,False,15
+228,Giày sneakers đế dày cổ thấp màu trắng,1102,38,False,12
+229,Giày sneakers đế răng cưa hồng phấn,672,36,False,12
+229,Giày sneakers đế răng cưa hồng phấn,673,37,False,15
+229,Giày sneakers đế răng cưa hồng phấn,674,38,False,12
+229,Giày sneakers đế răng cưa hồng phấn,675,39,False,6
+230,Giày sneakers đế dày bạc ánh kim,676,39,False,6
+230,Giày sneakers đế dày bạc ánh kim,1115,35,False,6
+230,Giày sneakers đế dày bạc ánh kim,1116,36,False,12
+230,Giày sneakers đế dày bạc ánh kim,1117,37,False,15
+230,Giày sneakers đế dày bạc ánh kim,1118,38,False,12
+235,Áo khoác lông xù nâu socola,685,S,False,15
+235,Áo khoác lông xù nâu socola,686,M,False,25
+235,Áo khoác lông xù nâu socola,687,L,False,20
+235,Áo khoác lông xù nâu socola,688,XL,False,10
+236,Áo thun trắng in hình hoạt hình,689,S,False,0
+236,Áo thun trắng in hình hoạt hình,690,M,False,25
+236,Áo thun trắng in hình hoạt hình,691,L,False,20
+236,Áo thun trắng in hình hoạt hình,692,XL,False,10
+239,Váy ngắn chữ A vàng mù tạt tay dài,703,S,False,15
+239,Váy ngắn chữ A vàng mù tạt tay dài,704,M,False,25
+239,Váy ngắn chữ A vàng mù tạt tay dài,705,L,False,20
+239,Váy ngắn chữ A vàng mù tạt tay dài,706,XL,False,10
+241,Áo thun đen in hình đồ họa người mẫu,708,S,False,15
+241,Áo thun đen in hình đồ họa người mẫu,709,M,False,25
+241,Áo thun đen in hình đồ họa người mẫu,710,L,False,20
+241,Áo thun đen in hình đồ họa người mẫu,711,XL,False,10
+242,Giày sneakers vải canvas cổ thấp màu trắng,712,36,False,12
+242,Giày sneakers vải canvas cổ thấp màu trắng,713,37,False,15
+242,Giày sneakers vải canvas cổ thấp màu trắng,714,38,False,12
+242,Giày sneakers vải canvas cổ thấp màu trắng,715,39,False,6
+243,Áo baby tee đen in số 007,2603,Freesize,False,30
+244,Áo jersey dài tay trắng,720,S,False,15
+244,Áo jersey dài tay trắng,721,M,False,25
+244,Áo jersey dài tay trắng,722,L,False,20
+248,Áo thun dài tay trắng in loang xanh ngọc,731,S,False,15
+248,Áo thun dài tay trắng in loang xanh ngọc,732,M,False,25
+248,Áo thun dài tay trắng in loang xanh ngọc,733,L,False,20
+252,Áo thun lưới da báo xám,742,S,False,15
+252,Áo thun lưới da báo xám,743,M,False,25
+252,Áo thun lưới da báo xám,744,L,False,20
+252,Áo thun lưới da báo xám,745,XL,False,10
+253,Giày sneakers chạy bộ đen bạc,746,36,False,12
+253,Giày sneakers chạy bộ đen bạc,747,37,False,15
+253,Giày sneakers chạy bộ đen bạc,748,38,False,12
+253,Giày sneakers chạy bộ đen bạc,749,39,False,6
+255,Áo thun đen in chữ lớn màu kem,755,S,False,15
+255,Áo thun đen in chữ lớn màu kem,756,M,False,25
+255,Áo thun đen in chữ lớn màu kem,757,L,False,20
+255,Áo thun đen in chữ lớn màu kem,758,XL,False,10
+259,Áo len đỏ viền lông tay,769,S,False,200
+259,Áo len đỏ viền lông tay,770,M,False,200
+259,Áo len đỏ viền lông tay,771,L,False,200
+259,Áo len đỏ viền lông tay,772,XL,False,200
+260,Áo thun dài tay viền bèo nhún màu kem,775,S,False,15
+260,Áo thun dài tay viền bèo nhún màu kem,776,M,False,25
+260,Áo thun dài tay viền bèo nhún màu kem,777,L,False,20
+260,Áo thun dài tay viền bèo nhún màu kem,778,XL,False,10
+261,Áo sơ mi be phối khăn họa tiết,779,S,False,15
+261,Áo sơ mi be phối khăn họa tiết,780,M,False,25
+261,Áo sơ mi be phối khăn họa tiết,781,L,False,20
+261,Áo sơ mi be phối khăn họa tiết,782,XL,False,10
+262,Áo thun trắng in chữ College,783,S,False,15
+262,Áo thun trắng in chữ College,784,M,False,24
+262,Áo thun trắng in chữ College,785,L,False,20
+262,Áo thun trắng in chữ College,786,XL,False,10
+263,Áo sơ mi kẻ caro đỏ,787,S,False,15
+263,Áo sơ mi kẻ caro đỏ,788,M,False,25
+263,Áo sơ mi kẻ caro đỏ,789,L,False,20
+263,Áo sơ mi kẻ caro đỏ,790,XL,False,10
+264,Áo sweater xanh dương in chữ varsity,791,S,False,15
+264,Áo sweater xanh dương in chữ varsity,792,M,False,25
+264,Áo sweater xanh dương in chữ varsity,793,L,False,20
+264,Áo sweater xanh dương in chữ varsity,794,XL,False,10
+265,Váy hoa văn paisley tay loe,797,L,False,20
+265,Váy hoa văn paisley tay loe,798,XL,False,10
+265,Váy hoa văn paisley tay loe,795,S,False,15
+265,Váy hoa văn paisley tay loe,796,M,False,25
+343,Áo sơ mi da lộn nâu bò dáng ngắn,1120,S,False,15
+343,Áo sơ mi da lộn nâu bò dáng ngắn,1121,M,False,25
+343,Áo sơ mi da lộn nâu bò dáng ngắn,1122,L,False,20
+344,Áo sơ mi trắng tay bồng thắt eo,1123,S,False,15
+344,Áo sơ mi trắng tay bồng thắt eo,1124,M,False,25
+344,Áo sơ mi trắng tay bồng thắt eo,1125,L,False,20
+345,Áo sơ mi xanh lá bèo ngực tay dài,1126,S,False,15
+345,Áo sơ mi xanh lá bèo ngực tay dài,1127,M,False,25
+345,Áo sơ mi xanh lá bèo ngực tay dài,1128,L,False,20
+346,Áo sơ mi hồng phấn tay bồng,1129,S,False,15
+346,Áo sơ mi hồng phấn tay bồng,1130,M,False,25
+346,Áo sơ mi hồng phấn tay bồng,1131,L,False,20
+346,Áo sơ mi hồng phấn tay bồng,1132,XL,False,10
+347,Áo sơ mi kem tay bồng cổ đức,1133,S,False,15
+347,Áo sơ mi kem tay bồng cổ đức,1134,M,False,25
+347,Áo sơ mi kem tay bồng cổ đức,1135,L,False,20
+347,Áo sơ mi kem tay bồng cổ đức,1136,XL,False,10
+348,Áo sơ mi xanh nhạt tay bồng,1137,S,False,15
+348,Áo sơ mi xanh nhạt tay bồng,1138,M,False,25
+348,Áo sơ mi xanh nhạt tay bồng,1139,L,False,20
+348,Áo sơ mi xanh nhạt tay bồng,1140,XL,False,10
+349,Áo sơ mi xanh phối khăn lụa viền nâu,1141,S,False,15
+349,Áo sơ mi xanh phối khăn lụa viền nâu,1142,M,False,25
+349,Áo sơ mi xanh phối khăn lụa viền nâu,1144,XL,False,10
+349,Áo sơ mi xanh phối khăn lụa viền nâu,1143,L,False,20
+350,Áo sơ mi be phối khăn lụa túi hộp,1145,S,False,15
+350,Áo sơ mi be phối khăn lụa túi hộp,1146,M,False,25
+350,Áo sơ mi be phối khăn lụa túi hộp,1147,L,False,20
+350,Áo sơ mi be phối khăn lụa túi hộp,1148,XL,False,10
+351,Áo sơ mi hồng nhạt cổ đức tay dài,1149,S,False,15
+351,Áo sơ mi hồng nhạt cổ đức tay dài,1150,M,False,25
+351,Áo sơ mi hồng nhạt cổ đức tay dài,1151,L,False,20
+351,Áo sơ mi hồng nhạt cổ đức tay dài,1152,XL,False,10
+352,Áo sơ mi trắng xẻ vạt buộc eo,1153,S,False,15
+352,Áo sơ mi trắng xẻ vạt buộc eo,1154,M,False,24
+352,Áo sơ mi trắng xẻ vạt buộc eo,1155,L,False,20
+352,Áo sơ mi trắng xẻ vạt buộc eo,1156,XL,False,10
+353,Áo kiểu nâu chun eo kèm khăn lụa,1157,S,False,15
+353,Áo kiểu nâu chun eo kèm khăn lụa,1158,M,False,25
+353,Áo kiểu nâu chun eo kèm khăn lụa,1159,L,False,20
+354,Áo sơ mi tay ngắn tím lavender thêu họa tiết,1160,S,False,15
+354,Áo sơ mi tay ngắn tím lavender thêu họa tiết,1161,M,False,25
+354,Áo sơ mi tay ngắn tím lavender thêu họa tiết,1162,L,False,20
+354,Áo sơ mi tay ngắn tím lavender thêu họa tiết,1163,XL,False,10
+355,Áo sơ mi sát nách vàng mù tạt thắt đai,1164,S,False,15
+355,Áo sơ mi sát nách vàng mù tạt thắt đai,1165,M,False,25
+355,Áo sơ mi sát nách vàng mù tạt thắt đai,1166,L,False,20
+356,Áo sơ mi hồng sát nách cổ bẻ,1167,M,False,25
+356,Áo sơ mi hồng sát nách cổ bẻ,2604,S,False,15
+356,Áo sơ mi hồng sát nách cổ bẻ,2605,L,False,20
+357,Áo sơ mi tay ngắn xanh pastel buộc vạt,1168,S,False,15
+357,Áo sơ mi tay ngắn xanh pastel buộc vạt,1169,M,False,25
+357,Áo sơ mi tay ngắn xanh pastel buộc vạt,1170,L,False,20
+358,Áo sơ mi tay ngắn xanh bạc hà,1171,S,False,15
+358,Áo sơ mi tay ngắn xanh bạc hà,1172,M,False,25
+358,Áo sơ mi tay ngắn xanh bạc hà,1173,L,False,20
+359,Áo sơ mi tay ngắn hồng đào cổ V,1174,S,False,15
+359,Áo sơ mi tay ngắn hồng đào cổ V,1175,M,False,25
+359,Áo sơ mi tay ngắn hồng đào cổ V,1176,L,False,20
+360,Bộ áo voan cổ V và chân váy organza hồng phấn,1177,M,False,25
+360,Bộ áo voan cổ V và chân váy organza hồng phấn,2606,S,False,15
+360,Bộ áo voan cổ V và chân váy organza hồng phấn,2607,L,False,20
+361,Bộ áo blouse và chân váy xám tay bồng,1178,S,False,15
+361,Bộ áo blouse và chân váy xám tay bồng,1179,M,False,25
+361,Bộ áo blouse và chân váy xám tay bồng,1180,L,False,20
+361,Bộ áo blouse và chân váy xám tay bồng,1181,XL,False,10
+362,Áo blouse xám tay bồng chun eo,1182,S,False,15
+362,Áo blouse xám tay bồng chun eo,1183,M,False,25
+362,Áo blouse xám tay bồng chun eo,1184,L,False,20
+362,Áo blouse xám tay bồng chun eo,1185,XL,False,10
+363,Chân váy xám dáng dài xòe,1186,S,False,15
+363,Chân váy xám dáng dài xòe,1187,M,False,25
+363,Chân váy xám dáng dài xòe,1188,L,False,20
+363,Chân váy xám dáng dài xòe,1189,XL,False,10
+364,Bộ áo xanh nhạt và chân váy hoa nhí,1190,S,False,15
+364,Bộ áo xanh nhạt và chân váy hoa nhí,1191,M,False,25
+364,Bộ áo xanh nhạt và chân váy hoa nhí,1192,L,False,20
+365,Áo len móc hoa cổ V kem nâu,1193,S,False,15
+365,Áo len móc hoa cổ V kem nâu,1194,M,False,25
+365,Áo len móc hoa cổ V kem nâu,1195,L,False,20
+366,Áo len mỏng cổ lọ màu kem,1196,S,False,15
+366,Áo len mỏng cổ lọ màu kem,1197,M,False,25
+366,Áo len mỏng cổ lọ màu kem,1198,L,False,20
+367,Áo len mỏng cổ lọ màu nâu,1199,S,False,15
+367,Áo len mỏng cổ lọ màu nâu,1200,M,False,25
+367,Áo len mỏng cổ lọ màu nâu,1201,L,False,20
+368,Áo kiểu hoa nhí xám tay dài peplum,1202,S,False,15
+368,Áo kiểu hoa nhí xám tay dài peplum,1203,M,False,25
+368,Áo kiểu hoa nhí xám tay dài peplum,1204,L,False,20
+368,Áo kiểu hoa nhí xám tay dài peplum,1205,XL,False,10
+369,Áo cánh hồng thắt nơ cổ,1206,S,False,15
+369,Áo cánh hồng thắt nơ cổ,1207,M,False,25
+369,Áo cánh hồng thắt nơ cổ,1208,L,False,20
+369,Áo cánh hồng thắt nơ cổ,1209,XL,False,10
+370,Áo cánh nâu chấm bi sát nách,1210,S,False,15
+370,Áo cánh nâu chấm bi sát nách,1211,M,False,25
+370,Áo cánh nâu chấm bi sát nách,1212,L,False,20
+370,Áo cánh nâu chấm bi sát nách,1213,XL,False,10
+371,Áo cánh ren trắng sát nách,1214,S,False,15
+371,Áo cánh ren trắng sát nách,1215,M,False,25
+371,Áo cánh ren trắng sát nách,1216,L,False,20
+371,Áo cánh ren trắng sát nách,1217,XL,False,10
+372,Áo cánh trễ vai hoa nhí vàng,1218,S,False,15
+372,Áo cánh trễ vai hoa nhí vàng,1219,M,False,25
+372,Áo cánh trễ vai hoa nhí vàng,1220,L,False,20
+372,Áo cánh trễ vai hoa nhí vàng,1221,XL,False,10
+373,Bộ áo và chân váy kem họa tiết,1222,S,False,15
+373,Bộ áo và chân váy kem họa tiết,1223,M,False,25
+373,Bộ áo và chân váy kem họa tiết,1224,L,False,20
+373,Bộ áo và chân váy kem họa tiết,1225,XL,False,10
+374,Váy dài hồng nhạt thắt đai,1226,S,False,15
+374,Váy dài hồng nhạt thắt đai,1227,M,False,25
+374,Váy dài hồng nhạt thắt đai,1228,L,False,20
+374,Váy dài hồng nhạt thắt đai,1229,XL,False,10
+375,Áo cánh kem cổ vuông tay bồng,1230,S,False,15
+375,Áo cánh kem cổ vuông tay bồng,1231,M,False,25
+375,Áo cánh kem cổ vuông tay bồng,1232,L,False,20
+375,Áo cánh kem cổ vuông tay bồng,1233,XL,False,10
+376,Bộ áo hai dây và chân váy vàng chấm bi,1234,S,False,15
+376,Bộ áo hai dây và chân váy vàng chấm bi,1235,M,False,25
+376,Bộ áo hai dây và chân váy vàng chấm bi,1236,L,False,20
+377,Áo trễ vai hoa nhí hồng,1237,S,False,15
+377,Áo trễ vai hoa nhí hồng,1238,M,False,25
+377,Áo trễ vai hoa nhí hồng,1240,XL,False,10
+377,Áo trễ vai hoa nhí hồng,1239,L,False,20
+378,Áo trễ vai vàng nhạt tay phồng,1241,S,False,15
+378,Áo trễ vai vàng nhạt tay phồng,1242,M,False,25
+378,Áo trễ vai vàng nhạt tay phồng,1243,L,False,20
+378,Áo trễ vai vàng nhạt tay phồng,1244,XL,False,10
+379,Áo trễ vai kem tay phồng,1245,S,False,15
+379,Áo trễ vai kem tay phồng,1246,M,False,25
+379,Áo trễ vai kem tay phồng,1247,L,False,20
+379,Áo trễ vai kem tay phồng,1248,XL,False,10
+380,Bộ áo cánh tay bồng và chân váy be họa tiết,1249,S,False,15
+380,Bộ áo cánh tay bồng và chân váy be họa tiết,1250,M,False,25
+380,Bộ áo cánh tay bồng và chân váy be họa tiết,1251,L,False,20
+380,Bộ áo cánh tay bồng và chân váy be họa tiết,1252,XL,False,10
+381,Áo cánh tay bồng cổ chữ V,1253,S,False,15
+381,Áo cánh tay bồng cổ chữ V,1254,M,False,25
+381,Áo cánh tay bồng cổ chữ V,1255,L,False,20
+381,Áo cánh tay bồng cổ chữ V,1256,XL,False,10
+382,Áo cánh tay bồng cổ chữ V rộng rãi,1257,S,False,15
+382,Áo cánh tay bồng cổ chữ V rộng rãi,1258,M,False,25
+382,Áo cánh tay bồng cổ chữ V rộng rãi,1259,L,False,20
+382,Áo cánh tay bồng cổ chữ V rộng rãi,1260,XL,False,10
+383,Áo trễ vai vàng hoa nhí cột dây,1261,S,False,15
+383,Áo trễ vai vàng hoa nhí cột dây,1262,M,False,25
+383,Áo trễ vai vàng hoa nhí cột dây,1263,L,False,20
+384,Áo cánh kem tay phồng cổ thuyền,1264,S,False,15
+384,Áo cánh kem tay phồng cổ thuyền,1265,M,False,25
+384,Áo cánh kem tay phồng cổ thuyền,1267,XL,False,10
+384,Áo cánh kem tay phồng cổ thuyền,1266,L,False,20
+385,Áo hai dây mảnh vàng nhạt,1268,S,False,15
+385,Áo hai dây mảnh vàng nhạt,1269,M,False,25
+385,Áo hai dây mảnh vàng nhạt,1270,L,False,20
+385,Áo hai dây mảnh vàng nhạt,1271,XL,False,10
+386,Áo hai dây mảnh trắng,1272,S,False,15
+386,Áo hai dây mảnh trắng,1273,M,False,25
+386,Áo hai dây mảnh trắng,1274,L,False,20
+386,Áo hai dây mảnh trắng,1275,XL,False,10
+387,Áo hai dây họa tiết loang khăn lụa,1276,S,False,15
+387,Áo hai dây họa tiết loang khăn lụa,1277,M,False,25
+387,Áo hai dây họa tiết loang khăn lụa,1278,L,False,20
+387,Áo hai dây họa tiết loang khăn lụa,1279,XL,False,10
+388,Bộ áo hai dây và chân váy dài nâu,1280,S,False,15
+388,Bộ áo hai dây và chân váy dài nâu,1281,M,False,25
+388,Bộ áo hai dây và chân váy dài nâu,1282,L,False,20
+388,Bộ áo hai dây và chân váy dài nâu,1283,XL,False,10
+389,Áo cardigan len màu caramel,1284,S,False,15
+389,Áo cardigan len màu caramel,1285,M,False,25
+389,Áo cardigan len màu caramel,1286,L,False,20
+389,Áo cardigan len màu caramel,1287,XL,False,10
+390,Áo khoác len vàng mù tạt,1288,S,False,15
+390,Áo khoác len vàng mù tạt,1289,M,False,25
+390,Áo khoác len vàng mù tạt,1290,L,False,20
+390,Áo khoác len vàng mù tạt,1291,XL,False,10
+391,Khăn choàng len xanh rêu tua rua,1296,Freesize,False,30
+392,Mũ len beanie đen dệt chữ,1298,Freesize,False,30
+393,Mũ len beanie xám than dệt chữ,1299,Freesize,False,30
+394,Đầm midi trắng cổ yếm phối ren đen,1300,S,False,15
+394,Đầm midi trắng cổ yếm phối ren đen,1301,M,False,25
+394,Đầm midi trắng cổ yếm phối ren đen,1302,L,False,20
+395,Đầm mini nhung đỏ rượu đính hoa hồng,1303,S,False,15
+395,Đầm mini nhung đỏ rượu đính hoa hồng,1304,M,False,25
+395,Đầm mini nhung đỏ rượu đính hoa hồng,1305,L,False,20
+395,Đầm mini nhung đỏ rượu đính hoa hồng,1306,XL,False,10
+396,Đầm maxi đen lệch vai thắt đai,1307,S,False,15
+396,Đầm maxi đen lệch vai thắt đai,1308,M,False,25
+396,Đầm maxi đen lệch vai thắt đai,1309,L,False,20
+396,Đầm maxi đen lệch vai thắt đai,1310,XL,False,10
+397,Đầm mini đỏ rượu hai dây thắt nơ,1311,XS,False,8
+397,Đầm mini đỏ rượu hai dây thắt nơ,1312,S,False,15
+397,Đầm mini đỏ rượu hai dây thắt nơ,1313,M,False,25
+397,Đầm mini đỏ rượu hai dây thắt nơ,1314,L,False,20
+397,Đầm mini đỏ rượu hai dây thắt nơ,1315,XL,False,10
+398,Đầm maxi kem cổ khăn quàng,1316,S,False,15
+398,Đầm maxi kem cổ khăn quàng,1317,M,False,25
+398,Đầm maxi kem cổ khăn quàng,1318,L,False,20
+398,Đầm maxi kem cổ khăn quàng,1319,XL,False,10
+399,Đầm maxi đen cổ yếm tà choàng,1320,S,False,15
+399,Đầm maxi đen cổ yếm tà choàng,1321,M,False,25
+399,Đầm maxi đen cổ yếm tà choàng,1322,L,False,20
+399,Đầm maxi đen cổ yếm tà choàng,1323,XL,False,10
+400,Đầm ren trắng trễ vai đuôi cá,1324,S,False,15
+400,Đầm ren trắng trễ vai đuôi cá,1325,M,False,25
+400,Đầm ren trắng trễ vai đuôi cá,1326,L,False,20
+400,Đầm ren trắng trễ vai đuôi cá,1327,XL,False,10
+401,Đầm mini nâu socola cổ thủy thủ,1328,S,False,15
+401,Đầm mini nâu socola cổ thủy thủ,1329,M,False,25
+401,Đầm mini nâu socola cổ thủy thủ,1330,L,False,20
+402,Đầm maxi đỏ rượu hai dây bất đối xứng,1331,S,False,15
+402,Đầm maxi đỏ rượu hai dây bất đối xứng,1332,M,False,25
+402,Đầm maxi đỏ rượu hai dây bất đối xứng,1333,L,False,20
+402,Đầm maxi đỏ rượu hai dây bất đối xứng,1334,XL,False,10
+403,Bộ áo yếm và quần ống rộng xám,1335,S,False,15
+403,Bộ áo yếm và quần ống rộng xám,1336,M,False,25
+403,Bộ áo yếm và quần ống rộng xám,1337,L,False,20
+403,Bộ áo yếm và quần ống rộng xám,1338,XL,False,10
+404,Bộ áo cổ đứng và quần ống rộng be,1339,S,False,15
+404,Bộ áo cổ đứng và quần ống rộng be,1340,M,False,25
+404,Bộ áo cổ đứng và quần ống rộng be,1341,L,False,20
+404,Bộ áo cổ đứng và quần ống rộng be,1342,XL,False,10
+405,Bộ áo vạt chéo sát nách và quần ống rộng họa tiết be,1343,S,False,15
+405,Bộ áo vạt chéo sát nách và quần ống rộng họa tiết be,1344,M,False,25
+405,Bộ áo vạt chéo sát nách và quần ống rộng họa tiết be,1345,L,False,20
+405,Bộ áo vạt chéo sát nách và quần ống rộng họa tiết be,1346,XL,False,10
+406,Bộ áo gile cà vạt và quần ống rộng xám,1347,S,False,15
+406,Bộ áo gile cà vạt và quần ống rộng xám,1348,M,False,25
+406,Bộ áo gile cà vạt và quần ống rộng xám,1349,L,False,20
+406,Bộ áo gile cà vạt và quần ống rộng xám,1350,XL,False,10
+407,Bộ áo gile và quần ống rộng đen,1351,S,False,15
+407,Bộ áo gile và quần ống rộng đen,1352,M,False,25
+407,Bộ áo gile và quần ống rộng đen,1353,L,False,20
+407,Bộ áo gile và quần ống rộng đen,1354,XL,False,10
+408,Quần trắng dáng lửng ống côn,1355,S,False,15
+408,Quần trắng dáng lửng ống côn,1356,M,False,25
+408,Quần trắng dáng lửng ống côn,1357,L,False,20
+408,Quần trắng dáng lửng ống côn,1358,XL,False,10
+409,Quần đen dáng lửng ống côn,1359,S,False,15
+409,Quần đen dáng lửng ống côn,1360,M,False,25
+409,Quần đen dáng lửng ống côn,1361,L,False,20
+409,Quần đen dáng lửng ống côn,1362,XL,False,10
+410,Bộ vest nữ đen quần âu ống loe,1363,S,False,15
+410,Bộ vest nữ đen quần âu ống loe,1364,M,False,25
+410,Bộ vest nữ đen quần âu ống loe,1365,L,False,20
+410,Bộ vest nữ đen quần âu ống loe,1366,XL,False,10
+411,Bộ áo voan cổ yếm và quần ống rộng đen,1367,S,False,15
+411,Bộ áo voan cổ yếm và quần ống rộng đen,1368,M,False,25
+411,Bộ áo voan cổ yếm và quần ống rộng đen,1369,L,False,20
+411,Bộ áo voan cổ yếm và quần ống rộng đen,1370,XL,False,10
+412,Bộ áo khoác dáng ngắn và chân váy đỏ rượu,1371,S,False,15
+412,Bộ áo khoác dáng ngắn và chân váy đỏ rượu,1372,M,False,25
+412,Bộ áo khoác dáng ngắn và chân váy đỏ rượu,1373,L,False,20
+412,Bộ áo khoác dáng ngắn và chân váy đỏ rượu,1374,XL,False,10
+413,Bộ blazer và chân váy houndstooth đen trắng,1378,XL,False,10
+413,Bộ blazer và chân váy houndstooth đen trắng,1375,S,False,15
+413,Bộ blazer và chân váy houndstooth đen trắng,1376,M,False,25
+413,Bộ blazer và chân váy houndstooth đen trắng,1377,L,False,20
+414,Áo blazer cài lệch màu nâu đỏ,1379,S,False,15
+414,Áo blazer cài lệch màu nâu đỏ,1380,M,False,25
+414,Áo blazer cài lệch màu nâu đỏ,1381,L,False,20
+414,Áo blazer cài lệch màu nâu đỏ,1382,XL,False,10
+415,Áo blazer vai vuông màu đen,1383,S,False,15
+415,Áo blazer vai vuông màu đen,1384,M,False,25
+415,Áo blazer vai vuông màu đen,1385,L,False,20
+415,Áo blazer vai vuông màu đen,1386,XL,False,10
+416,Đầm công sở chữ A đen tay ngắn,1388,M,False,25
+416,Đầm công sở chữ A đen tay ngắn,1389,L,False,20
+416,Đầm công sở chữ A đen tay ngắn,1390,XL,False,10
+416,Đầm công sở chữ A đen tay ngắn,1387,S,False,15
+417,Đầm xòe sơ mi phối cổ sen trắng kèm thắt lưng,1391,S,False,15
+417,Đầm xòe sơ mi phối cổ sen trắng kèm thắt lưng,1392,M,False,25
+417,Đầm xòe sơ mi phối cổ sen trắng kèm thắt lưng,1393,L,False,20
+417,Đầm xòe sơ mi phối cổ sen trắng kèm thắt lưng,1394,XL,False,10
+418,Đầm xòe xếp ly cổ phối viền đen,1395,S,False,15
+418,Đầm xòe xếp ly cổ phối viền đen,1396,M,False,25
+418,Đầm xòe xếp ly cổ phối viền đen,1397,L,False,20
+418,Đầm xòe xếp ly cổ phối viền đen,1398,XL,False,10
+419,Đầm xòe công sở dáng dài kèm thắt lưng,1399,S,False,15
+419,Đầm xòe công sở dáng dài kèm thắt lưng,1400,M,False,25
+419,Đầm xòe công sở dáng dài kèm thắt lưng,1401,L,False,20
+419,Đầm xòe công sở dáng dài kèm thắt lưng,1402,XL,False,10
+420,Đầm xòe xếp ly công sở phối nút,1403,S,False,15
+420,Đầm xòe xếp ly công sở phối nút,1404,M,False,25
+420,Đầm xòe xếp ly công sở phối nút,1405,L,False,20
+420,Đầm xòe xếp ly công sở phối nút,1406,XL,False,10
+421,Đầm tweed công sở màu xanh phối nút,1407,S,False,15
+421,Đầm tweed công sở màu xanh phối nút,1408,M,False,25
+421,Đầm tweed công sở màu xanh phối nút,1409,L,False,20
+421,Đầm tweed công sở màu xanh phối nút,1410,XL,False,10
+422,Đầm xòe công sở thắt đai eo,1411,S,False,15
+422,Đầm xòe công sở thắt đai eo,1412,M,False,25
+422,Đầm xòe công sở thắt đai eo,1413,L,False,20
+422,Đầm xòe công sở thắt đai eo,1414,XL,False,10
+423,Đầm midi trắng họa tiết hoa dáng xòe,1415,S,False,15
+423,Đầm midi trắng họa tiết hoa dáng xòe,1416,M,False,25
+423,Đầm midi trắng họa tiết hoa dáng xòe,1417,L,False,20
+423,Đầm midi trắng họa tiết hoa dáng xòe,1418,XL,False,10
+424,Đầm công sở đuôi cá cổ sơ mi đính nơ,1419,S,False,15
+424,Đầm công sở đuôi cá cổ sơ mi đính nơ,1420,M,False,25
+424,Đầm công sở đuôi cá cổ sơ mi đính nơ,1421,L,False,20
+424,Đầm công sở đuôi cá cổ sơ mi đính nơ,1422,XL,False,10
+425,Đầm đỏ dáng xòe xếp ly phối thắt lưng,1423,S,False,15
+425,Đầm đỏ dáng xòe xếp ly phối thắt lưng,1424,M,False,25
+425,Đầm đỏ dáng xòe xếp ly phối thắt lưng,1425,L,False,20
+425,Đầm đỏ dáng xòe xếp ly phối thắt lưng,1426,XL,False,10
+503,Đầm ôm trắng cổ đức,1726,S,False,15
+503,Đầm ôm trắng cổ đức,1727,M,False,25
+503,Đầm ôm trắng cổ đức,1728,L,False,20
+503,Đầm ôm trắng cổ đức,1729,XL,False,10
+503,Đầm ôm trắng cổ đức,1730,XXL,False,5
+504,Đầm xòe xanh cốm cổ sơ mi,1731,S,False,15
+504,Đầm xòe xanh cốm cổ sơ mi,1732,M,False,25
+504,Đầm xòe xanh cốm cổ sơ mi,1733,L,False,20
+504,Đầm xòe xanh cốm cổ sơ mi,1734,XL,False,10
+505,Đầm peplum xếp ly cam,1735,S,False,15
+505,Đầm peplum xếp ly cam,1736,M,False,25
+505,Đầm peplum xếp ly cam,1737,L,False,20
+505,Đầm peplum xếp ly cam,1738,XL,False,10
+506,Đầm peplum xếp ly be,1739,S,False,15
+506,Đầm peplum xếp ly be,1740,M,False,25
+506,Đầm peplum xếp ly be,1741,L,False,20
+506,Đầm peplum xếp ly be,1742,XL,False,10
+507,Áo dài lụa Sen Tường,1743,S,False,15
+507,Áo dài lụa Sen Tường,1744,M,False,25
+507,Áo dài lụa Sen Tường,1745,L,False,20
+507,Áo dài lụa Sen Tường,1746,XL,False,10
+508,Áo dài lụa Lục Yên,1747,S,False,15
+508,Áo dài lụa Lục Yên,1748,M,False,25
+508,Áo dài lụa Lục Yên,1749,L,False,20
+508,Áo dài lụa Lục Yên,1750,XL,False,10
+509,Áo dài lụa Châu Sương,1751,S,False,15
+509,Áo dài lụa Châu Sương,1752,M,False,25
+509,Áo dài lụa Châu Sương,1753,L,False,20
+509,Áo dài lụa Châu Sương,1754,XL,False,10
+510,Áo dài lụa Tử Yên,1755,S,False,15
+510,Áo dài lụa Tử Yên,1756,M,False,25
+510,Áo dài lụa Tử Yên,1757,L,False,20
+510,Áo dài lụa Tử Yên,1758,XL,False,10
+511,Áo dài Kim Thời vàng kèm quần,1759,S,False,15
+511,Áo dài Kim Thời vàng kèm quần,1760,M,False,25
+511,Áo dài Kim Thời vàng kèm quần,1762,XL,False,10
+511,Áo dài Kim Thời vàng kèm quần,1761,L,False,20
+512,Áo dài Xuân Yên trắng kèm quần,1763,S,False,15
+512,Áo dài Xuân Yên trắng kèm quần,1764,M,False,25
+512,Áo dài Xuân Yên trắng kèm quần,1765,L,False,20
+512,Áo dài Xuân Yên trắng kèm quần,1766,XL,False,10
+513,Áo dài Hồng Yên,1767,S,False,15
+513,Áo dài Hồng Yên,1768,M,False,25
+513,Áo dài Hồng Yên,1769,L,False,20
+513,Áo dài Hồng Yên,1770,XL,False,10
+514,Áo blazer nữ trắng kem,1771,S,False,15
+514,Áo blazer nữ trắng kem,1772,M,False,25
+514,Áo blazer nữ trắng kem,1773,L,False,20
+514,Áo blazer nữ trắng kem,1774,XL,False,10
+515,Bộ vest nữ xanh dương quần ống loe,1775,S,False,15
+515,Bộ vest nữ xanh dương quần ống loe,1776,M,False,25
+515,Bộ vest nữ xanh dương quần ống loe,1777,L,False,20
+515,Bộ vest nữ xanh dương quần ống loe,1778,XL,False,10
+516,Bộ vest nữ xanh lá nhạt kèm chân váy,1779,S,False,15
+516,Bộ vest nữ xanh lá nhạt kèm chân váy,1780,M,False,25
+516,Bộ vest nữ xanh lá nhạt kèm chân váy,1781,L,False,20
+516,Bộ vest nữ xanh lá nhạt kèm chân váy,1782,XL,False,10
+517,Áo blazer nữ kẻ caro be,1783,S,False,15
+517,Áo blazer nữ kẻ caro be,1784,M,False,25
+517,Áo blazer nữ kẻ caro be,1785,L,False,20
+517,Áo blazer nữ kẻ caro be,1786,XL,False,10
+518,Bộ vest nữ xanh cốm quần ống suông,1787,S,False,15
+518,Bộ vest nữ xanh cốm quần ống suông,1788,M,False,25
+518,Bộ vest nữ xanh cốm quần ống suông,1789,L,False,20
+518,Bộ vest nữ xanh cốm quần ống suông,1790,XL,False,10
+519,Áo khoác sơ mi nữ xanh nhạt,1791,S,False,15
+519,Áo khoác sơ mi nữ xanh nhạt,1792,M,False,25
+519,Áo khoác sơ mi nữ xanh nhạt,1793,L,False,20
+519,Áo khoác sơ mi nữ xanh nhạt,1794,XL,False,10
+520,Kẹp tóc nơ trắng viền đen,1795,Freesize,False,30
+521,Dây buộc tóc scrunchie đen đính bướm đá,1796,Freesize,False,30
+522,Kẹp càng cua đính hoa,1797,Freesize,False,30
+523,Kẹp càng cua nâu đính hoa,1798,Freesize,False,30
+524,Kẹp càng cua hình bướm màu kem,1799,Freesize,False,30
+525,Kẹp tóc hoa hồng vải hồng phấn,1800,Freesize,False,30
+526,Kẹp càng cua nơ nhung đen,1801,Freesize,False,30
+527,Kẹp càng cua hình hoa màu kem,1802,Freesize,False,29
+528,Kẹp tóc nơ satin đen đính đá,1803,Freesize,False,30
+529,Kẹp càng cua đen đính bướm,1804,Freesize,False,30
+530,Bờm tóc đen đính hoa,1805,Freesize,False,30
+531,Trâm cài tóc nâu hoa ngọc trai,1806,Freesize,False,30
+532,Dây buộc tóc xanh nhạt viền ren,1807,Freesize,False,30
+533,Kính râm gọng nâu dáng to tròng hổ phách,1808,Freesize,False,30
+534,Kính râm oval nhỏ gọng đỏ rượu,1809,Freesize,False,30
+535,Kính mát chữ nhật gọng đồi mồi tròng xanh rêu,1810,Freesize,False,30
+536,Kính mát phi công gọng đồi mồi tròng trà,1811,Freesize,False,30
+537,Kính mát chữ nhật nhỏ gọng nâu,1812,Freesize,False,30
+538,Đầm maxi organza thêu hoa lan,1813,S,False,15
+538,Đầm maxi organza thêu hoa lan,1814,M,False,25
+538,Đầm maxi organza thêu hoa lan,1815,L,False,20
+538,Đầm maxi organza thêu hoa lan,1816,XL,False,10
+539,Kính râm mắt mèo gọng trong màu xám,1817,Freesize,False,30
+540,Túi đeo vai nâu da lộn,1818,Freesize,False,15
+541,Áo len cổ V xanh cốm,1819,S,False,15
+541,Áo len cổ V xanh cốm,1820,M,False,25
+541,Áo len cổ V xanh cốm,1821,L,False,20
+541,Áo len cổ V xanh cốm,1822,XL,False,10
+542,Áo cardigan len vàng cổ bẻ,1823,S,False,15
+542,Áo cardigan len vàng cổ bẻ,1824,M,False,25
+542,Áo cardigan len vàng cổ bẻ,1825,L,False,20
+542,Áo cardigan len vàng cổ bẻ,1826,XL,False,10
+543,Áo len hồng cổ lông,1827,S,False,15
+543,Áo len hồng cổ lông,1828,M,False,25
+543,Áo len hồng cổ lông,1829,L,False,20
+543,Áo len hồng cổ lông,1830,XL,False,10
+544,Áo len vàng mù tạt cổ sơ mi phối nâu,1831,S,False,15
+544,Áo len vàng mù tạt cổ sơ mi phối nâu,1832,M,False,25
+544,Áo len vàng mù tạt cổ sơ mi phối nâu,1833,L,False,20
+544,Áo len vàng mù tạt cổ sơ mi phối nâu,1834,XL,False,10
+545,Áo len hồng đất kèm khăn lông,1835,S,False,15
+545,Áo len hồng đất kèm khăn lông,1836,M,False,25
+545,Áo len hồng đất kèm khăn lông,1837,L,False,20
+545,Áo len hồng đất kèm khăn lông,1838,XL,False,10
+546,Áo len nâu cổ polo,1839,S,False,20
+546,Áo len nâu cổ polo,1840,M,False,30
+546,Áo len nâu cổ polo,1841,L,False,20
+546,Áo len nâu cổ polo,1842,XL,False,10
+547,Áo cardigan len tím nhạt dáng ôm,1845,L,False,20
+547,Áo cardigan len tím nhạt dáng ôm,1846,XL,False,10
+547,Áo cardigan len tím nhạt dáng ôm,1843,S,False,15
+547,Áo cardigan len tím nhạt dáng ôm,1844,M,False,25
+548,Áo cardigan len xanh lá vặn thừng,1847,S,False,15
+548,Áo cardigan len xanh lá vặn thừng,1848,M,False,25
+548,Áo cardigan len xanh lá vặn thừng,1849,L,False,20
+548,Áo cardigan len xanh lá vặn thừng,1850,XL,False,10
+549,Áo cardigan len nâu thêu hoa,1851,S,False,15
+549,Áo cardigan len nâu thêu hoa,1852,M,False,25
+549,Áo cardigan len nâu thêu hoa,1853,L,False,20
+549,Áo cardigan len nâu thêu hoa,1854,XL,False,10
+550,Áo cardigan len xanh bạc hà thêu hoa,1855,S,False,15
+550,Áo cardigan len xanh bạc hà thêu hoa,1856,M,False,25
+550,Áo cardigan len xanh bạc hà thêu hoa,1857,L,False,20
+550,Áo cardigan len xanh bạc hà thêu hoa,1858,XL,False,10
+551,Áo len tím nhạt thêu hoa,1859,S,False,15
+551,Áo len tím nhạt thêu hoa,1860,M,False,25
+551,Áo len tím nhạt thêu hoa,1861,L,False,20
+551,Áo len tím nhạt thêu hoa,1862,XL,False,10
+552,Áo cardigan len đỏ cổ bẻ tay lông,1863,S,False,15
+552,Áo cardigan len đỏ cổ bẻ tay lông,1864,M,False,25
+552,Áo cardigan len đỏ cổ bẻ tay lông,1865,L,False,20
+552,Áo cardigan len đỏ cổ bẻ tay lông,1866,XL,False,10
+553,Áo len đỏ họa tiết kèm khăn,1867,S,False,15
+553,Áo len đỏ họa tiết kèm khăn,1868,M,False,25
+553,Áo len đỏ họa tiết kèm khăn,1869,L,False,20
+553,Áo len đỏ họa tiết kèm khăn,1870,XL,False,10
+554,Áo khoác len xám cổ bẻ,1871,S,False,15
+554,Áo khoác len xám cổ bẻ,1872,M,False,25
+554,Áo khoác len xám cổ bẻ,1873,L,False,20
+554,Áo khoác len xám cổ bẻ,1874,XL,False,10
+555,Áo cardigan len sọc đỏ trắng,1875,S,False,15
+555,Áo cardigan len sọc đỏ trắng,1876,M,False,25
+555,Áo cardigan len sọc đỏ trắng,1877,L,False,20
+555,Áo cardigan len sọc đỏ trắng,1878,XL,False,10
+556,Áo len vàng họa tiết hoa,1879,S,False,15
+556,Áo len vàng họa tiết hoa,1880,M,False,25
+556,Áo len vàng họa tiết hoa,1881,L,False,20
+556,Áo len vàng họa tiết hoa,1882,XL,False,10
+557,Áo len sọc nâu đỏ cổ tròn,1883,S,False,15
+557,Áo len sọc nâu đỏ cổ tròn,1884,M,False,25
+557,Áo len sọc nâu đỏ cổ tròn,1885,L,False,20
+557,Áo len sọc nâu đỏ cổ tròn,1886,XL,False,10
+558,Áo len đỏ vặn thừng khoét tim,1887,S,False,15
+558,Áo len đỏ vặn thừng khoét tim,1888,M,False,25
+558,Áo len đỏ vặn thừng khoét tim,1889,L,False,20
+558,Áo len đỏ vặn thừng khoét tim,1890,XL,False,10
+559,Bộ áo len họa tiết và chân váy len đỏ,1891,S,False,15
+559,Bộ áo len họa tiết và chân váy len đỏ,1892,M,False,25
+559,Bộ áo len họa tiết và chân váy len đỏ,1893,L,False,20
+559,Bộ áo len họa tiết và chân váy len đỏ,1894,XL,False,10
+560,Chân váy dài caro đỏ,1895,S,False,15
+560,Chân váy dài caro đỏ,1896,M,False,25
+560,Chân váy dài caro đỏ,1897,L,False,20
+560,Chân váy dài caro đỏ,1898,XL,False,10
+561,Váy maxi xanh lá tay ngắn xếp tầng,1899,S,False,15
+561,Váy maxi xanh lá tay ngắn xếp tầng,1900,M,False,25
+561,Váy maxi xanh lá tay ngắn xếp tầng,1901,L,False,20
+561,Váy maxi xanh lá tay ngắn xếp tầng,1902,XL,False,10
+562,Váy maxi tím mận tay phồng,1903,S,False,15
+562,Váy maxi tím mận tay phồng,1904,M,False,25
+562,Váy maxi tím mận tay phồng,1905,L,False,20
+562,Váy maxi tím mận tay phồng,1906,XL,False,10
+563,Váy maxi hoa nhí đỏ tay ngắn,1907,S,False,15
+563,Váy maxi hoa nhí đỏ tay ngắn,1908,M,False,25
+563,Váy maxi hoa nhí đỏ tay ngắn,1909,L,False,20
+563,Váy maxi hoa nhí đỏ tay ngắn,1910,XL,False,10
+564,Váy maxi xanh nhạt hoa nhí,1911,S,False,15
+564,Váy maxi xanh nhạt hoa nhí,1912,M,False,25
+564,Váy maxi xanh nhạt hoa nhí,1913,L,False,20
+564,Váy maxi xanh nhạt hoa nhí,1914,XL,False,10
+565,Váy maxi xám xanh dáng quấn,1915,S,False,15
+565,Váy maxi xám xanh dáng quấn,1916,M,False,25
+565,Váy maxi xám xanh dáng quấn,1918,XL,False,10
+565,Váy maxi xám xanh dáng quấn,1917,L,False,20
+566,Váy maxi hoa xanh dương cổ bèo mặc hai mặt,1919,S,False,15
+566,Váy maxi hoa xanh dương cổ bèo mặc hai mặt,1920,M,False,25
+566,Váy maxi hoa xanh dương cổ bèo mặc hai mặt,1922,XL,False,10
+566,Váy maxi hoa xanh dương cổ bèo mặc hai mặt,1921,L,False,20
+567,Váy maxi hồng đào tay phồng,1923,S,False,15
+567,Váy maxi hồng đào tay phồng,1924,M,False,25
+567,Váy maxi hồng đào tay phồng,1926,XL,False,10
+567,Váy maxi hồng đào tay phồng,1925,L,False,20
+568,Váy maxi hoa nhí hồng cổ bèo,1927,S,False,15
+568,Váy maxi hoa nhí hồng cổ bèo,1928,M,False,25
+568,Váy maxi hoa nhí hồng cổ bèo,1930,XL,False,10
+568,Váy maxi hoa nhí hồng cổ bèo,1929,L,False,20
+569,Váy maxi đỏ cam họa tiết cổ bèo,1931,S,False,15
+569,Váy maxi đỏ cam họa tiết cổ bèo,1932,M,False,25
+569,Váy maxi đỏ cam họa tiết cổ bèo,1934,XL,False,10
+569,Váy maxi đỏ cam họa tiết cổ bèo,1933,L,False,20
+570,Váy maxi vàng mù tạt chấm bi cổ bèo,1935,S,False,15
+570,Váy maxi vàng mù tạt chấm bi cổ bèo,1936,M,False,25
+570,Váy maxi vàng mù tạt chấm bi cổ bèo,1938,XL,False,10
+570,Váy maxi vàng mù tạt chấm bi cổ bèo,1937,L,False,20
+571,Váy hai dây mảnh trắng ren,1939,S,False,15
+571,Váy hai dây mảnh trắng ren,1940,M,False,25
+571,Váy hai dây mảnh trắng ren,1942,XL,False,10
+571,Váy hai dây mảnh trắng ren,1941,L,False,20
+572,Váy maxi hoa nhiều màu tay phồng,1943,S,False,15
+572,Váy maxi hoa nhiều màu tay phồng,1944,M,False,25
+572,Váy maxi hoa nhiều màu tay phồng,1946,XL,False,10
+572,Váy maxi hoa nhiều màu tay phồng,1945,L,False,20
+573,Chân váy ngắn nâu xếp ly,1947,S,False,15
+573,Chân váy ngắn nâu xếp ly,1948,M,False,25
+573,Chân váy ngắn nâu xếp ly,1949,L,False,20
+573,Chân váy ngắn nâu xếp ly,1950,XL,False,10
+574,Chân váy maxi be thắt đai,1951,S,False,15
+574,Chân váy maxi be thắt đai,1952,M,False,25
+574,Chân váy maxi be thắt đai,1954,XL,False,10
+574,Chân váy maxi be thắt đai,1953,L,False,20
+575,Chân váy ngắn tweed nâu,1955,S,False,15
+575,Chân váy ngắn tweed nâu,1956,M,False,25
+575,Chân váy ngắn tweed nâu,1958,XL,False,10
+575,Chân váy ngắn tweed nâu,1957,L,False,20
+576,Chân váy mini nâu rêu,1959,S,False,15
+576,Chân váy mini nâu rêu,1960,M,False,25
+576,Chân váy mini nâu rêu,1961,L,False,20
+576,Chân váy mini nâu rêu,1962,XL,False,10
+577,Bộ áo gile và chân váy hoa vàng nhạt,1963,S,False,15
+577,Bộ áo gile và chân váy hoa vàng nhạt,1964,M,False,25
+577,Bộ áo gile và chân váy hoa vàng nhạt,1965,L,False,20
+577,Bộ áo gile và chân váy hoa vàng nhạt,1966,XL,False,10
+578,Bộ áo vạt chéo và chân váy dài nâu,1967,S,False,15
+578,Bộ áo vạt chéo và chân váy dài nâu,1968,M,False,25
+578,Bộ áo vạt chéo và chân váy dài nâu,1969,L,False,20
+578,Bộ áo vạt chéo và chân váy dài nâu,1970,XL,False,10
+579,Chân váy midi nâu viền ren,1971,S,False,15
+579,Chân váy midi nâu viền ren,1972,M,False,25
+579,Chân váy midi nâu viền ren,1973,L,False,20
+579,Chân váy midi nâu viền ren,1974,XL,False,10
+580,Chân váy maxi ren trắng,1975,S,False,15
+580,Chân váy maxi ren trắng,1976,M,False,25
+580,Chân váy maxi ren trắng,1978,XL,False,10
+580,Chân váy maxi ren trắng,1977,L,False,20
+581,Áo kiểu bèo xanh bạc hà,1979,S,False,15
+581,Áo kiểu bèo xanh bạc hà,1980,M,False,25
+581,Áo kiểu bèo xanh bạc hà,1982,XL,False,10
+581,Áo kiểu bèo xanh bạc hà,1981,L,False,20
+582,Chân váy ngắn xếp ly nâu rêu,1983,S,False,15
+582,Chân váy ngắn xếp ly nâu rêu,1984,M,False,25
+582,Chân váy ngắn xếp ly nâu rêu,1985,L,False,20
+582,Chân váy ngắn xếp ly nâu rêu,1986,XL,False,10
+583,Chân váy denim dài xẻ tà,1987,S,False,15
+583,Chân váy denim dài xẻ tà,1988,M,False,25
+583,Chân váy denim dài xẻ tà,1990,XL,False,10
+583,Chân váy denim dài xẻ tà,1989,L,False,20
+584,Chân váy ngắn kaki be,1991,S,False,15
+584,Chân váy ngắn kaki be,1992,M,False,25
+584,Chân váy ngắn kaki be,1994,XL,False,10
+584,Chân váy ngắn kaki be,1993,L,False,20
+585,Chân váy denim dài cạp cao,1995,S,False,15
+585,Chân váy denim dài cạp cao,1996,M,False,25
+585,Chân váy denim dài cạp cao,1997,L,False,20
+585,Chân váy denim dài cạp cao,1998,XL,False,10
+586,Chân váy midi denim,1999,S,False,15
+586,Chân váy midi denim,2000,M,False,25
+586,Chân váy midi denim,2002,XL,False,10
+586,Chân váy midi denim,2001,L,False,20
+587,Chân váy caro nâu,2003,S,False,15
+587,Chân váy caro nâu,2004,M,False,25
+587,Chân váy caro nâu,2006,XL,False,10
+587,Chân váy caro nâu,2005,L,False,20
+588,Quần jeans ống loe nâu,2007,S,False,15
+588,Quần jeans ống loe nâu,2008,M,False,25
+588,Quần jeans ống loe nâu,2010,XL,False,10
+588,Quần jeans ống loe nâu,2009,L,False,20
+589,Quần jeans ống rộng xanh wash,2011,S,False,15
+589,Quần jeans ống rộng xanh wash,2012,M,False,25
+589,Quần jeans ống rộng xanh wash,2014,XL,False,10
+589,Quần jeans ống rộng xanh wash,2013,L,False,20
+590,Quần ống suông kem,2015,S,False,15
+590,Quần ống suông kem,2016,M,False,25
+590,Quần ống suông kem,2018,XL,False,10
+590,Quần ống suông kem,2017,L,False,20
+591,Quần ống suông nâu,2019,S,False,15
+591,Quần ống suông nâu,2020,M,False,25
+591,Quần ống suông nâu,2021,L,False,20
+591,Quần ống suông nâu,2022,XL,False,10
+592,Chân váy xòe xám viền ren,2023,S,False,15
+592,Chân váy xòe xám viền ren,2024,M,False,25
+592,Chân váy xòe xám viền ren,2026,XL,False,10
+592,Chân váy xòe xám viền ren,2025,L,False,20
+593,Quần ống suông be,2027,S,False,15
+593,Quần ống suông be,2028,M,False,25
+593,Quần ống suông be,2029,L,False,20
+593,Quần ống suông be,2030,XL,False,10
+594,Chân váy midi xám than xẻ tà,2031,S,False,15
+594,Chân váy midi xám than xẻ tà,2032,M,False,25
+594,Chân váy midi xám than xẻ tà,2034,XL,False,10
+594,Chân váy midi xám than xẻ tà,2033,L,False,20
+595,Quần ống rộng đen dây rút,2035,S,False,15
+595,Quần ống rộng đen dây rút,2036,M,False,25
+595,Quần ống rộng đen dây rút,2037,L,False,20
+595,Quần ống rộng đen dây rút,2038,XL,False,10
+596,Áo cardigan nâu bò viền ren,2039,S,False,15
+596,Áo cardigan nâu bò viền ren,2040,M,False,25
+596,Áo cardigan nâu bò viền ren,2042,XL,False,10
+596,Áo cardigan nâu bò viền ren,2041,L,False,20
+597,Chân váy xòe nâu đậm,2043,S,False,15
+597,Chân váy xòe nâu đậm,2044,M,False,24
+597,Chân váy xòe nâu đậm,2046,XL,False,10
+597,Chân váy xòe nâu đậm,2045,L,False,20
+598,Chân váy ngắn nâu túi hộp,2047,S,False,15
+598,Chân váy ngắn nâu túi hộp,2048,M,False,25
+598,Chân váy ngắn nâu túi hộp,2049,L,False,20
+598,Chân váy ngắn nâu túi hộp,2050,XL,False,10
+599,Áo len vàng mù tạt cổ V phối nâu,2051,S,False,15
+599,Áo len vàng mù tạt cổ V phối nâu,2052,M,False,25
+599,Áo len vàng mù tạt cổ V phối nâu,2053,L,False,20
+599,Áo len vàng mù tạt cổ V phối nâu,2054,XL,False,10
+600,Quần ống rộng nâu xám,2055,S,False,15
+600,Quần ống rộng nâu xám,2056,M,False,25
+600,Quần ống rộng nâu xám,2057,L,False,20
+600,Quần ống rộng nâu xám,2058,XL,False,10
+601,Quần culottes nâu ống rộng,2059,S,False,15
+601,Quần culottes nâu ống rộng,2060,M,False,25
+601,Quần culottes nâu ống rộng,2061,L,False,20
+601,Quần culottes nâu ống rộng,2062,XL,False,10
+602,Áo cardigan len xanh lá nhạt kèm khăn,2063,S,False,15
+602,Áo cardigan len xanh lá nhạt kèm khăn,2064,M,False,25
+602,Áo cardigan len xanh lá nhạt kèm khăn,2065,L,False,20
+602,Áo cardigan len xanh lá nhạt kèm khăn,2066,XL,False,10
+603,Quần ống suông kaki be,2067,S,False,15
+603,Quần ống suông kaki be,2068,M,False,25
+603,Quần ống suông kaki be,2069,L,False,20
+603,Quần ống suông kaki be,2070,XL,False,10
+604,Áo sơ mi trắng bèo ngực tay dài,2071,S,False,15
+604,Áo sơ mi trắng bèo ngực tay dài,2072,M,False,25
+604,Áo sơ mi trắng bèo ngực tay dài,2074,XL,False,10
+604,Áo sơ mi trắng bèo ngực tay dài,2073,L,False,20
+605,Chân váy xếp ly nâu bò,2075,S,False,15
+605,Chân váy xếp ly nâu bò,2076,M,False,25
+605,Chân váy xếp ly nâu bò,2077,L,False,20
+605,Chân váy xếp ly nâu bò,2078,XL,False,10
+606,Áo thun dài tay kẻ sọc nâu,2079,S,False,15
+606,Áo thun dài tay kẻ sọc nâu,2080,M,False,25
+606,Áo thun dài tay kẻ sọc nâu,2081,L,False,20
+606,Áo thun dài tay kẻ sọc nâu,2082,XL,False,10
+607,Chân váy chữ A nâu rêu,2083,S,False,15
+607,Chân váy chữ A nâu rêu,2084,M,False,25
+607,Chân váy chữ A nâu rêu,2086,XL,False,10
+607,Chân váy chữ A nâu rêu,2085,L,False,20
+608,Quần jeans ống loe xanh đậm,2087,S,False,15
+608,Quần jeans ống loe xanh đậm,2088,M,False,25
+608,Quần jeans ống loe xanh đậm,2089,L,False,20
+608,Quần jeans ống loe xanh đậm,2090,XL,False,10
+609,Quần short be gấu lật,2091,S,False,15
+609,Quần short be gấu lật,2092,M,False,25
+609,Quần short be gấu lật,2093,L,False,20
+609,Quần short be gấu lật,2094,XL,False,10
+610,Quần short nâu đậm,2095,S,False,15
+610,Quần short nâu đậm,2096,M,False,25
+610,Quần short nâu đậm,2097,L,False,20
+610,Quần short nâu đậm,2098,XL,False,10
+611,Váy denim xanh dáng suông sát nách,2099,S,False,15
+611,Váy denim xanh dáng suông sát nách,2100,M,False,25
+611,Váy denim xanh dáng suông sát nách,2101,L,False,20
+611,Váy denim xanh dáng suông sát nách,2102,XL,False,10
+612,Quần short cạp cao đỏ cam,2103,S,False,15
+612,Quần short cạp cao đỏ cam,2104,M,False,25
+612,Quần short cạp cao đỏ cam,2106,XL,False,10
+612,Quần short cạp cao đỏ cam,2105,L,False,20
+613,Quần short cạp cao đỏ gạch,2107,S,False,15
+613,Quần short cạp cao đỏ gạch,2108,M,False,25
+613,Quần short cạp cao đỏ gạch,2109,L,False,20
+613,Quần short cạp cao đỏ gạch,2110,XL,False,10
+614,Bộ áo cánh và quần short,2111,S,False,15
+614,Bộ áo cánh và quần short,2112,M,False,25
+614,Bộ áo cánh và quần short,2114,XL,False,10
+614,Bộ áo cánh và quần short,2113,L,False,20
+615,Bộ áo và quần short kèm thắt lưng,2115,S,False,15
+615,Bộ áo và quần short kèm thắt lưng,2116,M,False,25
+615,Bộ áo và quần short kèm thắt lưng,2118,XL,False,10
+615,Bộ áo và quần short kèm thắt lưng,2117,L,False,20
+616,Áo kiểu ren đen,2119,S,False,15
+616,Áo kiểu ren đen,2120,M,False,25
+616,Áo kiểu ren đen,2121,L,False,20
+616,Áo kiểu ren đen,2122,XL,False,10
+617,Áo kiểu đen tay dài,2123,S,False,15
+617,Áo kiểu đen tay dài,2124,M,False,25
+617,Áo kiểu đen tay dài,2125,L,False,20
+617,Áo kiểu đen tay dài,2126,XL,False,10
+618,Áo cúp ngực trắng peplum,2127,S,False,15
+618,Áo cúp ngực trắng peplum,2128,M,False,25
+618,Áo cúp ngực trắng peplum,2129,L,False,20
+618,Áo cúp ngực trắng peplum,2130,XL,False,10
+619,Quần short jeans nữ xanh nhạt,2131,S,False,15
+619,Quần short jeans nữ xanh nhạt,2132,M,False,25
+619,Quần short jeans nữ xanh nhạt,2133,L,False,20
+619,Quần short jeans nữ xanh nhạt,2134,XL,False,10
+620,Giày clog da lộn nâu bò khóa cài,2135,35,False,6
+620,Giày clog da lộn nâu bò khóa cài,2136,36,False,12
+620,Giày clog da lộn nâu bò khóa cài,2137,37,False,15
+620,Giày clog da lộn nâu bò khóa cài,2138,38,False,12
+620,Giày clog da lộn nâu bò khóa cài,2139,39,False,6
+621,Giày boots cao gót nữ mũi nhọn đai khóa,2140,36,False,12
+621,Giày boots cao gót nữ mũi nhọn đai khóa,2141,37,False,15
+621,Giày boots cao gót nữ mũi nhọn đai khóa,2142,38,False,12
+621,Giày boots cao gót nữ mũi nhọn đai khóa,2143,39,False,6
+622,Giày boots cổ ngắn mũi tròn màu kem,2144,36,False,12
+622,Giày boots cổ ngắn mũi tròn màu kem,2145,37,False,15
+622,Giày boots cổ ngắn mũi tròn màu kem,2146,38,False,12
+622,Giày boots cổ ngắn mũi tròn màu kem,2147,39,False,6
+623,Giày sandals rọ đế dày màu nâu socola,2148,36,False,12
+623,Giày sandals rọ đế dày màu nâu socola,2149,37,False,15
+623,Giày sandals rọ đế dày màu nâu socola,2150,38,False,12
+623,Giày sandals rọ đế dày màu nâu socola,2151,39,False,6
+624,Túi đeo vai nữ đính đinh tán phối charm,2152,Freesize,False,15
+625,Khăn choàng nữ họa tiết thiên nhiên,2156,Freesize,False,30
+626,Khăn choàng len sọc ngang nhiều màu,2157,Freesize,False,30
+655,Túi tote kem đai móc quai xanh ô liu,2278,Freesize,False,15
+656,Túi tote nâu dập nổi logo,2282,Freesize,False,15
+657,Túi tote kem đai ngang hai bên,2286,Freesize,False,15
+658,Túi tote mini da lộn nâu kèm ví nhỏ,2290,Freesize,False,15
+659,Túi tote nâu bò nhún dây rút đính charm,2294,Freesize,False,15
+660,Túi tote nâu socola dáng hobo,2298,Freesize,False,15
+661,Túi tote hồng phấn dệt chữ nổi kèm ví,2302,Freesize,False,15
+662,Mũ len beanie nâu đính gấu,2306,Freesize,False,30
+663,Túi xách tay kem phối hồng nhiều túi hộp,2310,Freesize,False,15
+664,Túi đeo vai da lộn đỏ rượu vân da báo,2314,Freesize,False,15
+665,Túi xách tay nâu socola charm trái tim,2318,Freesize,False,15
+666,Túi xách tay denim xanh dương đính charm,2322,Freesize,False,15
+667,Túi xách tay tweed hồng phấn dáng bán nguyệt,2326,Freesize,False,15
+668,Túi đeo vai denim xanh dương quai xích,2330,Freesize,False,19
+669,Túi xách vải canvas loang đen trắng,2334,Freesize,False,15
+670,Ví cầm tay clutch đen vân đan khóa vàng,2338,Freesize,False,15
+671,Ví cầm tay clutch kem xếp nếp quai kim loại,2342,Freesize,False,15
+672,Ví cầm tay clutch kem hình vỏ sò,2346,Freesize,False,15
+673,Balo trắng túi hộp phía trước,2350,Freesize,False,15
+674,Balo chần ô trám đỏ rượu quai xích,2354,Freesize,False,15
+675,Balo đen chần hình học túi phía trước,2358,Freesize,False,15
+676,Balo chần ô trám nâu socola quai xích,2362,Freesize,False,15
+677,Thắt lưng dây mảnh đen khóa kiểu,2366,Freesize,False,30
+678,Thắt lưng xám nâu nhấn chỉ nổi,2370,Freesize,False,30
+679,Thắt lưng da thật nâu khóa hình học phối chỉ,2374,Freesize,False,30
+680,Thắt lưng da thật nâu socola khóa hình học,2378,Freesize,False,30
+681,Thắt lưng xám nâu nhấn chỉ nổi khóa vuông,2382,Freesize,False,30
+682,Mũ len tai mèo đen thêu logo,2386,Freesize,False,30
+683,Mũ len tai mèo kem thêu logo,2390,Freesize,False,30
+684,Mũ len tai mèo hồng phấn xếp nếp,2394,Freesize,False,30
+685,Mũ bucket denim xanh nhạt viền tua rua,2398,Freesize,False,30
+686,Mũ bucket lông xù xám,2402,Freesize,False,30
+687,Thắt lưng da lộn xám nâu bản vừa khóa oval,2406,Freesize,False,30
+688,Thắt lưng nâu khóa vuông,2410,Freesize,False,30
+689,Mũ len tai mèo hồng phấn thêu chữ P,2414,Freesize,False,30
+690,Áo khoác phao hồng phấn dáng ngắn kèm khăn,2418,S,False,15
+690,Áo khoác phao hồng phấn dáng ngắn kèm khăn,2419,M,False,25
+690,Áo khoác phao hồng phấn dáng ngắn kèm khăn,2420,L,False,20
+690,Áo khoác phao hồng phấn dáng ngắn kèm khăn,2421,XL,False,10
+691,Áo khoác trench dáng ngắn be thắt đai,2422,S,False,15
+691,Áo khoác trench dáng ngắn be thắt đai,2423,M,False,25
+691,Áo khoác trench dáng ngắn be thắt đai,2424,L,False,20
+691,Áo khoác trench dáng ngắn be thắt đai,2425,XL,False,10
+692,Áo khoác trench dáng ngắn khaki cài chéo,2428,L,False,20
+692,Áo khoác trench dáng ngắn khaki cài chéo,2426,S,False,15
+692,Áo khoác trench dáng ngắn khaki cài chéo,2427,M,False,25
+692,Áo khoác trench dáng ngắn khaki cài chéo,2429,XL,False,10
+693,Áo khoác phao dáng dài hồng đào mũ viền lông,2432,L,False,20
+693,Áo khoác phao dáng dài hồng đào mũ viền lông,2430,S,False,15
+693,Áo khoác phao dáng dài hồng đào mũ viền lông,2431,M,False,25
+693,Áo khoác phao dáng dài hồng đào mũ viền lông,2433,XL,False,10
+694,Áo khoác phao đỏ có mũ dáng ngắn,2434,S,False,15
+694,Áo khoác phao đỏ có mũ dáng ngắn,2435,M,False,25
+694,Áo khoác phao đỏ có mũ dáng ngắn,2436,L,False,20
+694,Áo khoác phao đỏ có mũ dáng ngắn,2437,XL,False,10
+695,Áo khoác phao dáng dài hồng phấn mũ viền lông,2440,L,False,20
+695,Áo khoác phao dáng dài hồng phấn mũ viền lông,2438,S,False,15
+695,Áo khoác phao dáng dài hồng phấn mũ viền lông,2439,M,False,25
+695,Áo khoác phao dáng dài hồng phấn mũ viền lông,2441,XL,False,10
+696,Áo khoác phao hồng phấn cổ đứng dáng ngắn,2444,L,False,20
+696,Áo khoác phao hồng phấn cổ đứng dáng ngắn,2442,S,False,15
+696,Áo khoác phao hồng phấn cổ đứng dáng ngắn,2443,M,False,25
+696,Áo khoác phao hồng phấn cổ đứng dáng ngắn,2445,XL,False,10
+697,Áo khoác phao kem có mũ dáng rộng,2448,L,False,20
+697,Áo khoác phao kem có mũ dáng rộng,2446,S,False,15
+697,Áo khoác phao kem có mũ dáng rộng,2447,M,False,25
+697,Áo khoác phao kem có mũ dáng rộng,2449,XL,False,10
+698,Áo khoác trench dáng dài nâu bò thắt đai,2450,S,False,15
+698,Áo khoác trench dáng dài nâu bò thắt đai,2451,M,False,25
+698,Áo khoác trench dáng dài nâu bò thắt đai,2452,L,False,20
+698,Áo khoác trench dáng dài nâu bò thắt đai,2453,XL,False,10
+699,Váy maxi hai dây họa tiết hoa xanh bạc hà,2454,S,False,15
+699,Váy maxi hai dây họa tiết hoa xanh bạc hà,2455,M,False,25
+699,Váy maxi hai dây họa tiết hoa xanh bạc hà,2456,L,False,20
+699,Váy maxi hai dây họa tiết hoa xanh bạc hà,2457,XL,False,10
+700,Váy maxi chấm bi xanh da trời tay hến,2458,S,False,15
+700,Váy maxi chấm bi xanh da trời tay hến,2459,M,False,25
+700,Váy maxi chấm bi xanh da trời tay hến,2460,L,False,20
+700,Váy maxi chấm bi xanh da trời tay hến,2461,XL,False,10
+701,Váy maxi chấm bi hồng phấn tay hến,2464,L,False,20
+701,Váy maxi chấm bi hồng phấn tay hến,2462,S,False,15
+701,Váy maxi chấm bi hồng phấn tay hến,2463,M,False,25
+701,Váy maxi chấm bi hồng phấn tay hến,2465,XL,False,10
+702,Váy maxi voan hoa nhí kem tay dài,2466,S,False,15
+702,Váy maxi voan hoa nhí kem tay dài,2468,L,False,20
+702,Váy maxi voan hoa nhí kem tay dài,2467,M,False,25
+702,Váy maxi voan hoa nhí kem tay dài,2469,XL,False,10
+703,Váy maxi xanh da trời nơ cổ viền thêu,2472,L,False,20
+703,Váy maxi xanh da trời nơ cổ viền thêu,2470,S,False,15
+703,Váy maxi xanh da trời nơ cổ viền thêu,2471,M,False,25
+703,Váy maxi xanh da trời nơ cổ viền thêu,2473,XL,False,10
+704,Túi xách denim đen viền tua rua,2474,Freesize,False,15
+705,Nhẫn bạc đan chéo đính đá Moissanite,2567,7,False,20
+705,Nhẫn bạc đan chéo đính đá Moissanite,2566,6,False,15
+705,Nhẫn bạc đan chéo đính đá Moissanite,2568,8,False,15
+705,Nhẫn bạc đan chéo đính đá Moissanite,2569,9,False,10
+706,Nhẫn bạc đá Moissanite oval đính đá marquise,2571,7,False,20
+706,Nhẫn bạc đá Moissanite oval đính đá marquise,2570,6,False,15
+706,Nhẫn bạc đá Moissanite oval đính đá marquise,2572,8,False,15
+706,Nhẫn bạc đá Moissanite oval đính đá marquise,2573,9,False,10
+707,Nhẫn bạc xi bạch kim đá Moissanite oval viền halo,2575,7,False,20
+707,Nhẫn bạc xi bạch kim đá Moissanite oval viền halo,2574,6,False,15
+707,Nhẫn bạc xi bạch kim đá Moissanite oval viền halo,2576,8,False,15
+707,Nhẫn bạc xi bạch kim đá Moissanite oval viền halo,2577,9,False,10
+708,Bông tai bạc hình hoa đính đá CZ,2490,Freesize,False,30
+709,Bông tai bạc vuông viền halo đính đá CZ,2494,Freesize,False,30
+710,Lắc tay bạc dây mảnh thanh đính đá CZ,2498,Freesize,False,30
+711,Vòng tay kiềng bạc mặt hoa đính đá CZ,2502,Freesize,False,30
+712,Dây chuyền bạc mặt hoa đính đá CZ,2506,Freesize,False,30
+713,Dây chuyền bạc hoa lá mặt giọt nước đính đá CZ,2510,Freesize,False,30
+714,Nhẫn bạc đá chủ ổ chấu đai xoắn đính đá CZ,2579,7,False,20
+714,Nhẫn bạc đá chủ ổ chấu đai xoắn đính đá CZ,2578,6,False,15
+714,Nhẫn bạc đá chủ ổ chấu đai xoắn đính đá CZ,2580,8,False,15
+714,Nhẫn bạc đá chủ ổ chấu đai xoắn đính đá CZ,2581,9,False,10
+715,Túi đeo chéo đen khóa horsebit quai xích,2518,Freesize,False,15
+716,Túi đeo chéo trắng chần ô trám hai ngăn,2522,Freesize,False,15
+717,Túi đeo chéo kem nắp gập khóa chữ H,2526,Freesize,False,15
+718,Áo khoác jeans xanh dương dáng lửng,2530,S,False,15
+718,Áo khoác jeans xanh dương dáng lửng,2531,M,False,25
+718,Áo khoác jeans xanh dương dáng lửng,2532,L,False,20
+718,Áo khoác jeans xanh dương dáng lửng,2533,XL,False,10
+719,Quần short jeans xanh dương lưng cao,2534,S,False,15
+719,Quần short jeans xanh dương lưng cao,2535,M,False,25
+719,Quần short jeans xanh dương lưng cao,2536,L,False,20
+719,Quần short jeans xanh dương lưng cao,2537,XL,False,10
+720,Đầm suông dáng dài xám sát nách xẻ tà,2538,S,False,15
+720,Đầm suông dáng dài xám sát nách xẻ tà,2539,M,False,25
+720,Đầm suông dáng dài xám sát nách xẻ tà,2540,L,False,20
+720,Đầm suông dáng dài xám sát nách xẻ tà,2541,XL,False,10
+721,Đầm suông đen cổ tròn tay loe vải thêu,2542,S,False,15
+721,Đầm suông đen cổ tròn tay loe vải thêu,2543,M,False,25
+721,Đầm suông đen cổ tròn tay loe vải thêu,2544,L,False,20
+721,Đầm suông đen cổ tròn tay loe vải thêu,2545,XL,False,10
+722,Đầm suông trắng tay liền cài hoa,2546,S,False,15
+722,Đầm suông trắng tay liền cài hoa,2547,M,False,25
+722,Đầm suông trắng tay liền cài hoa,2548,L,False,20
+722,Đầm suông trắng tay liền cài hoa,2549,XL,False,10
+723,Áo croptop trắng tay dài cổ tròn thêu chữ NY,2550,S,False,15
+723,Áo croptop trắng tay dài cổ tròn thêu chữ NY,2551,M,False,25
+723,Áo croptop trắng tay dài cổ tròn thêu chữ NY,2552,L,False,20
+723,Áo croptop trắng tay dài cổ tròn thêu chữ NY,2553,XL,False,10
+724,Áo croptop xanh lá viền navy in chữ,2554,S,False,15
+724,Áo croptop xanh lá viền navy in chữ,2555,M,False,25
+724,Áo croptop xanh lá viền navy in chữ,2556,L,False,20
+724,Áo croptop xanh lá viền navy in chữ,2557,XL,False,10
+725,Áo croptop trắng tay ngắn logo Yankees,2558,S,False,15
+725,Áo croptop trắng tay ngắn logo Yankees,2559,M,False,25
+725,Áo croptop trắng tay ngắn logo Yankees,2560,L,False,20
+725,Áo croptop trắng tay ngắn logo Yankees,2561,XL,False,10
+726,Áo croptop trắng viền navy thêu chữ,2562,S,False,15
+726,Áo croptop trắng viền navy thêu chữ,2563,M,False,25
+726,Áo croptop trắng viền navy thêu chữ,2564,L,False,20
+726,Áo croptop trắng viền navy thêu chữ,2565,XL,False,10

@@ -11,12 +11,14 @@ from app.database import get_db, SessionLocal
 from app.models import Product, ProductVariant, ProductImage, User, Order, OrderItem, ReturnRequest, Interaction, ProductEmbedding, ModelRun, ModelEvaluation, Setting, Category, Brand, NewsletterSubscriber, now
 from app.schemas import NoticeSettingsIn, PointAdjustIn, ReturnUpdate, ProductIn, TaxonomyIn, AISettings, OrderStatus, Experiment, ModelSettings, VoucherIn, PaymentConfirm, AdminUserIn, AdminUserUpdate, ReceiptIn, NoticeIn, StoreInfoIn, SeoIn, IssueIn, StocktakeIn, ReviewModerationIn, CollectionIn, CollectionProductsIn, SiteContentIn, ArticleIn, ArticleCategoryIn, SaleProgramIn, CampaignIn, StaticPageIn, SupplierIn
 from app.services import admin_ops, audit, inventory
-from app.services.auth import account_role, admin_user, hasher, revoke_sessions
+from app.services.auth import account_block, account_role, admin_user, hasher, revoke_sessions
+from app.schemas import UserLockIn
 from app.services.permissions import KEYS, allow, permissions_of
 from app.services.seasons import guess_season
 from app.services.local_time import day_start_utc, local_date, local_today
 from app.services.product_checks import validate_product
 from app.repositories.catalog import parent_problem, serialize_product, active_products
+from app.repositories.interactions import shopper_only
 from app.routes.api import serialize_order
 from app.ai.hybrid_recommender import get_alpha
 
@@ -26,16 +28,17 @@ _job_lock = threading.Lock()
 
 @router.get('/dashboard', dependencies=allow('tong-quan'))
 def dashboard(db=Depends(get_db)):
-    counts = {key: db.scalar(select(func.count()).select_from(model)) for key, model in [('users', User), ('orders', Order), ('interactions', Interaction), ('embeddings', ProductEmbedding)]}
+    counts = {key: db.scalar(select(func.count()).select_from(model)) for key, model in [('users', User), ('orders', Order), ('embeddings', ProductEmbedding)]}
+    counts['interactions'] = db.scalar(shopper_only(select(func.count(Interaction.id))))
     counts['products'] = db.scalar(select(func.count(Product.id)).where(Product.active.is_(True)))
     counts['revenue'] = db.scalar(select(func.coalesce(func.sum(Order.total_amount), 0)).where(Order.status != 'Đã hủy'))
-    events = db.execute(select(Interaction.interaction_type, func.count()).group_by(Interaction.interaction_type)).all()
+    events = db.execute(shopper_only(select(Interaction.interaction_type, func.count()).group_by(Interaction.interaction_type))).all()
     by_day = defaultdict(int)
     for created, total in db.execute(select(Order.created_at, Order.total_amount).where(Order.status != 'Đã hủy')):
         by_day[local_date(created)] += total
     revenue = sorted(by_day.items())[-30:]  # the latest 30 days with orders, by Việt Nam date
-    popular = db.execute(select(Product, func.sum(Interaction.interaction_weight).label('score')).join(Interaction, Interaction.product_id == Product.id).group_by(Product.id).order_by(func.sum(Interaction.interaction_weight).desc()).limit(5)).all()
-    return {**counts, 'alpha': get_alpha(db), 'simulated_interactions': db.scalar(select(func.count(Interaction.id)).where(Interaction.simulated.is_(True))),
+    popular = db.execute(shopper_only(select(Product, func.sum(Interaction.interaction_weight).label('score')).join(Interaction, Interaction.product_id == Product.id).group_by(Product.id).order_by(func.sum(Interaction.interaction_weight).desc()).limit(5))).all()
+    return {**counts, 'alpha': get_alpha(db), 'simulated_interactions': db.scalar(shopper_only(select(func.count(Interaction.id)).where(Interaction.simulated.is_(True)))),
             'events': [{'name': name, 'count': count} for name, count in events], 'revenue_chart': [{'date': str(date), 'total': total} for date, total in revenue],
             'popular': [{**serialize_product(p), 'interactions_score': float(score)} for p, score in popular],
             'runs': [serialize_run(r) for r in db.scalars(select(ModelRun).order_by(ModelRun.id.desc()).limit(10))],
@@ -56,8 +59,9 @@ def view_to_purchase(db, days=30):
     """Share of people who viewed a product in the last 30 days and also bought something in that window (simulated included)."""
     from datetime import timedelta
     since = now() - timedelta(days=days)
-    viewers = set(db.scalars(select(Interaction.user_id).where(Interaction.interaction_type == 'view', Interaction.created_at >= since).distinct()))
-    buyers = set(db.scalars(select(Interaction.user_id).where(Interaction.interaction_type == 'purchase', Interaction.created_at >= since).distinct()))
+    query = shopper_only(select(Interaction.user_id).where(Interaction.created_at >= since).distinct())
+    viewers = set(db.scalars(query.where(Interaction.interaction_type == 'view')))
+    buyers = set(db.scalars(query.where(Interaction.interaction_type == 'purchase')))
     return {'viewers': len(viewers), 'buyers': len(viewers & buyers), 'rate': len(viewers & buyers) / len(viewers) if viewers else None, 'days': days}
 
 def recommender_summary(db):
@@ -318,9 +322,13 @@ def delete_taxonomy(kind: str, item_id: int, db=Depends(get_db)):
 def serialize_admin_user(u, orders=0, kept_orders=0, spent=0, last_order_at=None):
     # orders counts every order (deleting an account needs it); kept_orders, spent and last_order_at only the ones not
     # cancelled (customer groups, plan 2026-12-05-admin-backlog-m).
+    block = account_block(u)
     return {'id': u.id, 'name': u.full_name, 'email': u.email, 'username': u.username, 'phone': u.phone, 'email_verified': u.email_verified,
             'google_linked': bool(u.google_sub), 'facebook_linked': bool(u.facebook_id), 'role': account_role(u),
             'staff_role_id': None, 'staff_role': None,
+            'locked': u.locked_at is not None, 'locked_at': u.locked_at.isoformat() if u.locked_at else None, 'locked_reason': u.locked_reason,
+            'account_state': 'pending_review' if block == 'pending' else block or 'active',
+            'stored_role': u.role if block == 'pending' else None,
             'simulated': u.simulated, 'created_at': u.created_at.isoformat(), 'orders': orders,
             'kept_orders': kept_orders, 'spent': spent, 'last_order_at': last_order_at.isoformat() if last_order_at else None}
 
@@ -357,29 +365,54 @@ def create_user(payload: AdminUserIn, db=Depends(get_db), user=Depends(admin_use
     db.commit()
     return serialize_admin_user(account)
 
+def account_for_update(db, user_id):
+    account = db.get(User, user_id, with_for_update={'of': User})
+    if not account: raise HTTPException(404, 'Không tìm thấy người dùng.')
+    return account
+
+
 @router.put('/users/{user_id}', dependencies=allow('khach-hang', 'he-thong'))
 def edit_user(user_id: int, payload: AdminUserUpdate, db=Depends(get_db), user=Depends(admin_user)):
-    account = db.get(User, user_id)
-    if not account: raise HTTPException(404, 'Không tìm thấy người dùng.')
+    account = account_for_update(db, user_id)
     check_unique_login(db, payload, user_id)
-    admin_ops.check_role_change(db, user, account, payload.role)
-    previous_role = account_role(account)
-    before = {'role': previous_role} if previous_role != payload.role else None
+    previous_role = account.role
+    new_role = payload.role or previous_role
+    admin_ops.check_role_change(db, user, account, new_role)
+    if new_role == 'admin' and new_role != previous_role and account.locked_at is not None:
+        raise HTTPException(409, 'Hãy mở khóa tài khoản trước khi chuyển thành quản trị viên.')
+    before = {'role': previous_role} if previous_role != new_role else None
     changed = [label for label, old, new in (('họ tên', account.full_name, payload.full_name), ('email', account.email, payload.email),
                                              ('tên đăng nhập', account.username, payload.username), ('SĐT', account.phone, payload.phone),
-                                             ('vai trò', previous_role, payload.role)) if old != new]
-    account.full_name, account.email, account.username, account.phone, account.role, account.staff_role_id = (
-        payload.full_name, payload.email, payload.username, payload.phone, payload.role, None)
+                                             ('vai trò', previous_role, new_role)) if old != new]
+    account.full_name, account.email, account.username, account.phone, account.role = (
+        payload.full_name, payload.email, payload.username, payload.phone, new_role)
     if payload.password:
         account.password_hash = hasher.hash(payload.password)
-        revoke_sessions(db, account.id)  # the old password's sessions end everywhere
         changed.append('mật khẩu')
+    if before or payload.password:
+        revoke_sessions(db, account.id)
     try: db.flush()
     except IntegrityError:
         db.rollback(); raise HTTPException(409, 'Email hoặc tên đăng nhập đã được sử dụng.')
     if changed:
         after = {'role': account.role} if before else None
         audit.record(db, user, 'user', f'Sửa tài khoản #{account.id} {account.email}: ' + ', '.join(changed), before, after)
+    db.commit()
+    return serialize_admin_user(account, admin_ops.user_order_count(db, account.id))
+
+
+@router.post('/users/{user_id}/lock', dependencies=allow('khach-hang', 'he-thong'))
+def lock_account(user_id: int, payload: UserLockIn, db=Depends(get_db), user=Depends(admin_user)):
+    account = account_for_update(db, user_id)
+    admin_ops.lock_user(db, user, account, payload.reason)
+    db.commit()
+    return serialize_admin_user(account, admin_ops.user_order_count(db, account.id))
+
+
+@router.post('/users/{user_id}/unlock', dependencies=allow('khach-hang', 'he-thong'))
+def unlock_account(user_id: int, db=Depends(get_db), user=Depends(admin_user)):
+    account = account_for_update(db, user_id)
+    admin_ops.unlock_user(db, user, account)
     db.commit()
     return serialize_admin_user(account, admin_ops.user_order_count(db, account.id))
 
@@ -411,7 +444,7 @@ def remove_newsletter_subscriber(subscriber_id: int, db=Depends(get_db)):
 def admin_order_detail(order, email, returns):
     data = serialize_order(order)
     for line, item in zip(data['items'], order.items):
-        line.update(color=item.variant.color, design_code=item.variant.product.design_code)
+        line['design_code'] = item.variant.product.design_code
     data['customer_email'] = email
     data['return_requests'] = returns
     if order.payment_method == 'payos':
@@ -633,8 +666,9 @@ def remove_voucher(voucher_id: int, db=Depends(get_db), user=Depends(admin_user)
 
 @router.get('/interactions', dependencies=allow('khach-hang', 'ai'))
 def interactions(db=Depends(get_db)):
-    rows = db.execute(select(Interaction, Product.name, User.full_name).join(Product, Product.id == Interaction.product_id).join(User, User.id == Interaction.user_id).order_by(Interaction.id.desc()).limit(100)).all()
-    return [{'id': r.id, 'user': name, 'product': product, 'type': r.interaction_type, 'weight': r.interaction_weight, 'simulated': r.simulated, 'created_at': r.created_at.isoformat()} for r, product, name in rows]
+    rows = db.execute(select(Interaction, Product.name, User.full_name, User.role).join(Product, Product.id == Interaction.product_id).join(User, User.id == Interaction.user_id).order_by(Interaction.id.desc()).limit(100)).all()
+    return [{'id': r.id, 'user': name, 'product': product, 'type': r.interaction_type, 'weight': r.interaction_weight, 'simulated': r.simulated,
+             'created_at': r.created_at.isoformat(), 'internal': role == 'admin'} for r, product, name, role in rows]
 
 @router.get('/ai/status', dependencies=allow('ai'))
 def ai_status(db=Depends(get_db)):
@@ -755,7 +789,7 @@ def run_task(run_id, kind, k):
                 from app.ai.collaborative_filtering import CollaborativeFiltering
                 from app.config import ROOT
                 products = active_products(db)
-                rows = list(db.scalars(select(Interaction)))
+                rows = list(db.scalars(shopper_only(select(Interaction))))
                 model = CollaborativeFiltering().fit(rows, [p.id for p in products])
                 np.savez_compressed(ROOT / 'data/embeddings/cf.npz', product_ids=model.product_ids, similarity=model.similarity)
                 result = {'products': len(products), 'users': len(model.user_ids), 'interactions': len(rows)}
@@ -811,8 +845,8 @@ def dataset(db=Depends(get_db)):
     from app.ai.clip_encoder import image_path
     from app.services.methodology import DATASET_SOURCE, catalog_quality
     return {'products': len(products), 'valid_images': sum(image_path(p) is not None for p in products),
-            'simulated_users': db.scalar(select(func.count(User.id)).where(User.simulated.is_(True))),
-            'simulated_interactions': db.scalar(select(func.count(Interaction.id)).where(Interaction.simulated.is_(True))),
+            'simulated_users': db.scalar(select(func.count(User.id)).where(User.simulated.is_(True), User.role != 'admin')),
+            'simulated_interactions': db.scalar(shopper_only(select(func.count(Interaction.id)).where(Interaction.simulated.is_(True)))),
             'source': DATASET_SOURCE,
             'csv_columns': ['name', 'description', 'price', 'gender', 'color', 'material', 'style', 'season', 'thumbnail', 'category', 'brand', 'clip_text'],
             'health': data_health(db, products), 'quality': catalog_quality(db, products)}
@@ -856,7 +890,8 @@ def interactions_summary(days: int = Query(30, ge=7, le=365), db=Depends(get_db)
     from datetime import timedelta
     from app.services.interactions import WEIGHTS
     since = now() - timedelta(days=days)
-    rows = db.execute(select(Interaction.user_id, Interaction.product_id, Interaction.interaction_type, Interaction.simulated, Interaction.created_at).where(Interaction.created_at >= since)).all()
+    query = select(Interaction.user_id, Interaction.product_id, Interaction.interaction_type, Interaction.simulated, Interaction.created_at)
+    rows = db.execute(shopper_only(query.where(Interaction.created_at >= since))).all()
     stages = ['view', 'favorite', 'cart', 'purchase']
     daily = {}
     for r in rows:
@@ -880,7 +915,7 @@ def data_health(db, products):
     from datetime import timedelta
     from app.ai.content_recommender import load_embeddings
     ids = {p.id for p in products}
-    rows = db.execute(select(Interaction.user_id, Interaction.product_id, Interaction.simulated, Interaction.created_at)).all()
+    rows = db.execute(shopper_only(select(Interaction.user_id, Interaction.product_id, Interaction.simulated, Interaction.created_at))).all()
     real = [r for r in rows if not r.simulated]
     per_user = {}
     for r in rows:

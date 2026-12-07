@@ -7,7 +7,7 @@ from PIL import Image
 from sqlalchemy import create_engine, delete, inspect, select, text
 
 from app.database import Base, SessionLocal
-from app.models import Order, OrderEvent, PointEntry, ProductVariant, ReturnRequest, Setting, StaffRole, User, Voucher, now
+from app.models import Interaction, Order, OrderEvent, OrderItem, PointEntry, ProductVariant, ReturnRequest, Setting, StaffRole, User, Voucher, now
 from app.services.auth import hasher
 from app.services.migrations import upgrade_database
 from app.services.points import BACKFILLED, ensure_backfill
@@ -44,6 +44,75 @@ def delivered_order(client, lines, voucher=None, shopper='myy@hyma.vn'):
         assert client.patch(f'/api/admin/orders/{order_id}', json={'status': status}).status_code == 200
     login(client, shopper)
     return next(o for o in client.get('/api/orders').json() if o['id'] == order_id)
+
+
+def test_new_order_and_return_keep_checkout_details_when_the_catalog_changes(client):
+    login(client, 'admin@hyma.vn')
+    catalog, another, *_ = client.get('/api/admin/products').json()
+    payload = {'name': 'Áo lưu lúc đặt', 'description': 'Sản phẩm kiểm tra lịch sử dòng đơn', 'price': 250_000,
+               'category_id': catalog['category_id'], 'brand_id': catalog['brand_id'], 'color': 'Nâu',
+               'thumbnail': catalog['thumbnail'], 'stock': 5, 'sizes': ['S', 'M']}
+    created = client.post('/api/admin/products', json=payload)
+    assert created.status_code == 201, created.text
+    product = created.json()
+    variant_a, variant_b = product['variants']
+    order = delivered_order(client, [(variant_a['id'], 1), (variant_b['id'], 1)])
+    saved = {'name': payload['name'], 'thumbnail': payload['thumbnail'], 'color': 'Nâu', 'size': variant_a['size'], 'snapshot': True}
+    line_a = next(item for item in order['items'] if item['size'] == variant_a['size'])
+    line_b = next(item for item in order['items'] if item['id'] != line_a['id'])
+    with SessionLocal() as db:
+        row = db.get(OrderItem, line_a['id'])
+        assert (row.product_name, row.product_thumbnail, row.product_size, row.product_color) == (
+            payload['name'], payload['thumbnail'], variant_a['size'], 'Nâu')
+        # One line represents a pre-0030 row, without synthesizing any historical fields.
+        legacy = db.get(OrderItem, line_b['id'])
+        legacy.product_name = legacy.product_thumbnail = legacy.product_size = legacy.product_color = None
+        db.commit()
+
+    login(client, 'admin@hyma.vn')
+    renamed = {**payload, 'name': 'Áo mới trong catalog', 'thumbnail': another['thumbnail'], 'color': 'Lam'}
+    assert client.put(f"/api/admin/products/{product['id']}", json=renamed).status_code == 200
+    assert client.delete(f"/api/admin/products/{product['id']}").status_code == 200
+    for url in ('/api/admin/orders', '/api/orders'):
+        if url == '/api/orders':
+            login(client, 'myy@hyma.vn')
+        response = client.get(url)
+        assert response.status_code == 200, response.text
+        detail = next(o for o in response.json() if o['id'] == order['id'])
+        frozen = next(i for i in detail['items'] if i['id'] == line_a['id'])
+        fallback = next(i for i in detail['items'] if i['id'] == line_b['id'])
+        assert {key: frozen[key] for key in saved} == saved
+        assert (fallback['name'], fallback['thumbnail'], fallback['color'], fallback['snapshot']) == (
+            renamed['name'], renamed['thumbnail'], 'Lam', False)
+
+    made = client.post(f"/api/orders/{order['id']}/returns",
+                       json={'kind': 'refund', 'reason': 'loi', 'items': [{'order_item_id': line_a['id'], 'quantity': 1}]})
+    assert made.status_code == 201, made.text
+    assert {key: made.json()['items'][0][key] for key in saved} == saved
+    login(client, 'admin@hyma.vn')
+    admin_return = next(r for r in client.get('/api/admin/returns').json() if r['id'] == made.json()['id'])
+    assert {key: admin_return['items'][0][key] for key in saved} == saved
+
+
+def test_checkout_records_purchase_once_per_product_with_multiple_sizes(client):
+    product, size_a, size_b = two_sizes(client)
+    other, other_size, _ = two_sizes(client, skip=(product['id'],))
+    login(client, 'myy@hyma.vn')
+    shopper_id = client.get('/api/auth/me').json()['id']
+    for item in client.get('/api/cart').json()['items']:
+        client.delete(f"/api/cart/{item['id']}")
+    for variant, quantity in ((size_a, 2), (size_b, 1), (other_size, 1)):
+        assert client.post('/api/cart', json={'variant_id': variant['id'], 'quantity': quantity}).status_code == 201
+    with SessionLocal() as db:
+        before_ids = set(db.scalars(select(Interaction.id).where(Interaction.user_id == shopper_id, Interaction.interaction_type == 'purchase')))
+    placed = client.post('/api/orders', json=ADDRESS)
+    assert placed.status_code == 201, placed.text
+    order = next(row for row in client.get('/api/orders').json() if row['id'] == placed.json()['id'])
+    with SessionLocal() as db:
+        signals = db.scalars(select(Interaction).where(Interaction.user_id == shopper_id, Interaction.interaction_type == 'purchase',
+                                                       Interaction.id.not_in(before_ids))).all()
+        assert sorted((row.product_id, row.interaction_weight) for row in signals) == sorted([(product['id'], 5.0), (other['id'], 5.0)])
+    assert sorted(item['quantity'] for item in order['items']) == [1, 1, 2]
 
 
 def test_delivery_adds_points_once_and_a_refund_takes_them_back(client):
@@ -236,11 +305,13 @@ def test_members_tiers_manual_points_and_permissions(client):
             db.add(User(full_name='Nhân viên thử', email=email, password_hash=hasher.hash('Hyma@12345'), role='staff', staff_role_id=role.id, email_verified=True))
         db.commit()
     try:
-        login(client, 'cskh-diem@hyma.vn')
-        assert client.get('/api/admin/members').status_code == 403 and client.get('/api/admin/returns').status_code == 403
-        login(client, 'banhang-doitra@hyma.vn')
-        assert client.get('/api/admin/returns').status_code == 403 and client.get('/api/admin/members').status_code == 403
-        assert client.post(f'/api/admin/members/{me["id"]}/points', json={'change': 5, 'reason': 'Không được phép'}).status_code == 403
+        from tests.test_admin_l5 import pending_login
+        assert client.post('/api/auth/logout').status_code == 200
+        pending_login(client, 'cskh-diem@hyma.vn')
+        assert client.get('/api/admin/members').status_code == 401 and client.get('/api/admin/returns').status_code == 401
+        pending_login(client, 'banhang-doitra@hyma.vn')
+        assert client.get('/api/admin/returns').status_code == 401 and client.get('/api/admin/members').status_code == 401
+        assert client.post(f'/api/admin/members/{me["id"]}/points', json={'change': 5, 'reason': 'Không được phép'}).status_code == 401
         login(client, 'myy@hyma.vn')
         assert client.get('/api/admin/returns').status_code == 403
     finally:

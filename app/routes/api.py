@@ -18,6 +18,8 @@ from app.services.search import match as search_match
 from app.services.commerce import GATEWAYS, settle_payment
 from app.services.pricing import effective_price_expression, effective_prices, running as running_sales
 from app.repositories.catalog import CATEGORY_GROUPS, category_group, category_ids_with_children, serialize_product, active_products, shopping_filters
+from app.repositories.interactions import shopper_only
+from app.repositories.orders import order_line
 from app.config import ROOT, settings
 
 router = APIRouter(prefix='/api')
@@ -137,7 +139,7 @@ def products(q: str = Query(default='', max_length=150), gender: str = '', categ
     elif sort == 'price-desc': statement = statement.order_by(price.desc(), Product.id)
     elif sort == 'newest': statement = statement.order_by(Product.created_at.desc(), Product.id.desc())
     elif sort == 'popular':
-        popularity = select(Interaction.product_id, func.sum(Interaction.interaction_weight).label('score')).group_by(Interaction.product_id).subquery()
+        popularity = shopper_only(select(Interaction.product_id, func.sum(Interaction.interaction_weight).label('score'))).group_by(Interaction.product_id).subquery()
         statement = statement.outerjoin(popularity, Product.id == popularity.c.product_id).order_by(func.coalesce(popularity.c.score, 0).desc(), Product.id)
     elif sort == 'discount':
         # Biggest saving first, as the shopper sees it: against the struck-through price when there is one, after the
@@ -149,7 +151,7 @@ def products(q: str = Query(default='', max_length=150), gender: str = '', categ
         statement = statement.order_by(saving.desc(), Product.id)
     elif sort == 'bestselling':
         # Best sellers (home page): how many times a design was bought, from the purchase events; not an AI ranking.
-        sold = (select(Interaction.product_id, func.count(Interaction.id).label('sold')).where(Interaction.interaction_type == 'purchase')
+        sold = (shopper_only(select(Interaction.product_id, func.count(Interaction.id).label('sold'))).where(Interaction.interaction_type == 'purchase')
                 .group_by(Interaction.product_id).subquery())
         statement = statement.outerjoin(sold, Product.id == sold.c.product_id).order_by(func.coalesce(sold.c.sold, 0).desc(), Product.id)
     # A search in the default order lists the designs whose name matches before those found by colour or description.
@@ -168,7 +170,7 @@ def get_product(db, product_id):
 def product_detail(product_id: int, request: Request, user=Depends(optional_user), db: Session = Depends(get_db)):
     product = get_product(db, product_id)
     if user and not automated(request):
-        record(db, user.id, product_id, 'view')
+        record(db, user, product_id, 'view')
         db.commit()
     return serialize_product(product, db)
 
@@ -236,12 +238,14 @@ def report_review(review_id: int, payload: ReviewReportIn, request: Request, use
 @router.post('/interactions')
 def interaction(payload: InteractionIn, user=Depends(current_user), db: Session = Depends(get_db)):
     get_product(db, payload.product_id)
-    record(db, user.id, payload.product_id, payload.interaction_type)
+    record(db, user, payload.product_id, payload.interaction_type)
     db.commit()
     return {'ok': True}
 
 @router.get('/history')
 def history(user=Depends(current_user), db: Session = Depends(get_db)):
+    if user.role == 'admin':
+        return []
     rows = db.execute(select(Interaction.product_id, func.max(Interaction.created_at).label('last')).where(Interaction.user_id == user.id).group_by(Interaction.product_id).order_by(func.max(Interaction.created_at).desc()).limit(24)).all()
     return [serialize_product(db.get(Product, row.product_id)) for row in rows if db.get(Product, row.product_id).active]
 
@@ -257,7 +261,7 @@ def favorite(product_id: int, user=Depends(current_user), db: Session = Depends(
         db.delete(found)
     else:
         db.add(Favorite(user_id=user.id, product_id=product_id))
-        record(db, user.id, product_id, 'favorite')
+        record(db, user, product_id, 'favorite')
     db.commit()
     return {'favorite': not bool(found)}
 
@@ -295,7 +299,7 @@ def add_cart(payload: CartAdd, user=Depends(current_user), db: Session = Depends
         raise HTTPException(409, 'Số lượng vượt quá tồn kho hoặc giới hạn 20 sản phẩm.')
     if item: item.quantity = quantity
     else: db.add(CartItem(cart_id=cart.id, product_variant_id=variant.id, quantity=quantity))
-    record(db, user.id, variant.product_id, 'cart')
+    record(db, user, variant.product_id, 'cart')
     db.commit()
     return cart_payload(db, user.id)
 
@@ -423,16 +427,24 @@ def checkout(payload: Checkout, request: Request, user=Depends(current_user), db
         db.rollback(); raise HTTPException(409, 'Mã giảm giá vừa hết lượt sử dụng.')
     # Conditional SQL updates protect against two checkouts consuming the same stock.
     lines = []
+    purchase_products = set()
     for item in items:
         if not item.variant.product.active:
             db.rollback(); raise HTTPException(409, 'Một sản phẩm đã ngừng bán. Vui lòng cập nhật giỏ hàng.')
         changed = db.execute(update(ProductVariant).where(ProductVariant.id == item.product_variant_id, ProductVariant.stock >= item.quantity).values(stock=ProductVariant.stock - item.quantity))
         if changed.rowcount != 1:
             db.rollback(); raise HTTPException(409, 'Một sản phẩm vừa hết hàng. Vui lòng cập nhật giỏ hàng.')
-        db.add(OrderItem(order_id=order.id, product_variant_id=item.product_variant_id, quantity=item.quantity, unit_price=prices[item.variant.product_id]))
-        lines.append((item.variant.product.name, item.variant.size, item.quantity, prices[item.variant.product_id]))
-        record(db, user.id, item.variant.product_id, 'purchase')
+        variant = item.variant
+        product = variant.product
+        unit_price = prices[product.id]
+        db.add(OrderItem(order_id=order.id, product_variant_id=variant.id, quantity=item.quantity, unit_price=unit_price,
+                         product_name=product.name, product_thumbnail=product.thumbnail,
+                         product_size=variant.size, product_color=variant.color))
+        lines.append((product.name, variant.size, item.quantity, unit_price))
+        purchase_products.add(product.id)
         db.delete(item)
+    for product_id in sorted(purchase_products):
+        record(db, user, product_id, 'purchase')
     add_order_event(db, order, order.status, f'{ORDER_PLACED_NOTE}{" · mã " + voucher.code if voucher else ""}.')
     confirm_order(db, user, order, lines)
     db.commit()
@@ -461,8 +473,7 @@ def serialize_order(order):
             'cancellable': order.status in ORDER_CANCELLABLE and order.payment_status != 'Đã thanh toán',
             'payment_status': order.payment_status or 'Thanh toán khi nhận hàng',
             'events': [{'status': e.status, 'note': e.note, 'created_at': e.created_at.isoformat(), 'kind': kinds.get(e.status)} for e in order.events],
-            'items': [{'id': i.id, 'product_id': i.variant.product_id, 'name': i.variant.product.name, 'thumbnail': i.variant.product.thumbnail, 'size': i.variant.size,
-                       'quantity': i.quantity, 'unit_price': i.unit_price} for i in order.items]}
+            'items': [order_line(item) for item in order.items]}
 
 @router.get('/orders')
 def orders(user=Depends(current_user), db: Session = Depends(get_db)):
@@ -747,6 +758,8 @@ def recommendations(method: str, request: Request, k: int = Query(12, ge=1, le=4
 def rec_events(payload: RecEventBatch, request: Request, user=Depends(optional_user), db: Session = Depends(get_db)):
     from app.models import RecEvent
     from app.services.experiments import EXPERIMENT_SLOT, assign, get_experiment
+    if user and user.role == 'admin':
+        return {'ok': True}
     known = set(db.scalars(select(Product.id).where(Product.id.in_({e.product_id for e in payload.events}))))
     experiment = get_experiment(db)
     # The group is recomputed on the server, never taken from the client.

@@ -19,11 +19,12 @@ class User(Base):
     facebook_id: Mapped[str | None] = mapped_column(String(64), unique=True, index=True, nullable=True)
     # Empty for accounts created through Google or Facebook until the owner sets a password via reset.
     password_hash: Mapped[str] = mapped_column(Text)
-    # Current accounts are user (customer) or admin. A stored staff value has customer access.
+    # Only customer and admin accounts are active; retired roles are kept for review and audit.
     role: Mapped[str] = mapped_column(String(20), default='user')
     staff_role_id: Mapped[int | None] = mapped_column(ForeignKey('staff_roles.id', ondelete='SET NULL'), nullable=True, index=True)
-    # Loaded with the user (one query), so a request knows the permissions without another trip.
     staff_role: Mapped['StaffRole | None'] = relationship(lazy='joined')
+    locked_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    locked_reason: Mapped[str | None] = mapped_column(String(200), nullable=True)
     preferences: Mapped[str] = mapped_column(Text, default='{}')
     simulated: Mapped[bool] = mapped_column(Boolean, default=False)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=now)
@@ -219,6 +220,10 @@ class OrderItem(Base):
     product_variant_id: Mapped[int] = mapped_column(ForeignKey('product_variants.id'))
     quantity: Mapped[int] = mapped_column(Integer)
     unit_price: Mapped[int] = mapped_column(Integer)
+    product_name: Mapped[str | None] = mapped_column(String(150), nullable=True)
+    product_size: Mapped[str | None] = mapped_column(String(20), nullable=True)
+    product_color: Mapped[str | None] = mapped_column(String(50), nullable=True)
+    product_thumbnail: Mapped[str | None] = mapped_column(String(300), nullable=True)
     variant: Mapped[ProductVariant] = relationship()
 
 class Review(Base):

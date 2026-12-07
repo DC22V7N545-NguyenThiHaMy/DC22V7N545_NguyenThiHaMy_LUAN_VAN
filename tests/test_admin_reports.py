@@ -5,7 +5,7 @@ from xml.etree import ElementTree as ET
 from sqlalchemy import delete, select
 
 from app.database import SessionLocal
-from app.models import Order, OrderEvent, ReturnRequest, User
+from app.models import Order, OrderEvent, ReturnRequest, Review, User
 from app.services import analytics
 
 NS = {'s': 'http://schemas.openxmlformats.org/spreadsheetml/2006/main'}
@@ -59,12 +59,26 @@ def test_category_parent_and_child_have_their_own_rows(admin):
 
 
 def test_review_workbooks_follow_the_overview_and_public_tabs(admin):
-    url = '/api/admin/report.xlsx'
-    public = read_sheet(admin.get(url, params={'kind': 'reviews', 'tab': 'da-cong-khai'}), 'Đánh giá khách hàng')
-    overview = read_sheet(admin.get(url, params={'kind': 'reviews', 'tab': 'tong-quan'}), 'Tổng quan đánh giá')
-    assert public[1:]
-    assert {row[6] for row in public[1:]} == {'Đã công khai'}
-    assert int(overview[1][1]) == len(public) - 1
+    with SessionLocal() as db:
+        customer = User(full_name='Khách kiểm thử Excel', email='xlsx-review@example.test', password_hash='unused', role='user')
+        db.add(customer)
+        db.flush()
+        review = Review(user_id=customer.id, product_id=1, rating=4, comment='Đánh giá kiểm thử XLSX', status='published')
+        db.add(review)
+        db.commit()
+        review_id, customer_id = review.id, customer.id
+    try:
+        url = '/api/admin/report.xlsx'
+        public = read_sheet(admin.get(url, params={'kind': 'reviews', 'tab': 'da-cong-khai'}), 'Đánh giá khách hàng')
+        overview = read_sheet(admin.get(url, params={'kind': 'reviews', 'tab': 'tong-quan'}), 'Tổng quan đánh giá')
+        assert any('Đánh giá kiểm thử XLSX' in row for row in public[1:])
+        assert {row[6] for row in public[1:]} == {'Đã công khai'}
+        assert int(overview[1][1]) == len(public) - 1
+    finally:
+        with SessionLocal() as db:
+            db.execute(delete(Review).where(Review.id == review_id))
+            db.execute(delete(User).where(User.id == customer_id))
+            db.commit()
 
 
 def test_statistics_workbooks_match_selected_panel_and_metrics(admin):

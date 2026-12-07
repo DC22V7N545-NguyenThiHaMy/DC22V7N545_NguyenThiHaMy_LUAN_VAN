@@ -35,10 +35,11 @@ def test_ai_search_is_rate_limited(client, monkeypatch):
     assert client.get('/api/products').status_code == 200
 
 def test_fitted_models_are_reused_until_interactions_change():
+    from sqlalchemy import select
     from app.ai import hybrid_recommender as h
     from app.ai.model_config import get_config
     from app.database import SessionLocal
-    from app.models import Interaction
+    from app.models import Interaction, User
     from app.repositories.catalog import active_products
     with SessionLocal() as db:
         ids = [p.id for p in active_products(db)]
@@ -46,7 +47,8 @@ def test_fitted_models_are_reused_until_interactions_change():
         first = h.behaviour(db, config, 'hybrid', ids)[1]
         assert h.behaviour(db, config, 'hybrid', ids)[1] is first
         assert h.behaviour(db, {**config, 'gamma': 0.5}, 'hybrid', ids)[1] is not first
-        added = Interaction(user_id=1, product_id=ids[-1], interaction_type='favorite', interaction_weight=3)
+        customer_id = db.scalar(select(User.id).where(User.role == 'user').order_by(User.id).limit(1))
+        added = Interaction(user_id=customer_id, product_id=ids[-1], interaction_type='favorite', interaction_weight=3)
         db.add(added); db.commit()
         second = h.behaviour(db, config, 'hybrid', ids)[1]
         assert second is not first

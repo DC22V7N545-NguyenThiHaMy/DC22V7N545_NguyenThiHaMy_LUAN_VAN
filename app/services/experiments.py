@@ -10,6 +10,7 @@ from collections import defaultdict
 from datetime import datetime, timedelta
 from sqlalchemy import select
 from app.models import Interaction, RecEvent, Setting, now
+from app.repositories.interactions import public_rec_events, shopper_only
 
 DEFAULT = {'enabled': False, 'a': 'hybrid', 'b': 'collaborative', 'started_at': None, 'stopped_at': None, 'name': '', 'hypothesis': ''}
 # What the page states about the design; assign() below is the source of truth for the split and the unit.
@@ -76,12 +77,13 @@ def summarize(events, conversions):
 
 def online_metrics(db, days=30):
     since = now() - timedelta(days=days)
-    events = list(db.scalars(select(RecEvent).where(RecEvent.created_at >= since)))
+    events = list(db.scalars(public_rec_events(select(RecEvent).where(RecEvent.created_at >= since))))
     users = {e.user_id for e in events if e.user_id}
     conversions = defaultdict(list)
     if users:
-        for user_id, product_id, created, kind in db.execute(select(Interaction.user_id, Interaction.product_id, Interaction.created_at, Interaction.interaction_type).where(
-                Interaction.user_id.in_(users), Interaction.interaction_type.in_(['cart', 'purchase']), Interaction.created_at >= since)):
+        query = select(Interaction.user_id, Interaction.product_id, Interaction.created_at, Interaction.interaction_type).where(
+            Interaction.user_id.in_(users), Interaction.interaction_type.in_(['cart', 'purchase']), Interaction.created_at >= since)
+        for user_id, product_id, created, kind in db.execute(shopper_only(query)):
             conversions[(user_id, product_id)].append((created, kind))
     by_slot = defaultdict(list)
     for e in events:

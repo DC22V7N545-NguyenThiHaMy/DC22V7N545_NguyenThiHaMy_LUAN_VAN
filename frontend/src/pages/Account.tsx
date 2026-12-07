@@ -787,7 +787,7 @@ export function OrdersPage() {
               {detail && <section className="order-detail-section" aria-labelledby="order-products-title">
                 <h2 id="order-products-title">Sản phẩm</h2>
                 {o.items.map((i, index) => (
-                  <div key={i.id ?? index} className="order-line"><Img src={i.thumbnail} alt={i.name} sizes="64px" /><div>{i.name}<br /><span>Kích thước {i.size} · SL {i.quantity} · {money(i.unit_price)}</span></div></div>
+                  <div key={i.id ?? index} className="order-line"><Img src={i.thumbnail} alt={i.name} sizes="64px" /><div>{i.name}<br /><span>Kích thước {i.size}{i.color ? ` · ${i.color}` : ''} · SL {i.quantity} · {money(i.unit_price)}</span></div></div>
                 ))}
               </section>}
               {detail && <section className="order-detail-section" aria-labelledby="order-shipping-title">

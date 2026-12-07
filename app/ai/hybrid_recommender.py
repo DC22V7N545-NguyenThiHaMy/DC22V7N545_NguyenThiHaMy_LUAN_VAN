@@ -1,10 +1,11 @@
 import json
 import threading
 import numpy as np
-from sqlalchemy import func, select
+from sqlalchemy import select
 from app.models import Interaction, Product, Setting, RecommendationLog
 from app.config import settings
 from app.repositories.catalog import active_products, serialize_product
+from app.repositories.interactions import interaction_version, shopper_only
 from .als import ALSRecommender
 from .content_recommender import fused_embeddings, content_scores
 from .diversity import POOL, mmr
@@ -42,12 +43,12 @@ def fitted(db, ids, name, build):
     """(interactions, model) for the current data. Interactions are read and each model is fitted once, then reused until
     an interaction is added or removed (count, last id, last time and weight sum change) or the catalog changes.
     Rows are immutable SQL rows, not ORM objects, so they are safe to share between request threads."""
-    version = (tuple(db.execute(select(func.count(Interaction.id), func.max(Interaction.id), func.max(Interaction.created_at),
-                                       func.sum(Interaction.interaction_weight))).one()), tuple(ids))
+    version = (interaction_version(db), tuple(ids))
     with _fitted_lock:
         if _fitted['version'] != version:
-            rows = list(db.execute(select(Interaction.id, Interaction.user_id, Interaction.product_id, Interaction.interaction_type,
-                                          Interaction.interaction_weight, Interaction.created_at).order_by(Interaction.id)))
+            query = select(Interaction.id, Interaction.user_id, Interaction.product_id, Interaction.interaction_type,
+                           Interaction.interaction_weight, Interaction.created_at).order_by(Interaction.id)
+            rows = list(db.execute(shopper_only(query)))
             _fitted.update(version=version, interactions=rows, models={})
         interactions, models = _fitted['interactions'], _fitted['models']
         if name not in models:

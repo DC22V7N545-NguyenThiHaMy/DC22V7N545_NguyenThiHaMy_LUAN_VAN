@@ -204,7 +204,10 @@ def expand_demo(db):
                     created_at=now()-timedelta(days=i%30,hours=i%16,minutes=i))
         db.add(order);db.flush()
         for product in selected:
-            db.add(OrderItem(order_id=order.id,product_variant_id=product.variants[0].id,quantity=1,unit_price=product.price))
+            variant = product.variants[0]
+            db.add(OrderItem(order_id=order.id, product_variant_id=variant.id, quantity=1, unit_price=product.price,
+                             product_name=product.name, product_thumbnail=product.thumbnail,
+                             product_size=variant.size, product_color=variant.color))
     db.add(Setting(key='expanded_demo_v2',value=json.dumps({'products_added':added,'reviews':review_count,'orders':84,'interactions':len(users)*96})))
     db.commit()
     return {'added':added,'reviews':review_count,'orders':84,'interactions':len(users)*96,'simulated':True}

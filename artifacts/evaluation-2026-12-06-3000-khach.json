@@ -1,0 +1,940 @@
+{
+ "results": [
+  {
+   "precision_at_k": 0.023550605961349495,
+   "recall_at_k": 0.2355060596134949,
+   "ndcg_at_k": 0.13398848808969638,
+   "hit_rate_at_k": 0.2355060596134949,
+   "model_name": "collaborative",
+   "k": 10,
+   "coverage": 0.9925742574257426,
+   "inference_time_ms": 0.3281402554447435,
+   "novelty": 3.6940932184497908,
+   "diversity": 0.3719348386784206,
+   "segments": {
+    "cold": {
+     "users": 52,
+     "ndcg_at_k": 0.14588712681995794,
+     "hit_rate_at_k": 0.21153846153846154
+    },
+    "warm": {
+     "users": 3001,
+     "ndcg_at_k": 0.13378231374315402,
+     "hit_rate_at_k": 0.23592135954681773
+    }
+   },
+   "by_k": {
+    "5": {
+     "ndcg_at_k": 0.11174098518431713,
+     "hit_rate_at_k": 0.16606616442843106,
+     "recall_at_k": 0.16606616442843106,
+     "precision_at_k": 0.033213232885686214
+    },
+    "10": {
+     "ndcg_at_k": 0.13398848808969638,
+     "hit_rate_at_k": 0.2355060596134949,
+     "recall_at_k": 0.2355060596134949,
+     "precision_at_k": 0.023550605961349495
+    },
+    "20": {
+     "ndcg_at_k": 0.1603117671916481,
+     "hit_rate_at_k": 0.3406485424172945,
+     "recall_at_k": 0.3406485424172945,
+     "precision_at_k": 0.017032427120864724
+    }
+   }
+  },
+  {
+   "precision_at_k": 0.02178185391418277,
+   "recall_at_k": 0.21781853914182772,
+   "ndcg_at_k": 0.12661726175395624,
+   "hit_rate_at_k": 0.21781853914182772,
+   "model_name": "als",
+   "k": 10,
+   "coverage": 0.27970297029702973,
+   "inference_time_ms": 0.22716711422390662,
+   "novelty": 2.954064469072908,
+   "diversity": 0.3657317599272517,
+   "segments": {
+    "cold": {
+     "users": 52,
+     "ndcg_at_k": 0.16325107843213663,
+     "hit_rate_at_k": 0.28846153846153844
+    },
+    "warm": {
+     "users": 3001,
+     "ndcg_at_k": 0.12598248718972255,
+     "hit_rate_at_k": 0.2165944685104965
+    }
+   },
+   "by_k": {
+    "5": {
+     "ndcg_at_k": 0.10455672659443514,
+     "hit_rate_at_k": 0.14903373730756633,
+     "recall_at_k": 0.14903373730756633,
+     "precision_at_k": 0.029806747461513267
+    },
+    "10": {
+     "ndcg_at_k": 0.12661726175395624,
+     "hit_rate_at_k": 0.21781853914182772,
+     "recall_at_k": 0.21781853914182772,
+     "precision_at_k": 0.02178185391418277
+    },
+    "20": {
+     "ndcg_at_k": 0.15135222040814306,
+     "hit_rate_at_k": 0.31608254176220113,
+     "recall_at_k": 0.31608254176220113,
+     "precision_at_k": 0.015804127088110055
+    }
+   }
+  },
+  {
+   "precision_at_k": 0.017753029806747464,
+   "recall_at_k": 0.1775302980674746,
+   "ndcg_at_k": 0.10538434445578705,
+   "hit_rate_at_k": 0.1775302980674746,
+   "model_name": "ease",
+   "k": 10,
+   "coverage": 0.943069306930693,
+   "inference_time_ms": 0.3165173271564055,
+   "novelty": 3.655209773754284,
+   "diversity": 0.40649109844532005,
+   "segments": {
+    "cold": {
+     "users": 52,
+     "ndcg_at_k": 0.13534733219500544,
+     "hit_rate_at_k": 0.21153846153846154
+    },
+    "warm": {
+     "users": 3001,
+     "ndcg_at_k": 0.10486515906343805,
+     "hit_rate_at_k": 0.1769410196601133
+    }
+   },
+   "by_k": {
+    "5": {
+     "ndcg_at_k": 0.08806996884861756,
+     "hit_rate_at_k": 0.12414018997707173,
+     "recall_at_k": 0.12414018997707173,
+     "precision_at_k": 0.02482803799541435
+    },
+    "10": {
+     "ndcg_at_k": 0.10538434445578705,
+     "hit_rate_at_k": 0.1775302980674746,
+     "recall_at_k": 0.1775302980674746,
+     "precision_at_k": 0.017753029806747464
+    },
+    "20": {
+     "ndcg_at_k": 0.12577039852662422,
+     "hit_rate_at_k": 0.2584343268915821,
+     "recall_at_k": 0.2584343268915821,
+     "precision_at_k": 0.012921716344579103
+    }
+   }
+  },
+  {
+   "precision_at_k": 0.027284638060923686,
+   "recall_at_k": 0.2728463806092368,
+   "ndcg_at_k": 0.16793546583511088,
+   "hit_rate_at_k": 0.2728463806092368,
+   "model_name": "rp3beta",
+   "k": 10,
+   "coverage": 0.6039603960396039,
+   "inference_time_ms": 0.3177577465667729,
+   "novelty": 2.793006031003097,
+   "diversity": 0.4179568157366288,
+   "segments": {
+    "cold": {
+     "users": 52,
+     "ndcg_at_k": 0.16966247820756564,
+     "hit_rate_at_k": 0.23076923076923078
+    },
+    "warm": {
+     "users": 3001,
+     "ndcg_at_k": 0.16790554092895701,
+     "hit_rate_at_k": 0.2735754748417194
+    }
+   },
+   "by_k": {
+    "5": {
+     "ndcg_at_k": 0.14396884434377774,
+     "hit_rate_at_k": 0.19816573861775302,
+     "recall_at_k": 0.19816573861775302,
+     "precision_at_k": 0.03963314772355061
+    },
+    "10": {
+     "ndcg_at_k": 0.16793546583511088,
+     "hit_rate_at_k": 0.2728463806092368,
+     "recall_at_k": 0.2728463806092368,
+     "precision_at_k": 0.027284638060923686
+    },
+    "20": {
+     "ndcg_at_k": 0.19949614140330216,
+     "hit_rate_at_k": 0.39764166393711103,
+     "recall_at_k": 0.39764166393711103,
+     "precision_at_k": 0.019882083196855554
+    }
+   }
+  },
+  {
+   "precision_at_k": 0.012708811005568293,
+   "recall_at_k": 0.12708811005568293,
+   "ndcg_at_k": 0.06249858045499688,
+   "hit_rate_at_k": 0.12708811005568293,
+   "model_name": "clip",
+   "k": 10,
+   "coverage": 0.9900990099009901,
+   "inference_time_ms": 1.1172719292062092,
+   "novelty": 4.553605188809099,
+   "diversity": 0.21876099722290915,
+   "segments": {
+    "cold": {
+     "users": 52,
+     "ndcg_at_k": 0.03718329944301281,
+     "hit_rate_at_k": 0.07692307692307693
+    },
+    "warm": {
+     "users": 3001,
+     "ndcg_at_k": 0.06293723244187564,
+     "hit_rate_at_k": 0.1279573475508164
+    }
+   },
+   "by_k": {
+    "5": {
+     "ndcg_at_k": 0.04476134965983615,
+     "hit_rate_at_k": 0.07173272191287258,
+     "recall_at_k": 0.07173272191287258,
+     "precision_at_k": 0.014346544382574516
+    },
+    "10": {
+     "ndcg_at_k": 0.06249858045499688,
+     "hit_rate_at_k": 0.12708811005568293,
+     "recall_at_k": 0.12708811005568293,
+     "precision_at_k": 0.012708811005568293
+    },
+    "20": {
+     "ndcg_at_k": 0.08482286824052199,
+     "hit_rate_at_k": 0.2161808057648215,
+     "recall_at_k": 0.2161808057648215,
+     "precision_at_k": 0.010809040288241074
+    }
+   }
+  },
+  {
+   "precision_at_k": 0.02852931542744841,
+   "recall_at_k": 0.2852931542744841,
+   "ndcg_at_k": 0.1748124328646172,
+   "hit_rate_at_k": 0.2852931542744841,
+   "model_name": "hybrid",
+   "k": 10,
+   "coverage": 0.6435643564356436,
+   "inference_time_ms": 1.3528731083445547,
+   "novelty": 2.920328343981409,
+   "diversity": 0.3872647249343315,
+   "segments": {
+    "cold": {
+     "users": 52,
+     "ndcg_at_k": 0.17565918140876363,
+     "hit_rate_at_k": 0.23076923076923078
+    },
+    "warm": {
+     "users": 3001,
+     "ndcg_at_k": 0.1747977607805467,
+     "hit_rate_at_k": 0.2862379206931023
+    }
+   },
+   "by_k": {
+    "5": {
+     "ndcg_at_k": 0.1484826089692605,
+     "hit_rate_at_k": 0.20340648542417294,
+     "recall_at_k": 0.20340648542417294,
+     "precision_at_k": 0.040681297084834596
+    },
+    "10": {
+     "ndcg_at_k": 0.1748124328646172,
+     "hit_rate_at_k": 0.2852931542744841,
+     "recall_at_k": 0.2852931542744841,
+     "precision_at_k": 0.02852931542744841
+    },
+    "20": {
+     "ndcg_at_k": 0.20498529430465806,
+     "hit_rate_at_k": 0.40517523747133966,
+     "recall_at_k": 0.40517523747133966,
+     "precision_at_k": 0.020258761873566983
+    }
+   }
+  },
+  {
+   "precision_at_k": 0.016966917785784477,
+   "recall_at_k": 0.16966917785784474,
+   "ndcg_at_k": 0.10089946979607706,
+   "hit_rate_at_k": 0.16966917785784474,
+   "model_name": "popular",
+   "k": 10,
+   "coverage": 0.07920792079207921,
+   "inference_time_ms": 0.21986144774990665,
+   "novelty": 2.402721398298477,
+   "diversity": 0.45997661106163973,
+   "segments": {
+    "cold": {
+     "users": 52,
+     "ndcg_at_k": 0.12192679696927293,
+     "hit_rate_at_k": 0.2692307692307692
+    },
+    "warm": {
+     "users": 3001,
+     "ndcg_at_k": 0.10053511757581507,
+     "hit_rate_at_k": 0.16794401866044653
+    }
+   },
+   "by_k": {
+    "5": {
+     "ndcg_at_k": 0.08476937636499592,
+     "hit_rate_at_k": 0.11922698984605307,
+     "recall_at_k": 0.11922698984605307,
+     "precision_at_k": 0.023845397969210615
+    },
+    "10": {
+     "ndcg_at_k": 0.10089946979607706,
+     "hit_rate_at_k": 0.16966917785784474,
+     "recall_at_k": 0.16966917785784474,
+     "precision_at_k": 0.016966917785784477
+    },
+    "20": {
+     "ndcg_at_k": 0.12073020980992206,
+     "hit_rate_at_k": 0.2492630199803472,
+     "recall_at_k": 0.2492630199803472,
+     "precision_at_k": 0.01246315099901736
+    }
+   }
+  }
+ ],
+ "users": 3053,
+ "train_interactions": 80575,
+ "test_interactions": 3053,
+ "simulated": true,
+ "real_interactions": 149,
+ "protocol": "Leave-last-item-out theo thời gian; loại mọi tương tác của sản phẩm test khỏi train; cùng toàn bộ catalog chưa xem làm tập ứng viên; không negative sampling.",
+ "latency_scope": "Chấm điểm và xếp hạng trên CPU; không tính tải model, I/O và tạo embedding.",
+ "alpha": 0.75,
+ "engine": "rp3beta",
+ "gamma": 0.3,
+ "image_weight": 0.6,
+ "alpha_sweep": {
+  "rows": [
+   {
+    "alpha": 0.0,
+    "ndcg_at_k": 0.059876797991654615,
+    "hit_rate_at_k": 0.12225499836119305
+   },
+   {
+    "alpha": 0.25,
+    "ndcg_at_k": 0.14038840530805158,
+    "hit_rate_at_k": 0.2572926909210095
+   },
+   {
+    "alpha": 0.5,
+    "ndcg_at_k": 0.16327991397743022,
+    "hit_rate_at_k": 0.29039659128154705
+   },
+   {
+    "alpha": 0.75,
+    "ndcg_at_k": 0.1618726706673273,
+    "hit_rate_at_k": 0.28744673877417243
+   },
+   {
+    "alpha": 1.0,
+    "ndcg_at_k": 0.1556938650227287,
+    "hit_rate_at_k": 0.2753195673549656
+   }
+  ],
+  "best_alpha": 0.5,
+  "users": 3051,
+  "train_interactions": 76114
+ },
+ "diversity_tradeoff": [
+  {
+   "mmr_lambda": 1.0,
+   "configured": true,
+   "ndcg_at_k": 0.1748124328646172,
+   "hit_rate_at_k": 0.2852931542744841,
+   "diversity": 0.3872647249343315,
+   "coverage": 0.6435643564356436
+  },
+  {
+   "mmr_lambda": 0.9,
+   "configured": false,
+   "ndcg_at_k": 0.17370712847763234,
+   "hit_rate_at_k": 0.2826727808712742,
+   "diversity": 0.3936041945752026,
+   "coverage": 0.6410891089108911
+  },
+  {
+   "mmr_lambda": 0.8,
+   "configured": false,
+   "ndcg_at_k": 0.1740047981936848,
+   "hit_rate_at_k": 0.28332787422207667,
+   "diversity": 0.40164866640338964,
+   "coverage": 0.6435643564356436
+  },
+  {
+   "mmr_lambda": 0.7,
+   "configured": false,
+   "ndcg_at_k": 0.1732504114199666,
+   "hit_rate_at_k": 0.2820176875204717,
+   "diversity": 0.4108717485291037,
+   "coverage": 0.6386138613861386
+  },
+  {
+   "mmr_lambda": 0.5,
+   "configured": false,
+   "ndcg_at_k": 0.16854144120863604,
+   "hit_rate_at_k": 0.2735014739600393,
+   "diversity": 0.4330681890903283,
+   "coverage": 0.6287128712871287
+  }
+ ],
+ "leakage": {
+  "test_item_in_train": 0,
+  "same_user_after_cutoff": 0,
+  "other_users_later_share": 0.13999935974432048,
+  "alpha_selected_on": "validation tách từ train (sản phẩm cuối của mỗi người trong train); tập test không dùng để chọn α",
+  "fit_on": "Mọi mô hình (CF, ALS, EASE, RP3β, chuỗi lựa chọn, hồ sơ CLIP) chỉ học từ train; embedding CLIP sản phẩm không dùng tương tác."
+ },
+ "confidence": {
+  "method": "Bootstrap theo người dùng: 1000 lần lấy mẫu lặp lại, seed 42, khoảng 95% theo phân vị 2,5–97,5. Mọi phương pháp dùng cùng mẫu người dùng nên chênh lệch được so theo cặp.",
+  "resamples": 1000,
+  "seed": 42,
+  "users": 3053,
+  "k": 10,
+  "per_method": {
+   "collaborative": {
+    "ndcg_at_k": [
+     0.12508227045750708,
+     0.14386911150719417
+    ],
+    "hit_rate_at_k": [
+     0.22043072387815263,
+     0.2509007533573534
+    ]
+   },
+   "als": {
+    "ndcg_at_k": [
+     0.1171496683705125,
+     0.13567828150355196
+    ],
+    "hit_rate_at_k": [
+     0.2033982967572879,
+     0.23157549950867998
+    ]
+   },
+   "ease": {
+    "ndcg_at_k": [
+     0.09661744690003712,
+     0.11416975082739954
+    ],
+    "hit_rate_at_k": [
+     0.1637651490337373,
+     0.19095971175892565
+    ]
+   },
+   "rp3beta": {
+    "ndcg_at_k": [
+     0.15753935333168095,
+     0.178594982345668
+    ],
+    "hit_rate_at_k": [
+     0.2571159515230921,
+     0.28923190304618407
+    ]
+   },
+   "clip": {
+    "ndcg_at_k": [
+     0.05583353431312783,
+     0.06894312552168301
+    ],
+    "hit_rate_at_k": [
+     0.11496888306583689,
+     0.1385604323616115
+    ]
+   },
+   "hybrid": {
+    "ndcg_at_k": [
+     0.1643406028177387,
+     0.18533017148446757
+    ],
+    "hit_rate_at_k": [
+     0.26956272518833935,
+     0.30102358336062884
+    ]
+   },
+   "popular": {
+    "ndcg_at_k": [
+     0.09181153679730102,
+     0.10899072341231202
+    ],
+    "hit_rate_at_k": [
+     0.15590402882410742,
+     0.1817965935145758
+    ]
+   }
+  },
+  "pairs": [
+   {
+    "a": "hybrid",
+    "b": "collaborative",
+    "diff": 0.04082394477492085,
+    "ci": [
+     0.03283826023860105,
+     0.04830001040116203
+    ],
+    "share_positive": 1.0,
+    "significant": true,
+    "wins": 560,
+    "losses": 260,
+    "ties": 2233
+   },
+   {
+    "a": "hybrid",
+    "b": "clip",
+    "diff": 0.11231385240962033,
+    "ci": [
+     0.10112312774878086,
+     0.12231457037120066
+    ],
+    "share_positive": 1.0,
+    "significant": true,
+    "wins": 769,
+    "losses": 249,
+    "ties": 2035
+   },
+   {
+    "a": "hybrid",
+    "b": "popular",
+    "diff": 0.07391296306854017,
+    "ci": [
+     0.06548304989357709,
+     0.08295129505940228
+    ],
+    "share_positive": 1.0,
+    "significant": true,
+    "wins": 628,
+    "losses": 191,
+    "ties": 2234
+   },
+   {
+    "a": "hybrid",
+    "b": "als",
+    "diff": 0.04819517111066096,
+    "ci": [
+     0.039273437999029596,
+     0.057326012920369505
+    ],
+    "share_positive": 1.0,
+    "significant": true,
+    "wins": 547,
+    "losses": 312,
+    "ties": 2194
+   },
+   {
+    "a": "hybrid",
+    "b": "rp3beta",
+    "diff": 0.006876967029506372,
+    "ci": [
+     0.004160234462231649,
+     0.009374899497988249
+    ],
+    "share_positive": 1.0,
+    "significant": true,
+    "wins": 283,
+    "losses": 133,
+    "ties": 2637
+   },
+   {
+    "a": "hybrid",
+    "b": "ease",
+    "diff": 0.06942808840883019,
+    "ci": [
+     0.059521472731822296,
+     0.07922473307675991
+    ],
+    "share_positive": 1.0,
+    "significant": true,
+    "wins": 638,
+    "losses": 245,
+    "ties": 2170
+   },
+   {
+    "a": "collaborative",
+    "b": "popular",
+    "diff": 0.03308901829361932,
+    "ci": [
+     0.02433685823979933,
+     0.04174794506769002
+    ],
+    "share_positive": 1.0,
+    "significant": true,
+    "wins": 498,
+    "losses": 286,
+    "ties": 2269
+   },
+   {
+    "a": "clip",
+    "b": "popular",
+    "diff": -0.038400889341080165,
+    "ci": [
+     -0.049302288714022736,
+     -0.027793597681049644
+    ],
+    "share_positive": 0.0,
+    "significant": true,
+    "wins": 341,
+    "losses": 486,
+    "ties": 2226
+   }
+  ]
+ },
+ "global_split": {
+  "cutoff": "2026-11-20T04:04:03.030479",
+  "quantile": 0.9,
+  "users": 1360,
+  "train_interactions": 76637,
+  "k": 10,
+  "methods": {
+   "collaborative": {
+    "ndcg_at_k": 0.042636292916584655,
+    "hit_rate_at_k": 0.0875
+   },
+   "clip": {
+    "ndcg_at_k": 0.03012183939896943,
+    "hit_rate_at_k": 0.06764705882352941
+   },
+   "hybrid": {
+    "ndcg_at_k": 0.06793987563037754,
+    "hit_rate_at_k": 0.1338235294117647
+   },
+   "popular": {
+    "ndcg_at_k": 0.06911470744408477,
+    "hit_rate_at_k": 0.13088235294117648
+   }
+  },
+  "confidence": {
+   "method": "Bootstrap theo người dùng: 1000 lần lấy mẫu lặp lại, seed 42, khoảng 95% theo phân vị 2,5–97,5. Mọi phương pháp dùng cùng mẫu người dùng nên chênh lệch được so theo cặp.",
+   "resamples": 1000,
+   "seed": 42,
+   "users": 1360,
+   "k": 10,
+   "per_method": {
+    "collaborative": {
+     "ndcg_at_k": [
+      0.035500410537094275,
+      0.05063226776126972
+     ],
+     "hit_rate_at_k": [
+      0.07424632352941177,
+      0.10220588235294117
+     ]
+    },
+    "clip": {
+     "ndcg_at_k": [
+      0.024032565887672427,
+      0.03631847722657584
+     ],
+     "hit_rate_at_k": [
+      0.05367647058823529,
+      0.08088235294117647
+     ]
+    },
+    "hybrid": {
+     "ndcg_at_k": [
+      0.05831869003484941,
+      0.07896409680901492
+     ],
+     "hit_rate_at_k": [
+      0.1161764705882353,
+      0.15294117647058825
+     ]
+    },
+    "popular": {
+     "ndcg_at_k": [
+      0.058314445155925786,
+      0.08046385267444577
+     ],
+     "hit_rate_at_k": [
+      0.11323529411764706,
+      0.15
+     ]
+    }
+   },
+   "pairs": [
+    {
+     "a": "hybrid",
+     "b": "collaborative",
+     "diff": 0.025303582713792867,
+     "ci": [
+      0.01832396178706687,
+      0.03294160329391887
+     ],
+     "share_positive": 1.0,
+     "significant": true,
+     "wins": 144,
+     "losses": 49,
+     "ties": 1167
+    },
+    {
+     "a": "hybrid",
+     "b": "clip",
+     "diff": 0.03781803623140809,
+     "ci": [
+      0.027279040682476847,
+      0.04851024847793895
+     ],
+     "share_positive": 1.0,
+     "significant": true,
+     "wins": 162,
+     "losses": 70,
+     "ties": 1128
+    },
+    {
+     "a": "hybrid",
+     "b": "popular",
+     "diff": -0.0011748318137072302,
+     "ci": [
+      -0.009740813627013113,
+      0.00763713709441175
+     ],
+     "share_positive": 0.375,
+     "significant": false,
+     "wins": 106,
+     "losses": 126,
+     "ties": 1128
+    },
+    {
+     "a": "collaborative",
+     "b": "popular",
+     "diff": -0.026478414527500098,
+     "ci": [
+      -0.036622525645794504,
+      -0.016679513158619343
+     ],
+     "share_positive": 0.0,
+     "significant": true,
+     "wins": 74,
+     "losses": 146,
+     "ties": 1140
+    },
+    {
+     "a": "clip",
+     "b": "popular",
+     "diff": -0.03899286804511533,
+     "ci": [
+      -0.05207784519480008,
+      -0.026556333701167032
+     ],
+     "share_positive": 0.0,
+     "significant": true,
+     "wins": 86,
+     "losses": 169,
+     "ties": 1105
+    }
+   ]
+  },
+  "note": "Tách theo một mốc thời gian chung (phân vị 90% thời gian tương tác): train không chứa sự kiện nào sau mốc của bất kỳ ai. Mỗi người một sản phẩm test là món mới đầu tiên sau mốc. Dùng để kiểm tra kết luận có giữ khi đổi giao thức."
+ },
+ "short_history": {
+  "rows": [
+   {
+    "n": 1,
+    "users": 3053,
+    "methods": {
+     "collaborative": {
+      "ndcg_at_k": 0.11818975751255745,
+      "hit_rate_at_k": 0.2148706190632165
+     },
+     "ease": {
+      "ndcg_at_k": 0.09703576616690315,
+      "hit_rate_at_k": 0.16442843105142482
+     },
+     "rp3beta": {
+      "ndcg_at_k": 0.17470404921774318,
+      "hit_rate_at_k": 0.2872584343268916
+     },
+     "als": {
+      "ndcg_at_k": 0.145920474876266,
+      "hit_rate_at_k": 0.24893547330494595
+     },
+     "clip": {
+      "ndcg_at_k": 0.06535813259923688,
+      "hit_rate_at_k": 0.13101867016049787
+     },
+     "popular": {
+      "ndcg_at_k": 0.10089946979607706,
+      "hit_rate_at_k": 0.16966917785784474
+     },
+     "hybrid": {
+      "ndcg_at_k": 0.11998727183753989,
+      "hit_rate_at_k": 0.21912872584343268
+     },
+     "hybrid_fixed_alpha": {
+      "ndcg_at_k": 0.17840864869964582,
+      "hit_rate_at_k": 0.29315427448411396
+     }
+    }
+   },
+   {
+    "n": 2,
+    "users": 3051,
+    "methods": {
+     "collaborative": {
+      "ndcg_at_k": 0.13147559808946138,
+      "hit_rate_at_k": 0.23500491642084562
+     },
+     "ease": {
+      "ndcg_at_k": 0.10391291662796867,
+      "hit_rate_at_k": 0.1753523434939364
+     },
+     "rp3beta": {
+      "ndcg_at_k": 0.17212592896552337,
+      "hit_rate_at_k": 0.28089151098000653
+     },
+     "als": {
+      "ndcg_at_k": 0.13487669239313455,
+      "hit_rate_at_k": 0.23271058669288758
+     },
+     "clip": {
+      "ndcg_at_k": 0.0631830352761671,
+      "hit_rate_at_k": 0.12848246476565062
+     },
+     "popular": {
+      "ndcg_at_k": 0.10082445254977052,
+      "hit_rate_at_k": 0.16945263847918715
+     },
+     "hybrid": {
+      "ndcg_at_k": 0.15547047558460175,
+      "hit_rate_at_k": 0.2749918059652573
+     },
+     "hybrid_fixed_alpha": {
+      "ndcg_at_k": 0.1762695647709156,
+      "hit_rate_at_k": 0.2887577843330056
+     }
+    }
+   },
+   {
+    "n": 3,
+    "users": 3039,
+    "methods": {
+     "collaborative": {
+      "ndcg_at_k": 0.13289297326404131,
+      "hit_rate_at_k": 0.2349457058242843
+     },
+     "ease": {
+      "ndcg_at_k": 0.10542515695040311,
+      "hit_rate_at_k": 0.1780190852254031
+     },
+     "rp3beta": {
+      "ndcg_at_k": 0.16975349753889532,
+      "hit_rate_at_k": 0.2764067127344521
+     },
+     "als": {
+      "ndcg_at_k": 0.12695422414638224,
+      "hit_rate_at_k": 0.22277064823955248
+     },
+     "clip": {
+      "ndcg_at_k": 0.06289852003770123,
+      "hit_rate_at_k": 0.12734452122408688
+     },
+     "popular": {
+      "ndcg_at_k": 0.10068005673411398,
+      "hit_rate_at_k": 0.16913458374465284
+     },
+     "hybrid": {
+      "ndcg_at_k": 0.17263052696817785,
+      "hit_rate_at_k": 0.2895689371503784
+     },
+     "hybrid_fixed_alpha": {
+      "ndcg_at_k": 0.17452065860073482,
+      "hit_rate_at_k": 0.28529121421520237
+     }
+    }
+   }
+  ],
+  "k": 10,
+  "hybrid_included": true,
+  "note": "Mô phỏng ít lịch sử: chỉ giữ n sản phẩm gần nhất của người dùng trong train. Ma trận item–item và vector sản phẩm của ALS vẫn học từ toàn bộ train; ALS giải lại vector người dùng từ n sản phẩm còn giữ."
+ },
+ "modality": {
+  "k": 10,
+  "image_weight": 0.6,
+  "users": 3053,
+  "clip_ndcg": {
+   "fused": 0.06249858045499688,
+   "image": 0.04898173340361968,
+   "text": 0.06647417245473701
+  },
+  "hybrid_ndcg": {
+   "fused": 0.1748124328646172,
+   "image": 0.1735298232546689,
+   "text": 0.17447047457404877,
+   "none": 0.16793546583511088
+  },
+  "pairs": {
+   "image": {
+    "diff": 0.0012826096099483114,
+    "ci": [
+     -0.00036995488945390937,
+     0.002873194462977421
+    ],
+    "significant": false,
+    "wins": 145,
+    "losses": 99,
+    "ties": 2809
+   },
+   "text": {
+    "diff": 0.0003419582905684154,
+    "ci": [
+     -0.0015878755964023861,
+     0.0023213614596212205
+    ],
+    "significant": false,
+    "wins": 151,
+    "losses": 157,
+    "ties": 2745
+   },
+   "none": {
+    "diff": 0.006876967029506372,
+    "ci": [
+     0.004160234462231649,
+     0.009374899497988249
+    ],
+    "significant": true,
+    "wins": 283,
+    "losses": 133,
+    "ties": 2637
+   }
+  },
+  "note": "Nhánh CLIP của Hybrid: kết hợp 0.6 ảnh / 0.4 văn bản, so với chỉ ảnh, chỉ văn bản và không dùng CLIP (chỉ mô hình hành vi). Chênh lệch NDCG ghép cặp, bootstrap theo người dùng."
+ },
+ "run_info": {
+  "clip_model": "openai/clip-vit-base-patch32",
+  "catalog": 404,
+  "seed": 42,
+  "cold_threshold": 5,
+  "config": {
+   "engine": "rp3beta",
+   "gamma": 0.3,
+   "markov_weight": 0.0,
+   "text_weight": 0.0,
+   "image_weight": 0.6,
+   "cold_ramp": true
+  },
+  "relevance": "Sản phẩm tương tác sau cùng (theo thời gian) của mỗi người dùng; một sản phẩm test mỗi người.",
+  "candidates": "Mọi sản phẩm đang bán mà người dùng chưa tương tác trong train.",
+  "filters": "Chỉ sản phẩm đang bán; người dùng cần ≥ 3 sản phẩm khác nhau, ≥ 2 trong train.",
+  "snapshot": {
+   "interactions": 85153,
+   "last_id": 124943,
+   "from": "2026-08-23T10:09:13.027646",
+   "to": "2026-12-06T02:40:04.287671"
+  }
+ }
+}

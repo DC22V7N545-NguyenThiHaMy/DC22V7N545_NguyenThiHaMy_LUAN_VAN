@@ -59,4 +59,4 @@ Kế hoạch triển khai trước khi code. Đây là **quy ước của dự �
 | [2026-12-05-session-list.md](2026-12-05-session-list.md) | done |
 | [2026-12-05-assistant-claude-api.md](2026-12-05-assistant-claude-api.md) | done (chưa thử với khóa thật) |
 | [2026-12-05-multi-process.md](2026-12-05-multi-process.md) | draft (chỉ đánh giá) |
-| [2026-12-07-two-roles-compact.md](2026-12-07-two-roles-compact.md) | draft (chờ chốt D1–D7) |
+| [2026-12-07-two-roles-compact.md](2026-12-07-two-roles-compact.md) | approved (D1–D7 đã chốt, đã kiểm thử cô lập, chờ duyệt ghi vào `hyma`) |

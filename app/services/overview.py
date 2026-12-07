@@ -9,6 +9,8 @@ from collections import Counter
 from datetime import date, timedelta
 from sqlalchemy import func, select
 from app.models import Category, Interaction, Order, OrderItem, Product, ProductVariant, ReturnRequest, User
+from app.repositories.interactions import shopper_only
+from app.repositories.orders import order_line
 from app.services.analytics import recommendation_sales
 from app.services.local_time import day_start_utc, local_date, local_today
 from app.services.search_log import top_searches
@@ -54,8 +56,8 @@ def overview(db, days: int = 30) -> dict:
     viewers_day, buyers_day = [set() for _ in range(days)], [set() for _ in range(days)]
     viewers, buyers, prev_viewers, prev_buyers = set(), set(), set(), set()
     views_by_product, prev_views = Counter(), 0
-    for user_id, product_id, kind, created in db.execute(select(Interaction.user_id, Interaction.product_id, Interaction.interaction_type, Interaction.created_at)
-                                                         .where(Interaction.created_at >= before, Interaction.created_at < until)):
+    event_query = select(Interaction.user_id, Interaction.product_id, Interaction.interaction_type, Interaction.created_at)
+    for user_id, product_id, kind, created in db.execute(shopper_only(event_query.where(Interaction.created_at >= before, Interaction.created_at < until))):
         if created < since:
             if kind == 'view': prev_views += 1; prev_viewers.add(user_id)
             elif kind == 'purchase': prev_buyers.add(user_id)
@@ -156,7 +158,7 @@ def overview(db, days: int = 30) -> dict:
 
     simulated = bool(db.scalar(select(User.id).join(Order, Order.user_id == User.id)
                                .where(Order.created_at >= since, Order.created_at < until, User.simulated.is_(True)).limit(1))) or \
-        bool(db.scalar(select(Interaction.id).where(Interaction.created_at >= since, Interaction.created_at < until, Interaction.simulated.is_(True)).limit(1)))
+        bool(db.scalar(shopper_only(select(Interaction.id).where(Interaction.created_at >= since, Interaction.created_at < until, Interaction.simulated.is_(True)).limit(1))))
     recent = db.scalars(select(Order).order_by(Order.id.desc()).limit(6)).all()
     return {
         'days': days, 'from': first.isoformat(), 'to': today.isoformat(), 'kpis': kpis, 'daily': daily,
@@ -171,5 +173,5 @@ def overview(db, days: int = 30) -> dict:
             'best_sellers': [{'id': pid, 'name': products[pid].name, 'sold': sold[pid]} for pid in sellers],
         },
         'recent_orders': [{'id': o.id, 'full_name': o.full_name, 'total': o.total_amount, 'status': o.status, 'created_at': o.created_at.isoformat(),
-                           'items': [item.variant.product.name for item in o.items]} for o in recent],
+                           'items': [order_line(item)['name'] for item in o.items]} for o in recent],
     }

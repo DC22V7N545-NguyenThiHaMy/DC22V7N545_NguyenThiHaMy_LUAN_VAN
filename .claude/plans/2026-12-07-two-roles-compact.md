@@ -1,6 +1,6 @@
 ---
 title: Hoàn thiện mô hình 2 vai trò — bản gọn (khóa tài khoản, lưu thông tin dòng đơn, loại admin khỏi dữ liệu gợi ý)
-status: draft
+status: approved
 created: 2026-12-07
 owner: Chủ dự án HỲ.MA
 related: [../../BAO_CAO_KIEM_TRA_2_VAI_TRO.md, ../../../yeu_cau_codex_2_vai_tro_web_thoi_trang.md, 2026-12-05-admin-l5-roles.md, 2026-12-07-admin-order-details.md]
@@ -275,15 +275,15 @@ Phụ thuộc: G3 cần G2; G4, G5 cần G0 bước 3 (sao lưu) và revision `0
 ## 14. Definition of Done
 
 - [ ] Toàn bộ acceptance criteria mục 4 đạt, có test tương ứng
-- [ ] `pytest -q` chạy, ghi số passed/failed/skipped, không lỗi mới so với G0; bộ PostgreSQL chạy nếu có cluster test
-- [ ] `npm test`, `typecheck`, `lint`, `build` đạt; `app/static/dist` cập nhật; `node --check app/static/js/app.js`; `ruff check`
-- [ ] E2E 37/37 hoặc ghi rõ phần chưa chạy được
-- [ ] Giao diện mới kiểm tra desktop + 390 px (hoặc ghi “chưa kiểm tra giao diện”)
-- [ ] Sao lưu đã tạo và thử khôi phục trước khi chạy `0030` trên `hyma`
-- [ ] Không dòng dữ liệu cũ nào bị xóa/sửa (đối chiếu số dòng trước/sau)
-- [ ] Kết quả đánh giá mới lưu riêng, so sánh với run #44
-- [ ] README, `overview.md`, `recommender.md`, báo cáo nghiệm thu cập nhật
-- [ ] `/change-review` không còn mục Nghiêm trọng
+- [x] Hồi quy đạt 344 ca SQLite thường và 1 ca CLIP thật chạy riêng từ cache. PostgreSQL đạt 346 ca, 3 bỏ qua. Ca PostgreSQL bảo vệ ảnh lịch sử được chạy lại sau review và đạt.
+- [x] `npm test` 104 đạt, `typecheck`, `lint`, `build` đạt; cập nhật `app/static/dist`; `node --check app/static/js/app.js` và `ruff check` đạt.
+- [x] Hai bài E2E chuẩn qua, checklist cấu trúc 37/37. Bài Chrome bổ sung qua.
+- [x] Lịch sử đơn, khóa/mở và xử lý lỗi gợi ý kiểm tra trên Chrome desktop 1440 px và 390 px.
+- [x] Sao lưu đã tạo và thử khôi phục vào cụm riêng. Migration trên `hyma` chờ duyệt.
+- [x] Revision `0030` chạy hai lần trên bản sao, giữ nguyên nội dung tám bảng và để NULL các cột mới của dữ liệu cũ.
+- [x] Kết quả đánh giá trước/sau lọc, năm seed và ModelRun #45 của bản sao lưu riêng, đối chiếu với run #44.
+- [x] README, `overview.md`, `recommender.md` và [báo cáo nghiệm thu 15 tiêu chí](../../docs/acceptance/nghiem-thu-2-vai-tro-2026-12-07.md) cập nhật.
+- [x] Review đối chiếu phân quyền, thu hồi phiên, migration, ảnh dòng đơn, lọc sự kiện và gợi ý. Đã bổ sung bảo vệ ảnh lịch sử. Không còn phát hiện nghiêm trọng trong phạm vi thay đổi.
 
 ## Phụ lục A — Phân tích mục 15 (tín hiệu mua cho CF + CLIP)
 
@@ -311,7 +311,7 @@ Sai lệch còn lại (đơn hủy vẫn tính) được nêu rõ thành giới 
 
 ## Decisions
 
-Đề xuất, **chờ chủ dự án chốt**:
+Chủ dự án đã phê duyệt toàn bộ D1–D7 ngày 07/12/2026. Phạm vi phê duyệt bao gồm mã nguồn và kiểm thử cô lập. Mỗi thao tác ghi vào PostgreSQL `hyma` cần một xác nhận riêng sau khi thông báo câu lệnh, dữ liệu chịu tác động và cách sao lưu/khôi phục.
 
 | # | Câu hỏi | Đề xuất |
 | --- | --- | --- |
@@ -325,7 +325,16 @@ Sai lệch còn lại (đơn hủy vẫn tính) được nêu rõ thành giới 
 
 | Ngày | Quyết định | Người chốt |
 | --- | --- | --- |
+| 07/12/2026 | D1 — Giữ NULL cho snapshot đơn cũ, đọc catalog và trả `snapshot: false`. | Chủ dự án |
+| 07/12/2026 | D2 — Chỉ khóa/mở tài khoản `user`. | Chủ dự án |
+| 07/12/2026 | D3 — Chặn vai trò cũ, giữ dấu vết, chờ chọn vai trò thủ công và cập nhật ca kiểm thử tương ứng. | Chủ dự án |
+| 07/12/2026 | D4 — Áp dụng phương án A + B, hoãn C và D. | Chủ dự án |
+| 07/12/2026 | D5 — Chạy đánh giá trước/sau, tạo ModelRun mới và chạy robustness; giữ run #44 để so sánh. Chủ dự án xem kết quả trước khi quyết định cập nhật luận văn. Ghi ModelRun trên `hyma` phải được duyệt riêng. | Chủ dự án |
+| 07/12/2026 | D6 — Dừng ghi tương tác và event gợi ý mới của admin, giữ dòng cũ và lọc khi đọc. | Chủ dự án |
+| 07/12/2026 | D7 — Tạo commit mốc sau khi kiểm tra tệp nhạy cảm. | Chủ dự án |
 
 ## Progress log
 
 - 2026-12-07: Tạo plan (draft) sau khi khảo sát mã: auth, tài khoản quản trị, checkout/serialize đơn, các điểm đọc/ghi tương tác, trang gợi ý, script E2E, mẫu revision. Chưa sửa mã, chưa chạy migration.
+- 2026-12-07: Codex đối chiếu kế hoạch với mã hiện tại, tạo commit mốc `29dfbbb` và ghi D1–D7 đã duyệt. Đánh giá và migration trong đợt này dùng bản sao riêng. Các thao tác ghi trên `hyma` chờ xác nhận riêng.
+- 2026-12-07: Triển khai G1–G6 trong mã nguồn, bao gồm chặn xóa ảnh tải lên còn được lịch sử dòng đơn tham chiếu. Bản sao PostgreSQL đã nhận ModelRun #45 và chạy revision 0030 hai lần. Báo cáo nghiệm thu ghi kết quả G7 và các bước trên `hyma` đang chờ xác nhận. Trạng thái `approved` giữ tới khi chốt triển khai trên `hyma`.

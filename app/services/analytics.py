@@ -5,6 +5,7 @@ from collections import Counter, defaultdict
 from datetime import date, datetime, timedelta
 from sqlalchemy import func, select
 from app.models import Brand, Category, Interaction, ModelEvaluation, Order, OrderItem, Product, ProductVariant, RecEvent, User, now
+from app.repositories.interactions import public_rec_events, shopper_only
 from app.services.local_time import OFFSET, day_start_utc, local_date
 
 ATTRIBUTION_WINDOW = timedelta(hours=24)
@@ -16,8 +17,9 @@ def recommendation_sales(db, sales, since):
     Returns (ordered_at, amount, slot of the latest such click) for each line that qualifies."""
     if not sales: return []
     clicks = defaultdict(list)
-    for user_id, product_id, created, slot in db.execute(select(RecEvent.user_id, RecEvent.product_id, RecEvent.created_at, RecEvent.slot).where(
-            RecEvent.event == 'click', RecEvent.user_id.is_not(None), RecEvent.created_at >= since - ATTRIBUTION_WINDOW).order_by(RecEvent.id)):
+    clicks_query = select(RecEvent.user_id, RecEvent.product_id, RecEvent.created_at, RecEvent.slot).where(
+        RecEvent.event == 'click', RecEvent.user_id.is_not(None), RecEvent.created_at >= since - ATTRIBUTION_WINDOW).order_by(RecEvent.id)
+    for user_id, product_id, created, slot in db.execute(public_rec_events(clicks_query)):
         clicks[(user_id, product_id)].append((created, slot))
     found = []
     for user_id, product_id, ordered_at, amount in sales:
@@ -29,8 +31,9 @@ def recommendation_sales(db, sales, since):
 
 def shop_analytics(db, days=30):
     since = now() - timedelta(days=days)
-    stage_users = dict(db.execute(select(Interaction.interaction_type, func.count(Interaction.user_id.distinct()))
-                                  .where(Interaction.created_at >= since).group_by(Interaction.interaction_type)).all())
+    stages = select(Interaction.interaction_type, func.count(Interaction.user_id.distinct())).where(
+        Interaction.created_at >= since).group_by(Interaction.interaction_type)
+    stage_users = dict(db.execute(shopper_only(stages)).all())
     funnel = [{'stage': stage, 'users': stage_users.get(stage, 0)} for stage in ['view', 'favorite', 'cart', 'purchase']]
     placed = db.execute(select(Order.id, Order.created_at, Order.status, Order.total_amount, Order.payment_method,
                                Order.voucher_code, Order.discount_amount, Order.shipping_fee)
@@ -98,11 +101,11 @@ EXPORTS = {
                order_export_rows),
     'products': (['ID', 'Tên', 'Danh mục', 'Thương hiệu', 'Giá', 'Giá gốc', 'Màu', 'Phong cách', 'Mùa', 'Tồn kho', 'Đang bán'],
                  lambda db: ((*row[:-1], 'có' if row[-1] else 'không') for row in product_export_rows(db))),
-    'interactions': (['ID', 'Người dùng', 'Sản phẩm', 'Loại', 'Trọng số', 'Mô phỏng', 'Thời điểm'],
-                     lambda db: ((*row[:5], 'có' if row[5] else 'không', row[6]) for row in db.execute(
+    'interactions': (['ID', 'Người dùng', 'Sản phẩm', 'Loại', 'Trọng số', 'Mô phỏng', 'Thời điểm', 'Nội bộ'],
+                      lambda db: ((*row[:5], 'có' if row[5] else 'không', row[6], 'có' if row[7] else 'không') for row in db.execute(
                          select(Interaction.id, Interaction.user_id, Interaction.product_id, Interaction.interaction_type,
-                                Interaction.interaction_weight, Interaction.simulated, Interaction.created_at)
-                         .order_by(Interaction.id).execution_options(yield_per=2000)))),
+                                 Interaction.interaction_weight, Interaction.simulated, Interaction.created_at, User.role == 'admin')
+                          .join(User, User.id == Interaction.user_id).order_by(Interaction.id).execution_options(yield_per=2000)))),
     'evaluations': (['Lượt chạy', 'Mô hình', 'K', 'Precision', 'Recall', 'NDCG', 'Hit Rate', 'Coverage', 'ms'],
                     lambda db: ([e.run_id, e.model_name, e.k, round(e.precision_at_k, 5), round(e.recall_at_k, 5), round(e.ndcg_at_k, 5),
                                  round(e.hit_rate_at_k, 5), round(e.coverage, 5), round(e.inference_time_ms, 4)]
@@ -129,7 +132,7 @@ SHEET_NAMES = {'orders': 'Đơn hàng', 'products': 'Sản phẩm', 'interaction
 SHEET_FORMATS = {
     'orders': ('center', 'datetime', 'text', 'text', 'text', 'center', 'text', 'center', 'money', 'money', 'money'),
     'products': ('id', 'text', 'text', 'text', 'money', 'money', 'text', 'text', 'center', 'count', 'center'),
-    'interactions': ('id', 'id', 'id', 'text', 'weight', 'center', 'timestamp'),
+    'interactions': ('id', 'id', 'id', 'text', 'weight', 'center', 'timestamp', 'center'),
     'evaluations': ('id', 'text', 'id', 'score', 'score', 'score', 'score', 'score', 'ms'),
     'rec_events': ('id', 'id', 'text', 'text', 'text', 'id', 'text', 'id', 'center', 'timestamp'),
 }

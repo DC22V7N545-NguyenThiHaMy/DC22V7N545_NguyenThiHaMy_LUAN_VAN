@@ -6,7 +6,7 @@ from datetime import timedelta
 from argon2 import PasswordHasher
 from argon2.exceptions import VerificationError, InvalidHashError
 from fastapi import Depends, HTTPException, Request, Response
-from sqlalchemy import delete
+from sqlalchemy import delete, update
 from sqlalchemy.orm import Session as DBSession
 from app.database import get_db
 from app.models import User, Session, now
@@ -45,7 +45,26 @@ def verify_password(password, encoded):
     except (VerificationError, InvalidHashError):
         return False
 
+def account_block(user):
+    if user.role not in ('user', 'admin'):
+        return 'pending'
+    return 'locked' if user.locked_at is not None else None
+
+
+def require_active_account(user):
+    block = account_block(user)
+    if block:
+        message = ('Tài khoản của bạn đã bị khóa. Vui lòng liên hệ cửa hàng.'
+                   if block == 'locked' else 'Tài khoản của bạn đang chờ quản trị viên xét duyệt.')
+        raise HTTPException(403, {'code': f'account_{block}', 'message': message})
+
+
 def start_session(db, user, response: Response, request: Request | None = None):
+    # Serialize session creation with locking and role changes on PostgreSQL.
+    account = db.get(User, user.id, populate_existing=True, with_for_update={'of': User})
+    if not account:
+        raise HTTPException(401, 'Tài khoản không còn tồn tại.')
+    require_active_account(account)
     token = secrets.token_urlsafe(48)
     agent = (request.headers.get('user-agent', '') if request else '')[:300]
     db.add(Session(token_hash=hashlib.sha256(token.encode()).hexdigest(), user_id=user.id, expires_at=now() + timedelta(days=settings.session_days),
@@ -59,11 +78,16 @@ def optional_user(request: Request, db: DBSession = Depends(get_db)):
         return None
     session = db.get(Session, hashlib.sha256(token.encode()).hexdigest())
     if session and session.expires_at > now():
-        # "Last used" on the device list; written at most every few minutes so ordinary browsing does not write each request.
+        user = db.get(User, session.user_id)
+        if not user or account_block(user):
+            return None
+        # The session may have been revoked on another request before this update.
         if not session.last_seen_at or now() - session.last_seen_at > SEEN_EVERY:
-            session.last_seen_at = now()
+            changed = db.execute(update(Session).where(Session.token_hash == session.token_hash).values(last_seen_at=now()))
             db.commit()
-        return db.get(User, session.user_id)
+            if changed.rowcount != 1:
+                return None
+        return user
     return None
 
 SEEN_EVERY = timedelta(minutes=5)

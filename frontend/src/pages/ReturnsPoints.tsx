@@ -83,7 +83,7 @@ export function ReturnForm({ order, onDone }: { order: Order; onDone: () => void
               <label className="return-line-pick">
                 <input type="checkbox" checked={!!line} onChange={event => toggle(id, event.currentTarget.checked)} />
                 <Img src={item.thumbnail} alt="" sizes="48px" />
-                <span><b>{item.name}</b><small>Size {item.size} · {money(item.unit_price)}{left < item.quantity ? ` · còn ${left} có thể đổi trả` : ''}</small></span>
+                <span><b>{item.name}</b><small>Size {item.size}{item.color ? ` · ${item.color}` : ''} · {money(item.unit_price)}{left < item.quantity ? ` · còn ${left} có thể đổi trả` : ''}</small></span>
               </label>
               {line && (
                 <span className="return-line-options">
@@ -189,7 +189,7 @@ export function ReturnsPage() {
               <ReturnProgress request={r} />
               {r.items.map(line => (
                 <div key={line.order_item_id} className="order-line"><Img src={line.thumbnail} alt={line.name} sizes="64px" />
-                  <div>{line.name}<br /><span>Size {line.size}{line.new_size ? ` → ${line.new_size}` : ''} · SL {line.quantity} · {money(line.unit_price)}</span></div></div>
+                  <div>{line.name}<br /><span>Size {line.size}{line.new_size ? ` → ${line.new_size}` : ''}{line.color ? ` · ${line.color}` : ''} · SL {line.quantity} · {money(line.unit_price)}</span></div></div>
               ))}
               <dl className="return-facts">
                 <div><dt>Lý do</dt><dd>{r.reason_label}{r.note ? ` · ${r.note}` : ''}</dd></div>

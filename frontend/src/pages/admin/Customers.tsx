@@ -16,6 +16,7 @@ import { segmentsOf, VIP_SPEND } from './segments';
  *  optional and, when set, signs the person out everywhere. Passwords are never shown. */
 function UserForm({ account, onSaved }: { account: AdminUser | null; onSaved: () => void }) {
   const { toast, closeModal } = useApp();
+  const pendingReview = account?.account_state === 'pending_review';
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -24,7 +25,7 @@ function UserForm({ account, onSaved }: { account: AdminUser | null; onSaved: ()
     setBusy(true); setError('');
     try {
       await api(account ? `/admin/users/${account.id}` : '/admin/users', { method: account ? 'PUT' : 'POST', body: {
-        full_name: v.full_name, email: v.email, username: v.username || null, phone: v.phone || null, role: v.role, password: v.password || null,
+        full_name: v.full_name, email: v.email, username: v.username || null, phone: v.phone || null, role: v.role || null, password: v.password || null,
       } });
       toast(account ? 'Đã lưu thay đổi tài khoản.' : 'Đã tạo tài khoản.');
       closeModal(); onSaved();
@@ -43,13 +44,48 @@ function UserForm({ account, onSaved }: { account: AdminUser | null; onSaved: ()
         <div className="field"><label htmlFor="u-phone">Số điện thoại</label><input id="u-phone" name="phone" type="tel" placeholder="Không bắt buộc" defaultValue={account?.phone ?? ''} pattern="0[0-9]{9,10}" title="10–11 chữ số, bắt đầu bằng 0" /></div>
       </div>
       <div className="field-row">
-        <div className="field"><label htmlFor="u-role">Vai trò</label><select id="u-role" name="role" defaultValue={account?.role === 'admin' ? 'admin' : 'user'}>
+        <div className="field"><label htmlFor="u-role">Vai trò</label><select id="u-role" name="role" defaultValue={pendingReview ? '' : account?.role ?? 'user'}>
+          {pendingReview && <option value="">Giữ vai trò cũ ({account?.stored_role})</option>}
           <option value="user">Khách hàng</option><option value="admin">Quản trị viên</option></select></div>
         <div className="field"><label htmlFor="u-password">{account ? 'Mật khẩu mới' : 'Mật khẩu'}</label>
           <input id="u-password" name="password" type="password" autoComplete="new-password" minLength={8} maxLength={128} required={!account} placeholder={account ? 'Để trống nếu giữ nguyên' : 'Ít nhất 8 ký tự'} /></div>
       </div>
       <div className="form-error" role="alert">{error}</div>
       <button type="submit" className={`button primary wide${account ? ' form-save' : ''}`} disabled={busy} aria-busy={busy || undefined}>{busy ? 'Đang lưu…' : <>{account ? 'Lưu thay đổi' : 'Tạo tài khoản'} <Icon name="check" /></>}</button>
+    </form>
+  );
+}
+
+function AccountLockForm({ account, onSaved }: { account: AdminUser; onSaved: () => void }) {
+  const { toast, closeModal } = useApp();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const action = account.locked ? 'Mở khóa' : 'Khóa';
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const reason = String(new FormData(event.currentTarget).get('reason') ?? '').trim();
+    setBusy(true);
+    setError('');
+    try {
+      await api(`/admin/users/${account.id}/${account.locked ? 'unlock' : 'lock'}`, {
+        method: 'POST', body: account.locked ? undefined : { reason },
+      });
+      toast(account.locked ? 'Đã mở khóa tài khoản.' : 'Đã khóa tài khoản và đăng xuất các phiên đang mở.');
+      closeModal();
+      onSaved();
+    } catch (err) {
+      setError(errorMessage(err));
+      setBusy(false);
+    }
+  }
+  return (
+    <form className="admin-form user-form" onSubmit={submit}>
+      <h2>{action} tài khoản {account.email}?</h2>
+      {account.locked
+        ? <p className="modal-note">{account.locked_reason ? `Lý do khóa: ${account.locked_reason}` : 'Khách hàng có thể đăng nhập lại sau khi mở khóa.'}</p>
+        : <div className="field"><label htmlFor="u-lock-reason">Lý do khóa</label><input id="u-lock-reason" name="reason" required maxLength={200} /></div>}
+      {error && <p className="form-error" role="alert">{error}</p>}
+      <button className="button primary" type="submit" disabled={busy} aria-busy={busy || undefined}>{busy ? 'Đang lưu…' : `Xác nhận ${action.toLowerCase()}`}</button>
     </form>
   );
 }
@@ -81,6 +117,8 @@ const CUSTOMER_TABS: { key: string; label: string; icon: string; test: (u: Admin
   { key: 'vip', label: 'Khách hàng VIP', icon: 'award', test: u => segmentsOf(u.kept_orders ?? 0, u.spent ?? 0, u.last_order_at ?? null).includes('vip'),
     detail: `Chi tiêu từ ${money(VIP_SPEND)} trên các đơn chưa hủy.` },
 ];
+
+const LOCKED_TAB = { key: 'bi-khoa', label: 'Tài khoản bị khóa', test: (u: AdminUser) => !!u.locked };
 
 interface CustomerReview { id: number; email: string; product_name: string; rating: number; comment: string; created_at: string; simulated: boolean }
 
@@ -132,7 +170,8 @@ export function UsersSection() {
   if (!all) return <SectionLoading />;
   const customerView = tab !== 'quan-tri';
   const shoppers = all.filter(u => u.role !== 'admin');
-  const customerTab = CUSTOMER_TABS.find(t => t.key === tab) ?? CUSTOMER_TABS[0];
+  const customerTab = tab === LOCKED_TAB.key ? { ...LOCKED_TAB, detail: 'Khách hàng bị khóa cần được mở khóa để đăng nhập lại.' }
+    : CUSTOMER_TABS.find(t => t.key === tab) ?? CUSTOMER_TABS[0];
   const current = USER_TABS.find(t => t.key === tab) ?? USER_TABS[0];
   const users = customerView ? shoppers.filter(u => customerTab.test(u, now) && current.test(u)) : all.filter(current.test);
   const edit = (u: AdminUser | null) => showModal(<UserForm account={u} onSaved={reload} />, true);
@@ -159,7 +198,9 @@ export function UsersSection() {
         ))}
         <A href="/quan-tri/nhom-khach"><Icon name="layers" /><span>Phân nhóm</span></A>
         <A href="/quan-tri/thanh-vien"><Icon name="ticket" /><span>Thành viên</span></A>
-        <div className="admin-section-tool-unavailable"><Icon name="shield" /><span>Tài khoản bị khóa<small>Chưa hỗ trợ</small></span></div>
+        <A href={`${CUSTOMER_PATH}?loc=${LOCKED_TAB.key}`} aria-current={tab === LOCKED_TAB.key ? 'page' : undefined}>
+          <Icon name="shield" /><span>{LOCKED_TAB.label}<small>{num(shoppers.filter(LOCKED_TAB.test).length)} khách</small></span>
+        </A>
       </nav>}
       {customerView && customerTab.detail && <p className="form-hint">{customerTab.detail}</p>}
       {(!customerView || customerTab.key === 'tat-ca') && <FilterTabs label="Lọc người dùng" current={current.key} tabs={USER_TABS.map(t => ({
@@ -174,11 +215,19 @@ export function UsersSection() {
           sortCell(u.name || u.email, <span className="user-cell"><span className="user-avatar" aria-hidden="true">{initials(u.name || u.email)}</span><span><b>{u.name}</b><small>{u.email}</small></span></span>),
           customerView ? sortCell(u.phone ?? '', u.phone || '—') : 'Quản trị viên',
           u.simulated ? <span className="status-pill">Mô phỏng</span> : 'Đăng ký thật',
-          <span className="user-status">{u.email_verified ? <span className="status-pill completed">Đã xác minh email</span> : <span className="status-pill">Chưa xác minh</span>}
+          <span className="user-status">{u.account_state === 'pending_review' ? <span className="status-pill">Chờ xét duyệt</span>
+            : u.locked ? <span className="status-pill" title={u.locked_reason ?? undefined}>Đã khóa</span>
+            : u.email_verified ? <span className="status-pill completed">Đã xác minh email</span> : <span className="status-pill">Chưa xác minh</span>}
             {(u.google_linked || u.facebook_linked) && <small>{[u.google_linked && 'Google', u.facebook_linked && 'Facebook'].filter(Boolean).join(' · ')}</small>}</span>,
           sortCell(u.orders ?? 0, num(u.orders ?? 0)), sortDateCell(u.created_at),
           <>{customerView && <IconAction kind="view" label={`Xem hồ sơ ${u.email}`} onClick={() => showModal(<CustomerProfile customer={u} />, false, 'Hồ sơ khách hàng')} />}
             <IconAction kind="edit" label={`Sửa tài khoản ${u.email}`} data-edit-user={u.id} onClick={() => edit(u)} />
+            {u.role === 'user' && u.account_state !== 'pending_review' && (
+              <button type="button" className="icon-action is-edit" aria-label={`${u.locked ? 'Mở khóa' : 'Khóa'} tài khoản ${u.email}`}
+                title={u.locked ? 'Mở khóa tài khoản' : 'Khóa tài khoản'} onClick={() => showModal(<AccountLockForm account={u} onSaved={reload} />, true)}>
+                <Icon name={u.locked ? 'return' : 'shield'} />
+              </button>
+            )}
             <IconAction kind="delete" label={`Xóa tài khoản ${u.email}`} data-delete-user={u.id} disabled={!!blocked} reason={blocked || undefined} onClick={() => remove(u)} /></>,
         ];
       })} />
@@ -257,7 +306,7 @@ export function InteractionsSection() {
         ) : <SectionLoading /> },
         { id: 'su-kien', label: 'Bảng sự kiện', count: events.length, content: () => (
           <Table cards headers={['Người dùng', 'Sản phẩm', 'Hành vi', 'Trọng số', 'Nguồn', 'Ngày']} searchLabel="Tìm theo người dùng hoặc sản phẩm" search={events.map(e => `${e.user} ${e.product}`)} rows={events.map(e => [
-            sortCell(e.user), sortCell(e.product), sortCell(eventLabels[e.type]), sortCell(e.weight), sortCell(e.simulated ? 'Mô phỏng' : 'Ứng dụng'), sortDateCell(e.created_at),
+            sortCell(e.user), sortCell(e.product), sortCell(eventLabels[e.type]), sortCell(e.weight), sortCell(e.internal ? 'Nội bộ' : e.simulated ? 'Mô phỏng' : 'Ứng dụng'), sortDateCell(e.created_at),
           ])} />
         ) },
       ]} />

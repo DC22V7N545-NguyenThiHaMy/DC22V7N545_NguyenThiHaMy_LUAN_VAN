@@ -10,7 +10,10 @@ def automated(request):
     A bot that hides itself is not caught: this keeps honest automation out, it is not bot protection."""
     return request is not None and request.headers.get('x-automation') == '1'
 
-def record(db, user_id, product_id, kind):
+def record(db, user, product_id, kind):
+    if user.role == 'admin':
+        return
+    user_id = user.id
     # Debounce refreshes/repeated actions without suppressing separate purchases.
     if kind != 'purchase':
         recent = db.scalar(select(Interaction.id).where(Interaction.user_id == user_id, Interaction.product_id == product_id,

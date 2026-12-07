@@ -1,9 +1,12 @@
 from alembic.config import Config
 from alembic.script import ScriptDirectory
 from sqlalchemy import create_engine, inspect, text
+from sqlalchemy.orm import Session
 from app.config import ROOT
 from app.database import Base
+from app.models import Order, OrderItem, ProductVariant, User
 from app.services.migrations import upgrade_database
+from app.services.seed import seed
 
 def head():
     config = Config(str(ROOT / 'alembic.ini'))
@@ -25,6 +28,36 @@ def test_upgrade_is_idempotent(tmp_path):
     upgrade_database(engine)
     upgrade_database(engine)
     assert version(engine) == head()
+
+
+def test_upgrade_0030_preserves_existing_accounts_and_order_lines(tmp_path):
+    engine = create_engine('sqlite:///' + (tmp_path / 'pre-0030.db').as_posix())
+    upgrade_database(engine)
+    with Session(engine) as db:
+        seed(db)
+        buyer = db.query(User).filter_by(role='user').first()
+        variant = db.query(ProductVariant).first()
+        order = Order(user_id=buyer.id, total_amount=123000, full_name='Khách cũ', phone='0900000000', address='Địa chỉ cũ')
+        order.items.append(OrderItem(product_variant_id=variant.id, quantity=1, unit_price=123000))
+        db.add(order)
+        db.commit()
+        account_id, line_id = buyer.id, order.items[0].id
+    with engine.begin() as connection:
+        for table, columns in {'users': ('locked_at', 'locked_reason'),
+                               'order_items': ('product_name', 'product_thumbnail', 'product_size', 'product_color')}.items():
+            for column in columns:
+                connection.execute(text(f'ALTER TABLE {table} DROP COLUMN {column}'))
+        connection.execute(text("UPDATE alembic_version SET version_num='0029'"))
+    upgrade_database(engine)
+    upgrade_database(engine)
+    assert version(engine) == '0030'
+    with Session(engine) as db:
+        buyer = db.get(User, account_id)
+        line = db.get(OrderItem, line_id)
+        assert buyer.role == 'user' and buyer.locked_at is None and buyer.locked_reason is None
+        assert line.order_id and line.product_variant_id and (line.quantity, line.unit_price) == (1, 123000)
+        assert all(value is None for value in (line.product_name, line.product_size, line.product_color, line.product_thumbnail))
+    engine.dispose()
 
 def test_existing_database_without_alembic_is_adopted(tmp_path):
     engine = create_engine('sqlite:///' + (tmp_path / 'legacy.db').as_posix())

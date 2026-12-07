@@ -144,6 +144,14 @@ Banner trang chủ và trang **Dành riêng cho bạn** được thiết kế ri
   - **Xuất Excel (.xlsx)**. Nút **Xuất toàn bộ Excel** ở Tổng quan tải báo cáo theo quyền của tài khoản, gồm thống kê theo kỳ và các bảng chi tiết như Danh mục, Thương hiệu, Kho, Đơn hàng, Khách hàng, Marketing và AI. Nút **Xuất Excel** ở từng mục tạo một trang tính cho mục đang mở. Ví dụ, Danh mục con chỉ xuất các danh mục con đang được lọc. Các bảng đơn hàng, sản phẩm, tương tác, đánh giá mô hình và sự kiện gợi ý vẫn có file CSV ở Tổng quan.
 - Migration 0004, 0005 và 0006 thêm các bảng và cột trên. Các migration chỉ thêm, không sửa dữ liệu cũ: mỗi đơn cũ được thêm một mốc đầu tiên trên dòng thời gian, `shipping_fee` được tính lại từ số tiền đã lưu, và `payment_ref` (mã link payOS gần nhất, dùng khi kiểm tra đơn sắp hết hạn) để trống cho đơn cũ.
 
+## Hai vai trò và dữ liệu gợi ý (07/12/2026)
+
+- Quản trị viên quản lý sản phẩm, danh mục, tồn kho và đơn hàng. Trang Khách hàng hỗ trợ khóa/mở tài khoản có nhật ký. Khóa thu hồi toàn bộ phiên. Tài khoản mang vai trò cũ chờ quản trị chọn vai trò, vẫn giữ giá trị và liên kết cũ tới khi có lựa chọn rõ ràng.
+- Revision 0030 bổ sung trường khóa tài khoản và tên, ảnh, size, màu sản phẩm tại lúc đặt. Đơn cũ tiếp tục hiển thị từ catalog với `snapshot: false`. Đơn mới dùng dữ liệu lúc đặt trong lịch sử khách, quản trị và đổi trả.
+- Tương tác của quản trị viên được loại khỏi huấn luyện, đánh giá và báo cáo hành vi. Các dòng lịch sử vẫn đọc được trong bản xuất thô với cờ nội bộ. Bản sao lưu ngày 07/12 có **85.214** tương tác, gồm **85.004** dòng mô phỏng, **145** dòng không mô phỏng của quản trị và **65** dòng không mô phỏng của khách.
+- Tín hiệu `purchase` là **đặt đơn thành công (ý định mua mạnh)**. Mỗi đơn ghi tối đa một tín hiệu cho mỗi sản phẩm, dù mua nhiều size. Thanh toán trực tuyến có thể hoàn tất sau mốc ghi. Hủy hay hết hạn giữ lại tín hiệu đã ghi.
+- Đánh giá trước/sau lọc và kết quả năm seed được lưu riêng. Báo cáo ghi rõ môi trường kiểm thử, so sánh với run #44 và các thao tác trên `hyma` cần duyệt. [Nghiệm thu hai vai trò](docs/acceptance/nghiem-thu-2-vai-tro-2026-12-07.md)
+
 ## CLIP thật và chuẩn bị mô hình
 
 ```powershell
@@ -342,7 +350,7 @@ Kết luận cập nhật:
 
 ### Cập nhật 06/12/2026: 3.000 khách mô phỏng
 
-Thêm khách **1.501–3.000** vào database `hyma` bằng cùng bộ sinh (`simulate_shoppers`), cùng seed `11092026` và tham số, trong cùng khung 90 ngày với đợt đầu (30/08–28/11/2026). Đây là phần tiếp theo của cùng chuỗi ngẫu nhiên, nên độ phổ biến theo vị trí sản phẩm giống đợt đầu; không xóa hay sửa khách cũ. Tổng **3.054 khách, 85.153 tương tác**; vẫn là **dữ liệu mô phỏng** (149 tương tác thật). Mục `expanded_behaviour_v3` trong bảng `settings` ghi `users = 3000` và hai đợt. Sao lưu: `data/hyma-backup-truoc-tang-3000-khach-2026-12-06.dump`. Cấu hình giữ nguyên (preset `shop`, α = 0,75); trên tập kiểm định α = 0,5 đạt 0,163 so với 0,162 của α = 0,75, chênh quá nhỏ nên không chọn lại.
+Thêm khách **1.501–3.000** vào database `hyma` bằng cùng bộ sinh (`simulate_shoppers`), cùng seed `11092026` và tham số, trong cùng khung 90 ngày với đợt đầu (30/08–28/11/2026). Đây là phần tiếp theo của cùng chuỗi ngẫu nhiên, nên độ phổ biến theo vị trí sản phẩm giống đợt đầu; không xóa hay sửa khách cũ. Tại run #44, tập dữ liệu có **85.153 tương tác**, trong đó 149 dòng mang cờ không mô phỏng. Con số 149 chưa phân loại người thực hiện. Mục `expanded_behaviour_v3` trong bảng `settings` ghi `users = 3000` và hai đợt. Bản sao lưu đợt này ở `data/hyma-backup-truoc-tang-3000-khach-2026-12-06.dump`. Cấu hình giữ nguyên (preset `shop`, α = 0,75). Trên tập kiểm định α = 0,5 đạt 0,163 so với 0,162 của α = 0,75, nên giữ cấu hình.
 
 **Kết quả test** (tác vụ #44, `artifacts/evaluation-2026-12-06-3000-khach.json`): 3.053 người dùng test, 80.575 tương tác train, K = 10, KTC 95% bootstrap.
 

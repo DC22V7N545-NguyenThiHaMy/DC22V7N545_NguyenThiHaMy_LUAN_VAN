@@ -56,6 +56,8 @@ function oauthMessage(provider: 'Google' | 'Facebook', result: string) {
     state: `Phiên đăng nhập ${provider} đã hết hạn hoặc không hợp lệ. Vui lòng thử lại.`,
     unverified: `Tài khoản ${provider} này chưa xác minh email.`,
     noemail: `Tài khoản ${provider} chưa chia sẻ email. Hãy cho phép quyền email rồi thử lại.`,
+    locked: 'Tài khoản của bạn đã bị khóa. Vui lòng liên hệ cửa hàng.',
+    pending: 'Tài khoản của bạn đang chờ quản trị viên xét duyệt.',
     error: `Chưa kết nối được ${provider}. Vui lòng thử lại sau.`,
   };
   return messages[result] || messages.error;

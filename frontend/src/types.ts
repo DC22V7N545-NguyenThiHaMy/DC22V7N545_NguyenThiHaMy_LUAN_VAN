@@ -75,7 +75,7 @@ export interface LookItem extends Product { slot: string }
 export interface Look { id: number; number: number; title: string; audience: string | null; style: string; season: string; items: LookItem[]; total: number; status: 'clip' | 'rules'; cutout?: string | null }
 export interface LookPage { looks: Look[]; message: string }
 
-export interface OrderItem { id?: number; product_id?: number; name: string; thumbnail: string; size: string; quantity: number; unit_price: number }
+export interface OrderItem { id?: number; product_id?: number; name: string; thumbnail: string; size: string; color?: string; quantity: number; unit_price: number; snapshot?: boolean }
 export interface OrderEvent { status: string; note: string; created_at: string; kind?: 'order' | 'payment' | 'return' | null }
 export interface Order {
   id: number; total: number; status: string; full_name: string; phone: string; address: string; created_at: string; items: OrderItem[];
@@ -88,14 +88,14 @@ export interface Order {
   return_until?: string | null; return_open?: boolean; returnable?: Record<string, number>; sizes?: Record<string, { size: string; in_stock: boolean }[]>;
 }
 export interface AdminOrder extends Order {
-  items: (OrderItem & { color?: string; design_code?: string | null })[];
+  items: (OrderItem & { design_code?: string | null })[];
   customer_email?: string | null;
   transaction_code?: string;
   payment_link_code?: string | null;
   return_requests?: { id: number; status: ReturnStatus }[];
 }
 export type ReturnStatus = 'Chờ duyệt' | 'Đã duyệt' | 'Đã nhận hàng trả' | 'Đã hoàn tiền' | 'Đã đổi hàng' | 'Từ chối' | 'Đã rút';
-export interface ReturnLine { order_item_id: number; name: string; thumbnail: string; size: string; new_size: string | null; quantity: number; unit_price: number }
+export interface ReturnLine { order_item_id: number; name: string; thumbnail: string; size: string; color?: string; new_size: string | null; quantity: number; unit_price: number; snapshot?: boolean }
 export interface ReturnRequest {
   id: number; order_id: number; kind: 'exchange' | 'refund'; kind_label: string; reason: string; reason_label: string; note: string; image: string | null;
   status: ReturnStatus; refund_amount: number; admin_note: string; items: ReturnLine[]; simulated_refund: boolean; next: ReturnStatus[]; created_at: string; updated_at: string;
@@ -252,9 +252,10 @@ export interface Overview {
 }
 export interface NewsletterSubscriber { id: number; email: string; user_id: number | null; created_at: string }
 export interface AdminUser { id: number; name: string; email: string; username: string | null; phone: string | null; email_verified: boolean; google_linked: boolean; facebook_linked: boolean; role: User['role']; simulated: boolean; created_at: string; orders?: number;
+  locked?: boolean; locked_at?: string | null; locked_reason?: string | null; account_state?: 'active' | 'locked' | 'pending_review'; stored_role?: string | null;
   /** Orders not cancelled, their money and the last of them (customer groups, plan 2026-12-05-admin-backlog-m). */
   kept_orders?: number; spent?: number; last_order_at?: string | null }
-export interface AdminEvent { id: number; user: string; product: string; type: string; weight: number; simulated: boolean; created_at: string }
+export interface AdminEvent { id: number; user: string; product: string; type: string; weight: number; simulated: boolean; internal?: boolean; created_at: string }
 export interface ModelConfig {
   engine: string; gamma: number; markov_weight: number; text_weight: number; image_weight: number; cold_ramp: boolean; mmr_lambda: number;
   als: { factors: number; regularization: number; confidence: number }; ease: { regularization: number }; rp3beta: { alpha: number; beta: number };

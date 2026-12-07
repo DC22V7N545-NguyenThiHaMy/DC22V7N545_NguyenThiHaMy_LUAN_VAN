@@ -3,7 +3,7 @@ from sqlalchemy import create_engine, inspect, text
 
 from app.database import Base
 from app.services.migrations import upgrade_database
-from tests.test_admin_l5 import cleanup, staff
+from tests.test_admin_l5 import cleanup, pending_login, staff
 
 MENU_DEFAULT_HREFS = ['/san-pham?sale=true', '/phoi-do', '/cam-hung', '/danh-rieng-cho-ban', '/gioi-thieu', '/lien-he']
 
@@ -71,11 +71,11 @@ def test_former_stock_clerk_cannot_manage_suppliers_or_read_admin_logs(client):
     """An old Sản phẩm grant cannot give access to suppliers or the admin log."""
     try:
         staff('kho-ncc@hyma.vn', ['san-pham'])
-        login(client, 'kho-ncc@hyma.vn')
-        assert client.post('/api/admin/suppliers', json={'name': 'Nhà cung cấp của kho'}).status_code == 403
-        assert client.get('/api/admin/suppliers').status_code == 403
-        assert client.get('/api/admin/audit').status_code == 403
-        assert client.get('/api/admin/pages').status_code == 403
+        pending_login(client, 'kho-ncc@hyma.vn')
+        assert client.post('/api/admin/suppliers', json={'name': 'Nhà cung cấp của kho'}).status_code == 401
+        assert client.get('/api/admin/suppliers').status_code == 401
+        assert client.get('/api/admin/audit').status_code == 401
+        assert client.get('/api/admin/pages').status_code == 401
     finally:
         cleanup('kho-ncc@hyma.vn')
 

@@ -6,6 +6,7 @@ from sqlalchemy import select
 from app.config import settings
 from app.models import Interaction
 from app.repositories.catalog import active_products
+from app.repositories.interactions import shopper_only
 from .content_recommender import fused_embeddings, content_scores
 from .hybrid_recommender import COLD_START, combine_scores, effective_alpha, get_alpha
 from .model_config import ENGINES, behaviour_model, get_config
@@ -96,7 +97,7 @@ def alpha_sweep(train, ids, vectors, config, k, products):
 def evaluate(db, k=10):
     products = active_products(db)
     ids = [p.id for p in products]
-    rows = list(db.scalars(select(Interaction).order_by(Interaction.created_at, Interaction.id)))
+    rows = list(db.scalars(shopper_only(select(Interaction).order_by(Interaction.created_at, Interaction.id))))
     train, tests = temporal_split(rows)
     if len(tests) < 3:
         raise ValueError('Chưa đủ dữ liệu đánh giá: cần ít nhất 3 người dùng với 3 sản phẩm khác nhau.')

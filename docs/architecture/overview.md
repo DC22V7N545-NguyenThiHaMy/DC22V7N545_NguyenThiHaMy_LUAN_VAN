@@ -43,7 +43,8 @@ Trình duyệt ──► FastAPI (app/main.py)
 | `services/verification.py` | Mã 6 số (lưu SHA-256), hết hạn 10 phút, tối đa 5 lần nhập sai, gửi lại tối thiểu 120 s. Mục đích: `verify`, `reset`, `new-email:<user id>` (đổi email, 05/12/2026; mẫu thư chọn theo phần trước dấu `:`) |
 | `services/mailer.py` | Gửi email qua SMTP (stdlib); chưa cấu hình `SMTP_HOST` thì chỉ ghi log (chế độ dev) |
 | `services/google_oauth.py` | Đổi authorization code lấy thông tin người dùng Google qua `httpx` |
-| `services/interactions.py` | `record()` ghi tương tác có trọng số + debounce |
+| `services/interactions.py`, `repositories/interactions.py` | Ghi tương tác có trọng số, gộp hành động lặp ngắn hạn và loại tài khoản quản trị khỏi đầu vào mô hình, khóa cache và chỉ số hành vi. Xuất dữ liệu thô vẫn giữ cờ nội bộ. |
+| `repositories/orders.py` | `order_line()` đọc chi tiết sản phẩm tại lúc đặt và dùng catalog cho trường không có bản lưu. Dùng chung cho khách, quản trị và đổi trả. `services/media.py` bảo vệ ảnh còn được dòng đơn tham chiếu. |
 | `services/seed.py`, `demo_data.py` | Dữ liệu mẫu idempotent, gắn cờ `simulated` |
 | `services/migrations.py` | `upgrade_database()`: create_all + `migrate()` (ALTER cũ) + Alembic; revision mới nằm ở `db_migrations/versions/` |
 | `services/local_time.py` | Ngày báo cáo theo giờ Việt Nam (UTC+7): `local_today`, `local_date`, `day_start_utc`. Dùng cho Thống kê, biểu đồ doanh thu Tổng quan, danh sách phiếu nhập và biểu đồ tương tác theo ngày; thời điểm vẫn lưu UTC. CF/CLIP vẫn gộp tương tác trùng theo ngày UTC để không đổi đầu vào mô hình |
@@ -96,7 +97,7 @@ Trình duyệt ──► FastAPI (app/main.py)
 
 | Nhóm | Bảng |
 | --- | --- |
-| Người dùng | `users` (tài khoản khách hàng `user` hoặc quản trị viên `admin`), `sessions`, `email_codes`. Dữ liệu `staff_roles` và cột `staff_role_id` của revision 0023 được giữ để tương thích database cũ. |
+| Người dùng | `users` (`user` và `admin` là vai trò hoạt động), `sessions`, `email_codes`. Tài khoản mang vai trò cũ chờ quản trị xét duyệt và bị chặn đăng nhập. Dữ liệu `staff_roles` và `staff_role_id` được giữ. Revision 0030 thêm thời điểm và lý do khóa khách. |
 | Catalog | `categories` (`parent_id`: danh mục cha, hai tầng — revision 0018), `brands`, `collections` + `collection_products` (bộ sưu tập: slug, tên, mô tả, ảnh bìa, bật/tắt, thứ tự; sản phẩm theo `position` — revision 0019), `products` (active, price > 0, `design_code`: các màu của cùng một kiểu dáng là các sản phẩm riêng dùng chung mã — revision 0013; `/api/products/{id}` trả thêm `colors`), `product_images`, `product_variants` (unique product+size+color, stock ≥ 0, `hidden`: size đã bỏ nhưng còn trong đơn hàng, chỉ giữ cho đơn — revision 0012), `stock_receipts` + `stock_receipt_items` (phiếu nhập: ngày nhập, người nhập `created_by` + tên lưu sẵn `created_by_name`, giá nhập/sp có thể trống, giá bán, ghi chú, `simulated`; dòng theo size — revision 0014, kèm một phiếu “Tồn đầu kỳ (mô phỏng)” cho mỗi sản phẩm có tồn, giá nhập ước tính 50% giá bán; từ revision 0027 có `supplier_id` (`ON DELETE SET NULL`) và `supplier_name` chép lúc nhập, phiếu cũ để trống) |
 | Mua sắm | `carts` (1/user), `cart_items` (quantity > 0), `orders`, `order_items` (unit_price chụp lúc mua) |
 | Tín hiệu | `interactions`, `favorites` (unique user+product), `reviews` (unique user+product, rating 1–5, simulated) |
@@ -213,7 +214,8 @@ Quyền: **P** = công khai, **O** = tùy chọn đăng nhập, **U** = cần đ
 | GET/POST · PUT/DELETE | `/api/admin/suppliers` · `/api/admin/suppliers/{id}` | A | nhà cung cấp kèm số phiếu, số lượng, tiền nhập (chỉ phiếu có giá nhập), lần nhập cuối; tạo 201; tên trùng (không phân biệt hoa thường) → 409; số điện thoại / email sai → 422. Xóa nhà cung cấp đã có phiếu → 409 (chỉ ngừng hợp tác bằng PUT `active: false`). Đổi tên không đổi tên trên phiếu cũ. Nhật ký `area` = `supplier` |
 | GET/POST · PUT/DELETE · POST | `/api/admin/pages` · `/api/admin/pages/{slug}` · `/api/admin/pages/{slug}/{publish\|unpublish}` | A | trang thông tin: 4 trang có sẵn sửa được (`status` `original`/`edited`), `ve-chung-toi` và `lien-he` là trang thiết kế riêng (`designed`, sửa → 409), trang tự tạo (`draft`/`published`). Tạo 201, luôn là nháp; slug để trống thì tạo từ tiêu đề, trùng thì thêm `-2`; slug tự gõ đã có hoặc là trang có sẵn → 409. DELETE: trang có sẵn đã sửa thì khôi phục bản gốc (trả trang), trang tự tạo thì xóa; trang đang là bản gốc → 404. Đăng/gỡ trang có sẵn → 409. Nhật ký `area` = `content` |
 | PUT | `/api/admin/article-categories` | A | `{name, new_name}`: đổi tên chuyên mục trên mọi bài có nó; không bài nào → 404 |
-| POST/PUT/DELETE | `/api/admin/users[/{id}]` | A | Tạo, cập nhật và xóa tài khoản. Chỉ nhận `user` hoặc `admin`. Chặn tự xóa, tự hạ quyền, xóa hoặc hạ quyền quản trị viên cuối cùng. Đổi mật khẩu thu hồi các phiên hiện có. |
+| POST/PUT/DELETE | `/api/admin/users[/{id}]` | A | Tạo, cập nhật và xóa tài khoản. Chỉ chấp nhận gán `user` hoặc `admin`. PUT không gửi vai trò thì giữ nguyên giá trị gốc. Chặn tự xóa, tự hạ quyền, xóa hoặc hạ quyền quản trị viên cuối cùng. Đổi mật khẩu hoặc vai trò thu hồi các phiên hiện có. |
+| POST | `/api/admin/users/{id}/lock`, `/api/admin/users/{id}/unlock` | A | Quản trị khóa/mở khách hàng. Khóa cần lý do và thu hồi phiên trong cùng transaction. Cả hai thao tác ghi nhật ký. |
 | GET/POST · PUT/DELETE | `/api/admin/roles` · `/api/admin/roles/{id}` | A | Đường dẫn tương thích. GET trả `{permissions: [], roles: []}`. Các thao tác ghi trả 403. |
 | PATCH | `/api/admin/orders/{id}` | Bán hàng | Luồng đơn `Chờ xác nhận → Đã xác nhận → Đang chuẩn bị → Đang giao → Đã giao` (hiển thị “Hoàn thành”). Hủy ở hai bước đầu và hoàn kho một lần. Từ `Đang giao` có thể ghi nhận `Giao hàng thất bại`. Bước hoàn thành thu COD mô phỏng và cộng điểm một lần. |
 | GET · PATCH | `/api/admin/returns` · `/api/admin/returns/{id}` | A | mọi yêu cầu đổi trả kèm khách, email, cờ `simulated`, tổng đơn, cách thanh toán, ngày giao · chuyển bước (`ReturnUpdate`: `status`, `admin_note`; `Từ chối` cần ghi chú → 422; sai thứ tự hoặc người khác vừa đổi → 409). Nhật ký `area` = `order` |
@@ -252,7 +254,7 @@ Form Liên hệ gửi thông báo cho quản trị viên.
 
 ## 6. Luồng chính
 
-**Gợi ý** (`GET /api/recommendations/hybrid`): nạp sản phẩm đang bán + toàn bộ interactions → fit CF mỗi request → nạp embedding hợp lệ → profile CLIP → kết hợp với α hiệu dụng → fallback phổ biến nếu không có tín hiệu → cold-start theo preferences → loại đã mua/hết hàng/lọc → lý do → log.
+**Gợi ý** (`GET /api/recommendations/hybrid`) lấy sản phẩm đang bán và tương tác hợp lệ, cập nhật CF khi khóa phiên bản đổi, đọc embedding CLIP, kết hợp với α hiệu dụng rồi áp dụng bộ lọc. Khi thiếu tín hiệu, API có thể ưu tiên sở thích hoặc trả danh sách phổ biến. Khi API cá nhân hóa lỗi hoàn toàn, trang chủ và Dành cho bạn lấy danh sách phổ biến từ catalog và dán nhãn chưa cá nhân hóa. Lỗi API Sản phẩm tương tự chỉ ảnh hưởng khối gợi ý trên trang chi tiết.
 
 **Tác vụ AI**: admin POST → tạo `ModelRun(running)` → thread nền giữ `_job_lock` → cập nhật `completed/failed` → UI thăm dò mỗi 2,5 s.
 

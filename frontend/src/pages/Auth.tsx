@@ -92,6 +92,7 @@ export function AuthPanel() {
           toast(err.message);
           return startCodeStep(err.detail.email, 0, 'verify');
         }
+        if (err instanceof ApiError && ['account_locked', 'account_pending'].includes(err.detail?.code)) setMode('login');
         throw err;
       }
       const user = await syncUser();

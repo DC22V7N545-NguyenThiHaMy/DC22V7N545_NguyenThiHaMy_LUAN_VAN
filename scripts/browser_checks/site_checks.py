@@ -51,7 +51,7 @@ REMOVED = '.quiz-banner, .plus-section, .season-section, .journal-section, .home
 HERO_PICKS = ['Giày cao gót Fleur', 'Áo blazer Linen', 'Bộ suit Gentleman', 'Áo bomber Terra', 'Áo trench xanh Ciel',
               'Đầm midi sơ mi Élise', 'Áo denim Daily', 'Đầm dạ hội Ruby', 'Áo blazer kẻ Atelier', 'Áo khoác Bordeaux']
 ADMIN_SECTIONS = {'': 'Tổng quan', 'san-pham': 'Sản phẩm', 'danh-muc': 'Danh mục', 'thuong-hieu': 'Thương hiệu',
-                  'nguoi-dung': 'Người dùng', 'don-hang': 'Đơn hàng', 'ma-giam-gia': 'Mã giảm giá', 'tuong-tac': 'Tương tác',
+                  'nguoi-dung': 'Khách hàng', 'don-hang': 'Đơn hàng', 'ma-giam-gia': 'Mã giảm giá', 'tuong-tac': 'Tương tác',
                   'ai': 'Mô hình gợi ý', 'cai-dat': 'Cài đặt', 'danh-gia': 'Đánh giá mô hình', 'phuong-phap': 'Phương pháp',
                   'online': 'Thử nghiệm A/B', 'dataset': 'Dữ liệu', 'khong-co': 'Không tìm thấy'}
 
@@ -85,8 +85,8 @@ with sync_playwright() as p:
           and pg.locator('.look-panel-list li').count() >= 1 and pg.locator('.look-panel-foot .button').count() == 1, f'{figures} look')
     # New arrivals / best sellers: folder tabs and a framed panel over the photo-card rail (owner's sample, 03/12/2026).
     rail = pg.locator('.new-section .product-card .product-name').all_inner_texts()
-    check('hàng mới về: 8 thiết kế, mỗi thẻ có Thêm vào giỏ và Mua ngay, trong khung bìa hồ sơ', len(rail) == 8 and pg.locator('.new-section .card-buy-now').count() == 8
-          and pg.locator('.new-section .card-buy-add').count() == 8 and pg.locator('.home-rails-folder .home-rails-intro h3').count() == 1, f'{len(rail)} món')
+    check('hàng mới về: 8 thiết kế, mỗi thẻ có Thêm vào giỏ và Mua ngay, trong tab Mới nhất', len(rail) == 8 and pg.locator('.new-section .card-buy-now').count() == 8
+          and pg.locator('.new-section .card-buy-add').count() == 8 and pg.locator('.home-rails-panel .home-rails-intro h3').count() == 1, f'{len(rail)} món')
     pg.locator('#home-rails-tab-best').click(); pg.wait_for_timeout(600)
     best = pg.locator('#home-rails-panel[data-list="best"] .product-card').count()
     check('bán chạy: tab thứ hai của cùng khối, thẻ có Mua ngay', 1 <= best <= 8

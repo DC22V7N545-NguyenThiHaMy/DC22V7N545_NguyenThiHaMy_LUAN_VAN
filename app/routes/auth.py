@@ -13,7 +13,7 @@ from app.database import get_db
 from app.models import User, Session as AuthSession, now
 from app.schemas import Register, Login, VerifyEmail, ResendCode, EmailIn, ResetPassword, ChangePassword, ChangeEmailStart, ChangeEmailConfirm
 from app.services import facebook_oauth, google_oauth, mailer
-from app.services.auth import current_user, optional_user, start_session, hasher, verify_password, public_user, throttle, revoke_sessions, device_label, session_key
+from app.services.auth import account_block, current_user, optional_user, require_active_account, start_session, hasher, verify_password, public_user, throttle, revoke_sessions, device_label, session_key
 from app.services.verification import issue_code, check_code
 
 log = logging.getLogger(__name__)
@@ -62,6 +62,7 @@ def login(payload: Login, response: Response, request: Request, db: Session = De
     valid = verify_password(payload.password, user.password_hash if user else None)
     if not user or not valid:
         raise HTTPException(401, 'Email, tên đăng nhập hoặc mật khẩu chưa chính xác.')
+    require_active_account(user)
     if not user.email_verified:
         raise unverified_error(user.email)
     start_session(db, user, response, request)
@@ -76,6 +77,7 @@ def verify_email(payload: VerifyEmail, response: Response, request: Request, db:
     if user.email_verified:
         raise HTTPException(409, 'Email đã được xác nhận. Bạn có thể đăng nhập.')
     check_code(db, payload.email, 'verify', payload.code)
+    require_active_account(user)
     user.email_verified = True
     db.commit()
     start_session(db, user, response, request)
@@ -101,6 +103,7 @@ def reset_password(payload: ResetPassword, response: Response, request: Request,
     if not user:
         raise HTTPException(400, 'Mã đã hết hạn hoặc không tồn tại. Vui lòng yêu cầu mã mới.')
     check_code(db, payload.email, 'reset', payload.code)
+    require_active_account(user)
     user.password_hash = hasher.hash(payload.password)
     # Receiving the code proves ownership of the inbox.
     user.email_verified = True
@@ -245,14 +248,25 @@ def unique_username(db, email):
         candidate = f'{base}{secrets.randbelow(10000):04d}'
     return candidate
 
+
+def oauth_finish(db, request, provider, result, user=None):
+    response = RedirectResponse(f'/tai-khoan?{provider}={result}', 302)
+    if user is not None:
+        try:
+            start_session(db, user, response, request)
+        except HTTPException as error:
+            code = error.detail.get('code') if isinstance(error.detail, dict) else None
+            if code not in ('account_locked', 'account_pending'):
+                raise
+            response = RedirectResponse(f'/tai-khoan?{provider}={code.removeprefix("account_")}', 302)
+    response.delete_cookie(STATE_COOKIE, path=f'/api/auth/{provider}')
+    return response
+
+
 @router.get('/google/callback')
 def google_callback(request: Request, code: str = '', state: str = '', error: str = '', db: Session = Depends(get_db)):
     def finish(result, user=None):
-        response = RedirectResponse(f'/tai-khoan?google={result}', 302)
-        response.delete_cookie(STATE_COOKIE, path='/api/auth/google')
-        if user:
-            start_session(db, user, response, request)
-        return response
+        return oauth_finish(db, request, 'google', result, user)
     expected = request.cookies.get(STATE_COOKIE, '')
     if error:
         return finish('cancelled')
@@ -268,6 +282,8 @@ def google_callback(request: Request, code: str = '', state: str = '', error: st
     email = info['email'].strip().lower()
     user = db.scalar(select(User).where(User.google_sub == info['sub'])) or db.scalar(select(User).where(User.email == email))
     if user:
+        if block := account_block(user):
+            return finish(block)
         if not user.email_verified:
             # A pending sign-up may have been created by someone else; drop its password before trusting Google.
             user.password_hash = ''
@@ -291,11 +307,7 @@ def facebook_start():
 @router.get('/facebook/callback')
 def facebook_callback(request: Request, code: str = '', state: str = '', error: str = '', db: Session = Depends(get_db)):
     def finish(result, user=None):
-        response = RedirectResponse(f'/tai-khoan?facebook={result}', 302)
-        response.delete_cookie(STATE_COOKIE, path='/api/auth/facebook')
-        if user:
-            start_session(db, user, response, request)
-        return response
+        return oauth_finish(db, request, 'facebook', result, user)
     expected = request.cookies.get(STATE_COOKIE, '')
     if error:
         return finish('cancelled')
@@ -311,6 +323,8 @@ def facebook_callback(request: Request, code: str = '', state: str = '', error: 
         return finish('noemail')
     user = db.scalar(select(User).where(User.facebook_id == info['id'])) or db.scalar(select(User).where(User.email == email))
     if user:
+        if block := account_block(user):
+            return finish(block)
         if not user.email_verified:
             # A pending sign-up may have been created by someone else; drop its password before trusting Facebook.
             user.password_hash = ''

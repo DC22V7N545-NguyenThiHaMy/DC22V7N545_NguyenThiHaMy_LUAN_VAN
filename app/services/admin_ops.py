@@ -10,8 +10,11 @@ from sqlalchemy import and_, case, delete, func, select, update
 from app.config import ROOT
 from app.models import (Address, Cart, CartItem, CollectionProduct, EmailCode, Favorite, Interaction, Notification, Order, OrderEvent, OrderItem,
                         PointEntry, ProductEmbedding, ProductImage, ProductVariant, RecEvent, RecommendationLog, Review, ReviewReport, SaleProgramProduct, Session, StockIssue, StockReceipt, Stocktake,
-                        StockReceiptItem, StockIssueItem, StocktakeItem, User)
+                        StockReceiptItem, StockIssueItem, StocktakeItem, User, now)
 from app.order_status import ORDER_CANCELLABLE, ORDERS_TO_SHIP
+from app.repositories.interactions import admin_ids
+from app.services import audit
+from app.services.auth import revoke_sessions
 from app.services.commerce import ORDER_PLACED_NOTE
 
 
@@ -24,14 +27,9 @@ def delete_cancelled_order(db, order):
     db.delete(order)  # order items and the status timeline go with it (cascade)
 
 
-def admin_ids():
-    """Exclude current administrators from shopper interaction totals."""
-    return select(User.id).where(User.role == 'admin')
-
-
 def product_usage(db, product_id):
     """How much of the shop's history refers to a product: any of these keeps it from being deleted for good.
-    An admin opening the product page to check it also records a view; those previews are not shopper behaviour and do not count."""
+    Historical admin previews do not count as shopper behaviour."""
     variant_ids = select(ProductVariant.id).where(ProductVariant.product_id == product_id)
     return {
         'orders': db.scalar(select(func.count(func.distinct(OrderItem.order_id))).where(OrderItem.product_variant_id.in_(variant_ids))) or 0,
@@ -122,6 +120,26 @@ def check_role_change(db, actor, user, new_role):
             raise HTTPException(409, 'Bạn không thể tự hạ quyền quản trị của chính mình.')
         if admin_count(db) <= 1:
             raise HTTPException(409, 'Cửa hàng cần ít nhất một quản trị viên.')
+
+
+def lock_user(db, actor, account, reason):
+    if account.role != 'user' or account.id == actor.id:
+        raise HTTPException(409, 'Chỉ có thể khóa tài khoản khách hàng.')
+    if account.locked_at is not None:
+        raise HTTPException(409, 'Tài khoản này đã bị khóa.')
+    account.locked_at = now()
+    account.locked_reason = reason
+    revoke_sessions(db, account.id)
+    audit.record(db, actor, 'user', f'Khóa tài khoản #{account.id} {account.email}: {reason}',
+                 {'locked': False}, {'locked': True, 'reason': reason})
+
+
+def unlock_user(db, actor, account):
+    if account.role != 'user' or account.locked_at is None:
+        raise HTTPException(409, 'Tài khoản khách hàng này chưa bị khóa.')
+    account.locked_at = None
+    audit.record(db, actor, 'user', f'Mở khóa tài khoản #{account.id} {account.email}',
+                 {'locked': True, 'reason': account.locked_reason}, {'locked': False})
 
 
 def delete_review(db, review):

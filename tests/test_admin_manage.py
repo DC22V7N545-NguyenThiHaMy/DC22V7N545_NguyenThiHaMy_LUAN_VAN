@@ -33,10 +33,10 @@ def test_archive_restore_and_purge_a_product(admin):
     archived = {p['id']: p for p in admin.get('/api/admin/products', params={'archived': 1}).json()}
     assert pid in archived and not any(archived[pid]['usage'].values())
     assert admin.post(f'/api/admin/products/{pid}/restore').status_code == 200
-    # The admin opening the page records a view; an admin preview is not shopper history and does not block the purge.
+    # Opening the page as an admin no longer records a shopper interaction (D6).
     assert admin.get(f'/api/products/{pid}').status_code == 200
     with SessionLocal() as db:
-        assert db.scalar(select(func.count(Interaction.id)).where(Interaction.product_id == pid)) >= 1
+        assert db.scalar(select(func.count(Interaction.id)).where(Interaction.product_id == pid)) == 0
     assert admin.delete(f'/api/admin/products/{pid}/permanent').status_code == 200
     with SessionLocal() as db:
         assert db.scalar(select(func.count(Interaction.id)).where(Interaction.product_id == pid)) == 0

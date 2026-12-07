@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import useEmblaCarousel from 'embla-carousel-react';
 import { api } from '../api';
-import { A, ErrorState, MonoTitle, PageLoading, ProductCard, type RecSource } from '../components/common';
+import { A, ErrorState, LoadError, MonoTitle, PageLoading, ProductCard, type RecSource } from '../components/common';
+import { catalogFallbackMessage, withCatalogFallback } from '../recommendationFallback';
 import { Img } from '../components/Img';
 import { useQuickView } from '../components/ProductDetail';
 import { CampaignHero } from '../components/CampaignHero';
@@ -320,10 +321,14 @@ const HOME_TRACKING: Tracking = { slot: 'home', method: 'hybrid' };
 /** "Dành cho bạn" on the home page (owner, 06/12/2026, plan 2026-12-06-home-layout): eight Hybrid picks (CF + CLIP) in the
  *  same rail as the new arrivals, each card with its reason and source tag, the rest on /danh-rieng-cho-ban. Without enough
  *  history the server falls back to the popular list (or the guest's quiz answers), and the note says so: it is never
- *  called personal then. Impressions and clicks go to the "home" slot of the online evaluation. Hidden if it cannot load. */
-function HomeForYou({ onQuick }: { onQuick: (id: number) => void }) {
+ *  called personal then. A catalog fallback after a failed request carries no online recommendation tracking. */
+export function HomeForYou({ onQuick }: { onQuick: (id: number) => void }) {
   const { user } = useApp();
-  const { data } = useAsync(() => api<Recommendations>(`/recommendations/hybrid?k=8&visitor=${visitorId()}${preferenceQuery(!!user)}`), [user?.id]);
+  const { data: result, error, reload } = useAsync(() => withCatalogFallback(
+    api<Recommendations>(`/recommendations/hybrid?k=8&visitor=${visitorId()}${preferenceQuery(!!user)}`), 8,
+  ), [user?.id]);
+  if (error) return <section className="container section home-foryou"><LoadError what="gợi ý và thiết kế được quan tâm" error={error} onRetry={reload} /></section>;
+  const data = result?.data;
   if (!data?.items.length) return null;
   const personal = !!user && data.status === 'personalized';
   const chosen = data.status === 'preferences';
@@ -337,12 +342,12 @@ function HomeForYou({ onQuick }: { onQuick: (id: number) => void }) {
       <p className="list-basis" data-foryou-status={data.status}>
         <Icon name="sparkles" />
         {/* One span: the note is a flex row, and loose words around the link would each become a column. */}
-        <span>{personal ? 'Hybrid · từ những món bạn đã xem, lưu và mua, kết hợp hình ảnh sản phẩm'
+        <span>{result?.fallback ? catalogFallbackMessage : personal ? 'Hybrid · từ những món bạn đã xem, lưu và mua, kết hợp hình ảnh sản phẩm'
           : chosen ? 'Theo sở thích bạn đã chọn · chưa dùng lịch sử xem và mua'
           : user ? 'Chưa cá nhân hóa · xem, lưu vài thiết kế để HỲ.MA hiểu gu của bạn'
           : <>Chưa cá nhân hóa · thiết kế được quan tâm nhiều. <A href="/tai-khoan" className="home-foryou-login">Đăng nhập</A> để nhận gợi ý riêng</>}</span>
       </p>
-      <ProductRail id="foryou-rail" items={data.items} onQuick={onQuick} label="Gợi ý" reason={personal || chosen} source={source} tracking={HOME_TRACKING} />
+      <ProductRail id="foryou-rail" items={data.items} onQuick={onQuick} label={result?.fallback ? 'Thiết kế được quan tâm' : 'Gợi ý'} reason={personal || chosen} source={source} tracking={result?.fallback ? undefined : HOME_TRACKING} />
     </section>
   );
 }

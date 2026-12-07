@@ -1,10 +1,12 @@
 """Administrator access and compatibility with accounts created before staff roles were retired."""
+import hashlib
 import json
+from datetime import timedelta
 
 from sqlalchemy import create_engine, delete, func, inspect, select
 
 from app.database import Base, SessionLocal
-from app.models import Cart, Notification, StaffRole, User
+from app.models import Cart, Notification, Session, StaffRole, User, now
 from app.services.auth import hasher
 from app.services.migrations import upgrade_database
 from app.services.permissions import KEYS
@@ -43,25 +45,36 @@ def cleanup(*emails):
         db.commit()
 
 
-def test_legacy_staff_sessions_only_have_customer_access(client):
+def pending_login(client, email):
+    result = client.post('/api/auth/login', json={'email': email, 'password': PASSWORD})
+    assert result.status_code == 403 and result.json()['detail']['code'] == 'account_pending'
+
+
+def test_legacy_staff_login_and_old_sessions_are_blocked(client):
     try:
-        account_id, _ = staff('kho@hyma.vn', list(KEYS))
-        login(client, 'kho@hyma.vn')
-        me = client.get('/api/auth/me').json()
-        assert (me['id'], me['role'], me['staff_role'], me['permissions']) == (account_id, 'user', None, [])
-        assert client.get('/api/cart').status_code == 200
-        assert client.get('/api/points').status_code == 200
-        for path in [*PROBES.values(), '/api/admin/audit', '/api/admin/report.xlsx', '/api/admin/export/products']:
-            assert client.get(path).status_code == 403, path
-        assert client.patch('/api/admin/orders/1', json={'status': 'Đã giao'}).status_code == 403
-        assert client.post('/api/admin/uploads', files={'file': ('photo.jpg', b'', 'image/jpeg')}).status_code == 403
+        account_id, role_id = staff('kho@hyma.vn', list(KEYS))
+        pending_login(client, 'kho@hyma.vn')
+        legacy_cookie = 'legacy-session-fixture'
         with SessionLocal() as db:
-            assert account_id in audience(db, 'all')
-            assert db.get(User, account_id).role == 'staff'
+            db.add(Session(token_hash=hashlib.sha256(legacy_cookie.encode()).hexdigest(), user_id=account_id, expires_at=now() + timedelta(days=1)))
+            db.commit()
+        client.cookies.set('hyma_session', legacy_cookie)
+        assert client.get('/api/auth/me').json() is None
+        assert client.get('/api/cart').status_code == 401
+        assert client.get('/api/points').status_code == 401
+        for path in [*PROBES.values(), '/api/admin/audit', '/api/admin/report.xlsx', '/api/admin/export/products']:
+            assert client.get(path).status_code == 401, path
+        assert client.patch('/api/admin/orders/1', json={'status': 'Đã giao'}).status_code == 401
+        assert client.post('/api/admin/uploads', files={'file': ('photo.jpg', b'', 'image/jpeg')}).status_code == 401
+        with SessionLocal() as db:
+            assert account_id not in audience(db, 'all')
+            assert (db.get(User, account_id).role, db.get(User, account_id).staff_role_id) == ('staff', role_id)
+        client.cookies.clear()
         login(client, 'admin@hyma.vn')
         users = client.get('/api/admin/users').json()
         account = next(u for u in users if u['id'] == account_id)
         assert (account['role'], account['staff_role_id'], account['staff_role']) == ('user', None, None)
+        assert (account['account_state'], account['stored_role']) == ('pending_review', 'staff')
     finally:
         cleanup('kho@hyma.vn')
 
@@ -92,10 +105,16 @@ def test_employee_accounts_and_roles_cannot_be_created_or_granted(admin):
         with SessionLocal() as db:
             assert db.get(StaffRole, old_role).name == 'Vai trò doi@hyma.vn'
             assert db.scalar(select(User.id).where(User.email == 'nhan-vien-moi@hyma.vn')) is None
-        response = admin.put(f'/api/admin/users/{account_id}', json={**account, 'role': 'admin'})
-        assert response.status_code == 200 and response.json()['role'] == 'admin'
+        edit = admin.put(f'/api/admin/users/{account_id}', json={'full_name': 'Cập nhật tên', 'email': account['email']})
+        assert edit.status_code == 200 and edit.json()['stored_role'] == 'staff'
+        with SessionLocal() as db:
+            assert db.get(User, account_id).staff_role_id == old_role
+        response = admin.put(f'/api/admin/users/{account_id}', json={**account, 'role': 'user'})
+        assert response.status_code == 200 and response.json()['account_state'] == 'active'
         log = admin.get('/api/admin/audit?area=user').json()[0]
-        assert log['before'] == {'role': 'user'} and log['after'] == {'role': 'admin'}
+        assert log['before'] == {'role': 'staff'} and log['after'] == {'role': 'user'}
+        with SessionLocal() as db:
+            assert db.get(User, account_id).staff_role_id == old_role
     finally:
         cleanup('doi@hyma.vn')
 

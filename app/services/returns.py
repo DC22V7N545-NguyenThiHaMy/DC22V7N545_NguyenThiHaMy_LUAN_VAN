@@ -11,6 +11,7 @@ from fastapi import HTTPException
 from sqlalchemy import func, select, update
 
 from app.models import ProductVariant, ReturnItem, ReturnRequest, Voucher, now
+from app.repositories.orders import order_line
 
 WINDOW_DAYS = 30
 KINDS = {'exchange': 'Đổi size', 'refund': 'Trả hàng hoàn tiền'}
@@ -103,12 +104,13 @@ def create(db, user, order, payload):
         seen.add(line.order_item_id)
         left = item.quantity - taken.get(item.id, 0)
         if line.quantity > left:
-            raise HTTPException(409, f'“{item.variant.product.name}” chỉ còn {left} chiếc có thể đổi trả.' if left else f'“{item.variant.product.name}” đã được gửi đổi trả trước đó.')
+            name = order_line(item)['name']
+            raise HTTPException(409, f'“{name}” chỉ còn {left} chiếc có thể đổi trả.' if left else f'“{name}” đã được gửi đổi trả trước đó.')
         new_variant = None
         if payload.kind == 'exchange':
             new_variant = db.scalar(select(ProductVariant).where(ProductVariant.product_id == item.variant.product_id, ProductVariant.size == line.new_size,
                                                                  ProductVariant.hidden.is_(False)))
-            if not new_variant: raise HTTPException(422, f'“{item.variant.product.name}” không có size {line.new_size or "đã chọn"}.')
+            if not new_variant: raise HTTPException(422, f'“{order_line(item)["name"]}” không có size {line.new_size or "đã chọn"}.')
             if new_variant.id == item.product_variant_id: raise HTTPException(422, 'Hãy chọn một size khác size đã mua.')
         lines.append((item, line.quantity, new_variant))
     request = ReturnRequest(order_id=order.id, user_id=user.id, kind=payload.kind, reason=payload.reason, note=payload.note, status='Chờ duyệt',
@@ -163,7 +165,8 @@ def advance(db, request, status, admin_note):
                               .values(stock=ProductVariant.stock - line.quantity))
             if sent.rowcount != 1:
                 size = line.new_variant.size if line.new_variant else '?'
-                raise HTTPException(409, f'Size {size} của “{line.order_item.variant.product.name}” không đủ hàng để đổi. Nhập thêm hàng hoặc liên hệ khách.')
+                name = order_line(line.order_item)['name']
+                raise HTTPException(409, f'Size {size} của “{name}” không đủ hàng để đổi. Nhập thêm hàng hoặc liên hệ khách.')
     elif status == 'Đã hoàn tiền':
         from app.services.points import take_back_for_return
         taken = take_back_for_return(db, request)
@@ -175,9 +178,12 @@ def advance(db, request, status, admin_note):
 
 
 def serialize(request, staff=False):
-    lines = [{'order_item_id': line.order_item_id, 'name': line.order_item.variant.product.name, 'thumbnail': line.order_item.variant.product.thumbnail,
-              'size': line.order_item.variant.size, 'new_size': line.new_variant.size if line.new_variant else None, 'quantity': line.quantity,
-              'unit_price': line.order_item.unit_price} for line in request.items]
+    lines = []
+    for line in request.items:
+        details = order_line(line.order_item)
+        lines.append({**{key: details[key] for key in ('name', 'thumbnail', 'size', 'color', 'unit_price', 'snapshot')},
+                      'order_item_id': line.order_item_id, 'quantity': line.quantity,
+                      'new_size': line.new_variant.size if line.new_variant else None})
     out = {'id': request.id, 'order_id': request.order_id, 'kind': request.kind, 'kind_label': KINDS[request.kind], 'reason': request.reason,
            'reason_label': REASONS.get(request.reason, request.reason), 'note': request.note, 'image': request.image_path, 'status': request.status,
            'refund_amount': request.refund_amount, 'admin_note': request.admin_note, 'items': lines, 'simulated_refund': request.kind == 'refund',

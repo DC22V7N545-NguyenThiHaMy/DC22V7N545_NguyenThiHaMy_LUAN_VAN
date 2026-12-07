@@ -10,6 +10,7 @@ from sqlalchemy.orm import aliased
 
 from app import models as m
 from app.order_status import ORDERS_TO_SHIP, ORDER_TRANSITIONS, order_status_label
+from app.repositories.interactions import shopper_only
 from app.services import analytics, audit, inventory, media, pages, points, site_content, store_settings, suppliers
 from app.services.admin_ops import order_totals
 from app.services.local_time import OFFSET, day_start_utc, local_today
@@ -73,18 +74,19 @@ def _accounts(db, options, segmented=False):
     U = m.User
     totals = order_totals(db)
     at = m.now()
-    filters = {'that': (U.role != 'admin', U.simulated.is_(False)), 'mo-phong': (U.simulated.is_(True),),
+    filters = {'that': (U.role == 'user', U.simulated.is_(False)), 'mo-phong': (U.simulated.is_(True),),
                'quan-tri': (U.role == 'admin',)}
-    conditions = (U.role != 'admin',) if segmented else filters.get(options.tab, ())
+    conditions = (U.role == 'user',) if segmented else filters.get(options.tab, ())
     rows = []
     for uid, name, email, role, simulated, created in db.execute(
         select(U.id, U.full_name, U.email, U.role, U.simulated, U.created_at).where(*conditions).order_by(U.id)
     ):
         kept, spent, latest = totals.get(uid, (0, 0, None))
-        groups = segments_of(kept, spent, latest, at) if role != 'admin' else ()
+        groups = segments_of(kept, spent, latest, at) if role == 'user' else ()
         if segmented and options.tab in SEGMENTS and options.tab not in groups:
             continue
-        rows.append((uid, name, email, 'Quản trị viên' if role == 'admin' else 'Khách hàng',
+        role_label = {'user': 'Khách hàng', 'admin': 'Quản trị viên'}.get(role, 'Chờ xét duyệt')
+        rows.append((uid, name, email, role_label,
                      simulated, created + OFFSET, kept, spent, latest + OFFSET if latest else None,
                      ', '.join(label for key, label in SEGMENTS.items() if key in groups)))
     return _sheet('Phân nhóm khách hàng' if segmented else 'Người dùng',
@@ -515,7 +517,7 @@ def _statistics(db, options):
         totals = order_totals(db)
         buyers = Counter()
         joined = Counter()
-        for uid, created, simulated in db.execute(select(U.id, U.created_at, U.simulated).where(U.role != 'admin')):
+        for uid, created, simulated in db.execute(select(U.id, U.created_at, U.simulated).where(U.role == 'user')):
             kept, spent, _ = totals.get(uid, (0, 0, None))
             buyers.update({'Tổng số khách hàng': 1, 'Khách mô phỏng': int(simulated), 'Khách đã mua': int(kept > 0), 'Khách mua lại': int(kept > 1),
                            'Tổng chi tiêu (đ)': spent})
@@ -629,7 +631,7 @@ def _interactions(db, options):
     if stage in stages:
         query = query.where(I.interaction_type == stage)
     daily = defaultdict(Counter)
-    for kind, created, simulated in db.execute(query):
+    for kind, created, simulated in db.execute(shopper_only(query)):
         day = (created + OFFSET).date()
         daily[day][kind] += 1
         daily[day]['simulated'] += int(simulated)
@@ -669,8 +671,8 @@ def _dataset(db, options):
     return _sheet('Chất lượng dữ liệu', [('Chỉ số', 'text'), ('Giá trị', 'text')], [
         ('Nguồn dữ liệu', DATASET_SOURCE), ('Sản phẩm đang bán', len(products)), ('Thiếu ảnh', missing['image']),
         ('Thiếu mô tả', missing['description']), ('Hết hàng', missing['variants_in_stock']),
-        ('Tương tác mô phỏng', db.scalar(select(func.count()).select_from(m.Interaction).where(m.Interaction.simulated.is_(True)))),
-        ('Người dùng mô phỏng', db.scalar(select(func.count()).select_from(m.User).where(m.User.simulated.is_(True)))),
+        ('Tương tác mô phỏng', db.scalar(shopper_only(select(func.count()).select_from(m.Interaction).where(m.Interaction.simulated.is_(True))))),
+        ('Người dùng mô phỏng', db.scalar(select(func.count()).select_from(m.User).where(m.User.simulated.is_(True), m.User.role != 'admin'))),
     ])
 
 

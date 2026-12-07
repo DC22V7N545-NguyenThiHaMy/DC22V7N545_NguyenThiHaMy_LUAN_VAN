@@ -10,7 +10,7 @@ from sqlalchemy import func, select
 
 from app.config import ROOT
 from app.database import SessionLocal
-from app.models import Notification, Review, User
+from app.models import Notification, Order, OrderItem, ProductVariant, Review, User
 from app.services import mailer
 from app.services.local_time import local_today
 from app.services.segments import segments_of
@@ -136,7 +136,21 @@ def test_media_library_lists_uploads_and_deletes_only_unused_ones(admin):
         assert next(i for i in admin.get('/api/admin/media').json() if i['path'] == url)['uses']
         assert admin.delete('/api/admin/media', params={'path': url}).status_code == 409 and path.exists()
         with SessionLocal() as db:
-            db.delete(db.get(Review, rid)); db.commit()
+            db.delete(db.get(Review, rid))
+            variant_id = db.scalar(select(ProductVariant.id).order_by(ProductVariant.id).limit(1))
+            order = Order(user_id=shopper.id, total_amount=50_000, full_name='Khách kiểm thử', phone='0901234567', address='Địa chỉ thử')
+            order.items = [OrderItem(product_variant_id=variant_id, quantity=1, unit_price=50_000, product_thumbnail=url)]
+            db.add(order)
+            db.commit()
+            order_id = order.id
+        try:
+            library = admin.get('/api/admin/media').json()
+            assert next(i for i in library if i['path'] == url)['uses'] == [f'Ảnh lịch sử đơn #{order_id}']
+            assert admin.delete('/api/admin/media', params={'path': url}).status_code == 409 and path.exists()
+        finally:
+            with SessionLocal() as db:
+                db.delete(db.get(Order, order_id))
+                db.commit()
         assert admin.delete('/api/admin/media', params={'path': url}).status_code == 200 and not path.exists()
         assert admin.delete('/api/admin/media', params={'path': url}).status_code == 404
         # Nothing outside uploads, and nothing that is not a picture.

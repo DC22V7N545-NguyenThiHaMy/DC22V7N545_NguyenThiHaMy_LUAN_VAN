@@ -11,6 +11,7 @@ import { useApp } from '../context';
 import { callName, COLOR_CHOICES, formatDate, genderLabel, GENDERS, money, motionAllowed, priceNow } from '../format';
 import { guestPreferences, preferenceQuery } from '../guestPrefs';
 import { useAsync } from '../hooks/useAsync';
+import { catalogFallbackMessage, withCatalogFallback } from '../recommendationFallback';
 import { usePageReady } from '../hooks/usePageReady';
 import { Icon } from '../icons';
 import { recentlyViewed, visitorId, type Tracking } from '../track';
@@ -136,13 +137,16 @@ export default function ForYou() {
   const [recent] = useState(recentlyViewed);
   // A guest with views in this browser and no filters: suggestions from the session, honest about being session-based.
   const sessionMode = !user && requested === 'auto' && recent.length > 0 && !gender && !max && !color && !size;
-  const { data, error, reload, loading } = useAsync(
-    () => (sessionMode
+  const { data: result, error, reload, loading } = useAsync(
+    () => withCatalogFallback(sessionMode
       ? api<Recommendations>(`/recommendations/session?k=12&ids=${recent.join(',')}&visitor=${visitorId()}`)
-      : api<Recommendations>(`/recommendations/${requested}?k=18&gender=${encodeURIComponent(gender)}&color=${encodeURIComponent(color)}&size=${encodeURIComponent(size)}${max ? '&max_price=' + max : ''}&visitor=${visitorId()}${preferenceQuery(!!user)}`)),
+      : api<Recommendations>(`/recommendations/${requested}?k=18&gender=${encodeURIComponent(gender)}&color=${encodeURIComponent(color)}&size=${encodeURIComponent(size)}${max ? '&max_price=' + max : ''}&visitor=${visitorId()}${preferenceQuery(!!user)}`),
+    18, new URLSearchParams(Object.entries({ gender, color, size, max_price: max }).filter(([, value]) => value))),
     [requested, gender, max, color, size, user?.id, sessionMode],
   );
-  const method = data?.method || (requested === 'auto' ? 'hybrid' : requested);
+  const data = error ? undefined : result?.data;
+  const fallback = !!result?.fallback;
+  const method = (!fallback && data?.method) || (requested === 'auto' ? 'hybrid' : requested);
   const tracking = useMemo<Tracking>(() => (sessionMode ? { slot: 'session', method: 'session' } : { slot: requested === 'auto' ? 'for_you' : 'pick', method }), [requested, method, sessionMode]);
   const [ring3D] = useState(allow3D);
   const [showRing, setShowRing] = useState(false);
@@ -223,8 +227,8 @@ export default function ForYou() {
         <div className={`rec-status ${personalized || session ? 'is-personal' : 'is-fallback'}`} role="status">
           <span className="rec-status-mark" aria-hidden="true"><Icon name={personalized ? 'sparkles' : session ? 'eye' : chosen ? 'settings' : 'heart'} /></span>
           <div>
-            <b>{personalized ? 'Đã cá nhân hóa từ lịch sử của bạn' : session ? 'Theo những món bạn vừa xem' : chosen ? 'Dựa trên sở thích bạn chọn' : 'Chưa cá nhân hóa'}</b>
-            {!sessionMode && method !== 'collaborative' && !data.clip_ready && <p>CLIP chưa sẵn sàng.</p>}
+            <b>{fallback ? catalogFallbackMessage : personalized ? 'Đã cá nhân hóa từ lịch sử của bạn' : session ? 'Theo những món bạn vừa xem' : chosen ? 'Dựa trên sở thích bạn chọn' : 'Chưa cá nhân hóa'}</b>
+            {!fallback && !sessionMode && method !== 'collaborative' && !data.clip_ready && <p>CLIP chưa sẵn sàng.</p>}
           </div>
           {statusActions(personalized || session, chosen)}
         </div>
@@ -281,10 +285,10 @@ export default function ForYou() {
                   <h2>{g.style}</h2><span>{g.items.length} thiết kế</span>
                   {g.style !== 'Phong cách khác' && <A href={`/san-pham?style=${encodeURIComponent(g.style)}`} className="underlined">Xem phong cách này <Icon name="arrow" /></A>}
                 </header>
-                <ProductGrid items={g.items} positions={g.positions} reason={personalized || session || chosen} source={source} feedback={personalized || session || chosen} tracking={tracking} onQuick={openQuick} />
+                <ProductGrid items={g.items} positions={g.positions} reason={personalized || session || chosen} source={source} feedback={personalized || session || chosen} tracking={fallback ? undefined : tracking} onQuick={openQuick} />
               </section>
             ))
-            : <ProductGrid items={data.items} reason={personalized || session || chosen} source={source} feedback={personalized || session || chosen} tracking={tracking} onQuick={openQuick} />)
+            : <ProductGrid items={data.items} reason={personalized || session || chosen} source={source} feedback={personalized || session || chosen} tracking={fallback ? undefined : tracking} onQuick={openQuick} />)
           : <EmptyState title={filtered ? 'Không có gợi ý khớp bộ lọc' : 'Chưa có gợi ý nào'} description={filtered ? 'Thử bỏ bớt màu, size hoặc mức giá.' : 'Xem vài thiết kế trong bộ sưu tập để bắt đầu.'}
               button={filtered ? '' : 'Khám phá bộ sưu tập'} icon="sparkles" />)}
         {data && !data.items.length && filtered && <button type="button" className="button outline" onClick={() => updateQuery({ gender: '', color: '', size: '', max_price: '' })}>Xóa bộ lọc</button>}

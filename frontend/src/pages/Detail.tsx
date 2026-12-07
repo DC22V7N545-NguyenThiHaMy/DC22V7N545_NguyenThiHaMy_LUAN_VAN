@@ -22,17 +22,19 @@ interface RecTab { key: string; method: string; label: string; items: Product[];
  * people with the same interest also looked at (item-to-item CF), C — personal picks (Hybrid, only when the shopper
  * really has history). Shown as tabs so the page stays short; a block with nothing to show is left out.
  */
-function RecommendationTabs({ product, similar }: { product: Product; similar: Similar }) {
+function RecommendationTabs({ product }: { product: Product }) {
   const { user } = useApp();
   const openQuick = useQuickView();
+  const { data: similar, error: similarError, reload: reloadSimilar } = useAsync(() => api<Similar>(`/recommendations/similar/${product.id}?k=8`), [product.id]);
   const { data: also, error: alsoError, reload: reloadAlso } = useAsync(() => api<Similar>(`/recommendations/also/${product.id}?k=8`), [product.id]);
   const { data: mine, error: mineError, reload: reloadMine } = useAsync(() => (user ? api<Recommendations>(`/recommendations/hybrid?k=8&visitor=${visitorId()}`) : Promise.resolve(null)), [user?.id, product.id]);
   // A list that failed is named with a retry; it is never silently left out (it would look like "nothing to suggest").
-  const failures = [alsoError && <LoadError key="also" what="“Người có sở thích tương tự cũng quan tâm”" error={alsoError} onRetry={reloadAlso} />,
+  const failures = [similarError && <LoadError key="similar" what="“Sản phẩm tương tự”" error={similarError} onRetry={reloadSimilar} />,
+    alsoError && <LoadError key="also" what="“Người có sở thích tương tự cũng quan tâm”" error={alsoError} onRetry={reloadAlso} />,
     mineError && <LoadError key="mine" what="“Có thể bạn sẽ thích”" error={mineError} onRetry={reloadMine} />].filter(Boolean);
   const tabs: RecTab[] = [
-    { key: 'clip', method: similar.status === 'clip' ? 'CLIP' : 'Danh mục', label: similar.status === 'clip' ? 'Tương tự về hình ảnh và mô tả' : 'Cùng danh mục', source: similar.status === 'clip' ? 'similar' : 'category', tracking: SIMILAR_TRACKING,
-      items: similar.items },
+    { key: 'clip', method: similar?.status === 'clip' ? 'CLIP' : 'Danh mục', label: similar?.status === 'clip' ? 'Tương tự về hình ảnh và mô tả' : 'Cùng danh mục', source: similar?.status === 'clip' ? 'similar' : 'category', tracking: SIMILAR_TRACKING,
+      items: similarError ? [] : similar?.items ?? [] },
     { key: 'cf', method: 'CF', label: 'Người có sở thích tương tự cũng quan tâm', source: 'also', tracking: ALSO_TRACKING, items: also?.items ?? [] },
     { key: 'hybrid', method: 'Hybrid', label: 'Có thể bạn sẽ thích', source: 'hybrid', tracking: DETAIL_TRACKING, feedback: true,
       items: mine?.status === 'personalized' ? mine.items.filter(p => p.id !== product.id).slice(0, 8) : [] },
@@ -87,12 +89,12 @@ export default function Detail() {
   const productId = Number(id);
   const openQuick = useQuickView();
   const { data, error, reload } = useAsync(async () => {
-    const [p, similar, outfit] = await Promise.all([
-      api<Product>(`/products/${productId}`), api<Similar>(`/recommendations/similar/${productId}?k=8`),
+    const [p, outfit] = await Promise.all([
+      api<Product>(`/products/${productId}`),
       // The outfit is an extra; the page still opens if it fails.
       api<Outfit>(`/recommendations/outfit/${productId}`).catch(() => null),
     ]);
-    return { p, similar, outfit };
+    return { p, outfit };
   }, [productId]);
   usePageReady(!!data, '/san-pham/' + id);
   useEffect(() => { if (data) rememberView(data.p.id); }, [data]);
@@ -105,7 +107,7 @@ export default function Detail() {
 
   if (error) return <ErrorState error={error} onRetry={reload} />;
   if (!data) return <PageLoading label="Đang tải thiết kế…" />;
-  const { p, similar, outfit } = data;
+  const { p, outfit } = data;
 
   return (
     <section className="container page-space">
@@ -115,7 +117,7 @@ export default function Detail() {
       <ProductDetailView key={`detail-${p.id}`} p={p} />
       {outfit && <OutfitBuilder key={`outfit-${p.id}`} outfit={outfit} onQuick={openQuick} />}
       <ProductReviews key={`reviews-${p.id}`} productId={p.id} onSaved={reload} />
-      <RecommendationTabs key={`recs-${p.id}`} product={p} similar={similar} />
+      <RecommendationTabs key={`recs-${p.id}`} product={p} />
       <RecentlyViewed key={`recent-${p.id}`} currentId={p.id} />
     </section>
   );

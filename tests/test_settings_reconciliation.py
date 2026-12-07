@@ -139,10 +139,12 @@ def test_reconciliation_sums_each_way_of_paying_and_lists_what_needs_a_look(clie
             for role, email in zip(roles, ('phantich-doisoat@hyma.vn', 'marketing-doisoat@hyma.vn')):
                 db.add(User(full_name='Nhân viên thử', email=email, password_hash=hasher.hash('Hyma@12345'), role='staff', staff_role_id=role.id, email_verified=True))
             db.commit()
-        client.post('/api/auth/login', json={'email': 'phantich-doisoat@hyma.vn', 'password': 'Hyma@12345'})
-        assert client.get('/api/admin/reconciliation').status_code == 403 and client.get('/api/admin/notification-settings').status_code == 403
-        client.post('/api/auth/login', json={'email': 'marketing-doisoat@hyma.vn', 'password': 'Hyma@12345'})
-        assert client.get('/api/admin/reconciliation').status_code == 403
+        from tests.test_admin_l5 import pending_login
+        assert client.post('/api/auth/logout').status_code == 200
+        pending_login(client, 'phantich-doisoat@hyma.vn')
+        assert client.get('/api/admin/reconciliation').status_code == 401 and client.get('/api/admin/notification-settings').status_code == 401
+        pending_login(client, 'marketing-doisoat@hyma.vn')
+        assert client.get('/api/admin/reconciliation').status_code == 401
     finally:
         with SessionLocal() as db:
             db.execute(delete(ReturnRequest).where(ReturnRequest.user_id == db.scalar(select(User.id).where(User.email == 'doisoat@hyma.vn'))))

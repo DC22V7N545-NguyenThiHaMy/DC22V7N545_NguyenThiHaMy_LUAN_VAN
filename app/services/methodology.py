@@ -7,6 +7,7 @@ import json
 from sqlalchemy import func, select
 from app.config import settings
 from app.models import Interaction, ModelRun, Product, ProductEmbedding, User
+from app.repositories.interactions import interaction_version, shopper_only
 from app.repositories.catalog import active_products
 from app.ai.content_recommender import embedding_health
 from app.ai.evaluation import ALPHAS, BOOT, COLD, GLOBAL_CUT, KS, SHORT
@@ -59,7 +60,8 @@ def simulation_check(db):
     styles = {pid: style for pid, style in db.execute(select(Product.id, Product.style))}
     assigned = {uid: json.loads(prefs or '{}').get('style') for uid, prefs in db.execute(select(User.id, User.preferences).where(User.simulated.is_(True)))}
     assigned = {uid: style for uid, style in assigned.items() if style}
-    rows = db.execute(select(Interaction.user_id, Interaction.product_id).where(Interaction.simulated.is_(True), Interaction.user_id.in_(list(assigned) or [0]))).all()
+    query = select(Interaction.user_id, Interaction.product_id).where(Interaction.simulated.is_(True), Interaction.user_id.in_(list(assigned) or [0]))
+    rows = db.execute(shopper_only(query)).all()
     if not rows:
         return None
     match = sum(styles.get(pid) == assigned[uid] for uid, pid in rows) / len(rows)
@@ -74,11 +76,11 @@ DATASET_SOURCE = ('Catalog gồm ảnh biên tập Unsplash và 240 sản phẩm
 def cf_stats(db, products):
     """What the behaviour model is built from right now, and whether the in-memory model matches the current data."""
     from app.ai.hybrid_recommender import _fitted
-    rows = db.execute(select(Interaction.user_id, Interaction.product_id)).all()
+    rows = db.execute(shopper_only(select(Interaction.user_id, Interaction.product_id))).all()
     ids = {p.id for p in products}
     pairs = {(u, p) for u, p in rows if p in ids}
     users, items = {u for u, _ in pairs}, {p for _, p in pairs}
-    version = (tuple(db.execute(select(func.count(Interaction.id), func.max(Interaction.id), func.max(Interaction.created_at), func.sum(Interaction.interaction_weight))).one()), tuple(p.id for p in products))
+    version = (interaction_version(db), tuple(p.id for p in products))
     last = db.scalars(select(ModelRun).where(ModelRun.kind == 'rebuild-cf').order_by(ModelRun.id.desc()).limit(1)).first()
     return {'engine': get_config(db)['engine'], 'interactions': len(rows), 'users': len(users), 'items': len(items), 'catalog': len(ids),
             'sparsity': 1 - len(pairs) / max(1, len(users) * len(ids)), 'weights': WEIGHTS,
@@ -98,8 +100,8 @@ def catalog_quality(db, products):
     return {'missing': {'image': sum(image_path(p) is None for p in products), 'description': sum(blank(p.description) for p in products),
                         'material': sum(blank(p.material) for p in products), 'clip_text': sum(blank(p.clip_text) for p in products),
                         'variants_in_stock': sum(not any(v.stock > 0 for v in p.variants) for p in products)},
-            'latest_product': latest(select(func.max(Product.created_at))), 'latest_interaction': latest(select(func.max(Interaction.created_at))),
-            'latest_real_interaction': latest(select(func.max(Interaction.created_at)).where(Interaction.simulated.is_(False))),
+            'latest_product': latest(select(func.max(Product.created_at))), 'latest_interaction': latest(shopper_only(select(func.max(Interaction.created_at)))),
+            'latest_real_interaction': latest(shopper_only(select(func.max(Interaction.created_at)).where(Interaction.simulated.is_(False)))),
             'latest_embedding': latest(select(func.max(ProductEmbedding.updated_at))), 'schema_version': schema}
 
 def describe(db):
@@ -109,9 +111,9 @@ def describe(db):
     cf = cf_stats(db, products)
     quality = catalog_quality(db, products)
     total = cf['interactions']
-    simulated = db.scalar(select(func.count(Interaction.id)).where(Interaction.simulated.is_(True))) or 0
-    simulated_users = db.scalar(select(func.count(User.id)).where(User.simulated.is_(True))) or 0
-    last_id = db.scalar(select(func.max(Interaction.id))) or 0
+    simulated = db.scalar(shopper_only(select(func.count(Interaction.id)).where(Interaction.simulated.is_(True)))) or 0
+    simulated_users = db.scalar(select(func.count(User.id)).where(User.simulated.is_(True), User.role != 'admin')) or 0
+    last_id = db.scalar(shopper_only(select(func.max(Interaction.id)))) or 0
     tasks = {kind: db.scalars(select(ModelRun).where(ModelRun.kind == kind).order_by(ModelRun.id.desc()).limit(1)).first()
              for kind in ('generate-embeddings', 'evaluate')}
     evaluation = db.scalars(select(ModelRun).where(ModelRun.kind == 'evaluate', ModelRun.status == 'completed').order_by(ModelRun.id.desc()).limit(1)).first()
