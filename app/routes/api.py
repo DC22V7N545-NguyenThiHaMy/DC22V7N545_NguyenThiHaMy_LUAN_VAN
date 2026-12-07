@@ -6,6 +6,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException, UploadFile, File, Form, Query, Request, Response
 from PIL import Image, ImageOps, UnidentifiedImageError
 from sqlalchemy import Float, case, cast, false, select, func, update
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 from app.database import get_db
 from app.models import (Product, ProductVariant, Category, Brand,
@@ -170,7 +171,7 @@ def get_product(db, product_id):
 def product_detail(product_id: int, request: Request, user=Depends(optional_user), db: Session = Depends(get_db)):
     product = get_product(db, product_id)
     if user and not automated(request):
-        record(db, user, product_id, 'view')
+        record(db, user, product_id, 'view', source='product_detail')
         db.commit()
     return serialize_product(product, db)
 
@@ -238,7 +239,7 @@ def report_review(review_id: int, payload: ReviewReportIn, request: Request, use
 @router.post('/interactions')
 def interaction(payload: InteractionIn, user=Depends(current_user), db: Session = Depends(get_db)):
     get_product(db, payload.product_id)
-    record(db, user, payload.product_id, payload.interaction_type)
+    record(db, user, payload.product_id, payload.interaction_type, source='interaction_api')
     db.commit()
     return {'ok': True}
 
@@ -261,15 +262,29 @@ def favorite(product_id: int, user=Depends(current_user), db: Session = Depends(
         db.delete(found)
     else:
         db.add(Favorite(user_id=user.id, product_id=product_id))
-        record(db, user, product_id, 'favorite')
+        record(db, user, product_id, 'favorite', source='favorite')
     db.commit()
     return {'favorite': not bool(found)}
 
-def user_cart(db, user_id):
-    cart = db.scalar(select(Cart).where(Cart.user_id == user_id))
-    if not cart:
-        cart = Cart(user_id=user_id)
-        db.add(cart); db.flush()
+def user_cart(db, user_id, *, lock=False, create=True):
+    query = select(Cart).where(Cart.user_id == user_id)
+    if lock:
+        if db.get_bind().dialect.name == 'sqlite':
+            db.execute(update(Cart).where(Cart.user_id == user_id).values(user_id=Cart.user_id)
+                       .execution_options(synchronize_session=False))
+        query = query.with_for_update()
+    cart = db.scalar(query)
+    if cart or not create:
+        return cart
+    try:
+        with db.begin_nested():
+            cart = Cart(user_id=user_id)
+            db.add(cart)
+            db.flush()
+    except IntegrityError:
+        cart = db.scalar(query)
+        if cart is None:
+            raise
     return cart
 
 def cart_payload(db, user_id):
@@ -289,22 +304,23 @@ def cart(user=Depends(current_user), db: Session = Depends(get_db)):
 
 @router.post('/cart', status_code=201)
 def add_cart(payload: CartAdd, user=Depends(current_user), db: Session = Depends(get_db)):
+    cart = user_cart(db, user.id, lock=True)
     variant = db.get(ProductVariant, payload.variant_id)
     if not variant or variant.hidden or not variant.product.active:
         raise HTTPException(404, 'Không tìm thấy phân loại sản phẩm.')
-    cart = user_cart(db, user.id)
     item = db.scalar(select(CartItem).where(CartItem.cart_id == cart.id, CartItem.product_variant_id == variant.id))
     quantity = payload.quantity + (item.quantity if item else 0)
     if quantity > variant.stock or quantity > 20:
         raise HTTPException(409, 'Số lượng vượt quá tồn kho hoặc giới hạn 20 sản phẩm.')
     if item: item.quantity = quantity
     else: db.add(CartItem(cart_id=cart.id, product_variant_id=variant.id, quantity=quantity))
-    record(db, user, variant.product_id, 'cart')
+    record(db, user, variant.product_id, 'cart', source='cart')
     db.commit()
     return cart_payload(db, user.id)
 
 def owned_cart_item(db, user, item_id):
-    cart = user_cart(db, user.id)
+    cart = user_cart(db, user.id, lock=True, create=False)
+    if not cart: raise HTTPException(404, 'Không tìm thấy sản phẩm trong giỏ hàng.')
     item = db.scalar(select(CartItem).where(CartItem.id == item_id, CartItem.cart_id == cart.id))
     if not item: raise HTTPException(404, 'Không tìm thấy sản phẩm trong giỏ hàng.')
     return item
@@ -364,7 +380,9 @@ def online_payment(db, order, request=None):
     """What the shopper needs to pay an order online: VietQR transfer details, or a payOS checkout link that closes at the
     order's payment deadline. Past the deadline the order no longer holds its stock, so it cannot be paid."""
     from app.services import payos, vietqr
-    from app.services.commerce import close_payos_link, now, payment_deadline, unix_time
+    from app.services.commerce import close_payos_link, close_payos_reference, now, order_for_update, payment_deadline, unix_time
+    if order.status == 'Đã hủy' or order.payment_status == 'Đã thanh toán':
+        raise HTTPException(409, 'Đơn hàng này không cần thanh toán trực tuyến.')
     if not gateway_module(order.payment_method).configured():
         raise HTTPException(503, f'{GATEWAYS[order.payment_method]} chưa được cấu hình.')
     deadline = payment_deadline(order)
@@ -372,37 +390,45 @@ def online_payment(db, order, request=None):
         raise HTTPException(409, 'Đơn hàng đã quá hạn thanh toán và sẽ được hủy. Vui lòng đặt lại đơn mới.')
     if order.payment_method == 'vietqr':
         return {'vietqr': vietqr.payment_info(order)}
-    if order.payment_ref:
+    previous_ref = order.payment_ref
+    if previous_ref:
         # Paying again: an earlier link may have been paid (missed webhook), otherwise it is closed before a new one is
         # made, so one order never has two open links that could both be paid.
         try:
-            status, amount = payos.payment_status(order.payment_ref)
+            status, amount = payos.payment_status(previous_ref)
         except Exception:
             status = amount = None
         if status == 'PAID':
-            settle_payment(db, 'payos', order.id, True, amount, f'{status} · {order.payment_ref}')
+            settle_payment(db, 'payos', order.id, True, amount, f'{status} · {previous_ref}')
             raise HTTPException(409, 'Đơn hàng này đã được thanh toán.')
         close_payos_link(order, 'Tạo link thanh toán mới')
     try:
         return_url, cancel_url = payos_return_urls(request)
         url, code = payos.create_link(order, unix_time(deadline) if deadline else None, return_url=return_url, cancel_url=cancel_url)
-        order.payment_ref = str(code)
-        db.commit()
-        return {'payment_url': url}
     except Exception as error:
         import logging
         logging.getLogger(__name__).warning('payOS link failed for order %s: %s', order.id, error)
         raise HTTPException(502, 'Chưa kết nối được payOS. Bạn có thể thử thanh toán lại trong mục Đơn hàng.')
+    current = order_for_update(db, order.id)
+    reference = str(code)
+    if (not current or current.status == 'Đã hủy' or current.payment_status == 'Đã thanh toán'
+            or current.payment_ref not in (previous_ref, reference)):
+        retained = current and current.payment_ref == reference and current.status != 'Đã hủy'
+        db.commit()
+        if not retained:
+            close_payos_reference(order.id, reference, 'Đơn hàng đã thay đổi')
+        raise HTTPException(409, 'Đơn hàng vừa được cập nhật. Vui lòng tải lại trước khi tiếp tục.')
+    current.payment_ref = reference
+    db.commit()
+    return {'payment_url': url}
 
 @router.post('/orders', status_code=201)
 def checkout(payload: Checkout, request: Request, user=Depends(current_user), db: Session = Depends(get_db)):
     from app.services.commerce import ORDER_PLACED_NOTE, VoucherError, add_order_event, claim_voucher, confirm_order, price_with_voucher, shipping_fee
-    cart = user_cart(db, user.id)
     # One checkout at a time per shopper: a double click or a second tab waits on this row lock, then finds the cart
-    # already emptied by the first order and gets "cart is empty" instead of a second order (PostgreSQL; SQLite writes
-    # are serialised anyway).
-    db.execute(select(Cart.id).where(Cart.id == cart.id).with_for_update())
-    items = list(db.scalars(select(CartItem).where(CartItem.cart_id == cart.id)))
+    # already emptied by the first order and gets "cart is empty" instead of a second order.
+    cart = user_cart(db, user.id, lock=True, create=False)
+    items = db.scalars(select(CartItem).where(CartItem.cart_id == cart.id).order_by(CartItem.product_variant_id)).all() if cart else []
     if not items: raise HTTPException(400, 'Giỏ hàng của bạn đang trống.')
     if payload.payment_method != 'cod' and not gateway_module(payload.payment_method).configured():
         raise HTTPException(422, f'{GATEWAYS[payload.payment_method]} chưa được cấu hình. Vui lòng chọn thanh toán khi nhận hàng.')
@@ -431,7 +457,8 @@ def checkout(payload: Checkout, request: Request, user=Depends(current_user), db
     for item in items:
         if not item.variant.product.active:
             db.rollback(); raise HTTPException(409, 'Một sản phẩm đã ngừng bán. Vui lòng cập nhật giỏ hàng.')
-        changed = db.execute(update(ProductVariant).where(ProductVariant.id == item.product_variant_id, ProductVariant.stock >= item.quantity).values(stock=ProductVariant.stock - item.quantity))
+        changed = db.execute(update(ProductVariant).where(ProductVariant.id == item.product_variant_id, ProductVariant.stock >= item.quantity,
+                                                          ProductVariant.hidden.is_(False)).values(stock=ProductVariant.stock - item.quantity))
         if changed.rowcount != 1:
             db.rollback(); raise HTTPException(409, 'Một sản phẩm vừa hết hàng. Vui lòng cập nhật giỏ hàng.')
         variant = item.variant
@@ -444,7 +471,7 @@ def checkout(payload: Checkout, request: Request, user=Depends(current_user), db
         purchase_products.add(product.id)
         db.delete(item)
     for product_id in sorted(purchase_products):
-        record(db, user, product_id, 'purchase')
+        record(db, user, product_id, 'purchase', source='checkout', order=order)
     add_order_event(db, order, order.status, f'{ORDER_PLACED_NOTE}{" · mã " + voucher.code if voucher else ""}.')
     confirm_order(db, user, order, lines)
     db.commit()
@@ -486,8 +513,9 @@ def orders(user=Depends(current_user), db: Session = Depends(get_db)):
     state = returns.states(db, mine)
     return [{**serialize_order(o), **state.get(o.id, {})} for o in mine]
 
-def owned_order(db, user, order_id):
-    order = db.get(Order, order_id)
+def owned_order(db, user, order_id, *, lock=False):
+    from app.services.commerce import order_for_update
+    order = order_for_update(db, order_id, user.id) if lock else db.get(Order, order_id)
     if not order or order.user_id != user.id: raise HTTPException(404, 'Không tìm thấy đơn hàng.')
     return order
 
@@ -501,34 +529,31 @@ def pay_again(order_id: int, request: Request, user=Depends(current_user), db: S
 @router.post('/orders/{order_id}/transferred')
 def report_transfer(order_id: int, user=Depends(current_user), db: Session = Depends(get_db)):
     """VietQR has no callback: the shopper reports the transfer, the shop confirms when the money shows up in the account."""
-    from app.services.commerce import add_order_event
-    order = owned_order(db, user, order_id)
-    # Reporting twice (double click, retry after a lost response) changes nothing and is not an error.
-    if order.payment_method == 'vietqr' and order.status != 'Đã hủy' and order.payment_status == 'Chờ xác nhận chuyển khoản':
-        return serialize_order(order)
-    if order.payment_method != 'vietqr' or order.status == 'Đã hủy' or order.payment_status != 'Chờ thanh toán':
-        raise HTTPException(409, 'Đơn hàng không ở trạng thái chờ chuyển khoản.')
-    order.payment_status = 'Chờ xác nhận chuyển khoản'
-    add_order_event(db, order, 'Đã báo chuyển khoản', f'Nội dung chuyển khoản HYMA{order.id:05d}; cửa hàng sẽ xác nhận khi nhận được tiền.')
+    from app.services.commerce import report_vietqr_payment
+    order = owned_order(db, user, order_id, lock=True)
+    report_vietqr_payment(db, order)
     db.commit()
     db.refresh(order)
     return serialize_order(order)
 
 @router.post('/orders/{order_id}/cancel')
 def cancel_own_order(order_id: int, user=Depends(current_user), db: Session = Depends(get_db)):
-    from app.services.commerce import cancel_order
-    order = owned_order(db, user, order_id)
+    from app.services.commerce import cancel_order, close_payos_link
+    order = owned_order(db, user, order_id, lock=True)
     if order.status == 'Đã hủy':
         return serialize_order(order)  # cancelling twice is a no-op, not an error
     # Only before shipping and before an online payment went through (a paid order needs a refund, handled by the shop).
     from app.order_status import ORDER_CANCELLABLE
     if order.status not in ORDER_CANCELLABLE or order.payment_status == 'Đã thanh toán':
         raise HTTPException(409, 'Đơn hàng đã được xử lý hoặc đã thanh toán, vui lòng liên hệ cửa hàng để hủy.')
-    if not cancel_order(db, order, 'Khách hàng tự hủy đơn.', notify_customer=False):
+    changed = cancel_order(db, order, 'Khách hàng tự hủy đơn.', notify_customer=False)
+    if not changed:
         db.refresh(order)
         if order.status != 'Đã hủy':
             raise HTTPException(409, 'Đơn hàng vừa được cập nhật. Vui lòng tải lại trước khi hủy.')
     db.commit()
+    if changed:
+        close_payos_link(order, 'Đơn hàng đã hủy')
     db.refresh(order)
     return serialize_order(order)
 

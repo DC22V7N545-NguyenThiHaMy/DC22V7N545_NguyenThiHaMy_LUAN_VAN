@@ -10,14 +10,17 @@ def automated(request):
     A bot that hides itself is not caught: this keeps honest automation out, it is not bot protection."""
     return request is not None and request.headers.get('x-automation') == '1'
 
-def record(db, user, product_id, kind):
-    if user.role == 'admin':
+def record(db, user, product_id, kind, *, source, order=None):
+    if user.role != 'user':
         return
     user_id = user.id
+    if kind == 'purchase' and (source != 'checkout' or order is None or order.user_id != user_id):
+        raise ValueError('A purchase signal requires this shopper’s checkout order.')
     # Debounce refreshes/repeated actions without suppressing separate purchases.
     if kind != 'purchase':
         recent = db.scalar(select(Interaction.id).where(Interaction.user_id == user_id, Interaction.product_id == product_id,
                 Interaction.interaction_type == kind, Interaction.created_at > now() - timedelta(minutes=30)))
         if recent:
             return
-    db.add(Interaction(user_id=user_id, product_id=product_id, interaction_type=kind, interaction_weight=WEIGHTS[kind]))
+    db.add(Interaction(user_id=user_id, product_id=product_id, interaction_type=kind, interaction_weight=WEIGHTS[kind], source=source,
+                       order_id=order.id if order else None, purchase_order_code=f'HYMA{order.id:05d}' if order else None))

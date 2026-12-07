@@ -1,6 +1,6 @@
 ---
 title: "Hoàn thiện tiêu chí 3, 7 và 12 của mô hình hai vai trò"
-status: draft
+status: approved
 created: 2026-12-07
 owner: Chủ dự án HỲ.MA
 related: [2026-12-07-two-roles-compact.md, ../../docs/acceptance/nghiem-thu-2-vai-tro-2026-12-07.md]
@@ -154,20 +154,23 @@ Tổng thời gian thao tác dự kiến **21–33 giờ**, gồm code, sửa l�
 
 ## 14. Definition of Done
 
-- [ ] Q1–Q3 và phạm vi được duyệt, gồm cách thử OAuth mà không ghi `hyma`.
-- [ ] Các ca mục 4 đạt trên DB thử. Hai luồng provider thật và đối soát ngân hàng có ghi riêng phạm vi kiểm chứng. Phần thiếu bằng chứng ghi “chưa xác minh” và giữ trạng thái phù hợp.
-- [ ] SQLite, PostgreSQL, React, Chrome, Ruff, typecheck, lint, build và JS dự phòng có kết quả. Review diff không còn phát hiện nghiêm trọng trong phạm vi.
-- [ ] Migration được diễn tập trên bản sao. Băm dữ liệu lịch sử và run #44 giữ nguyên, kết quả mới lưu riêng.
-- [ ] Báo cáo 15 tiêu chí, README và tài liệu kiến trúc cập nhật dựa trên kết quả thật. Chuyển trạng thái plan theo quy ước sau triển khai và kiểm thử.
+- [x] Q1–Q3 và phạm vi thử nghiệm được duyệt. OAuth mock dùng callback nội bộ.
+- [x] Các ca mục 4 đạt trong phạm vi môi trường cô lập. Báo cáo ghi riêng kết quả OAuth mock, VietQR đối soát thủ công và phần chưa xác minh với Google/Facebook thật.
+- [x] SQLite, PostgreSQL, React, Chrome, Ruff, typecheck, lint, build và JS dự phòng có kết quả. Review không còn phát hiện nghiêm trọng trong phạm vi thay đổi.
+- [x] Migration được diễn tập trên bản sao. Hash lịch sử, tập chia, vector, run #44 và các chỉ số ổn định giữ nguyên. Kết quả lưu trong [artefact riêng](../../artifacts/evaluation-2026-12-07-revision-0031-comparison.json).
+- [x] Báo cáo 15 tiêu chí, README và tài liệu kiến trúc đã cập nhật. Giữ trạng thái `approved` trong khi chờ phê duyệt riêng từng bước ghi trên `hyma`.
 
 ## Decisions
 
-| Mục cần duyệt | Đề xuất trong draft | Trạng thái |
+| Ngày | Quyết định | Người chốt |
 | --- | --- | --- |
-| Q1. Đích mặc định và OAuth admin | Khách về Dành riêng cho bạn, admin về Quản trị. Cho khôi phục đích nội bộ được phép. Admin OAuth dùng provider ID đã liên kết. Dùng tài khoản và callback thử riêng khi kiểm provider thật. | Chờ duyệt |
-| Q2. Mức bằng chứng và quy trình VietQR | Một dòng sao kê có thông tin cấu trúc do admin đối chiếu. Đơn VietQR chưa xác nhận có thể ở bước xác nhận đơn, nhưng chưa được chuyển sang chuẩn bị/giao. Giữ đơn đã có chứng cứ để phục vụ đối soát. Phạm vi kiểm thử dùng giao dịch mô phỏng. | Chờ duyệt |
-| Q3. Ý nghĩa và lưu vết purchase | Giữ D4 ngay khi đặt đơn, giữ D6 loại admin, thêm nguồn và liên kết từ checkout. Giữ mã đơn và tín hiệu khi admin xóa hợp lệ đơn hủy, sau khi FK được bỏ theo schema. | Chờ duyệt |
+| 2026-12-07 | Q1. Khách về Dành riêng cho bạn, quản trị về Quản trị hoặc trở lại đích nội bộ hợp lệ theo quyền. OAuth quản trị chỉ dùng danh tính Google/Facebook đã liên kết. Trùng email không cấp quyền. | Chủ dự án |
+| 2026-12-07 | Q2. Admin đối chiếu thủ công mã tham chiếu, số tiền, nội dung, thời điểm và danh tính người xác nhận. VietQR chưa thanh toán không chuyển sang chuẩn bị/giao. Giao diện mô tả đúng việc đối soát thủ công. | Chủ dự án |
+| 2026-12-07 | Q3. Ghi `purchase` khi đặt đơn thành công. Thêm nguồn và liên kết đơn cho sự kiện mới, giữ lịch sử, loại admin và giữ mã đơn sau thao tác xóa hợp lệ đơn hủy. | Chủ dự án |
 
 ## Progress log
 
 - 2026-12-07 · Đối chiếu báo cáo và mã hiện tại. Soạn draft cho tiêu chí 3, 7 và 12. Chưa sửa mã nguồn, chạy migration, chạy đánh giá hoặc kết nối `hyma`.
+- 2026-12-07 · Chủ dự án phê duyệt Q1–Q3 và triển khai trên môi trường thử độc lập. Mỗi thao tác ghi lên `hyma` cần duyệt riêng. Alembic head trước triển khai là `0030`, mã nguồn mốc `0ae1599`.
+- 2026-12-07 · P0 khôi phục dump vào DB thử riêng, nâng đến `0030` và đo baseline cố định. P1 kiểm thử xác thực mock. P2 kiểm thử VietQR và các race PostgreSQL bằng hai kết nối. P3 xác nhận metadata mới giữ đơn mua và các chỉ số sau `0031` bằng trước.
+- 2026-12-07 · P4 đạt 349 ca SQLite, 1 ca CLIP thật chạy riêng, 362 ca PostgreSQL, 104 ca React và 3 bài Chrome. Báo cáo ghi 15/15 trong phạm vi thử nghiệm, gồm OAuth mock. Các bước ghi lên `hyma` còn chờ xác nhận riêng.

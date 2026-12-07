@@ -123,6 +123,11 @@ class ProductVariant(Base):
 
 class Interaction(Base):
     __tablename__ = 'interactions'
+    __table_args__ = (
+        UniqueConstraint('order_id', 'product_id', name='uq_interactions_order_product'),
+        CheckConstraint("order_id IS NULL OR (interaction_type = 'purchase' AND coalesce(source, '') = 'checkout' AND purchase_order_code IS NOT NULL)",
+                        name='ck_interactions_checkout_order'),
+    )
     id: Mapped[int] = mapped_column(primary_key=True)
     user_id: Mapped[int] = mapped_column(ForeignKey('users.id'), index=True)
     product_id: Mapped[int] = mapped_column(ForeignKey('products.id'), index=True)
@@ -130,6 +135,9 @@ class Interaction(Base):
     interaction_weight: Mapped[float] = mapped_column(Float)
     simulated: Mapped[bool] = mapped_column(Boolean, default=False)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=now, index=True)
+    source: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    order_id: Mapped[int | None] = mapped_column(ForeignKey('orders.id', name='fk_interactions_order', ondelete='SET NULL'), nullable=True)
+    purchase_order_code: Mapped[str | None] = mapped_column(String(32), nullable=True)
 
 class Favorite(Base):
     __tablename__ = 'favorites'
@@ -174,6 +182,22 @@ class Order(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime, default=now)
     items: Mapped[list['OrderItem']] = relationship(cascade='all, delete-orphan')
     events: Mapped[list['OrderEvent']] = relationship(cascade='all, delete-orphan', order_by='OrderEvent.id')
+
+class VietQRReconciliation(Base):
+    __tablename__ = 'vietqr_reconciliations'
+    __table_args__ = (
+        UniqueConstraint('recipient_key', 'bank_reference', name='uq_vietqr_recipient_reference'),
+        CheckConstraint('amount_vnd > 0', name='ck_vietqr_reconciliation_amount'),
+    )
+    order_id: Mapped[int] = mapped_column(ForeignKey('orders.id', ondelete='RESTRICT'), primary_key=True)
+    recipient_key: Mapped[str] = mapped_column(String(64))
+    bank_reference: Mapped[str] = mapped_column(String(96))
+    amount_vnd: Mapped[int] = mapped_column(Integer)
+    transfer_content: Mapped[str] = mapped_column(String(32))
+    transferred_at: Mapped[datetime] = mapped_column(DateTime)
+    confirmed_at: Mapped[datetime] = mapped_column(DateTime, default=now)
+    confirmed_by_id: Mapped[int | None] = mapped_column(ForeignKey('users.id', ondelete='SET NULL'), nullable=True)
+    confirmed_by_label: Mapped[str] = mapped_column(String(100))
 
 class OrderEvent(Base):
     """Order timeline: one row per status or payment change."""

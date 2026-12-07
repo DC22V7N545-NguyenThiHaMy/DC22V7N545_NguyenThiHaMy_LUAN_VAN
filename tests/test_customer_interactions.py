@@ -1,14 +1,79 @@
 import csv
 from io import StringIO
 
+from fastapi.testclient import TestClient
 from sqlalchemy import delete, func, select
 
 from app.ai import content_recommender, evaluation
 from app.ai.hybrid_recommender import fitted
 from app.database import SessionLocal
-from app.models import Interaction, RecEvent, User
+from app.main import app
+from app.models import Interaction, ProductVariant, RecEvent, User
 from app.services.admin_ops import product_usage
+from tests.test_admin_reports import read_sheet
+from tests.test_auth import register_verified
+from tests.test_commerce import ADDRESS
 from tests.test_multimodal import fake_vectors
+
+
+def test_customer_interaction_sources_and_purchase_order_survive_a_cancelled_order_purge(admin):
+    with TestClient(app) as buyer:
+        register_verified(buyer)
+        buyer_id = buyer.get('/api/auth/me').json()['id']
+        product = buyer.get('/api/products/1').json()
+        other = buyer.post('/api/interactions', json={'product_id': 2, 'interaction_type': 'view', 'source': 'checkout', 'order_id': -1})
+        assert other.status_code == 200
+        assert buyer.post('/api/interactions', json={'product_id': 2, 'interaction_type': 'purchase'}).status_code == 422
+        assert buyer.post('/api/favorites/1').status_code == 200
+        variants = [row for row in product['variants'] if row['stock'] >= 2][:2]
+        assert len(variants) == 2
+
+        def add_variants():
+            for variant in variants:
+                assert buyer.post('/api/cart', json={'variant_id': variant['id'], 'quantity': 1}).status_code == 201
+
+        add_variants()
+        first = buyer.post('/api/orders', json=ADDRESS)
+        assert first.status_code == 201, first.text
+        add_variants()
+        with SessionLocal() as db:
+            unavailable = db.get(ProductVariant, variants[1]['id'])
+            old_stock = unavailable.stock
+            unavailable.stock = 0
+            db.commit()
+        assert buyer.post('/api/orders', json=ADDRESS).status_code == 409
+        with SessionLocal() as db:
+            assert db.scalar(select(func.count(Interaction.id)).where(
+                Interaction.user_id == buyer_id, Interaction.interaction_type == 'purchase')) == 1
+            db.get(ProductVariant, variants[1]['id']).stock = old_stock
+            db.commit()
+        second = buyer.post('/api/orders', json=ADDRESS)
+        assert second.status_code == 201, second.text
+        first_id, second_id = first.json()['id'], second.json()['id']
+        with SessionLocal() as db:
+            rows = db.scalars(select(Interaction).where(Interaction.user_id == buyer_id).order_by(Interaction.id)).all()
+            assert {row.source for row in rows} == {'product_detail', 'interaction_api', 'favorite', 'cart', 'checkout'}
+            views = [row for row in rows if row.interaction_type == 'view']
+            assert [(row.source, row.order_id) for row in views] == [('product_detail', None), ('interaction_api', None)]
+            purchases = [row for row in rows if row.interaction_type == 'purchase']
+            assert [(row.order_id, row.product_id, row.interaction_weight) for row in purchases] == [
+                (first_id, 1, 5.0), (second_id, 1, 5.0)]
+            assert not any(row.simulated for row in rows)
+            signal_id = purchases[0].id
+        assert buyer.post(f'/api/orders/{first_id}/cancel').status_code == 200
+        assert admin.delete(f'/api/admin/orders/{first_id}').status_code == 200
+        code = f'HYMA{first_id:05d}'
+        with SessionLocal() as db:
+            signal = db.get(Interaction, signal_id)
+            assert (signal.order_id, signal.purchase_order_code, signal.source) == (None, code, 'checkout')
+        raw = next(row for row in admin.get('/api/admin/interactions').json() if row['id'] == signal_id)
+        assert (raw['order_id'], raw['purchase_order_code'], raw['source']) == (None, code, 'checkout')
+        exported = csv.DictReader(StringIO(admin.get('/api/admin/export/interactions').content.decode('utf-8-sig')), delimiter=';')
+        exported_row = next(row for row in exported if row['ID'] == str(signal_id))
+        assert (exported_row['Nguồn'], exported_row['Mã đơn']) == ('checkout', code)
+        xlsx = read_sheet(admin.get('/api/admin/report.xlsx', params={'kind': 'interactions'}), 'Tương tác')
+        assert xlsx[0][-2:] == ['Nguồn', 'Mã đơn']
+        assert next(row[-2:] for row in xlsx[1:] if row[0] == str(signal_id)) == ['checkout', code]
 
 
 def test_admin_actions_do_not_record_shopper_events(admin):

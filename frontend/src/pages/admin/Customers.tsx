@@ -268,6 +268,11 @@ function NewsletterPanel() {
 /** The first letters of the first and last word of a name: "Myy Nguyễn" → "MN". */
 const initials = (name: string) => { const words = name.trim().split(/\s+/).filter(Boolean); return ((words[0]?.[0] ?? '') + (words.length > 1 ? words[words.length - 1][0] : '')).toUpperCase(); };
 
+const INTERACTION_SOURCES: Record<string, string> = {
+  product_detail: 'Chi tiết sản phẩm', interaction_api: 'API lượt xem', favorite: 'Yêu thích',
+  cart: 'Giỏ hàng', checkout: 'Đặt đơn', seed: 'Dữ liệu mẫu', simulation: 'Bộ sinh mô phỏng',
+};
+
 export function InteractionsSection() {
   const { data: events, error, reload } = useSection('tuong-tac', () => api<AdminEvent[]>('/admin/interactions'));
   const { data: sum, error: sumError, reload: reloadSum } = useAsync(() => api<InteractionSummary>('/admin/interactions/summary'), []);
@@ -305,9 +310,15 @@ export function InteractionsSection() {
           </div>
         ) : <SectionLoading /> },
         { id: 'su-kien', label: 'Bảng sự kiện', count: events.length, content: () => (
-          <Table cards headers={['Người dùng', 'Sản phẩm', 'Hành vi', 'Trọng số', 'Nguồn', 'Ngày']} searchLabel="Tìm theo người dùng hoặc sản phẩm" search={events.map(e => `${e.user} ${e.product}`)} rows={events.map(e => [
-            sortCell(e.user), sortCell(e.product), sortCell(eventLabels[e.type]), sortCell(e.weight), sortCell(e.internal ? 'Nội bộ' : e.simulated ? 'Mô phỏng' : 'Ứng dụng'), sortDateCell(e.created_at),
-          ])} />
+          <Table cards headers={['Người dùng', 'Sản phẩm', 'Hành vi', 'Trọng số', 'Nguồn', 'Ngày']} searchLabel="Tìm theo người dùng, sản phẩm hoặc mã đơn"
+            search={events.map(e => `${e.user} ${e.product} ${e.purchase_order_code || ''}`)} rows={events.map(e => {
+              const source = e.internal ? 'Nội bộ' : e.source ? INTERACTION_SOURCES[e.source] : 'Chưa ghi nguồn';
+              return [
+                sortCell(e.user), sortCell(e.product), sortCell(eventLabels[e.type]), sortCell(e.weight),
+                sortCell(source, <>{source}{e.simulated && <small className="cell-sub">Mô phỏng</small>}{e.purchase_order_code && <small className="cell-sub">#{e.purchase_order_code}</small>}</>),
+                sortDateCell(e.created_at),
+              ];
+            })} />
         ) },
       ]} />
     </>

@@ -1,13 +1,14 @@
 """Vouchers, shipping zones, VietQR / payOS, order timeline, cancellation, notifications, review photos, analytics and exports."""
 import io
 import zipfile
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from urllib.parse import parse_qs, urlsplit
 from xml.etree import ElementTree
 from PIL import Image
 from sqlalchemy import select
 from app.config import ROOT, settings
 from app.services import mailer, payos
+from tests.test_auth import register_verified, register_verified_admin
 
 ADDRESS = {'full_name': 'Myy Nguyễn', 'phone': '0901234567', 'address': '12 Nguyễn Huệ, Phường Sài Gòn', 'province': 'TP. Hồ Chí Minh'}
 
@@ -71,11 +72,18 @@ def test_online_payments_need_configuration(user):
         assert user.post('/api/orders', json={**ADDRESS, 'payment_method': method}).status_code == 422
     assert user.post('/api/orders', json={**ADDRESS, 'payment_method': 'vnpay'}).status_code == 422
 
+
+def reconciliation_payload(order, reference=None, **changes):
+    evidence = {'bank_reference': reference or f'TEST-{order["id"]}', 'amount': order['total'], 'transfer_content': f'HYMA{order["id"]:05d}',
+                'transferred_at': datetime.now(timezone.utc).isoformat(), **changes}
+    return {'paid': True, 'evidence': evidence}
+
+
 def test_vietqr_transfer_flow(client, monkeypatch):
     monkeypatch.setattr(settings, 'vietqr_bank', 'MB')
     monkeypatch.setattr(settings, 'vietqr_account_no', '0123456789')
-    monkeypatch.setattr(settings, 'vietqr_account_name', 'NGUYEN THI HA MY')
-    client.post('/api/auth/login', json={'email': 'myy@hyma.vn', 'password': 'Hyma@12345'})
+    monkeypatch.setattr(settings, 'vietqr_account_name', 'TAI KHOAN KIEM THU')
+    shopper = register_verified(client)
     fill_cart(client, 1)
     order = client.post('/api/orders', json={**ADDRESS, 'payment_method': 'vietqr'}).json()
     qr = order['vietqr']
@@ -91,14 +99,37 @@ def test_vietqr_transfer_flow(client, monkeypatch):
     assert again.status_code == 200 and again.json()['payment_status'] == 'Chờ xác nhận chuyển khoản'
     assert [e['status'] for e in again.json()['events']].count('Đã báo chuyển khoản') == 1
     assert client.patch(f'/api/admin/orders/{order["id"]}/payment', json={'paid': True}).status_code == 403
-    client.post('/api/auth/login', json={'email': 'admin@hyma.vn', 'password': 'Hyma@12345'})
-    confirmed = client.patch(f'/api/admin/orders/{order["id"]}/payment', json={'paid': True}).json()
+    register_verified_admin(client)
+    path = f'/api/admin/orders/{order["id"]}'
+    assert client.patch(path, json={'status': 'Đã xác nhận'}).status_code == 200
+    assert client.patch(path, json={'status': 'Đang chuẩn bị'}).status_code == 409
+    assert client.patch(path + '/payment', json={'paid': True}).status_code == 422
+    assert client.patch(path + '/payment', json=reconciliation_payload(order, amount=1)).status_code == 409
+    assert client.patch(path + '/payment', json=reconciliation_payload(order, transfer_content='HYMA99999')).status_code == 409
+    assert client.patch(path + '/payment', json=reconciliation_payload(order, transferred_at='2020-01-01T00:00:00Z')).status_code == 409
+    assert client.patch(path + '/payment', json=reconciliation_payload(order, transferred_at='2020-01-01T00:00:00')).status_code == 422
+    payload = reconciliation_payload(order, ' sao-ke-a01 ')
+    accepted = client.patch(path + '/payment', json=payload)
+    assert accepted.status_code == 200, accepted.text
+    confirmed = accepted.json()
     assert confirmed['payment_status'] == 'Đã thanh toán' and confirmed['events'][-1]['status'] == 'Đã thanh toán'
-    assert confirmed['status'] == 'Chờ xác nhận' and confirmed['events'][-1]['kind'] == 'payment'
-    twice = client.patch(f'/api/admin/orders/{order["id"]}/payment', json={'paid': True}).json()
+    assert confirmed['status'] == 'Đã xác nhận' and confirmed['events'][-1]['kind'] == 'payment'
+    evidence = confirmed['payment_evidence']
+    assert evidence['bank_reference'] == 'SAO-KE-A01' and evidence['amount'] == order['total']
+    assert evidence['confirmed_by_id'] == client.get('/api/auth/me').json()['id']
+    twice = client.patch(path + '/payment', json=payload).json()
+    assert twice['payment_evidence'] == evidence
     assert [e['status'] for e in twice['events']].count('Đã thanh toán') == 1
+    assert client.patch(path + '/payment', json=reconciliation_payload(order, 'OTHER-REFERENCE')).status_code == 409
     # Un-confirming a paid order is still refused: only a repeat of the same confirmation is a no-op.
-    assert client.patch(f'/api/admin/orders/{order["id"]}/payment', json={'paid': False}).status_code == 409
+    assert client.patch(path + '/payment', json={'paid': False}).status_code == 409
+    listed = next(row for row in client.get('/api/admin/orders').json() if row['id'] == order['id'])
+    assert listed['payment_evidence'] == evidence
+    assert client.patch(path, json={'status': 'Đang chuẩn bị'}).status_code == 200
+    assert client.post('/api/auth/login', json={'email': shopper['email'], 'password': shopper['password']}).status_code == 200
+    owned = next(row for row in client.get('/api/orders').json() if row['id'] == order['id'])
+    assert owned['payment_status'] == 'Đã thanh toán'
+    assert 'payment_evidence' not in owned and 'SAO-KE-A01' not in str(owned)
 
 def test_payos_link_return_and_webhook(user, monkeypatch):
     for key, value in [('payos_client_id', 'client'), ('payos_api_key', 'api'), ('payos_checksum_key', 'checksum')]:

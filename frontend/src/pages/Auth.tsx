@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent, type KeyboardEvent, type ReactNode } from 'react';
+import { useLocation } from 'react-router';
 import { api, ApiError, errorMessage } from '../api';
 import { A, Breadcrumb } from '../components/common';
 import { Img } from '../components/Img';
@@ -47,6 +48,7 @@ export function ResendButton({ resendAt, onResend }: { resendAt: number; onResen
 /** Login, registration, e-mail verification and password reset in one panel. */
 export function AuthPanel() {
   const { providers, syncUser, toast, go } = useApp();
+  const { pathname, search, hash } = useLocation();
   const [mode, setMode] = useState<Mode>('login');
   const [email, setEmail] = useState('');
   const [resendAt, setResendAt] = useState(0);
@@ -55,6 +57,12 @@ export function AuthPanel() {
   const register = mode === 'register';
   const code = mode === 'verify' || mode === 'reset';
   const showTabs = mode === 'login' || register;
+  const returnCandidate = () => pathname === '/tai-khoan'
+    ? sessionStorage.getItem('hyma_return') : pathname + search + hash;
+  const oauthLink = (provider: 'google' | 'facebook') => {
+    const back = returnCandidate();
+    return `/api/auth/${provider}/start${back ? '?' + new URLSearchParams({ return_to: back }) : ''}`;
+  };
 
   function startCodeStep(nextEmail: string, wait: number, next: Mode) {
     setEmail(nextEmail);
@@ -68,6 +76,7 @@ export function AuthPanel() {
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const values = Object.fromEntries(new FormData(event.currentTarget)) as Record<string, string>;
+    const back = returnCandidate();
     setError('');
     setBusy(true);
     try {
@@ -95,12 +104,12 @@ export function AuthPanel() {
         if (err instanceof ApiError && ['account_locked', 'account_pending'].includes(err.detail?.code)) setMode('login');
         throw err;
       }
-      const user = await syncUser();
+      await syncUser();
       toast({ login: 'Chào mừng bạn trở lại.', verify: 'Email đã được xác nhận. Chào mừng bạn đến với HỲ.MA.', reset: 'Đã đặt mật khẩu mới. Các phiên đăng nhập cũ đã được đăng xuất.' }[mode as 'login' | 'verify' | 'reset']);
-      const back = sessionStorage.getItem('hyma_return');
       sessionStorage.removeItem('hyma_return');
       setMode('login');
-      go(back?.startsWith('/') && !back.startsWith('//') ? back : user?.role === 'admin' ? '/quan-tri' : '/danh-rieng-cho-ban');
+      const { path } = await api<{ path: string }>(`/auth/redirect-target?${new URLSearchParams({ return_to: back || '' })}`);
+      go(path, { replace: true });
     } catch (err) {
       setError(errorMessage(err));
     } finally {
@@ -192,10 +201,10 @@ export function AuthPanel() {
                   <div className="auth-divider"><span>hoặc tiếp tục với</span></div>
                   <div className="auth-social">
                     {providers.google
-                      ? <a className="button outline" href="/api/auth/google/start"><GoogleMark /> Google</a>
+                      ? <a className="button outline" href={oauthLink('google')}><GoogleMark /> Google</a>
                       : <button type="button" className="button outline" onClick={() => toast('Đăng nhập bằng Google chưa được cấu hình.', true)}><GoogleMark /> Google</button>}
                     {providers.facebook
-                      ? <a className="button outline" href="/api/auth/facebook/start"><FacebookMark /> Facebook</a>
+                      ? <a className="button outline" href={oauthLink('facebook')}><FacebookMark /> Facebook</a>
                       : <button type="button" className="button outline" onClick={() => toast('Đăng nhập bằng Facebook chưa được cấu hình.', true)}><FacebookMark /> Facebook</button>}
                   </div>
                   <p className="auth-privacy"><A href="/thong-tin/mua-hang">Hướng dẫn mua hàng</A> và <A href="/thong-tin/bao-mat">Chính sách quyền riêng tư</A></p>

@@ -1,8 +1,10 @@
 import hashlib
+import re
 import secrets
 import time
 from collections import defaultdict, deque
 from datetime import timedelta
+from urllib.parse import parse_qsl, unquote, urlencode, urlsplit, urlunsplit
 from argon2 import PasswordHasher
 from argon2.exceptions import VerificationError, InvalidHashError
 from fastapi import Depends, HTTPException, Request, Response
@@ -49,6 +51,38 @@ def account_block(user):
     if user.role not in ('user', 'admin'):
         return 'pending'
     return 'locked' if user.locked_at is not None else None
+
+
+STOREFRONT_RETURN = re.compile(
+    r'/(?:|san-pham(?:/[0-9]+)?|danh-rieng-cho-ban|yeu-thich|gio-hang|thanh-toan|don-hang|doi-tra|diem-thuong'
+    r'|thong-bao|so-sanh|phoi-do|tim-bang-anh|gioi-thieu|lien-he|(?:cam-hung|bo-suu-tap)(?:/[\w-]+)?'
+    r'|thong-tin/[\w-]+)'
+)
+ADMIN_RETURN = re.compile(r'/quan-tri(?:/[a-z0-9-]+|/san-pham/(?:moi|[0-9]+/sua))?')
+
+
+def safe_return_path(value, role):
+    if not value or len(value) > 1024 or not value.startswith('/') or value.startswith('//'):
+        return None
+    if any(ord(char) < 32 or ord(char) == 127 or char == '\\' for char in value):
+        return None
+    target = urlsplit(value)
+    if target.scheme or target.netloc or re.search(r'%(?:2f|5c|25)', target.path, re.IGNORECASE):
+        return None
+    try:
+        path = unquote(target.path, errors='strict')
+    except UnicodeError:
+        return None
+    if not (STOREFRONT_RETURN.fullmatch(path) or role == 'admin' and ADMIN_RETURN.fullmatch(path)):
+        return None
+    # Keep application state in the query, reserving notification fields for OAuth.
+    query = urlencode([(key, value) for key, value in parse_qsl(target.query, keep_blank_values=True)
+                       if key not in ('google', 'facebook')])
+    return urlunsplit(('', '', target.path, query, target.fragment))
+
+
+def login_destination(user, return_to=None):
+    return safe_return_path(return_to, user.role) or ('/quan-tri' if user.role == 'admin' else '/danh-rieng-cho-ban')
 
 
 def require_active_account(user):

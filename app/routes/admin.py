@@ -8,7 +8,7 @@ from sqlalchemy import delete, select, func
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import selectinload
 from app.database import get_db, SessionLocal
-from app.models import Product, ProductVariant, ProductImage, User, Order, OrderItem, ReturnRequest, Interaction, ProductEmbedding, ModelRun, ModelEvaluation, Setting, Category, Brand, NewsletterSubscriber, now
+from app.models import Product, ProductVariant, ProductImage, User, Order, OrderItem, ReturnRequest, Interaction, ProductEmbedding, ModelRun, ModelEvaluation, Setting, Category, Brand, NewsletterSubscriber, VietQRReconciliation, now
 from app.schemas import NoticeSettingsIn, PointAdjustIn, ReturnUpdate, ProductIn, TaxonomyIn, AISettings, OrderStatus, Experiment, ModelSettings, VoucherIn, PaymentConfirm, AdminUserIn, AdminUserUpdate, ReceiptIn, NoticeIn, StoreInfoIn, SeoIn, IssueIn, StocktakeIn, ReviewModerationIn, CollectionIn, CollectionProductsIn, SiteContentIn, ArticleIn, ArticleCategoryIn, SaleProgramIn, CampaignIn, StaticPageIn, SupplierIn
 from app.services import admin_ops, audit, inventory
 from app.services.auth import account_block, account_role, admin_user, hasher, revoke_sessions
@@ -441,12 +441,14 @@ def remove_newsletter_subscriber(subscriber_id: int, db=Depends(get_db)):
     db.delete(subscriber); db.commit()
     return {'ok': True}
 
-def admin_order_detail(order, email, returns):
+def admin_order_detail(order, email, returns, evidence):
+    from app.services.commerce import serialize_payment_evidence
     data = serialize_order(order)
     for line, item in zip(data['items'], order.items):
         line['design_code'] = item.variant.product.design_code
     data['customer_email'] = email
     data['return_requests'] = returns
+    data['payment_evidence'] = serialize_payment_evidence(evidence)
     if order.payment_method == 'payos':
         data['payment_link_code'] = order.payment_ref
         prefix = 'payOS · mã giao dịch '
@@ -469,8 +471,10 @@ def orders(db=Depends(get_db)):
     requests_by_order = defaultdict(list)
     for order_id, request_id, status in db.execute(select(ReturnRequest.order_id, ReturnRequest.id, ReturnRequest.status).order_by(ReturnRequest.id.desc())):
         requests_by_order[order_id].append({'id': request_id, 'status': status})
-    rows = db.execute(query.add_columns(User.email).outerjoin(User, User.id == Order.user_id))
-    return [admin_order_detail(order, email, requests_by_order.get(order.id, [])) for order, email in rows]
+    rows = db.execute(query.add_columns(User.email, VietQRReconciliation)
+                      .outerjoin(User, User.id == Order.user_id)
+                      .outerjoin(VietQRReconciliation, VietQRReconciliation.order_id == Order.id))
+    return [admin_order_detail(order, email, requests_by_order.get(order.id, []), evidence) for order, email, evidence in rows]
 
 @router.get('/orders/pending-count', dependencies=allow('ban-hang'))
 def pending_orders(db=Depends(get_db)):
@@ -478,11 +482,14 @@ def pending_orders(db=Depends(get_db)):
 
 @router.patch('/orders/{order_id}', dependencies=allow('ban-hang'))
 def update_order(order_id: int, payload: OrderStatus, db=Depends(get_db)):
-    from app.services.commerce import advance_order
-    order = db.get(Order, order_id)
+    from app.services.commerce import advance_order, close_payos_link, order_for_update
+    order = order_for_update(db, order_id)
     if not order: raise HTTPException(404, 'Không tìm thấy đơn hàng.')
+    cancelling = payload.status == 'Đã hủy' and order.status != 'Đã hủy'
     advance_order(db, order, payload.status)
     db.commit()
+    if cancelling:
+        close_payos_link(order, 'Đơn hàng đã hủy')
     db.refresh(order)
     return serialize_order(order)
 
@@ -536,7 +543,8 @@ def adjust_points(user_id: int, payload: PointAdjustIn, db=Depends(get_db), user
 @router.delete('/orders/{order_id}', dependencies=allow('ban-hang'))
 def delete_order(order_id: int, db=Depends(get_db), user=Depends(admin_user)):
     """Delete a cancelled order (plan 2026-12-01): an order still in progress or delivered must stay."""
-    order = db.get(Order, order_id)
+    from app.services.commerce import order_for_update
+    order = order_for_update(db, order_id)
     if not order: raise HTTPException(404, 'Không tìm thấy đơn hàng.')
     admin_ops.delete_cancelled_order(db, order)
     audit.record(db, user, 'order', f'Xóa đơn đã hủy HYMA{order_id:05d}')
@@ -544,24 +552,15 @@ def delete_order(order_id: int, db=Depends(get_db), user=Depends(admin_user)):
     return {'ok': True}
 
 @router.patch('/orders/{order_id}/payment', dependencies=allow('ban-hang'))
-def confirm_payment(order_id: int, payload: PaymentConfirm, db=Depends(get_db)):
+def confirm_payment(order_id: int, payload: PaymentConfirm, db=Depends(get_db), user=Depends(admin_user)):
     """Manual confirmation for VietQR transfers, after checking the bank account for the order code."""
-    from app.services.commerce import add_order_event
-    order = db.get(Order, order_id)
+    from app.services.commerce import order_for_update, reconcile_vietqr, serialize_payment_evidence
+    order = order_for_update(db, order_id)
     if not order: raise HTTPException(404, 'Không tìm thấy đơn hàng.')
-    if payload.paid and order.payment_method == 'vietqr' and order.payment_status == 'Đã thanh toán':
-        return serialize_order(order)  # confirmed twice: no second event, no second e-mail
-    if order.payment_method != 'vietqr' or order.status == 'Đã hủy' or order.payment_status == 'Đã thanh toán':
-        raise HTTPException(409, 'Đơn này không chờ xác nhận chuyển khoản.')
-    if payload.paid:
-        order.payment_status = 'Đã thanh toán'
-        add_order_event(db, order, 'Đã thanh toán', f'Cửa hàng đã nhận chuyển khoản HYMA{order.id:05d}.', notify_customer=True)
-    else:
-        order.payment_status = 'Chờ thanh toán'
-        add_order_event(db, order, 'Chưa nhận được chuyển khoản', f'Vui lòng kiểm tra lại giao dịch với nội dung HYMA{order.id:05d}.', notify_customer=True)
+    evidence = reconcile_vietqr(db, order, user, payload)
     db.commit()
     db.refresh(order)
-    return serialize_order(order)
+    return {**serialize_order(order), 'payment_evidence': serialize_payment_evidence(evidence)}
 
 EXPORT_PERMISSIONS = {'orders': ('ban-hang', 'phan-tich'), 'products': ('san-pham', 'phan-tich'), 'interactions': ('khach-hang', 'ai', 'phan-tich'),
                       'evaluations': ('ai', 'phan-tich'), 'rec_events': ('ai', 'phan-tich')}
@@ -668,7 +667,8 @@ def remove_voucher(voucher_id: int, db=Depends(get_db), user=Depends(admin_user)
 def interactions(db=Depends(get_db)):
     rows = db.execute(select(Interaction, Product.name, User.full_name, User.role).join(Product, Product.id == Interaction.product_id).join(User, User.id == Interaction.user_id).order_by(Interaction.id.desc()).limit(100)).all()
     return [{'id': r.id, 'user': name, 'product': product, 'type': r.interaction_type, 'weight': r.interaction_weight, 'simulated': r.simulated,
-             'created_at': r.created_at.isoformat(), 'internal': role == 'admin'} for r, product, name, role in rows]
+             'created_at': r.created_at.isoformat(), 'internal': role == 'admin', 'source': r.source,
+             'order_id': r.order_id, 'purchase_order_code': r.purchase_order_code} for r, product, name, role in rows]
 
 @router.get('/ai/status', dependencies=allow('ai'))
 def ai_status(db=Depends(get_db)):

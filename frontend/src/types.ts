@@ -87,11 +87,16 @@ export interface Order {
    *  whether one is open, and the pieces of each line (by order item id) still returnable. */
   return_until?: string | null; return_open?: boolean; returnable?: Record<string, number>; sizes?: Record<string, { size: string; in_stock: boolean }[]>;
 }
+export interface VietQRPaymentEvidence {
+  bank_reference: string; amount: number; transfer_content: string; transferred_at: string;
+  confirmed_at: string; confirmed_by_id: number | null; confirmed_by_label: string;
+}
 export interface AdminOrder extends Order {
   items: (OrderItem & { design_code?: string | null })[];
   customer_email?: string | null;
   transaction_code?: string;
   payment_link_code?: string | null;
+  payment_evidence?: VietQRPaymentEvidence | null;
   return_requests?: { id: number; status: ReturnStatus }[];
 }
 export type ReturnStatus = 'Chờ duyệt' | 'Đã duyệt' | 'Đã nhận hàng trả' | 'Đã hoàn tiền' | 'Đã đổi hàng' | 'Từ chối' | 'Đã rút';
@@ -255,7 +260,10 @@ export interface AdminUser { id: number; name: string; email: string; username: 
   locked?: boolean; locked_at?: string | null; locked_reason?: string | null; account_state?: 'active' | 'locked' | 'pending_review'; stored_role?: string | null;
   /** Orders not cancelled, their money and the last of them (customer groups, plan 2026-12-05-admin-backlog-m). */
   kept_orders?: number; spent?: number; last_order_at?: string | null }
-export interface AdminEvent { id: number; user: string; product: string; type: string; weight: number; simulated: boolean; internal?: boolean; created_at: string }
+export interface AdminEvent {
+  id: number; user: string; product: string; type: string; weight: number; simulated: boolean; internal?: boolean; created_at: string;
+  source?: string | null; order_id?: number | null; purchase_order_code?: string | null;
+}
 export interface ModelConfig {
   engine: string; gamma: number; markov_weight: number; text_weight: number; image_weight: number; cold_ramp: boolean; mmr_lambda: number;
   als: { factors: number; regularization: number; confidence: number }; ease: { regularization: number }; rp3beta: { alpha: number; beta: number };

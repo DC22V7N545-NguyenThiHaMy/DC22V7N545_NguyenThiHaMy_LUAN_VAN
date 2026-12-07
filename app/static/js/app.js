@@ -60,7 +60,7 @@ async function syncUser() {
   badges();
 }
 function badges() {$('#cart-count').textContent=state.cart.count;$('#favorite-count').style.display=state.favorites.size?'block':'none';$$('[data-favorite]').forEach(el=>{const saved=state.favorites.has(+el.dataset.favorite);el.classList.toggle('saved',saved);el.setAttribute('aria-pressed',String(saved));el.setAttribute('aria-label',saved?'Bỏ yêu thích':'Yêu thích sản phẩm');});}
-function requireLogin() {if(state.user)return true;toast('Đăng nhập để lưu phong cách và tiếp tục mua sắm.');sessionStorage.setItem('hyma_return',location.pathname+location.search);go('/tai-khoan');return false;}
+function requireLogin() {if(state.user)return true;toast('Đăng nhập để lưu phong cách và tiếp tục mua sắm.');sessionStorage.setItem('hyma_return',location.pathname+location.search+location.hash);go('/tai-khoan');return false;}
 function go(url,{replace=false,scroll=true}={}) {closeModal();(replace?history.replaceState:history.pushState).call(history,{},'',url);$('#search-panel').hidden=true;$('#mobile-nav').hidden=true;render();if(scroll)window.scrollTo(0,0);}
 function breadcrumb(label,previous='') {return `<div class="breadcrumb"><a href="/" data-link>Trang chủ</a><span>/</span>${previous?`<a href="/san-pham" data-link>Sản phẩm</a><span>/</span>`:''}<span>${esc(label)}</span></div>`;}
 function empty(title,description,button='Khám phá thiết kế',href='/san-pham',name='bag') {return `<div class="empty-state">${icon(name)}<h2>${esc(title)}</h2><p>${esc(description)}</p>${button?`<a class="button primary" href="${href}" data-link>${esc(button)} ${icon('arrow')}</a>`:''}</div>`;}
@@ -122,8 +122,10 @@ function authMarkup() {
   const tabs=mode==='login'||register?`<div class="auth-tabs"><button class="${!register?'active':''}" data-auth-mode="login">Đăng nhập</button><button class="${register?'active':''}" data-auth-mode="register">Đăng ký</button></div>`:'';
   const facebookIcon='<svg class="facebook-mark" viewBox="0 0 24 24" aria-hidden="true"><path fill="#1877F2" stroke="none" d="M24 12.07C24 5.4 18.63 0 12 0S0 5.4 0 12.07C0 18.1 4.39 23.09 10.13 24v-8.44H7.08v-3.49h3.05V9.41c0-3.02 1.79-4.7 4.53-4.7 1.31 0 2.68.24 2.68.24v2.96h-1.51c-1.49 0-1.96.93-1.96 1.89v2.27h3.32l-.53 3.49h-2.79V24C19.61 23.09 24 18.1 24 12.07Z"/><path fill="#fff" stroke="none" d="M16.67 15.56l.53-3.49h-3.32V9.8c0-.96.47-1.89 1.96-1.89h1.51V4.95s-1.37-.24-2.68-.24c-2.74 0-4.53 1.67-4.53 4.7v2.66H7.08v3.49h3.05V24a12.1 12.1 0 0 0 3.74 0v-8.44h2.8Z"/></svg>';
   const verb=register?'Đăng ký':'Đăng nhập';
-  const google=state.providers.google?`<a class="button outline wide google-button" href="/api/auth/google/start">${googleIcon} ${verb} bằng Google</a>`:'';
-  const facebook=state.providers.facebook?`<a class="button outline wide facebook-button" href="/api/auth/facebook/start">${facebookIcon} ${verb} bằng Facebook</a>`:`<button type="button" class="button outline wide facebook-button" data-action="facebook-unconfigured">${facebookIcon} ${verb} bằng Facebook</button>`;
+  const back=authReturnCandidate();
+  const oauthQuery=back ? '?' + new URLSearchParams({return_to:back}) : '';
+  const google=state.providers.google?`<a class="button outline wide google-button" href="/api/auth/google/start${esc(oauthQuery)}">${googleIcon} ${verb} bằng Google</a>`:'';
+  const facebook=state.providers.facebook?`<a class="button outline wide facebook-button" href="/api/auth/facebook/start${esc(oauthQuery)}">${facebookIcon} ${verb} bằng Facebook</a>`:`<button type="button" class="button outline wide facebook-button" data-action="facebook-unconfigured">${facebookIcon} ${verb} bằng Facebook</button>`;
   const social=(mode==='login'||register)?`<div class="auth-divider"><span>hoặc</span></div><div class="auth-social">${google}${facebook}</div>`:'';
   const devNote=code&&!state.providers.email_delivery?'<p class="auth-note">Máy chủ chưa cấu hình SMTP (chế độ phát triển): mã được ghi trong cửa sổ đang chạy server thay vì gửi email.</p>':'';
   const links=code?'<div class="auth-links"><button type="button" id="resend-code" data-action="resend-code">Gửi lại mã</button><button type="button" data-auth-mode="login">Quay lại đăng nhập</button></div>'
@@ -153,15 +155,20 @@ async function submitAuth(values) {
   }
   await syncUser();state.authMode='login';
   toast({login:'Chào mừng bạn trở lại.',verify:'Email đã được xác nhận. Chào mừng bạn đến với NÉRA.',reset:'Đã đặt mật khẩu mới. Các phiên đăng nhập cũ đã được đăng xuất.'}[mode]);
-  const back=sessionStorage.getItem('hyma_return');sessionStorage.removeItem('hyma_return');go(back?.startsWith('/')&&!back.startsWith('//')?back:state.user.role==='admin'?'/quan-tri':'/danh-rieng-cho-ban');
+  const back=authReturnCandidate();sessionStorage.removeItem('hyma_return');
+  const {path}=await api('/auth/redirect-target?'+new URLSearchParams({return_to:back||''}));go(path);
+}
+function authReturnCandidate() {
+  return location.pathname==='/tai-khoan'?sessionStorage.getItem('hyma_return'):location.pathname+location.search+location.hash;
 }
 function oauthNotice() {
   const params=new URLSearchParams(location.search);
   const provider=params.has('facebook')?'Facebook':params.has('google')?'Google':'';
   if(!provider)return;
   const key=provider==='Facebook'?'facebook':'google',result=params.get(key);
-  params.delete(key);history.replaceState(null,'',location.pathname+(params.size?'?'+params:''));
-  const messages={ok:`Đã đăng nhập bằng ${provider}.`,cancelled:`Bạn đã hủy đăng nhập bằng ${provider}.`,state:`Phiên đăng nhập ${provider} đã hết hạn hoặc không hợp lệ. Vui lòng thử lại.`,unverified:`Tài khoản ${provider} này chưa xác minh email.`,noemail:`Tài khoản ${provider} chưa chia sẻ email. Hãy cho phép quyền email rồi thử lại.`,error:`Chưa kết nối được ${provider}. Vui lòng thử lại sau.`};
+  params.delete(key);history.replaceState(null,'',location.pathname+(params.size?'?'+params:'')+location.hash);
+  if(result==='ok')sessionStorage.removeItem('hyma_return');
+  const messages={ok:`Đã đăng nhập bằng ${provider}.`,cancelled:`Bạn đã hủy đăng nhập bằng ${provider}.`,state:`Phiên đăng nhập ${provider} đã hết hạn hoặc không hợp lệ. Vui lòng thử lại.`,unverified:`Tài khoản ${provider} này chưa xác minh email.`,noemail:`Tài khoản ${provider} chưa chia sẻ email. Hãy cho phép quyền email rồi thử lại.`,locked:'Tài khoản của bạn đã bị khóa. Vui lòng liên hệ cửa hàng.',pending:'Tài khoản của bạn đang chờ quản trị viên xét duyệt.',link_required:'Danh tính này chưa được liên kết với tài khoản. Vui lòng đăng nhập bằng mật khẩu.',error:`Chưa kết nối được ${provider}. Vui lòng thử lại sau.`};
   toast(messages[result]||messages.error,result!=='ok');
 }
 function accountSidebar() {return `<aside class="account-side"><div class="avatar">${esc(state.user.full_name[0])}</div><h3>${esc(state.user.full_name)}</h3><p>${esc(state.user.email)}</p>${state.user.username?`<p>@${esc(state.user.username)}</p>`:''}<nav><a href="/tai-khoan" data-link>${icon('user')} Hồ sơ & sở thích</a><a href="/don-hang" data-link>${icon('box')} Đơn hàng của tôi</a><a href="/yeu-thich" data-link>${icon('heart')} Thiết kế yêu thích</a><a href="/danh-rieng-cho-ban" data-link>${icon('sparkles')} Dành riêng cho bạn</a>${state.user.role==='admin'?`<a href="/quan-tri" data-link>${icon('grid')} Quản trị cửa hàng</a>`:''}<button data-action="logout">${icon('logout')} Đăng xuất</button></nav></aside>`;}

@@ -9,7 +9,7 @@ import type { AdminOrder, Order } from '../../types';
 import { AdminHead, canDownload, FilterTabs, holds, IconAction, sortCell, sortDateCell, Table, useFilterTab } from './adminUi';
 import { PAYMENT_SHORT } from './Dashboard';
 import { useSection } from './hooks';
-import { OrderDetail } from './OrderDetail';
+import { canAdvanceOrder, OrderDetail } from './OrderDetail';
 
 /* Đơn hàng: orders by status. */
 const ORDER_TABS: { key: string; label: string; urgent?: boolean; test: (o: Order) => boolean }[] = [
@@ -36,8 +36,8 @@ export function OrdersSection() {
   const inRange = (o: Order) => (!from || localDay(o.created_at) >= from) && (!to || localDay(o.created_at) <= to);
   const orders = all.filter(current.test).filter(inRange);
   const canEdit = holds(user, 'ban-hang');
-  const detail = (o: AdminOrder) => showModal(
-    <OrderDetail key={o.id} initialOrder={o} canEdit={canEdit} onChange={reload} />, true, `Đơn hàng #${orderCode(o.id)}`);
+  const detail = (o: AdminOrder, reconcile = false) => showModal(
+    <OrderDetail key={o.id} initialOrder={o} canEdit={canEdit} onChange={reload} startReconciliation={reconcile} />, true, `Đơn hàng #${orderCode(o.id)}`);
   // Only a cancelled order can go (plan 2026-12-01): its stock and voucher use were given back when it was cancelled.
   const remove = (o: Order) => showModal(
     <>
@@ -65,10 +65,7 @@ export function OrdersSection() {
         sortCell(o.id, '#' + orderCode(o.id)), sortCell(o.full_name), sortCell(o.total, money(o.total)),
         sortCell(paymentText(o), <span className="payment-cell">{paymentText(o)}
           {canEdit && o.payment_method === 'vietqr' && o.status !== 'Đã hủy' && o.payment_status !== 'Đã thanh toán' && (
-            <IconAction kind="confirm" label={pending(`pay-${o.id}`) ? 'Đang xác nhận…' : `Xác nhận đã nhận tiền đơn #${orderCode(o.id)}`} data-confirm-payment={o.id} disabled={pending(`pay-${o.id}`)} aria-busy={pending(`pay-${o.id}`) || undefined} onClick={() => void run(`pay-${o.id}`, async () => {
-              if (!window.confirm(`Đã thấy khoản chuyển với nội dung HYMA${String(o.id).padStart(5, '0')} trong tài khoản?`)) return;
-              try { await api(`/admin/orders/${o.id}/payment`, { method: 'PATCH', body: { paid: true } }); toast('Đã xác nhận thanh toán.'); reload(); } catch (err) { toast(`Chưa xác nhận được: ${errorMessage(err)}`, true); }
-            })} />
+            <IconAction kind="confirm" label={`Xác nhận đã nhận tiền đơn #${orderCode(o.id)}`} data-confirm-payment={o.id} onClick={() => detail(o, true)} />
           )}
         </span>),
         sortDateCell(o.created_at),
@@ -83,10 +80,10 @@ export function OrdersSection() {
               catch (err) { toast(`Chưa đổi được trạng thái: ${errorMessage(err)}`, true); }
               reload();
             });
-          }}>{[o.status, ...ORDER_TRANSITIONS[o.status]].map(s => <option key={s} value={s} data-tone={STATUS_TONE[s]}>{orderStatusLabel(s)}</option>)}</select> : orderStatusLabel(o.status)}
+          }}>{[o.status, ...ORDER_TRANSITIONS[o.status]].map(s => <option key={s} value={s} data-tone={STATUS_TONE[s]} disabled={s !== o.status && !canAdvanceOrder(o, s)}>{orderStatusLabel(s)}</option>)}</select> : orderStatusLabel(o.status)}
         </span>),
         <><IconAction kind="view" label={`Xem đơn #${orderCode(o.id)}`} data-order-detail={o.id} onClick={() => detail(o)} />
-          {canEdit && o.status === 'Đã hủy' && <IconAction kind="delete" label={`Xóa đơn #${orderCode(o.id)}`} data-delete-order={o.id} onClick={() => remove(o)} />}</>,
+          {canEdit && o.status === 'Đã hủy' && !o.payment_evidence && <IconAction kind="delete" label={`Xóa đơn #${orderCode(o.id)}`} data-delete-order={o.id} onClick={() => remove(o)} />}</>,
       ])} />
     </>
   );

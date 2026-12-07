@@ -2,7 +2,7 @@ import re
 from datetime import date, datetime, timedelta, timezone
 from typing import Annotated, Literal
 from uuid import UUID
-from pydantic import BaseModel, Field, StrictBool, field_validator, model_validator
+from pydantic import AwareDatetime, BaseModel, Field, StrictBool, field_validator, model_validator
 from app.order_status import OrderState
 
 # A picture already on the server: shipped with the shop (/static/images) or uploaded by the admin (/static/uploads).
@@ -161,8 +161,27 @@ class Checkout(BaseModel):
             raise ValueError('Vui lòng chọn tỉnh/thành phố nhận hàng')
         return value
 
+class VietQREvidenceIn(BaseModel):
+    bank_reference: str = Field(pattern=r'^[A-Z0-9][A-Z0-9./_-]{0,95}$')
+    amount: int = Field(strict=True, gt=0, le=2147483647)
+    transfer_content: str = Field(pattern=r'^HYMA[0-9]{5,}$', max_length=32)
+    transferred_at: AwareDatetime
+
+    @field_validator('bank_reference', 'transfer_content', mode='before')
+    @classmethod
+    def normalize_statement_text(cls, value):
+        return value.strip().upper() if isinstance(value, str) else value
+
+
 class PaymentConfirm(BaseModel):
     paid: bool
+    evidence: VietQREvidenceIn | None = None
+
+    @model_validator(mode='after')
+    def require_evidence(self):
+        if self.paid and self.evidence is None:
+            raise ValueError('Cần nhập thông tin đối soát VietQR trước khi xác nhận.')
+        return self
 
 class VoucherIn(BaseModel):
     code: str = Field(pattern=r'^[A-Za-z0-9_-]{3,30}$')

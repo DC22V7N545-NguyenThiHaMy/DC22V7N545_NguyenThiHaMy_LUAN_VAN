@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type FormEvent } from 'react';
 import { api, errorMessage } from '../../api';
 import { Img } from '../../components/Img';
 import { A } from '../../components/common';
@@ -22,10 +22,18 @@ const ORDER_ACTION: Record<string, string> = {
   'Đã giao': 'Hoàn thành đơn', 'Giao hàng thất bại': 'Ghi nhận giao thất bại', 'Đã hủy': 'Hủy đơn',
 };
 
-export function OrderDetail({ initialOrder, canEdit, onChange }: { initialOrder: AdminOrder; canEdit: boolean; onChange: () => void }) {
+export function canAdvanceOrder(order: Order, status: string) {
+  return order.payment_method !== 'vietqr' || order.payment_status === 'Đã thanh toán'
+    || status === 'Đã xác nhận' || status === 'Đã hủy';
+}
+
+export function OrderDetail({ initialOrder, canEdit, onChange, startReconciliation = false }: {
+  initialOrder: AdminOrder; canEdit: boolean; onChange: () => void; startReconciliation?: boolean;
+}) {
   const { toast } = useApp();
   const [order, setOrder] = useState(initialOrder);
   const [error, setError] = useState('');
+  const [reconciling, setReconciling] = useState(startReconciliation);
   const { run, pending } = usePending();
   const code = orderCode(order.id);
   const method = order.payment_method ?? 'cod';
@@ -34,18 +42,46 @@ export function OrderDetail({ initialOrder, canEdit, onChange }: { initialOrder:
   const confirmPayment = method === 'vietqr' && order.status !== 'Đã hủy' && order.payment_status !== 'Đã thanh toán';
   const busy = pending('update');
 
-  function save(body: { status: string } | { paid: true }) {
-    if ('paid' in body && !window.confirm(`Đã kiểm tra khoản chuyển với nội dung ${code} trong tài khoản?`)) return;
-    if ('status' in body && body.status === 'Đã hủy' && !window.confirm(`Hủy đơn #${code}? Sản phẩm sẽ được trả lại kho.`)) return;
-    if ('status' in body && body.status === 'Giao hàng thất bại' && !window.confirm(`Ghi nhận giao hàng thất bại cho đơn #${code}?`)) return;
+  function save(status: string) {
+    if (status === 'Đã hủy' && !window.confirm(`Hủy đơn #${code}? Sản phẩm sẽ được trả lại kho.`)) return;
+    if (status === 'Giao hàng thất bại' && !window.confirm(`Ghi nhận giao hàng thất bại cho đơn #${code}?`)) return;
     void run('update', async () => {
       setError('');
       try {
-        const endpoint = `/admin/orders/${order.id}${'paid' in body ? '/payment' : ''}`;
-        const updated = await api<Order>(endpoint, { method: 'PATCH', body });
+        const updated = await api<Order>(`/admin/orders/${order.id}`, { method: 'PATCH', body: { status } });
         setOrder(current => ({ ...current, ...updated, items: current.items }));
         onChange();
         toast('Đã cập nhật đơn hàng.');
+      } catch (err) {
+        setError(errorMessage(err));
+      }
+    });
+  }
+
+  function reconcile(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const form = new FormData(event.currentTarget);
+    const transferred = new Date(String(form.get('transferred_at') || ''));
+    if (!Number.isFinite(transferred.getTime())) {
+      setError('Hãy nhập thời điểm chuyển khoản theo sao kê.');
+      return;
+    }
+    void run('update', async () => {
+      setError('');
+      try {
+        const updated = await api<AdminOrder>(`/admin/orders/${order.id}/payment`, {
+          method: 'PATCH',
+          body: { paid: true, evidence: {
+            bank_reference: String(form.get('bank_reference') || ''),
+            amount: Number(form.get('amount')),
+            transfer_content: String(form.get('transfer_content') || ''),
+            transferred_at: transferred.toISOString(),
+          } },
+        });
+        setOrder(current => ({ ...current, ...updated, items: current.items }));
+        setReconciling(false);
+        onChange();
+        toast('Đã lưu kết quả đối soát thủ công.');
       } catch (err) {
         setError(errorMessage(err));
       }
@@ -113,6 +149,17 @@ export function OrderDetail({ initialOrder, canEdit, onChange }: { initialOrder:
           ]} />
         </section>
       </div>
+      {method === 'vietqr' && order.payment_evidence && <section className="admin-order-screen-only" aria-labelledby="detail-evidence-title">
+        <h3 id="detail-evidence-title">Chứng cứ đối soát thủ công VietQR</h3>
+        <Facts rows={[
+          ['Mã tham chiếu sao kê', order.payment_evidence.bank_reference],
+          ['Số tiền đối soát', money(order.payment_evidence.amount)],
+          ['Nội dung sao kê', order.payment_evidence.transfer_content],
+          ['Thời điểm giao dịch', `${formatDate(order.payment_evidence.transferred_at)} · ${formatTime(order.payment_evidence.transferred_at)}`],
+          ['Người xác nhận', order.payment_evidence.confirmed_by_label],
+          ['Thời điểm xác nhận', `${formatDate(order.payment_evidence.confirmed_at)} · ${formatTime(order.payment_evidence.confirmed_at)}`],
+        ]} />
+      </section>}
       <section aria-labelledby="detail-shipping-title">
         <h3 id="detail-shipping-title">Vận chuyển</h3>
         <Facts rows={[
@@ -142,11 +189,20 @@ export function OrderDetail({ initialOrder, canEdit, onChange }: { initialOrder:
         <h3 id="detail-actions-title">Thao tác</h3>
         <div className="admin-order-actions" aria-busy={busy || undefined}>
           <button type="button" className="button outline small" onClick={() => window.print()}><Icon name="print" /> In đơn</button>
-          {canEdit && nextStatuses.map((status, index) => <button key={status} type="button" className={`button ${index === 0 ? 'primary' : 'outline'} small`} disabled={busy} onClick={() => save({ status })}>
+          {canEdit && nextStatuses.map((status, index) => <button key={status} type="button" className={`button ${index === 0 ? 'primary' : 'outline'} small`} disabled={busy || !canAdvanceOrder(order, status)} onClick={() => save(status)}>
             {ORDER_ACTION[status]}
           </button>)}
-          {canEdit && confirmPayment && <button type="button" className="button outline small" disabled={busy} onClick={() => save({ paid: true })}>Xác nhận đã nhận tiền</button>}
+          {canEdit && confirmPayment && !reconciling && <button type="button" className="button outline small" disabled={busy} onClick={() => setReconciling(true)}>Xác nhận đã nhận tiền</button>}
         </div>
+        {canEdit && confirmPayment && reconciling && <form className="profile-form" onSubmit={reconcile} aria-labelledby="vietqr-evidence-title">
+          <h4 id="vietqr-evidence-title">Đối soát thủ công VietQR</h4>
+          <p className="form-hint">Nhập giao dịch đã đối chiếu trên sao kê. Đơn #{code} cần {money(order.total)}.</p>
+          <div className="field"><label htmlFor="vietqr-bank-reference">Mã tham chiếu sao kê</label><input id="vietqr-bank-reference" name="bank_reference" required maxLength={96} /></div>
+          <div className="field"><label htmlFor="vietqr-amount">Số tiền trên sao kê (đ)</label><input id="vietqr-amount" name="amount" type="number" required step={1} min={1} /></div>
+          <div className="field"><label htmlFor="vietqr-transfer-content">Nội dung chuyển khoản trên sao kê</label><input id="vietqr-transfer-content" name="transfer_content" required maxLength={32} /></div>
+          <div className="field"><label htmlFor="vietqr-transferred-at">Thời điểm giao dịch (giờ trên thiết bị)</label><input id="vietqr-transferred-at" name="transferred_at" type="datetime-local" required /></div>
+          <button type="submit" className="button primary small" disabled={busy}>Lưu xác nhận đối soát</button>
+        </form>}
         {error && <p className="form-error" role="alert">{error}</p>}
       </section>
     </div>

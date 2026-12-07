@@ -1,10 +1,12 @@
 """Vouchers, order timeline, payment settlement and expiry, customer notifications (in-app, plus e-mail through services/mailer)."""
 import logging
+from hashlib import sha256
 from datetime import timedelta, timezone
 from fastapi import HTTPException
 from sqlalchemy import func, select, update
+from sqlalchemy.exc import IntegrityError
 from app.config import settings
-from app.models import Favorite, Notification, Order, OrderEvent, ProductVariant, User, Voucher, now
+from app.models import Favorite, Notification, Order, OrderEvent, ProductVariant, User, VietQRReconciliation, Voucher, now
 from app.order_status import ORDER_CANCELLABLE, ORDER_TRANSITIONS, order_status_label
 from app.services.mailer import send_mail
 
@@ -122,16 +124,30 @@ def add_order_event(db, order, status, note='', notify_customer=False):
         label = order_status_label(status)
         notify(db, user, 'order', f'Đơn {code}: {label}', f'Đơn hàng {code} của bạn vừa chuyển sang trạng thái “{label}”. {note}'.strip(), order_id=order.id)
 
-def close_payos_link(order, reason):
-    """Close the order's open payOS link, so a cancelled or replaced order can no longer be paid. Best effort: payOS
-    refuses for a link that is already paid, cancelled or expired, and an unreachable payOS must not block the change."""
+def order_for_update(db, order_id, user_id=None):
+    match = [Order.id == order_id]
+    if user_id is not None:
+        match.append(Order.user_id == user_id)
+    # SQLite has no SELECT FOR UPDATE. Acquire its writer lock before reading the current state.
+    if db.get_bind().dialect.name == 'sqlite':
+        db.execute(update(Order).where(*match).values(status=Order.status).execution_options(synchronize_session=False))
+    return db.scalar(select(Order).where(*match).with_for_update().execution_options(populate_existing=True))
+
+
+def close_payos_reference(order_id, reference, reason):
     from app.services import payos
-    if order.payment_method != 'payos' or not order.payment_ref or order.payment_status == 'Đã thanh toán' or not payos.configured():
+    if not reference or not payos.configured():
         return
     try:
-        payos.cancel_link(order.payment_ref, reason)
+        payos.cancel_link(reference, reason)
     except Exception as error:
-        log.info('payOS link of order %s not closed: %s', order.id, error)
+        log.info('payOS link of order %s not closed: %s', order_id, error)
+
+
+def close_payos_link(order, reason):
+    """Call after releasing database locks. A paid link stays available for reconciliation."""
+    if order.payment_method == 'payos' and order.payment_status != 'Đã thanh toán':
+        close_payos_reference(order.id, order.payment_ref, reason)
 
 def cancel_order(db, order, note, notify_customer=True):
     """Cancel an order: return its stock, give the voucher use back, close its payOS link and record the change on the timeline."""
@@ -140,13 +156,13 @@ def cancel_order(db, order, note, notify_customer=True):
                          .values(status='Đã hủy'))
     if changed.rowcount != 1:
         return False
-    close_payos_link(order, 'Đơn hàng đã hủy')
-    for item in order.items:
+    if order.voucher_code:
+        db.execute(update(Voucher).where(Voucher.code == order.voucher_code, Voucher.used_count > 0).values(used_count=Voucher.used_count - 1))
+    # Use the same voucher/variant lock order as checkout.
+    for item in sorted(order.items, key=lambda item: item.product_variant_id):
         # A size no longer sold (hidden, revision 0012) keeps stock 0: the pieces of a cancelled order do not go back to it.
         db.execute(update(ProductVariant).where(ProductVariant.id == item.product_variant_id, ProductVariant.hidden.is_(False))
                    .values(stock=ProductVariant.stock + item.quantity))
-    if order.voucher_code:
-        db.execute(update(Voucher).where(Voucher.code == order.voucher_code, Voucher.used_count > 0).values(used_count=Voucher.used_count - 1))
     add_order_event(db, order, 'Đã hủy', note, notify_customer=notify_customer)
     return True
 
@@ -166,6 +182,9 @@ def advance_order(db, order, status):
         return
     if status not in ORDER_TRANSITIONS.get(order.status, ()):
         raise HTTPException(409, 'Không thể chuyển sang trạng thái này.')
+    if (order.payment_method == 'vietqr' and order.payment_status != 'Đã thanh toán'
+            and status in ('Đang chuẩn bị', 'Đang giao', 'Đã giao', 'Giao hàng thất bại')):
+        raise HTTPException(409, 'Cần đối soát và xác nhận thanh toán VietQR trước khi xử lý giao hàng.')
 
     if status == 'Đã hủy':
         if cancel_order(db, order, 'Cửa hàng đã hủy đơn và hoàn lại tồn kho.'):
@@ -198,9 +217,78 @@ def payment_deadline(order):
 def unix_time(moment):
     return moment.replace(tzinfo=timezone.utc).timestamp()
 
+
+def report_vietqr_payment(db, order):
+    if order.payment_method != 'vietqr' or order.status == 'Đã hủy':
+        raise HTTPException(409, 'Đơn hàng không ở trạng thái chờ chuyển khoản.')
+    if order.payment_status == 'Chờ xác nhận chuyển khoản':
+        return
+    if order.payment_status != 'Chờ thanh toán':
+        raise HTTPException(409, 'Đơn hàng không ở trạng thái chờ chuyển khoản.')
+    from app.services.vietqr import transfer_content
+    order.payment_status = 'Chờ xác nhận chuyển khoản'
+    add_order_event(db, order, 'Đã báo chuyển khoản', f'Nội dung chuyển khoản {transfer_content(order)}; cửa hàng sẽ xác nhận khi nhận được tiền.')
+
+
+def serialize_payment_evidence(evidence):
+    if evidence is None:
+        return None
+    return {'bank_reference': evidence.bank_reference, 'amount': evidence.amount_vnd, 'transfer_content': evidence.transfer_content,
+            'transferred_at': evidence.transferred_at.isoformat() + 'Z',
+            'confirmed_at': evidence.confirmed_at.isoformat() + 'Z',
+            'confirmed_by_id': evidence.confirmed_by_id, 'confirmed_by_label': evidence.confirmed_by_label}
+
+
+def reconcile_vietqr(db, order, actor, payload):
+    """Record the admin's manual statement match and the order transition in one transaction."""
+    from app.services import vietqr
+
+    if order.payment_method != 'vietqr':
+        raise HTTPException(409, 'Đơn này không thanh toán bằng VietQR.')
+    existing = db.get(VietQRReconciliation, order.id)
+    request = payload.evidence
+    if payload.paid:
+        transferred_at = request.transferred_at.astimezone(timezone.utc).replace(tzinfo=None)
+        values = (request.bank_reference, request.amount, request.transfer_content, transferred_at)
+        if existing:
+            if values == (existing.bank_reference, existing.amount_vnd, existing.transfer_content, existing.transferred_at):
+                return existing
+            raise HTTPException(409, 'Đơn đã có chứng cứ đối soát khác.')
+    if order.status == 'Đã hủy' or order.payment_status == 'Đã thanh toán':
+        raise HTTPException(409, 'Đơn này không chờ xác nhận chuyển khoản.')
+    if not payload.paid:
+        if order.payment_status != 'Chờ thanh toán':
+            order.payment_status = 'Chờ thanh toán'
+            add_order_event(db, order, 'Chưa nhận được chuyển khoản',
+                            f'Vui lòng kiểm tra lại giao dịch với nội dung {vietqr.transfer_content(order)}.', notify_customer=True)
+        return None
+
+    if request.amount != order.total_amount or request.transfer_content != vietqr.transfer_content(order):
+        raise HTTPException(409, 'Số tiền hoặc nội dung sao kê không khớp với đơn hàng.')
+    # Bank statements and the admin form may only show minutes.
+    if transferred_at < order.created_at.replace(second=0, microsecond=0) or transferred_at > now():
+        raise HTTPException(409, 'Thời điểm chuyển khoản phải từ lúc đặt đơn đến thời điểm đối soát.')
+    if not vietqr.configured():
+        raise HTTPException(409, 'Cần cấu hình tài khoản nhận VietQR để đối soát.')
+    recipient = str(settings.vietqr_bank).strip().upper() + ':' + ''.join(settings.vietqr_account_no.split())
+    evidence = VietQRReconciliation(order_id=order.id, recipient_key=sha256(recipient.encode()).hexdigest(),
+                                    bank_reference=request.bank_reference, amount_vnd=request.amount, transfer_content=request.transfer_content,
+                                    transferred_at=transferred_at, confirmed_by_id=actor.id, confirmed_by_label=actor.full_name)
+    db.add(evidence)
+    try:
+        db.flush()
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(409, 'Mã tham chiếu sao kê đã được dùng để đối soát.') from None
+    order.payment_status = 'Đã thanh toán'
+    add_order_event(db, order, 'Đã thanh toán',
+                    f'Cửa hàng đã đối soát thủ công và xác nhận chuyển khoản {request.transfer_content}.', notify_customer=True)
+    return evidence
+
+
 def settle_payment(db, method, order_id, paid, amount, reference):
     """Apply a trusted payment result once; returns (order, paid) or (None, False) when it does not match an order."""
-    order = db.get(Order, order_id) if order_id else None
+    order = order_for_update(db, order_id) if order_id else None
     if not order or order.payment_method != method or amount != order.total_amount:
         return None, False
     if paid and order.payment_status != 'Đã thanh toán':
@@ -210,10 +298,13 @@ def settle_payment(db, method, order_id, paid, amount, reference):
             # Money arrived for an order that had already expired: keep the record so the shop can refund it.
             note += ' · đơn đã hủy trước đó, cửa hàng sẽ liên hệ hoàn tiền.'
         add_order_event(db, order, 'Đã thanh toán', note, notify_customer=True)
-        db.commit()
     elif not paid and order.payment_status == 'Chờ thanh toán':
-        add_order_event(db, order, 'Thanh toán chưa thành công', f'{GATEWAYS[method]} · {reference}'.strip())
-        db.commit()
+        note = f'{GATEWAYS[method]} · {reference}'.strip()
+        duplicate = db.scalar(select(OrderEvent.id).where(OrderEvent.order_id == order.id, OrderEvent.status == 'Thanh toán chưa thành công',
+                                                            OrderEvent.note == note).limit(1))
+        if not duplicate:
+            add_order_event(db, order, 'Thanh toán chưa thành công', note)
+    db.commit()
     return order, paid
 
 def expire_unpaid_orders(db):
@@ -225,23 +316,28 @@ def expire_unpaid_orders(db):
     if settings.payment_timeout_minutes <= 0:
         return 0
     cutoff = now() - timedelta(minutes=settings.payment_timeout_minutes + PAYMENT_GRACE_MINUTES)
-    expired = list(db.scalars(select(Order).where(Order.payment_method.in_(list(GATEWAYS)), Order.payment_status == 'Chờ thanh toán',
-                                                  Order.status.in_(ORDER_CANCELLABLE), Order.created_at < cutoff)))
+    expired = db.execute(select(Order.id, Order.payment_method, Order.payment_ref).where(
+        Order.payment_method.in_(list(GATEWAYS)), Order.payment_status == 'Chờ thanh toán',
+        Order.status.in_(ORDER_CANCELLABLE), Order.created_at < cutoff).order_by(Order.id)).all()
     cancelled = 0
-    for order in expired:
-        if order.payment_method == 'payos' and order.payment_ref and payos.configured():
+    for order_id, method, reference in expired:
+        if method == 'payos' and reference and payos.configured():
             try:
-                status, amount = payos.payment_status(order.payment_ref)
+                status, amount = payos.payment_status(reference)
             except Exception as error:
-                log.warning('payOS status for expiring order %s unavailable: %s', order.id, error)
+                log.warning('payOS status for expiring order %s unavailable: %s', order_id, error)
                 continue
             if status == 'PAID':
-                settle_payment(db, 'payos', order.id, True, amount, f'{status} · {order.payment_ref}')
+                settle_payment(db, 'payos', order_id, True, amount, f'{status} · {reference}')
+                db.commit()
                 continue
-        # cancel_order also closes the payOS link (it expires on its own at the deadline anyway).
-        if cancel_order(db, order, f'Quá hạn thanh toán {settings.payment_timeout_minutes} phút: đơn tự hủy, hàng đã được hoàn kho.'):
+        order = order_for_update(db, order_id)
+        changed = (order and order.payment_status == 'Chờ thanh toán' and order.payment_ref == reference and order.created_at < cutoff
+                   and cancel_order(db, order, f'Quá hạn thanh toán {settings.payment_timeout_minutes} phút: đơn tự hủy, hàng đã được hoàn kho.'))
+        db.commit()
+        if changed:
             cancelled += 1
-    db.commit()
+            close_payos_link(order, 'Đơn hàng đã hủy')
     return cancelled
 
 def confirm_order(db, user, order, lines):

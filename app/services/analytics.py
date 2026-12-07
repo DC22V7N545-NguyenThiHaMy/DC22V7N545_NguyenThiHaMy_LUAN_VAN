@@ -101,10 +101,11 @@ EXPORTS = {
                order_export_rows),
     'products': (['ID', 'Tên', 'Danh mục', 'Thương hiệu', 'Giá', 'Giá gốc', 'Màu', 'Phong cách', 'Mùa', 'Tồn kho', 'Đang bán'],
                  lambda db: ((*row[:-1], 'có' if row[-1] else 'không') for row in product_export_rows(db))),
-    'interactions': (['ID', 'Người dùng', 'Sản phẩm', 'Loại', 'Trọng số', 'Mô phỏng', 'Thời điểm', 'Nội bộ'],
-                      lambda db: ((*row[:5], 'có' if row[5] else 'không', row[6], 'có' if row[7] else 'không') for row in db.execute(
+    'interactions': (['ID', 'Người dùng', 'Sản phẩm', 'Loại', 'Trọng số', 'Mô phỏng', 'Thời điểm', 'Nội bộ', 'Nguồn', 'Mã đơn'],
+                      lambda db: ((*row[:5], 'có' if row[5] else 'không', row[6], 'có' if row[7] else 'không', *row[8:]) for row in db.execute(
                          select(Interaction.id, Interaction.user_id, Interaction.product_id, Interaction.interaction_type,
-                                 Interaction.interaction_weight, Interaction.simulated, Interaction.created_at, User.role == 'admin')
+                                 Interaction.interaction_weight, Interaction.simulated, Interaction.created_at, User.role == 'admin',
+                                 Interaction.source, Interaction.purchase_order_code)
                           .join(User, User.id == Interaction.user_id).order_by(Interaction.id).execution_options(yield_per=2000)))),
     'evaluations': (['Lượt chạy', 'Mô hình', 'K', 'Precision', 'Recall', 'NDCG', 'Hit Rate', 'Coverage', 'ms'],
                     lambda db: ([e.run_id, e.model_name, e.k, round(e.precision_at_k, 5), round(e.recall_at_k, 5), round(e.ndcg_at_k, 5),
@@ -132,7 +133,7 @@ SHEET_NAMES = {'orders': 'Đơn hàng', 'products': 'Sản phẩm', 'interaction
 SHEET_FORMATS = {
     'orders': ('center', 'datetime', 'text', 'text', 'text', 'center', 'text', 'center', 'money', 'money', 'money'),
     'products': ('id', 'text', 'text', 'text', 'money', 'money', 'text', 'text', 'center', 'count', 'center'),
-    'interactions': ('id', 'id', 'id', 'text', 'weight', 'center', 'timestamp', 'center'),
+    'interactions': ('id', 'id', 'id', 'text', 'weight', 'center', 'timestamp', 'center', 'text', 'text'),
     'evaluations': ('id', 'text', 'id', 'score', 'score', 'score', 'score', 'score', 'ms'),
     'rec_events': ('id', 'id', 'text', 'text', 'text', 'id', 'text', 'id', 'center', 'timestamp'),
 }

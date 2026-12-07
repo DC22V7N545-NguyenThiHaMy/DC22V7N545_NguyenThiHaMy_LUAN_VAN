@@ -58,6 +58,7 @@ function oauthMessage(provider: 'Google' | 'Facebook', result: string) {
     noemail: `Tài khoản ${provider} chưa chia sẻ email. Hãy cho phép quyền email rồi thử lại.`,
     locked: 'Tài khoản của bạn đã bị khóa. Vui lòng liên hệ cửa hàng.',
     pending: 'Tài khoản của bạn đang chờ quản trị viên xét duyệt.',
+    link_required: 'Danh tính này chưa được liên kết với tài khoản. Vui lòng đăng nhập bằng mật khẩu.',
     error: `Chưa kết nối được ${provider}. Vui lòng thử lại sau.`,
   };
   return messages[result] || messages.error;
@@ -153,10 +154,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const requireLogin = useCallback(() => {
     if (userRef.current) return true;
     toast('Đăng nhập để lưu phong cách và tiếp tục mua sắm.');
-    sessionStorage.setItem('hyma_return', location.pathname + location.search);
+    sessionStorage.setItem('hyma_return', location.pathname + location.search + location.hash);
     go('/tai-khoan');
     return false;
-  }, [go, location.pathname, location.search, toast]);
+  }, [go, location.pathname, location.search, location.hash, toast]);
 
   const savingFavorite = useRef(new Set<number>());
   const toggleFavorite = useCallback(async (id: number) => {
@@ -213,7 +214,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
         if (arrived) {
           const result = params.get(arrived) || 'error';
           params.delete(arrived);
-          navigate(window.location.pathname + (params.size ? '?' + params : ''), { replace: true });
+          if (result === 'ok') sessionStorage.removeItem('hyma_return');
+          navigate(window.location.pathname + (params.size ? '?' + params : '') + window.location.hash, { replace: true });
           toast(oauthMessage(arrived === 'google' ? 'Google' : 'Facebook', result), result !== 'ok');
         }
         setReady(true);

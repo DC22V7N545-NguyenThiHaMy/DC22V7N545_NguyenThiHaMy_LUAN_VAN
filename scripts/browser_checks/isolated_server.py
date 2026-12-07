@@ -32,6 +32,32 @@ assert engine.url.get_backend_name() == 'sqlite' and DB.name in str(engine.url),
 Base.metadata.create_all(engine)
 with SessionLocal() as db:
     print('seed:', seed(db), flush=True)
+    if os.environ.get('E2E_FOLLOWUP_FIXTURES') == '1':
+        from urllib.parse import urlencode
+
+        from sqlalchemy import select
+
+        from app.config import settings
+        from app.models import User
+        from app.services import facebook_oauth, google_oauth
+
+        def fixture_userinfo(code, expected, info):
+            if code != expected:
+                raise ValueError('Not an OAuth fixture code')
+            return info
+
+        google_oauth.configured = lambda: True
+        google_oauth.authorization_url = lambda state: '/api/auth/google/callback?' + urlencode({'code': 'test-google', 'state': state})
+        google_oauth.fetch_userinfo = lambda code: fixture_userinfo(
+            code, 'test-google', {'sub': 'browser-shopper', 'email': 'myy@hyma.vn', 'email_verified': True})
+        facebook_oauth.configured = lambda: True
+        facebook_oauth.authorization_url = lambda state: '/api/auth/facebook/callback?' + urlencode({'code': 'test-facebook', 'state': state})
+        facebook_oauth.fetch_userinfo = lambda code: fixture_userinfo(
+            code, 'test-facebook', {'id': 'browser-admin', 'email': 'admin@hyma.vn'})
+        db.scalar(select(User).where(User.email == 'admin@hyma.vn')).facebook_id = 'browser-admin'
+        db.commit()
+        settings.vietqr_bank = 'MO-PHONG'
+        settings.vietqr_account_no = '0000000000'
 MARKER.write_text(json.dumps({'port': PORT, 'pid': os.getpid(), 'database': str(DB)}), encoding='utf-8')
 
 import uvicorn  # noqa: E402

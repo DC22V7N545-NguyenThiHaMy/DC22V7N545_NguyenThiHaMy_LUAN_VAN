@@ -10,7 +10,7 @@ from sqlalchemy import and_, case, delete, func, select, update
 from app.config import ROOT
 from app.models import (Address, Cart, CartItem, CollectionProduct, EmailCode, Favorite, Interaction, Notification, Order, OrderEvent, OrderItem,
                         PointEntry, ProductEmbedding, ProductImage, ProductVariant, RecEvent, RecommendationLog, Review, ReviewReport, SaleProgramProduct, Session, StockIssue, StockReceipt, Stocktake,
-                        StockReceiptItem, StockIssueItem, StocktakeItem, User, now)
+                        StockReceiptItem, StockIssueItem, StocktakeItem, User, VietQRReconciliation, now)
 from app.order_status import ORDER_CANCELLABLE, ORDERS_TO_SHIP
 from app.repositories.interactions import admin_ids
 from app.services import audit
@@ -22,6 +22,8 @@ def delete_cancelled_order(db, order):
     """Only a cancelled order goes: its stock and voucher use were already given back when it was cancelled."""
     if order.status != 'Đã hủy':
         raise HTTPException(409, 'Chỉ xóa được đơn đã hủy. Hãy hủy đơn trước khi xóa.')
+    if db.get(VietQRReconciliation, order.id):
+        raise HTTPException(409, 'Đơn có chứng cứ đối soát VietQR cần được giữ để kiểm tra thanh toán.')
     # The shopper's notifications about this order stay, without the link to it.
     db.execute(update(Notification).where(Notification.order_id == order.id).values(order_id=None))
     db.delete(order)  # order items and the status timeline go with it (cascade)

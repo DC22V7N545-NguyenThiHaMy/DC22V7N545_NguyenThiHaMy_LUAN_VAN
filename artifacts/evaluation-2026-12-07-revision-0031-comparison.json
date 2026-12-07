@@ -1,0 +1,294 @@
+{
+  "database": "Restored PostgreSQL with frozen catalog and vector files, no new Interaction or ModelRun",
+  "before": {
+    "revision": "0030",
+    "history_digests": {
+      "users": [
+        3055,
+        "00656b687783dcf5399dadcf6cd61c72"
+      ],
+      "orders": [
+        57,
+        "e8e7ca55b07faf07b96790081a239e1d"
+      ],
+      "order_items": [
+        75,
+        "50b5f8fb1fca0e08da572a9323f55cad"
+      ],
+      "order_events": [
+        73,
+        "8c0e9da52d765e474d6b64244c8a8a20"
+      ],
+      "interactions": [
+        85214,
+        "5d286fed4fc2e5bccdef4e8f10100f97"
+      ],
+      "rec_events": [
+        1597,
+        "008a669bfc2a1eef2fb7685c136fbd85"
+      ],
+      "model_runs": [
+        44,
+        "7b1fbd58972f51bc201a6396fca110f5"
+      ],
+      "model_evaluations": [
+        134,
+        "fcebabcd520764ed2922e22b87923b13"
+      ],
+      "run44": "1267bff711f07d2217299d9492f91877"
+    },
+    "split_digests": [
+      "fdc73465078c50f826d45b9bf3b3b89d69589d522a5d03fce1bbc5637eefaebc",
+      "10bc602f50dcf1ffef871b6b147fb87d22c11eef05edfe0af1360534f41b03d3"
+    ],
+    "clip_vector_digest": "4aaf37d2f2f25273090a3a20b86c86f4e67b7bc998379aaf7266dc5f849da025",
+    "users": 3052,
+    "train_interactions": 80494,
+    "test_interactions": 3052,
+    "run_info": {
+      "clip_model": "openai/clip-vit-base-patch32",
+      "catalog": 404,
+      "seed": 42,
+      "cold_threshold": 5,
+      "config": {
+        "engine": "rp3beta",
+        "gamma": 0.3,
+        "markov_weight": 0,
+        "text_weight": 0,
+        "image_weight": 0.6,
+        "cold_ramp": true
+      },
+      "relevance": "Sản phẩm tương tác sau cùng (theo thời gian) của mỗi người dùng; một sản phẩm test mỗi người.",
+      "candidates": "Mọi sản phẩm đang bán mà người dùng chưa tương tác trong train.",
+      "filters": "Chỉ sản phẩm đang bán; người dùng cần ≥ 3 sản phẩm khác nhau, ≥ 2 trong train.",
+      "snapshot": {
+        "interactions": 85069,
+        "last_id": 124982,
+        "from": "2026-08-23T10:09:13.027646",
+        "to": "2026-12-06T14:11:07.752393"
+      }
+    },
+    "metrics": {
+      "collaborative": {
+        "precision_at_k": 0.023460026212319792,
+        "recall_at_k": 0.2346002621231979,
+        "ndcg_at_k": 0.13373850325319045,
+        "hit_rate_at_k": 0.2346002621231979,
+        "coverage": 0.9925742574257426
+      },
+      "als": {
+        "precision_at_k": 0.021788990825688075,
+        "recall_at_k": 0.21788990825688073,
+        "ndcg_at_k": 0.12594796575009026,
+        "hit_rate_at_k": 0.21788990825688073,
+        "coverage": 0.2747524752475248
+      },
+      "ease": {
+        "precision_at_k": 0.017758846657929227,
+        "recall_at_k": 0.17758846657929228,
+        "ndcg_at_k": 0.10543695308484988,
+        "hit_rate_at_k": 0.17758846657929228,
+        "coverage": 0.9455445544554455
+      },
+      "rp3beta": {
+        "precision_at_k": 0.0272608125819135,
+        "recall_at_k": 0.272608125819135,
+        "ndcg_at_k": 0.16800999967815075,
+        "hit_rate_at_k": 0.272608125819135,
+        "coverage": 0.6039603960396039
+      },
+      "clip": {
+        "precision_at_k": 0.012712975098296199,
+        "recall_at_k": 0.127129750982962,
+        "ndcg_at_k": 0.06251905836471346,
+        "hit_rate_at_k": 0.127129750982962,
+        "coverage": 0.9900990099009901
+      },
+      "hybrid": {
+        "precision_at_k": 0.028473132372214945,
+        "recall_at_k": 0.28473132372214943,
+        "ndcg_at_k": 0.17479729127133778,
+        "hit_rate_at_k": 0.28473132372214943,
+        "coverage": 0.6435643564356436
+      },
+      "popular": {
+        "precision_at_k": 0.016972477064220184,
+        "recall_at_k": 0.16972477064220184,
+        "ndcg_at_k": 0.10093252991068914,
+        "hit_rate_at_k": 0.16972477064220184,
+        "coverage": 0.07920792079207921
+      }
+    }
+  },
+  "after": {
+    "revision": "0031",
+    "history_digests": {
+      "users": [
+        3055,
+        "00656b687783dcf5399dadcf6cd61c72"
+      ],
+      "orders": [
+        57,
+        "e8e7ca55b07faf07b96790081a239e1d"
+      ],
+      "order_items": [
+        75,
+        "50b5f8fb1fca0e08da572a9323f55cad"
+      ],
+      "order_events": [
+        73,
+        "8c0e9da52d765e474d6b64244c8a8a20"
+      ],
+      "interactions": [
+        85214,
+        "5d286fed4fc2e5bccdef4e8f10100f97"
+      ],
+      "rec_events": [
+        1597,
+        "008a669bfc2a1eef2fb7685c136fbd85"
+      ],
+      "model_runs": [
+        44,
+        "7b1fbd58972f51bc201a6396fca110f5"
+      ],
+      "model_evaluations": [
+        134,
+        "fcebabcd520764ed2922e22b87923b13"
+      ],
+      "run44": "1267bff711f07d2217299d9492f91877"
+    },
+    "split_digests": [
+      "fdc73465078c50f826d45b9bf3b3b89d69589d522a5d03fce1bbc5637eefaebc",
+      "10bc602f50dcf1ffef871b6b147fb87d22c11eef05edfe0af1360534f41b03d3"
+    ],
+    "clip_vector_digest": "4aaf37d2f2f25273090a3a20b86c86f4e67b7bc998379aaf7266dc5f849da025",
+    "users": 3052,
+    "train_interactions": 80494,
+    "test_interactions": 3052,
+    "run_info": {
+      "clip_model": "openai/clip-vit-base-patch32",
+      "catalog": 404,
+      "seed": 42,
+      "cold_threshold": 5,
+      "config": {
+        "engine": "rp3beta",
+        "gamma": 0.3,
+        "markov_weight": 0,
+        "text_weight": 0,
+        "image_weight": 0.6,
+        "cold_ramp": true
+      },
+      "relevance": "Sản phẩm tương tác sau cùng (theo thời gian) của mỗi người dùng; một sản phẩm test mỗi người.",
+      "candidates": "Mọi sản phẩm đang bán mà người dùng chưa tương tác trong train.",
+      "filters": "Chỉ sản phẩm đang bán; người dùng cần ≥ 3 sản phẩm khác nhau, ≥ 2 trong train.",
+      "snapshot": {
+        "interactions": 85069,
+        "last_id": 124982,
+        "from": "2026-08-23T10:09:13.027646",
+        "to": "2026-12-06T14:11:07.752393"
+      }
+    },
+    "metrics": {
+      "collaborative": {
+        "precision_at_k": 0.023460026212319792,
+        "recall_at_k": 0.2346002621231979,
+        "ndcg_at_k": 0.13373850325319045,
+        "hit_rate_at_k": 0.2346002621231979,
+        "coverage": 0.9925742574257426
+      },
+      "als": {
+        "precision_at_k": 0.021788990825688075,
+        "recall_at_k": 0.21788990825688073,
+        "ndcg_at_k": 0.12594796575009026,
+        "hit_rate_at_k": 0.21788990825688073,
+        "coverage": 0.2747524752475248
+      },
+      "ease": {
+        "precision_at_k": 0.017758846657929227,
+        "recall_at_k": 0.17758846657929228,
+        "ndcg_at_k": 0.10543695308484988,
+        "hit_rate_at_k": 0.17758846657929228,
+        "coverage": 0.9455445544554455
+      },
+      "rp3beta": {
+        "precision_at_k": 0.0272608125819135,
+        "recall_at_k": 0.272608125819135,
+        "ndcg_at_k": 0.16800999967815075,
+        "hit_rate_at_k": 0.272608125819135,
+        "coverage": 0.6039603960396039
+      },
+      "clip": {
+        "precision_at_k": 0.012712975098296199,
+        "recall_at_k": 0.127129750982962,
+        "ndcg_at_k": 0.06251905836471346,
+        "hit_rate_at_k": 0.127129750982962,
+        "coverage": 0.9900990099009901
+      },
+      "hybrid": {
+        "precision_at_k": 0.028473132372214945,
+        "recall_at_k": 0.28473132372214943,
+        "ndcg_at_k": 0.17479729127133778,
+        "hit_rate_at_k": 0.28473132372214943,
+        "coverage": 0.6435643564356436
+      },
+      "popular": {
+        "precision_at_k": 0.016972477064220184,
+        "recall_at_k": 0.16972477064220184,
+        "ndcg_at_k": 0.10093252991068914,
+        "hit_rate_at_k": 0.16972477064220184,
+        "coverage": 0.07920792079207921
+      }
+    }
+  },
+  "deltas": {
+    "collaborative": {
+      "precision_at_k": 0,
+      "recall_at_k": 0,
+      "ndcg_at_k": 0,
+      "hit_rate_at_k": 0,
+      "coverage": 0
+    },
+    "als": {
+      "precision_at_k": 0,
+      "recall_at_k": 0,
+      "ndcg_at_k": 0,
+      "hit_rate_at_k": 0,
+      "coverage": 0
+    },
+    "ease": {
+      "precision_at_k": 0,
+      "recall_at_k": 0,
+      "ndcg_at_k": 0,
+      "hit_rate_at_k": 0,
+      "coverage": 0
+    },
+    "rp3beta": {
+      "precision_at_k": 0,
+      "recall_at_k": 0,
+      "ndcg_at_k": 0,
+      "hit_rate_at_k": 0,
+      "coverage": 0
+    },
+    "clip": {
+      "precision_at_k": 0,
+      "recall_at_k": 0,
+      "ndcg_at_k": 0,
+      "hit_rate_at_k": 0,
+      "coverage": 0
+    },
+    "hybrid": {
+      "precision_at_k": 0,
+      "recall_at_k": 0,
+      "ndcg_at_k": 0,
+      "hit_rate_at_k": 0,
+      "coverage": 0
+    },
+    "popular": {
+      "precision_at_k": 0,
+      "recall_at_k": 0,
+      "ndcg_at_k": 0,
+      "hit_rate_at_k": 0,
+      "coverage": 0
+    }
+  }
+}

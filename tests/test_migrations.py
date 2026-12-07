@@ -1,10 +1,12 @@
 from alembic.config import Config
+from alembic.migration import MigrationContext
+from alembic.operations import Operations
 from alembic.script import ScriptDirectory
 from sqlalchemy import create_engine, inspect, text
 from sqlalchemy.orm import Session
 from app.config import ROOT
 from app.database import Base
-from app.models import Order, OrderItem, ProductVariant, User
+from app.models import Interaction, Order, OrderItem, ProductVariant, User
 from app.services.migrations import upgrade_database
 from app.services.seed import seed
 
@@ -50,7 +52,7 @@ def test_upgrade_0030_preserves_existing_accounts_and_order_lines(tmp_path):
         connection.execute(text("UPDATE alembic_version SET version_num='0029'"))
     upgrade_database(engine)
     upgrade_database(engine)
-    assert version(engine) == '0030'
+    assert version(engine) == head()
     with Session(engine) as db:
         buyer = db.get(User, account_id)
         line = db.get(OrderItem, line_id)
@@ -58,6 +60,36 @@ def test_upgrade_0030_preserves_existing_accounts_and_order_lines(tmp_path):
         assert line.order_id and line.product_variant_id and (line.quantity, line.unit_price) == (1, 123000)
         assert all(value is None for value in (line.product_name, line.product_size, line.product_color, line.product_thumbnail))
     engine.dispose()
+
+
+def test_upgrade_0031_preserves_existing_interaction_fields(tmp_path):
+    engine = create_engine('sqlite:///' + (tmp_path / 'pre-0031.db').as_posix())
+    upgrade_database(engine)
+    with Session(engine) as db:
+        seed(db)
+        row = db.query(Interaction).order_by(Interaction.id).first()
+        original = (row.id, row.user_id, row.product_id, row.interaction_type, row.simulated, row.created_at)
+    with engine.begin() as connection:
+        ops = Operations(MigrationContext.configure(connection))
+        ops.drop_table('vietqr_reconciliations')
+        with ops.batch_alter_table('interactions') as batch:
+            batch.drop_constraint('fk_interactions_order', type_='foreignkey')
+            batch.drop_constraint('uq_interactions_order_product', type_='unique')
+            batch.drop_constraint('ck_interactions_checkout_order', type_='check')
+            for column in ('source', 'order_id', 'purchase_order_code'):
+                batch.drop_column(column)
+        connection.execute(text("UPDATE alembic_version SET version_num='0030'"))
+    upgrade_database(engine)
+    upgrade_database(engine)
+    assert version(engine) == '0031'
+    assert {'fk_interactions_order'} <= {item['name'] for item in inspect(engine).get_foreign_keys('interactions')}
+    with Session(engine) as db:
+        row = db.get(Interaction, original[0])
+        assert (row.id, row.user_id, row.product_id, row.interaction_type, row.simulated, row.created_at) == original
+        assert row.source is row.order_id is row.purchase_order_code is None
+        assert db.execute(text('SELECT count(*) FROM vietqr_reconciliations')).scalar() == 0
+    engine.dispose()
+
 
 def test_existing_database_without_alembic_is_adopted(tmp_path):
     engine = create_engine('sqlite:///' + (tmp_path / 'legacy.db').as_posix())

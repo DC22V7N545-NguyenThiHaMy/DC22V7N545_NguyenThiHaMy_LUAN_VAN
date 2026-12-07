@@ -111,7 +111,7 @@ Banner trang chủ và trang **Dành riêng cho bạn** được thiết kế ri
 - **Mã giảm giá**: giảm theo %, giảm số tiền, hoặc miễn phí vận chuyển; hỗ trợ đơn tối thiểu, mức giảm tối đa và số lượt. Lượt dùng được đếm bằng câu lệnh UPDATE có điều kiện, nên hai người không cùng lấy được lượt cuối. Có 3 mã minh họa: `HYMA10`, `CHAOBAN`, `FREESHIP`. Quản trị → **Mã giảm giá**.
 - **Phí vận chuyển theo khu vực**: chọn 1 trong 34 tỉnh/thành (từ 01/07/2025) khi đặt hàng. Kho giả định ở TP.HCM: nội thành 20.000đ (1–2 ngày), miền Nam 30.000đ, miền Trung & Tây Nguyên 35.000đ, miền Bắc 40.000đ. Miễn phí cho đơn từ 999.000đ.
 - **Thanh toán, không cần đăng ký doanh nghiệp**: COD, **VietQR** và **payOS**.
-  - **VietQR** (`app/services/vietqr.py`): chuyển khoản vào tài khoản ngân hàng cá nhân. Mã QR từ img.vietqr.io có sẵn số tiền và nội dung `HYMA<mã đơn>`. Khách bấm “Tôi đã chuyển khoản”, quản trị bấm “Xác nhận đã nhận tiền” sau khi thấy tiền vào tài khoản. Cấu hình bằng `VIETQR_BANK`, `VIETQR_ACCOUNT_NO`, `VIETQR_ACCOUNT_NAME`.
+  - **VietQR** (`app/services/vietqr.py`): mã QR có sẵn số tiền và nội dung `HYMA<mã đơn>`. Khách có thể báo đã chuyển khoản. Quản trị đối soát thủ công bằng mã tham chiếu sao kê, số tiền, nội dung và thời điểm giao dịch. Hệ thống lưu người xác nhận và ngăn dùng lại mã tham chiếu cho đơn khác tại cùng tài khoản nhận. Đơn chưa xác nhận dừng trước bước chuẩn bị hàng. Cấu hình bằng `VIETQR_BANK`, `VIETQR_ACCOUNT_NO`, `VIETQR_ACCOUNT_NAME`.
   - **payOS** (`app/services/payos.py`, của Casso, cá nhân đăng ký được tại https://my.payos.vn): tạo link thanh toán ký HMAC-SHA256. Đơn được xác nhận tự động qua webhook có chữ ký. Trang trả về không có chữ ký, nên hệ thống hỏi lại trạng thái từ API payOS trước khi tin. Khi payOS xác nhận đã trả, khách về trang xác nhận của đơn (`/thanh-toan?don=<id>`); các trường hợp khác về trang Đơn hàng để thanh toán lại. Cấu hình bằng các khóa `PAYOS_*`.
   - Chưa cấu hình thì lựa chọn tương ứng hiển thị là chưa sẵn sàng.
   - **Hạn thanh toán**: đơn VietQR/payOS giữ hàng trong `PAYMENT_TIMEOUT_MINUTES` phút (mặc định 30). Trang Đơn hàng hiện "Thanh toán trước HH:MM"; link payOS đóng đúng hạn đó (`expiredAt`). Sau hạn cộng thêm 5 phút ân hạn, đơn chưa thanh toán tự hủy: hoàn kho, trả lượt voucher, báo cho khách. Việc dọn chạy mỗi phút ở luồng nền và mỗi lần mở danh sách đơn.
@@ -146,10 +146,12 @@ Banner trang chủ và trang **Dành riêng cho bạn** được thiết kế ri
 
 ## Hai vai trò và dữ liệu gợi ý (07/12/2026)
 
+- Đăng nhập bằng mật khẩu, xác nhận email, đặt lại mật khẩu và OAuth dùng cùng quy tắc chọn đích. Khách mặc định về Dành riêng cho bạn, quản trị về Quản trị. Các trang nội bộ hợp lệ được giữ theo quyền. Quản trị đăng nhập Google/Facebook bằng danh tính đã liên kết.
+
 - Quản trị viên quản lý sản phẩm, danh mục, tồn kho và đơn hàng. Trang Khách hàng hỗ trợ khóa/mở tài khoản có nhật ký. Khóa thu hồi toàn bộ phiên. Tài khoản mang vai trò cũ chờ quản trị chọn vai trò, vẫn giữ giá trị và liên kết cũ tới khi có lựa chọn rõ ràng.
 - Revision 0030 bổ sung trường khóa tài khoản và tên, ảnh, size, màu sản phẩm tại lúc đặt. Đơn cũ tiếp tục hiển thị từ catalog với `snapshot: false`. Đơn mới dùng dữ liệu lúc đặt trong lịch sử khách, quản trị và đổi trả.
 - Tương tác của quản trị viên được loại khỏi huấn luyện, đánh giá và báo cáo hành vi. Các dòng lịch sử vẫn đọc được trong bản xuất thô với cờ nội bộ. Bản sao lưu ngày 07/12 có **85.214** tương tác, gồm **85.004** dòng mô phỏng, **145** dòng không mô phỏng của quản trị và **65** dòng không mô phỏng của khách.
-- Tín hiệu `purchase` là **đặt đơn thành công (ý định mua mạnh)**. Mỗi đơn ghi tối đa một tín hiệu cho mỗi sản phẩm, dù mua nhiều size. Thanh toán trực tuyến có thể hoàn tất sau mốc ghi. Hủy hay hết hạn giữ lại tín hiệu đã ghi.
+- Tín hiệu `purchase` là **đặt đơn thành công (ý định mua mạnh)**. Mỗi đơn ghi tối đa một tín hiệu cho mỗi sản phẩm, dù mua nhiều size. Tương tác mới ghi nguồn từ máy chủ. Tín hiệu checkout lưu liên kết đơn và mã đặt hàng. Hủy hay hết hạn giữ lại tín hiệu. Khi một đơn hủy được xóa hợp lệ, mã đơn vẫn còn trên tín hiệu. Revision 0031 để trống các trường này cho dữ liệu cũ.
 - Đánh giá trước/sau lọc và kết quả năm seed được lưu riêng. Báo cáo ghi rõ môi trường kiểm thử, so sánh với run #44 và các thao tác trên `hyma` cần duyệt. [Nghiệm thu hai vai trò](docs/acceptance/nghiem-thu-2-vai-tro-2026-12-07.md)
 
 ## CLIP thật và chuẩn bị mô hình

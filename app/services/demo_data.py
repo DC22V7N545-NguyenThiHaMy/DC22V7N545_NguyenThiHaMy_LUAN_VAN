@@ -106,7 +106,7 @@ def expand_behaviour(db, users=600, days=90):
         db.add(user); db.flush()
         for minute, index, action in events:
             rows.append({'user_id': user.id, 'product_id': items[index]['id'], 'interaction_type': action, 'interaction_weight': WEIGHTS[action],
-                         'simulated': True, 'created_at': start + timedelta(minutes=minute)})
+                         'simulated': True, 'source': 'simulation', 'created_at': start + timedelta(minutes=minute)})
         if len(rows) > 5000:
             db.execute(insert(Interaction), rows); count += len(rows); rows = []
     if rows:
@@ -176,7 +176,7 @@ def expand_demo(db):
         for i in range(96):
             product = rng.choices(products,weights=choices,k=1)[0]
             action = rng.choices(list(weights),weights=[12,5,3,1],k=1)[0]
-            db.add(Interaction(user_id=user.id,product_id=product.id,interaction_type=action,interaction_weight=weights[action],simulated=True,
+            db.add(Interaction(user_id=user.id,product_id=product.id,interaction_type=action,interaction_weight=weights[action],simulated=True,source='simulation',
                                created_at=now()-timedelta(days=60-i*.58,minutes=user.id*3+i)))
     # Explicitly labelled example reviews. They are never presented as real testimonials.
     comments = [

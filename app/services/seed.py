@@ -67,7 +67,7 @@ def seed(db):
             p = rng.choices(products, weights=weights, k=1)[0]
             kind = rng.choices(['view', 'favorite', 'cart', 'purchase'], weights=[6, 3, 2, 1], k=1)[0]
             db.add(Interaction(user_id=user.id, product_id=p.id, interaction_type=kind, interaction_weight={'view': 1, 'favorite': 3, 'cart': 4, 'purchase': 5}[kind],
-                               simulated=True, created_at=now() - timedelta(days=30 - j, minutes=index * 3 + j)))
+                               simulated=True, source='seed', created_at=now() - timedelta(days=30 - j, minutes=index * 3 + j)))
     for p in [products[1], products[2]]:
         db.add(Favorite(user_id=demo.id, product_id=p.id))
     # Last, after every random draw: the starting stock as simulated "Tồn đầu kỳ" goods-in slips (revision 0014 does the same).

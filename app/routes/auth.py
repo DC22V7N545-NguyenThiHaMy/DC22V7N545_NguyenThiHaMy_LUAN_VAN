@@ -1,11 +1,14 @@
+from base64 import urlsafe_b64decode, urlsafe_b64encode
+from binascii import Error as Base64Error
 import hashlib
 import hmac
 import logging
 import re
 import secrets
+from urllib.parse import urlencode, urlsplit
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from fastapi.responses import RedirectResponse
-from sqlalchemy import delete, func, select, or_
+from sqlalchemy import delete, func, select, or_, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 from app.config import settings
@@ -13,12 +16,13 @@ from app.database import get_db
 from app.models import User, Session as AuthSession, now
 from app.schemas import Register, Login, VerifyEmail, ResendCode, EmailIn, ResetPassword, ChangePassword, ChangeEmailStart, ChangeEmailConfirm
 from app.services import facebook_oauth, google_oauth, mailer
-from app.services.auth import account_block, current_user, optional_user, require_active_account, start_session, hasher, verify_password, public_user, throttle, revoke_sessions, device_label, session_key
+from app.services.auth import account_block, current_user, optional_user, require_active_account, start_session, hasher, verify_password, public_user, throttle, revoke_sessions, device_label, session_key, login_destination, safe_return_path
 from app.services.verification import issue_code, check_code
 
 log = logging.getLogger(__name__)
 router = APIRouter(prefix='/api/auth')
 STATE_COOKIE = 'hyma_oauth_state'
+RETURN_COOKIE = 'hyma_oauth_return'
 
 def unverified_error(email):
     return HTTPException(403, {'code': 'email_unverified', 'email': email,
@@ -231,14 +235,31 @@ def logout(request: Request, response: Response, db: Session = Depends(get_db)):
 def me(user=Depends(optional_user)):
     return public_user(user) if user else None
 
+
+@router.get('/redirect-target')
+def redirect_target(return_to: str | None = None, user=Depends(current_user)):
+    return {'path': login_destination(user, return_to)}
+
+
+def oauth_start(provider, authorization_url, return_to):
+    state = secrets.token_urlsafe(24)
+    response = RedirectResponse(authorization_url(state), 302)
+    path = f'/api/auth/{provider}'
+    cookie_options = {'httponly': True, 'secure': settings.cookie_secure, 'samesite': 'lax', 'max_age': 600, 'path': path}
+    response.set_cookie(STATE_COOKIE, state, **cookie_options)
+    if target := safe_return_path(return_to, 'admin'):
+        encoded = urlsafe_b64encode(target.encode()).decode()
+        response.set_cookie(RETURN_COOKIE, f'{state}.{encoded}', **cookie_options)
+    else:
+        response.delete_cookie(RETURN_COOKIE, path=path)
+    return response
+
+
 @router.get('/google/start')
-def google_start():
+def google_start(return_to: str | None = None):
     if not google_oauth.configured():
         raise HTTPException(503, 'Đăng nhập bằng Google chưa được cấu hình.')
-    state = secrets.token_urlsafe(24)
-    response = RedirectResponse(google_oauth.authorization_url(state), 302)
-    response.set_cookie(STATE_COOKIE, state, httponly=True, secure=settings.cookie_secure, samesite='lax', max_age=600, path='/api/auth/google')
-    return response
+    return oauth_start('google', google_oauth.authorization_url, return_to)
 
 def unique_username(db, email):
     base = re.sub(r'[^a-z0-9_.]', '', email.split('@')[0].lower())[:24] or 'user'
@@ -249,89 +270,97 @@ def unique_username(db, email):
     return candidate
 
 
-def oauth_finish(db, request, provider, result, user=None):
-    response = RedirectResponse(f'/tai-khoan?{provider}={result}', 302)
-    if user is not None:
+def oauth_return_to(request, state):
+    bound_state, _, encoded = request.cookies.get(RETURN_COOKIE, '').partition('.')
+    if encoded and bound_state == state:
         try:
-            start_session(db, user, response, request)
-        except HTTPException as error:
-            code = error.detail.get('code') if isinstance(error.detail, dict) else None
-            if code not in ('account_locked', 'account_pending'):
-                raise
-            response = RedirectResponse(f'/tai-khoan?{provider}={code.removeprefix("account_")}', 302)
-    response.delete_cookie(STATE_COOKIE, path=f'/api/auth/{provider}')
+            return urlsafe_b64decode(encoded.encode()).decode()
+        except (Base64Error, UnicodeError):
+            return None
+    return None
+
+
+def oauth_finish(provider, result, target='/tai-khoan'):
+    parts = urlsplit(target)
+    query = '&'.join(filter(None, (parts.query, urlencode({provider: result}))))
+    response = RedirectResponse(parts._replace(query=query).geturl(), 302)
+    for cookie in (STATE_COOKIE, RETURN_COOKIE):
+        response.delete_cookie(cookie, path=f'/api/auth/{provider}')
+    return response
+
+
+def oauth_sign_in(db, request, provider, state, subject, email, name):
+    identity = User.google_sub if provider == 'google' else User.facebook_id
+    if db.get_bind().dialect.name == 'sqlite':
+        # Protect the role/link decision against a concurrent edit on SQLite as well.
+        db.execute(update(User).where(or_(identity == subject, User.email == email)).values(role=User.role)
+                   .execution_options(synchronize_session=False))
+    user = db.scalar(select(User).where(identity == subject).with_for_update(of=User))
+    if not user:
+        user = db.scalar(select(User).where(User.email == email).with_for_update(of=User))
+        if user:
+            if block := account_block(user):
+                return oauth_finish(provider, block)
+            if user.role == 'admin' or getattr(user, identity.key):
+                return oauth_finish(provider, 'link_required')
+    if user:
+        if block := account_block(user):
+            return oauth_finish(provider, block)
+        if not user.email_verified:
+            # A pending signup might have been created by someone other than the OAuth user.
+            user.password_hash = ''
+        user.email_verified = True
+    else:
+        user = User(full_name=(name or email.split('@')[0])[:100], email=email, username=unique_username(db, email),
+                    password_hash='', email_verified=True)
+        db.add(user)
+    setattr(user, identity.key, subject)
+    response = oauth_finish(provider, 'ok', login_destination(user, oauth_return_to(request, state)))
+    try:
+        db.flush()
+        start_session(db, user, response, request)
+    except IntegrityError:
+        db.rollback()
+        return oauth_finish(provider, 'link_required')
     return response
 
 
 @router.get('/google/callback')
 def google_callback(request: Request, code: str = '', state: str = '', error: str = '', db: Session = Depends(get_db)):
-    def finish(result, user=None):
-        return oauth_finish(db, request, 'google', result, user)
     expected = request.cookies.get(STATE_COOKIE, '')
     if error:
-        return finish('cancelled')
-    if not code or not expected or not hmac.compare_digest(expected, state):
-        return finish('state')
+        return oauth_finish('google', 'cancelled')
+    if not code or not expected or not state.isascii() or not hmac.compare_digest(expected.encode(), state.encode()):
+        return oauth_finish('google', 'state')
     try:
         info = google_oauth.fetch_userinfo(code)
     except Exception:
         log.exception('Google OAuth exchange failed')
-        return finish('error')
+        return oauth_finish('google', 'error')
     if not info.get('sub') or not info.get('email') or not info.get('email_verified'):
-        return finish('unverified')
+        return oauth_finish('google', 'unverified')
     email = info['email'].strip().lower()
-    user = db.scalar(select(User).where(User.google_sub == info['sub'])) or db.scalar(select(User).where(User.email == email))
-    if user:
-        if block := account_block(user):
-            return finish(block)
-        if not user.email_verified:
-            # A pending sign-up may have been created by someone else; drop its password before trusting Google.
-            user.password_hash = ''
-        user.google_sub, user.email_verified = info['sub'], True
-    else:
-        user = User(full_name=(info.get('name') or email.split('@')[0])[:100], email=email, username=unique_username(db, email),
-                    password_hash='', google_sub=info['sub'], email_verified=True)
-        db.add(user)
-    db.commit()
-    return finish('ok', user)
+    return oauth_sign_in(db, request, 'google', state, info['sub'], email, info.get('name'))
 
 @router.get('/facebook/start')
-def facebook_start():
+def facebook_start(return_to: str | None = None):
     if not facebook_oauth.configured():
         raise HTTPException(503, 'Đăng nhập bằng Facebook chưa được cấu hình.')
-    state = secrets.token_urlsafe(24)
-    response = RedirectResponse(facebook_oauth.authorization_url(state), 302)
-    response.set_cookie(STATE_COOKIE, state, httponly=True, secure=settings.cookie_secure, samesite='lax', max_age=600, path='/api/auth/facebook')
-    return response
+    return oauth_start('facebook', facebook_oauth.authorization_url, return_to)
 
 @router.get('/facebook/callback')
 def facebook_callback(request: Request, code: str = '', state: str = '', error: str = '', db: Session = Depends(get_db)):
-    def finish(result, user=None):
-        return oauth_finish(db, request, 'facebook', result, user)
     expected = request.cookies.get(STATE_COOKIE, '')
     if error:
-        return finish('cancelled')
-    if not code or not expected or not hmac.compare_digest(expected, state):
-        return finish('state')
+        return oauth_finish('facebook', 'cancelled')
+    if not code or not expected or not state.isascii() or not hmac.compare_digest(expected.encode(), state.encode()):
+        return oauth_finish('facebook', 'state')
     try:
         info = facebook_oauth.fetch_userinfo(code)
     except Exception:
         log.exception('Facebook OAuth exchange failed')
-        return finish('error')
+        return oauth_finish('facebook', 'error')
     email = (info.get('email') or '').strip().lower()
     if not info.get('id') or not email:
-        return finish('noemail')
-    user = db.scalar(select(User).where(User.facebook_id == info['id'])) or db.scalar(select(User).where(User.email == email))
-    if user:
-        if block := account_block(user):
-            return finish(block)
-        if not user.email_verified:
-            # A pending sign-up may have been created by someone else; drop its password before trusting Facebook.
-            user.password_hash = ''
-        user.facebook_id, user.email_verified = info['id'], True
-    else:
-        user = User(full_name=(info.get('name') or email.split('@')[0])[:100], email=email, username=unique_username(db, email),
-                    password_hash='', facebook_id=info['id'], email_verified=True)
-        db.add(user)
-    db.commit()
-    return finish('ok', user)
+        return oauth_finish('facebook', 'noemail')
+    return oauth_sign_in(db, request, 'facebook', state, info['id'], email, info.get('name'))

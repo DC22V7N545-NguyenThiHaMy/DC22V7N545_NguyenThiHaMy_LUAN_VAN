@@ -3,8 +3,7 @@
     RUN_E2E=1 python -m pytest -q tests/test_browser_e2e.py            (PowerShell: $env:RUN_E2E='1'; ...)
 
 Starts scripts/browser_checks/isolated_server.py on a free port (a throwaway SQLite database, seeded like the tests,
-external services blanked), then runs the two Playwright scripts against it: site_checks.py (read-only structure: home
-order, lazy pages, phone layout, every admin section) and e2e_flows.py (orders, passwords, admin settings). The shared
+external services blanked or replaced with local fixtures), then runs structure, two-role acceptance and shopping checks. The shared
 database behind ports 8010/8011 is never touched. E2E_BROWSER_CHANNEL='' uses Playwright's own Chromium instead of Chrome."""
 import json
 import os
@@ -34,7 +33,7 @@ def _free_port():
 @pytest.fixture(scope='module')
 def isolated_server():
     port = _free_port()
-    env = {**os.environ, 'E2E_PORT': str(port), 'PYTHONIOENCODING': 'utf-8'}
+    env = {**os.environ, 'E2E_PORT': str(port), 'PYTHONIOENCODING': 'utf-8', 'E2E_FOLLOWUP_FIXTURES': '1'}
     env.pop('DATABASE_URL', None)  # the server sets its own throwaway database
     # The server's output goes to a file: an unread pipe fills up and freezes the server mid-run.
     log_path = Path(tempfile.gettempdir()) / 'hyma-browser-checks' / f'server-{port}.log'
@@ -77,6 +76,11 @@ def _run(script, env):
 def test_site_structure(isolated_server):
     """Read-only first, before e2e_flows changes the demo account and settings."""
     assert 'FAIL' not in _run('site_checks.py', isolated_server)
+
+
+def test_two_role_followup(isolated_server):
+    report = _run('two_role_followup.py', isolated_server)
+    assert 'PASS 1440px' in report and 'PASS 390px' in report
 
 
 def test_shopping_and_admin_flows(isolated_server):
