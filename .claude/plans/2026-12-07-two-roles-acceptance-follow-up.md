@@ -3,7 +3,7 @@ title: "Hoàn thiện tiêu chí 3, 7 và 12 của mô hình hai vai trò"
 status: draft
 created: 2026-12-07
 owner: Chủ dự án HỲ.MA
-related: [2026-12-07-two-roles-compact.md, ../../docs/acceptance/nghiem-thu-2-vai-tro-2026-12-07.md, ../../BAO_CAO_KIEM_TRA_2_VAI_TRO.md]
+related: [2026-12-07-two-roles-compact.md, ../../docs/acceptance/nghiem-thu-2-vai-tro-2026-12-07.md]
 ---
 
 # Hoàn thiện tiêu chí 3, 7 và 12 của mô hình hai vai trò

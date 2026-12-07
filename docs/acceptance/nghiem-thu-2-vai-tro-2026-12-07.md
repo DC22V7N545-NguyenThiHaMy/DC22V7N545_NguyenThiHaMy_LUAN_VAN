@@ -1,6 +1,8 @@
 # Nghiệm thu hai vai trò HỲ.MA · 07/12/2026
 
-Đối chiếu 15 tiêu chí ở mục 7 của tài liệu yêu cầu hai vai trò. Phạm vi triển khai theo kế hoạch bản gọn G0–G7 và quyết định D1–D7. Mốc trước thay đổi là commit `29dfbbb`. Kết quả dùng SQLite cô lập và PostgreSQL thử nghiệm riêng. Database `hyma` chỉ được đọc để sao lưu và xác minh số liệu. [Yêu cầu gốc](../../../yeu_cau_codex_2_vai_tro_web_thoi_trang.md) · [Kế hoạch được duyệt](../../.claude/plans/2026-12-07-two-roles-compact.md) · [Báo cáo trước triển khai](../../BAO_CAO_KIEM_TRA_2_VAI_TRO.md)
+Đối chiếu 15 tiêu chí ở mục 7 của tài liệu yêu cầu hai vai trò. Phạm vi triển khai theo kế hoạch bản gọn G0–G7 và quyết định D1–D7. Mốc trước thay đổi là commit `29dfbbb`. Kết quả dùng SQLite cô lập và PostgreSQL thử nghiệm riêng. Database `hyma` chỉ được đọc để sao lưu và xác minh số liệu. [Kế hoạch được duyệt](../../.claude/plans/2026-12-07-two-roles-compact.md) · [Báo cáo trước triển khai](https://github.com/DC22V7N545-NguyenThiHaMy/DC22V7N545_NguyenThiHaMy_LUAN_VAN/blob/f6565e6bac27bf5b09ed61c9fef31e78bc674d4e/BAO_CAO_KIEM_TRA_2_VAI_TRO.md)
+
+Bản yêu cầu gốc được lưu trong `deadline_LUAN_VAN.zip`, tại `deadline_LUAN_VAN/yeu_cau_codex_2_vai_tro_web_thoi_trang.md`.
 
 **Kết quả trên môi trường thử nghiệm: 12/15 đạt, 3/15 đạt một phần.** Ba phần còn lại liên quan đến điều hướng OAuth, bằng chứng thanh toán và các ca xử lý đồng thời, cùng nguồn của tương tác.
 

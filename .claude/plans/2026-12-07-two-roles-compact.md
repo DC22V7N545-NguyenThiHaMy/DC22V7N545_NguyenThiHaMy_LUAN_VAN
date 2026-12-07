@@ -3,13 +3,13 @@ title: Hoàn thiện mô hình 2 vai trò — bản gọn (khóa tài khoản, l
 status: approved
 created: 2026-12-07
 owner: Chủ dự án HỲ.MA
-related: [../../BAO_CAO_KIEM_TRA_2_VAI_TRO.md, ../../../yeu_cau_codex_2_vai_tro_web_thoi_trang.md, 2026-12-05-admin-l5-roles.md, 2026-12-07-admin-order-details.md]
+related: [../../docs/acceptance/nghiem-thu-2-vai-tro-2026-12-07.md, 2026-12-05-admin-l5-roles.md, 2026-12-07-admin-order-details.md]
 ---
 
 # Hoàn thiện mô hình 2 vai trò — bản gọn
 
 Phạm vi do chủ dự án chọn ngày 07/12/2026: mục **1, 2, 3, 4, 8, 12, 13, 14, 16, 19, 24** trong bảng 24 đầu việc lập từ
-`BAO_CAO_KIEM_TRA_2_VAI_TRO.md`, cùng phân tích mục 15 (Phụ lục A). Mã mục dùng lại số trong bảng đó.
+[báo cáo kiểm tra hai vai trò trước triển khai](https://github.com/DC22V7N545-NguyenThiHaMy/DC22V7N545_NguyenThiHaMy_LUAN_VAN/blob/f6565e6bac27bf5b09ed61c9fef31e78bc674d4e/BAO_CAO_KIEM_TRA_2_VAI_TRO.md), cùng phân tích mục 15 (Phụ lục A). Mã mục dùng lại số trong bảng đó.
 
 | Mục | Nội dung | Gói |
 | --- | --- | --- |
