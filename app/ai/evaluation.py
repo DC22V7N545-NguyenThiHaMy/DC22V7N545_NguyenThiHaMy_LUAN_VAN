@@ -242,8 +242,8 @@ def modality_check(db, products, ids, mine, tests, engine, config, alpha, sequen
                     'không dùng CLIP (chỉ mô hình hành vi). Chênh lệch NDCG ghép cặp, bootstrap theo người dùng.'}
 
 def global_split_check(rows, ids, products, vectors, config, alpha, k):
-    """Robustness: the same CF / CLIP / Hybrid / Popular comparison on a global time split, which has no "future" of other
-    users in train (unlike leave-last-out). Train = every interaction before the GLOBAL_CUT quantile of time; each user's
+    """Compare CF cosine, RP3β, CLIP, Hybrid and popularity at one cutoff, so no later interactions enter training.
+    Train = every interaction before the GLOBAL_CUT quantile of time; each user's
     test item = the first product they touch after it that is not already in their train history (≥ 2 train products)."""
     stamps = sorted(r.created_at for r in rows)
     if len(stamps) < 10:
@@ -262,15 +262,19 @@ def global_split_check(rows, ids, products, vectors, config, alpha, k):
         tests.append((r.user_id, r.product_id, seen[r.user_id]))
     if len(tests) < 3:
         return None
-    cf = behaviour_model(config, 'collaborative').fit(train, ids)
-    engine = cf if config['engine'] == 'collaborative' else behaviour_model(config, config['engine']).fit(train, ids)
+    engines = dict.fromkeys(('collaborative', 'rp3beta', config['engine']))
+    models = {method: behaviour_model(config, method).fit(train, ids) for method in engines}
+    cf = models['collaborative']
+    rp3beta = models['rp3beta']
+    engine = models[config['engine']]
     sequence = TransitionModel().fit(train, ids)
     text_S = text_similarity(products)
     fallback = scale_scores(cf.popularity)
-    metrics = {method: [] for method in ('collaborative', 'clip', 'hybrid', 'popular')}
+    metrics = {method: [] for method in ('collaborative', 'rp3beta', 'clip', 'hybrid', 'popular')}
     mine = by_user(train)
     for uid, target, history in tests:
-        scored = {'collaborative': scale_scores(cf.scores(uid)), 'clip': scale_scores(content_scores(ids, vectors, mine[uid], uid, config['gamma'])),
+        scored = {'collaborative': scale_scores(cf.scores(uid)), 'rp3beta': scale_scores(rp3beta.scores(uid)),
+                  'clip': scale_scores(content_scores(ids, vectors, mine[uid], uid, config['gamma'])),
                   'hybrid': hybrid_scores(engine, vectors, ids, mine[uid], uid, history, alpha, config, sequence, text_S), 'popular': fallback}
         for method, scores in scored.items():
             metrics[method].append(ranking_metrics(rank(scores, ids, history, k, fallback), {target}, k))

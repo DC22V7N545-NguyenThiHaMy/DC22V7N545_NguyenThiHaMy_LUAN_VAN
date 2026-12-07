@@ -69,6 +69,8 @@ flowchart LR
 - **Lập chỉ mục.** Không dùng ANN: so chính xác với mọi sản phẩm bằng numpy, vì catalog chỉ vài trăm món. Mỗi sản phẩm một file `.npz`.
 - **Làm mới.** Dấu vân tay SHA-256 của mô hình, metadata và nội dung ảnh. Đổi bất kỳ thứ gì thì embedding thành “đã cũ” và không được
   dùng cho tới khi tạo lại.
+- **Vector lỗi.** Bộ nạp bỏ qua tệp thiếu, tệp hỏng, vector sai kích thước hoặc chứa giá trị không hữu hạn. Các luồng gợi ý giữ
+  cơ chế dự phòng hiện có. Tác vụ cập nhật CLIP do quản trị viên chạy có thể tạo lại tệp lỗi dù dấu vân tay vẫn khớp.
 - **Hồ sơ người dùng** (`content_recommender.content_scores`). Trung bình có trọng số embedding các món đã tương tác (trọng số sự kiện ×
   γ^thứ hạng gần đây, gộp trùng theo ngày), chuẩn hóa L2.
 
@@ -160,10 +162,14 @@ Khi nào kết quả đổi:
 - **Mức tin cậy** (`confidence`):
   - Bootstrap 1.000 lần theo người dùng, seed 42, khoảng 95% theo phân vị.
   - Mọi phương pháp dùng cùng mẫu người dùng, nên chênh lệch được so theo cặp. Có đếm số người mà A hơn, kém hoặc bằng B.
-- **Độ vững** (`global_split`). So sánh lại CF, CLIP, Hybrid và Phổ biến khi tách theo một mốc thời gian chung (phân vị 90%).
+- **Độ vững** (`global_split`). So sánh CF cosine, RP3β, CLIP, Hybrid và Phổ biến khi tách theo một mốc thời gian chung (phân vị 90%).
   - Train chỉ gồm mọi tương tác trước mốc; test là món mới đầu tiên của mỗi người sau mốc.
   - Không có dữ liệu “tương lai” của người khác trong train.
   - Có khoảng tin cậy và so sánh theo cặp như lần chạy chính.
+  - Ngày 07/12/2026, phép đo trên bản sao lưu đã loại các tương tác quản trị, gồm 404 sản phẩm và 1.371 người kiểm thử. Ở K = 10,
+    Hybrid đạt NDCG **0,06724**, RP3β đạt **0,06956**. Cả hai đạt Hit Rate **13,20%**. Chênh lệch NDCG Hybrid − RP3β là
+    **−0,00232**, khoảng tin cậy ghép cặp 95% **[−0,00599; 0,00146]**. Phép thử này chưa phân biệt được hai phương pháp.
+    Các chỉ số của bốn phương pháp đã đo trước đó được tái lập trên cùng dữ liệu. [Kết quả theo mốc chung](../../artifacts/evaluation-2026-12-07-global-rp3beta.json)
 - **Mô phỏng ít lịch sử.** Chỉ giữ n = 1, 2, 3 món gần nhất của người dùng (`short_history`).
   - Ma trận item–item vẫn học từ toàn bộ train.
   - ALS không áp dụng.

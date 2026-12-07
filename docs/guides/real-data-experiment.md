@@ -198,12 +198,23 @@ Nhận xét:
   - `app/ai/text_similarity.py`: TF-IDF trên tên, mô tả và thuộc tính.
 - Hybrid cộng `markov_weight · scale(Markov)` và `text_weight · scale(TF-IDF)`. Gợi ý theo phiên cũng dùng thêm chuỗi Markov.
 - Khi một món được gợi ý nhờ chuỗi mua, lý do hiển thị là “Người chọn X thường chọn tiếp món này”.
-- Trong Quản lý mô hình có hai cấu hình chọn sẵn (`PRESETS` trong `app/ai/model_config.py`):
+- Trong Quản lý mô hình có ba cấu hình chọn sẵn (`PRESETS` trong `app/ai/model_config.py`):
   - **Cấu hình gốc** (mặc định): CF + CLIP, γ = 0,7.
   - **Tối ưu cho dữ liệu thật (Amazon)**: RP3β (α = 0,5, β = 0), γ = 0,7, Markov 0,2, TF-IDF 0,2.
-- **Phát hiện khi chuyển sang dữ liệu demo.** Trên tương tác mô phỏng của cửa hàng, cấu hình Amazon cho NDCG@10 offline 0,079, thấp hơn cấu hình gốc (0,126). Lý do: thứ tự tương tác và mô tả sản phẩm trong dữ liệu mô phỏng không mang tín hiệu, mà hai thành phần mới lại dựa đúng vào hai tín hiệu đó. *Cập nhật 09/11/2026:* sau khi thêm 600 khách mô phỏng hành vi theo phiên (README, mục "Dữ liệu hành vi theo phiên"), cấu hình Amazon cũng tốt trên dữ liệu cửa hàng: 0,152 trên tập kiểm định, so với 0,104 của cấu hình gốc. Tuy vậy database `hyma` dùng preset `shop` (ALS + CLIP, 0,152 trên tập kiểm định), vì đề tài là lọc cộng tác + CLIP; Markov và TF-IDF được giữ như phần mở rộng.
+  - **Tối ưu cho cửa hàng**: RP3β (α = 0,8, β = 0,2), γ = 0,3, kết hợp CLIP. Từ 28/11/2026, cấu hình này thay cho ALS + CLIP của thí nghiệm ngày 09/11/2026.
+- **Kết quả lịch sử trên dữ liệu demo.** Trong lần thử ban đầu, cấu hình Amazon đạt NDCG@10 offline 0,079, thấp hơn cấu hình gốc (0,126). Sau khi bổ sung 600 khách mô phỏng hành vi theo phiên vào 09/11/2026, cấu hình Amazon đạt 0,152 trên tập kiểm định, còn cấu hình gốc đạt 0,104. Những con số này mô tả các tập dữ liệu và mốc cấu hình tại thời điểm đo.
 - Kết luận: **cấu hình phải được chọn trên dữ liệu của chính hệ thống.** Vì vậy mặc định là cấu hình gốc, và cấu hình Amazon được đưa ra để dùng khi có dữ liệu thật.
 - Độ trễ Hybrid tăng từ khoảng 360 ms lên khoảng 390 ms.
+
+### Kiểm tra năm seed trên dữ liệu HỲ.MA ngày 07/12/2026
+
+Mỗi cấu hình huấn luyện mô hình hành vi riêng. Cấu hình Amazon dùng RP3β với α = 0,5, β = 0 và γ = 0,7. Kết quả cũ của biến thể
+`hybrid_amazon` trong `robustness-2026-12-07.json` dùng RP3β đã huấn luyện theo cấu hình cửa hàng. Dùng tệp kết quả sau sửa khi trích dẫn
+biến thể này. Có thể chọn tên tệp mới qua `scripts/robustness_check.py --output <tệp-json-mới>`.
+
+Trên tập mô phỏng của HỲ.MA, mỗi seed có 3.052 người kiểm thử. NDCG@10 trung bình và độ lệch chuẩn qua năm seed là **0,16615 ± 0,00695**
+với Hybrid của cửa hàng và **0,15649 ± 0,00837** với biến thể Amazon. Lượt đo đọc catalog và tương tác từ bản sao lưu đã kiểm chứng,
+dùng các vector hiện có và mốc mô phỏng cố định trong tệp kết quả. [Kết quả năm seed sau sửa](../../artifacts/robustness-2026-12-07-presets-corrected.json)
 
 ## Kết quả (26/10/2026)
 

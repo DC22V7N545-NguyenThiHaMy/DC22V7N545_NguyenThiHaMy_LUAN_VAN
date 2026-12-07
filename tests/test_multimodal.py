@@ -1,6 +1,9 @@
+from types import SimpleNamespace
+
 import numpy as np
+import pytest
 from app.database import SessionLocal
-from app.ai import content_recommender, evaluation
+from app.ai import clip_encoder, content_recommender, evaluation
 from app.ai.model_config import PRESETS
 from app.ai.preprocessing import normalize
 from app.repositories.catalog import active_products
@@ -13,6 +16,78 @@ def fake_vectors(products, kind):
         text = normalize(np.random.default_rng(1000 + p.id).normal(size=8))
         out[p.id] = {'image': image, 'text': text, 'combined': normalize(0.6 * image + 0.4 * text)}[kind]
     return out
+
+@pytest.mark.parametrize('failure', ['missing_file', 'missing_key', 'damaged_zip', 'nan', 'wrong_length', 'matrix', 'zero'])
+def test_loader_keeps_valid_vectors_and_skips_bad_files(tmp_path, monkeypatch, failure):
+    model = content_recommender.DEFAULT_MODEL
+    monkeypatch.setattr(content_recommender.settings, 'clip_model', model)
+    monkeypatch.setattr(content_recommender, 'ROOT', tmp_path)
+    monkeypatch.setattr(content_recommender, 'fingerprint', lambda product: 'fixture')
+    products = [SimpleNamespace(id=1), SimpleNamespace(id=2)]
+    metas = [SimpleNamespace(product_id=p.id, model_version=model, fingerprint='fixture', embedding_path=f'{p.id}.npz') for p in products]
+    db = SimpleNamespace(scalars=lambda _: metas)
+    good = np.zeros(512, dtype=np.float32)
+    good[0] = 1
+    np.savez_compressed(tmp_path / '1.npz', combined=good)
+    bad = tmp_path / '2.npz'
+    if failure == 'missing_key':
+        np.savez_compressed(bad, text=good)
+    elif failure == 'damaged_zip':
+        bad.write_bytes(b'PK\x03\x04truncated')
+    elif failure != 'missing_file':
+        wrong = {'nan': np.full(512, np.nan), 'wrong_length': good[:128], 'matrix': good.reshape(1, -1), 'zero': np.zeros_like(good)}
+        np.savez_compressed(bad, combined=wrong[failure])
+
+    vectors = content_recommender.load_embeddings(db, products)
+    assert set(vectors) == {1}
+    np.testing.assert_array_equal(vectors[1], good)
+
+    # Replacing a bad file with a valid vector makes it available on the next load.
+    np.savez_compressed(bad, combined=good)
+    assert set(content_recommender.load_embeddings(db, products)) == {1, 2}
+
+def test_alternate_clip_dimensions_do_not_mix_across_products_or_modalities(tmp_path, monkeypatch):
+    model = 'test-siglip'
+    monkeypatch.setattr(content_recommender.settings, 'clip_model', model)
+    monkeypatch.setattr(content_recommender, 'ROOT', tmp_path)
+    monkeypatch.setattr(content_recommender, 'fingerprint', lambda product: 'fixture')
+    products = [SimpleNamespace(id=i) for i in range(1, 4)]
+    metas = [SimpleNamespace(product_id=p.id, model_version=model, fingerprint='fixture', embedding_path=f'{p.id}.npz') for p in products]
+    db = SimpleNamespace(scalars=lambda _: metas)
+    text = np.array([1.0, 0.0], dtype=np.float32)
+    wrong = np.array([0.0, 1.0, 0.0], dtype=np.float32)
+    np.savez_compressed(tmp_path / '1.npz', image=wrong, text=text, combined=text)
+    np.savez_compressed(tmp_path / '2.npz', image=wrong, text=text, combined=text)
+    np.savez_compressed(tmp_path / '3.npz', image=text, text=wrong, combined=wrong)
+    assert set(content_recommender.load_embeddings(db, products)) == {1, 2}
+    assert not content_recommender.load_embeddings(db, [products[0], products[2]])
+    vectors = content_recommender.fused_embeddings(db, products, 0.3)
+    assert set(vectors) == {1, 2}
+    np.testing.assert_array_equal(vectors[1], text)
+
+def test_generation_can_repair_a_corrupt_file_with_an_unchanged_fingerprint(tmp_path, monkeypatch):
+    model = clip_encoder.DEFAULT_MODEL
+    monkeypatch.setattr(clip_encoder.settings, 'clip_model', model)
+    monkeypatch.setattr(clip_encoder, 'ROOT', tmp_path)
+    monkeypatch.setattr(clip_encoder, 'fingerprint', lambda product: 'fixture')
+    monkeypatch.setattr(clip_encoder, 'image_path', lambda product: None)
+    vector = np.zeros(512, dtype=np.float32)
+    vector[0] = 1
+    monkeypatch.setattr(clip_encoder, 'get_encoder', lambda: SimpleNamespace(text=lambda _: vector))
+    relative = 'data/embeddings/product-1.npz'
+    meta = SimpleNamespace(fingerprint='fixture', embedding_path=relative, model_version=model, image_available=False)
+    path = tmp_path / relative
+    path.parent.mkdir(parents=True)
+    np.savez_compressed(path, text=vector, combined=np.full_like(vector, np.nan))
+    commits = []
+    db = SimpleNamespace(get=lambda *args: meta, commit=lambda: commits.append(True))
+    product = SimpleNamespace(id=1, clip_text='Fixture')
+
+    assert clip_encoder.generate_embeddings(db, [product])['updated'] == 1
+    np.testing.assert_array_equal(clip_encoder.read_vector(path, 'combined'), vector)
+    assert clip_encoder.generate_embeddings(db, [product])['updated'] == 0
+    assert commits == [True]
+    assert list(path.parent.iterdir()) == [path]
 
 def test_fused_embeddings_mix_image_and_text_by_weight(monkeypatch):
     monkeypatch.setattr(content_recommender, 'load_embeddings', lambda db, products, kind='combined': fake_vectors(products, kind))

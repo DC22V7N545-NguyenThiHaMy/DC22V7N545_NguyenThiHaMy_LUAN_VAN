@@ -186,16 +186,49 @@ def test_confidence_is_paired_and_reproducible():
     same=pair[('clip','popular')]
     assert same['wins']==5 and same['ties']==3 and same['losses']==0
 
-def test_global_split_check_holds_out_only_new_products_after_the_cutoff():
+@pytest.mark.parametrize('engine', ['collaborative', 'rp3beta'])
+def test_global_split_check_holds_out_only_new_products_after_the_cutoff(engine):
     from app.ai.evaluation import global_split_check
+    from app.ai.model_config import PRESETS
     from types import SimpleNamespace as NS
     rows=[row(u,p,offset=d,idx=i) for i,(u,p,d) in enumerate([(1,1,0),(1,2,1),(1,2,8),(1,3,9),(2,1,0),(2,2,2),(2,4,9),(3,2,0),(3,3,1),(3,1,9),
                                                                (4,1,3),(4,2,4),(4,3,5),(5,1,1),(5,3,2),(5,4,9)],start=1)]
     products=[NS(id=i,name=f'p{i}',description=f'mô tả {i}',color='Đen',material='Cotton',style='Tối giản',gender='Nữ',category=NS(name='Áo')) for i in range(1,6)]
-    result=global_split_check(rows,[1,2,3,4,5],products,{},{'engine':'collaborative','gamma':1.0,'markov_weight':0.0,'text_weight':0.0},0.5,3)
-    assert result is not None and result['users']>=3
+    config = {**PRESETS['shop'], 'engine': engine}
+    result = global_split_check(rows, [1, 2, 3, 4, 5], products, {}, config, 0.5, 3)
+    assert result is not None and result['users'] == 4
     # Train holds exactly the interactions before the cut-off (user 1 re-touching product 2 afterwards is not a test item).
     assert result['train_interactions']==sum(r.created_at<__import__('datetime').datetime.fromisoformat(result['cutoff']) for r in rows)
+    assert set(result['methods']) == {'collaborative', 'rp3beta', 'clip', 'hybrid', 'popular'}
+    pairs = {(pair['a'], pair['b']): pair for pair in result['confidence']['pairs']}
+    assert pairs['hybrid', 'rp3beta']['wins'] + pairs['hybrid', 'rp3beta']['losses'] + pairs['hybrid', 'rp3beta']['ties'] == result['users']
+    # With no usable CLIP vectors, Hybrid scores are exactly the configured behaviour engine's scores.
+    assert result['methods']['hybrid'] == result['methods'][engine]
+    assert pairs['hybrid', engine]['ci'] == [0.0, 0.0]
+
+def test_robustness_uses_the_correct_behaviour_engine_for_each_preset(monkeypatch):
+    from scripts import robustness_check as check
+
+    rows = [row(user, product, offset=day, idx=3 * user + day)
+            for user, products in enumerate([[1, 2, 3], [2, 3, 4], [3, 4, 1]], 1)
+            for day, product in enumerate(products)]
+    vectors = {product: normalize(np.roll([1, 2, 0, 0], product)) for product in range(1, 5)}
+    observed = {}
+    score = check.hybrid_scores
+
+    def record_engine(model, embeddings, ids, train, uid, seen, alpha, config, sequence, text_scores):
+        for name in ('shop', 'amazon'):
+            if config is check.PRESETS[name]:
+                observed[name] = (model.alpha, model.beta, model.gamma)
+        return score(model, embeddings, ids, train, uid, seen, alpha, config, sequence, text_scores)
+
+    monkeypatch.setattr(check, 'catalog_attributes', lambda products: [])
+    monkeypatch.setattr(check, 'hybrid_scores', record_engine)
+    result = check.run(1, rows, [], list(vectors), dict.fromkeys((0.0, 0.3, 0.6, 1.0), vectors), np.eye(4), 0, 0.75)
+
+    assert result['users'] == 3
+    assert observed == {'shop': (0.8, 0.2, 0.3), 'amazon': (0.5, 0.0, 0.7)}
+    assert result['ndcg_at_10']['hybrid_no_clip'] == result['ndcg_at_10']['rp3beta']
 
 def test_category_group_reads_old_and_new_category_names():
     from app.repositories.catalog import category_group

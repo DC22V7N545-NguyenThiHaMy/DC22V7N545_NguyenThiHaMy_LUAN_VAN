@@ -114,6 +114,42 @@ Trình duyệt ──► FastAPI (app/main.py)
 
 File không nằm trong DB: `data/embeddings/product-<id>.npz` (`image`, `text`, `combined`), `data/embeddings/cf.npz` (snapshot similarity).
 
+### 4.1. Quan hệ thay đổi ở revision 0031
+
+Schema nghiệm thu có 48 bảng nghiệp vụ theo ORM và bảng quản lý revision `alembic_version`. Phần dưới đây mô tả các quan hệ được bổ sung hoặc cần đọc cùng với revision `0031`.
+
+```mermaid
+erDiagram
+    USERS ||--o{ INTERACTIONS : "thực hiện"
+    PRODUCTS ||--o{ INTERACTIONS : "nhận tín hiệu"
+    ORDERS o|--o{ INTERACTIONS : "đơn tạo tín hiệu mua"
+    ORDERS ||--o| VIETQR_RECONCILIATIONS : "có chứng cứ"
+    USERS o|--o{ VIETQR_RECONCILIATIONS : "xác nhận đối soát"
+
+    INTERACTIONS {
+        int id PK
+        int user_id FK
+        int product_id FK
+        string source
+        int order_id FK
+        string purchase_order_code
+    }
+    VIETQR_RECONCILIATIONS {
+        int order_id PK, FK
+        string recipient_key
+        string bank_reference
+        int amount_vnd
+        string transfer_content
+        datetime transferred_at
+        datetime confirmed_at
+        int confirmed_by_id FK
+        string confirmed_by_label
+    }
+```
+
+- `interactions.order_id` có thể rỗng. Liên kết chỉ hợp lệ với tín hiệu `purchase` từ `checkout` đã lưu mã đơn. Cặp `(order_id, product_id)` duy nhất khi có đơn. Khóa ngoại dùng `ON DELETE SET NULL` để giữ tín hiệu và mã đơn.
+- `vietqr_reconciliations.order_id` vừa là khóa chính vừa là khóa ngoại `ON DELETE RESTRICT`. Cặp `(recipient_key, bank_reference)` duy nhất và `amount_vnd > 0`. Nếu người xác nhận được xóa hợp lệ, `confirmed_by_id` chuyển sang NULL và nhãn người xác nhận được giữ.
+
 ## 5. API
 
 Quyền: **P** = công khai, **O** = tùy chọn đăng nhập, **U** = cần đăng nhập, **A** = chỉ dành cho quản trị viên.
@@ -250,16 +286,16 @@ Lỗi trả `{"detail": "<tiếng Việt>"}` qua `HTTPException`; lỗi validate
 
 `admin_user` chỉ cấp quyền cho phiên của tài khoản `admin`. Router `/api/admin` và endpoint tải ảnh quản trị đều dùng kiểm tra này. `allow(...)` giữ nhãn nhóm của endpoint để kiểm tra kiến trúc và đối chiếu với các mục báo cáo.
 
-Ứng dụng coi tài khoản `staff` đã lưu trước đây là khách hàng trong đăng nhập, danh sách người dùng, điểm thưởng, phân nhóm và báo cáo. Việc chuyển quyền truy cập diễn ra ở lớp ứng dụng. Các bản ghi tài khoản và liên kết cũ được lưu lại.
+Hai vai trò có thể đăng nhập là Khách hàng (`user`) và Quản trị viên (`admin`). Tài khoản còn vai trò cũ như `staff` bị chặn đăng nhập với trạng thái chờ xét duyệt. Quản trị viên có thể xét duyệt và chuyển vai trò theo luồng quản trị tài khoản. Các bản ghi và liên kết lịch sử được giữ lại.
 
 Form Liên hệ gửi thông báo cho quản trị viên.
 
 ## 6. Luồng chính
 
-**Gợi ý** (`GET /api/recommendations/hybrid`) lấy sản phẩm đang bán và tương tác hợp lệ, cập nhật CF khi khóa phiên bản đổi, đọc embedding CLIP, kết hợp với α hiệu dụng rồi áp dụng bộ lọc. Khi thiếu tín hiệu, API có thể ưu tiên sở thích hoặc trả danh sách phổ biến. Khi API cá nhân hóa lỗi hoàn toàn, trang chủ và Dành cho bạn lấy danh sách phổ biến từ catalog và dán nhãn chưa cá nhân hóa. Lỗi API Sản phẩm tương tự chỉ ảnh hưởng khối gợi ý trên trang chi tiết.
+**Gợi ý** (`GET /api/recommendations/hybrid`) lấy sản phẩm đang bán và tương tác hợp lệ của khách, đọc embedding CLIP và pha điểm với α hiệu dụng trước khi lọc. CF cosine hoặc RP3β được dựng theo cấu hình và tái sử dụng trong bộ nhớ khi catalog và fingerprint tương tác còn khớp. Khi thiếu tín hiệu, API có thể ưu tiên sở thích hoặc trả danh sách phổ biến. Trang chủ và Dành cho bạn ghi nhãn danh sách dự phòng khi API cá nhân hóa lỗi. Lỗi API Sản phẩm tương tự chỉ ảnh hưởng khối gợi ý trên trang chi tiết.
 
 **Tác vụ AI**: admin POST → tạo `ModelRun(running)` → thread nền giữ `_job_lock` → cập nhật `completed/failed` → UI thăm dò mỗi 2,5 s.
 
-## 7. Giới hạn đã biết (từ README)
+## 7. Giới hạn triển khai
 
-Một tiến trình (lock và throttle trong bộ nhớ), CF xây lại mỗi request (phù hợp catalog ~257 sản phẩm), không thanh toán/vận chuyển thật, không khôi phục mật khẩu qua email, không CI.
+Ứng dụng chạy một tiến trình vì lock tác vụ AI và giới hạn tần suất nằm trong bộ nhớ. Bản nghiệm thu sử dụng catalog 404 sản phẩm, giao dịch mô phỏng và VietQR đối soát thủ công. Các thử nghiệm payOS, OAuth và email có thể dùng mock hoặc outbox trong môi trường cô lập. Cấu hình CI nằm trong `.github/workflows/ci.yml`. Kết quả thử nghiệm của từng tích hợp được ghi trong [báo cáo nghiệm thu](../acceptance/nghiem-thu-2-vai-tro-2026-12-07.md).

@@ -1,11 +1,12 @@
 import io
+import json
 import zipfile
 from xml.etree import ElementTree as ET
 
-from sqlalchemy import delete, select
+from sqlalchemy import delete, inspect, select, text
 
 from app.database import SessionLocal
-from app.models import Order, OrderEvent, ReturnRequest, Review, User
+from app.models import ModelRun, Order, OrderEvent, ReturnRequest, Review, User
 from app.services import analytics
 
 NS = {'s': 'http://schemas.openxmlformats.org/spreadsheetml/2006/main'}
@@ -20,6 +21,55 @@ def read_sheet(response, name):
         sheet = ET.fromstring(archive.read('xl/worksheets/sheet1.xml'))
     return [[cell.findtext('s:is/s:t', cell.findtext('s:v', '', NS), NS) for cell in row]
             for row in sheet.findall('s:sheetData/s:row', NS) if int(row.get('r')) >= 5]
+
+
+def test_full_workbook_keeps_transaction_open_without_alembic_marker():
+    from app.services.admin_reports import ReportOptions, report_xlsx
+    from app.services.permissions import KEYS
+
+    with SessionLocal() as db:
+        connection = db.connection()
+        transaction = db.get_transaction()
+        if inspect(connection).has_table('alembic_version'):
+            db.execute(text('DROP TABLE alembic_version'))
+        try:
+            data = report_xlsx(db, '', ReportOptions(), set(KEYS))
+            assert transaction.is_active and db.get_transaction() is transaction
+            with zipfile.ZipFile(io.BytesIO(data)) as archive:
+                book = ET.fromstring(archive.read('xl/workbook.xml'))
+                sheets = {sheet.get('name') for sheet in book.findall('s:sheets/s:sheet', NS)}
+                assert {'Sản phẩm', 'Sự kiện gợi ý'} <= sheets
+        finally:
+            db.rollback()
+
+
+def test_saved_evaluation_config_compares_matching_fields():
+    from app.ai.hybrid_recommender import get_alpha
+    from app.ai.model_config import get_config
+    from app.config import settings
+    from app.services.methodology import describe
+
+    with SessionLocal() as db:
+        live = describe(db)['serving']
+        config = get_config(db)
+        retained = ('engine', 'gamma', 'markov_weight', 'text_weight', 'image_weight', 'cold_ramp')
+        result = {'alpha': get_alpha(db), 'results': [{'k': 10}], 'run_info': {
+            'catalog': live['catalog'], 'clip_model': settings.clip_model,
+            'config': {key: config[key] for key in retained},
+            'snapshot': {'last_id': live['interactions_last_id']},
+        }}
+        run = ModelRun(kind='evaluate', status='completed', result=json.dumps(result))
+        db.add(run)
+        db.flush()
+
+        stage = next(stage for stage in describe(db)['stages'] if stage['key'] == 'evaluate')
+        assert stage['status'] == 'ok'
+
+        result['run_info']['config']['image_weight'] = (config['image_weight'] + 0.5) % 1
+        run.result = json.dumps(result)
+        db.flush()
+        stage = next(stage for stage in describe(db)['stages'] if stage['key'] == 'evaluate')
+        assert stage['status'] == 'warn' and 'cấu hình' in stage['detail']
 
 
 def test_workbook_uses_only_the_requested_table_and_filters(admin, monkeypatch):

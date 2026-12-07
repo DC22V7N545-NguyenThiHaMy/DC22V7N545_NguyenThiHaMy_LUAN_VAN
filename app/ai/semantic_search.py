@@ -175,7 +175,9 @@ def semantic_search(db, query, k=24, encode=None):
     if images:
         try:
             q = (encode or _encode)(meaning['prompt'])
-            raw = np.array([0.65 * float(q @ images[p.id]) + 0.35 * float(q @ texts[p.id]) if p.id in images and p.id in texts else np.nan for p in products], dtype=np.float32)
+            raw = np.array([0.65 * float(q @ images[p.id]) + 0.35 * float(q @ texts[p.id])
+                            if p.id in images and p.id in texts and images[p.id].shape == texts[p.id].shape == q.shape
+                            else np.nan for p in products], dtype=np.float32)
             valid = ~np.isnan(raw)
             if valid.any():
                 z = np.full(len(products), -np.inf, dtype=np.float32)

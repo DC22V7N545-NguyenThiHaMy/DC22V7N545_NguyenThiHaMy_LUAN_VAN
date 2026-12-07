@@ -4,7 +4,7 @@ what is served. Read-only.
 """
 import hashlib
 import json
-from sqlalchemy import func, select
+from sqlalchemy import func, inspect, select, text
 from app.config import settings
 from app.models import Interaction, ModelRun, Product, ProductEmbedding, User
 from app.repositories.interactions import interaction_version, shopper_only
@@ -89,13 +89,11 @@ def cf_stats(db, products):
 
 def catalog_quality(db, products):
     """Fields the recommenders read (CLIP uses the photo and the text; filters use colour and size), and how recent the data is."""
-    from sqlalchemy import text
     from app.ai.clip_encoder import image_path
     blank = lambda value: not (value or '').strip()
-    try:
-        schema = db.execute(text('SELECT version_num FROM alembic_version')).scalar()
-    except Exception:
-        db.rollback(); schema = None
+    # Some local databases have the ORM schema without an Alembic marker. Avoid aborting the
+    # caller's transaction, which may hold PostgreSQL cursors for other sheets in the workbook.
+    schema = db.scalar(text('SELECT version_num FROM alembic_version')) if inspect(db.connection()).has_table('alembic_version') else None
     latest = lambda query: (lambda v: v.isoformat() if v else None)(db.scalar(query))
     return {'missing': {'image': sum(image_path(p) is None for p in products), 'description': sum(blank(p.description) for p in products),
                         'material': sum(blank(p.material) for p in products), 'clip_text': sum(blank(p.clip_text) for p in products),
@@ -129,10 +127,12 @@ def describe(db):
     drift = []
     if result:
         info = result.get('run_info', {})
-        if info.get('snapshot', {}).get('last_id') != last_id: drift.append('có tương tác mới sau lần đánh giá')
+        if info.get('snapshot', {}).get('last_id') != last_id: drift.append('mốc tương tác hiện tại khác lần đánh giá')
         if info.get('catalog') != len(products): drift.append('số sản phẩm đang bán đã đổi')
         if info.get('clip_model') != settings.clip_model: drift.append('mô hình CLIP đã đổi')
-        if info.get('config') != parts: drift.append('cấu hình mô hình hành vi đã đổi')
+        evaluated_config = info.get('config') or {}
+        if not evaluated_config or any(config.get(key) != value for key, value in evaluated_config.items()):
+            drift.append('cấu hình mô hình gợi ý chưa khớp lần đánh giá')
         if result.get('alpha') != alpha: drift.append('α đã đổi')
 
     def stage(key, title, status, detail, task=None):

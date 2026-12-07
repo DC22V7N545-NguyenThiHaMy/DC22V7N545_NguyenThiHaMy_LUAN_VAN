@@ -11,7 +11,9 @@ Every method is scored with the same leave-last-item-out split as app/ai/evaluat
 - 'hybrid_amazon': PRESETS['amazon'], CF + CLIP plus the Markov and TF-IDF extensions.
 
     .venv\\Scripts\\python.exe scripts/robustness_check.py            # -> artifacts/robustness-<date>.json
+    .venv\\Scripts\\python.exe scripts/robustness_check.py --output artifacts/robustness-corrected.json
 """
+import argparse
 import json
 import random
 import sys
@@ -62,13 +64,21 @@ def run(seed, base_rows, products, ids, fusions, text_S, shoppers, alpha):
     for r in train:
         mine[r.user_id].append(r)
     selected, thesis, amazon = PRESETS['shop'], {**PRESETS['original'], 'gamma': 1.0}, PRESETS['amazon']
-    vectors = fusions[selected['image_weight']]
-    variants = {'hybrid': (selected, vectors), 'hybrid_no_clip': (selected, {}), 'hybrid_image_only': (selected, fusions[1.0]),
-                'hybrid_text_only': (selected, fusions[0.0]), 'hybrid_fusion_0.3': (selected, fusions[0.3]),
-                'hybrid_fixed_alpha': ({**selected, 'cold_ramp': False}, vectors),
-                'hybrid_thesis': (thesis, fusions[0.6]), 'hybrid_amazon': (amazon, fusions[0.6])}
     models = {name: behaviour_model(selected, name).fit(train, ids) for name in ('collaborative', 'als', 'rp3beta')}
+    shop_engine = models[selected['engine']]
     thesis_cf = behaviour_model(thesis, 'collaborative').fit(train, ids)
+    amazon_engine = behaviour_model(amazon, amazon['engine']).fit(train, ids)
+    vectors = fusions[selected['image_weight']]
+    variants = {
+        'hybrid': (shop_engine, selected, vectors),
+        'hybrid_no_clip': (shop_engine, selected, {}),
+        'hybrid_image_only': (shop_engine, selected, fusions[1.0]),
+        'hybrid_text_only': (shop_engine, selected, fusions[0.0]),
+        'hybrid_fusion_0.3': (shop_engine, selected, fusions[0.3]),
+        'hybrid_fixed_alpha': (shop_engine, {**selected, 'cold_ramp': False}, vectors),
+        'hybrid_thesis': (thesis_cf, thesis, fusions[thesis['image_weight']]),
+        'hybrid_amazon': (amazon_engine, amazon, fusions[amazon['image_weight']]),
+    }
     sequence = TransitionModel().fit(train, ids)
     fallback = scale_scores(models['collaborative'].popularity)
     valid = set(ids)
@@ -80,8 +90,7 @@ def run(seed, base_rows, products, ids, fusions, text_S, shoppers, alpha):
         scored['clip'] = scale_scores(content_scores(ids, vectors, mine[uid], uid, selected['gamma']))
         scored['popular'] = fallback
         scored['cf_thesis'] = scale_scores(thesis_cf.scores(uid))   # the thesis CF branch alone: what CLIP adds to it
-        for name, (config, vecs) in variants.items():
-            engine = thesis_cf if name == 'hybrid_thesis' else models[config['engine']]
+        for name, (engine, config, vecs) in variants.items():
             # The thesis formula keeps the alpha written in the thesis; every other variant uses the live setting.
             scored[name] = hybrid_scores(engine, vecs, ids, mine[uid], uid, seen, THESIS_ALPHA if name == 'hybrid_thesis' else alpha, config, sequence, text_S)
         for name, scores in scored.items():
@@ -94,10 +103,17 @@ def run(seed, base_rows, products, ids, fusions, text_S, shoppers, alpha):
 
 if __name__ == '__main__':
     sys.stdout.reconfigure(encoding='utf-8')
+    parser = argparse.ArgumentParser(description='Đánh giá độ vững qua nhiều seed mô phỏng.')
+    parser.add_argument('--output', type=Path, default=ROOT / f'artifacts/robustness-{datetime.now().date().isoformat()}.json',
+                        help='Tệp JSON mới. Tệp đã tồn tại sẽ được giữ nguyên.')
+    out = parser.parse_args().output
+    if out.exists():
+        parser.error(f'Tệp kết quả đã tồn tại: {out}')
     with SessionLocal() as db:
         products = active_products(db)
         ids = [p.id for p in products]
-        fusions = {w: fused_embeddings(db, products, w) for w in {0.0, 0.3, 0.6, 1.0, PRESETS['shop']['image_weight']}}
+        weights = {0.0, 0.3, 1.0, *(PRESETS[name]['image_weight'] for name in ('shop', 'original', 'amazon'))}
+        fusions = {w: fused_embeddings(db, products, w) for w in weights}
         if any(len(v) != len(products) for v in fusions.values()):
             sys.exit('Cần tạo đầy đủ embedding CLIP trước.')
         # Behaviour shoppers are the simulated accounts without a password (expand_behaviour); not matched by e-mail, since
@@ -126,8 +142,8 @@ if __name__ == '__main__':
         print(f'{m:17s} NDCG@10 {s["mean"]:.3f} ± {s["std"]:.3f}  [{s["min"]:.3f}–{s["max"]:.3f}]')
     for p in wins:
         print(f'{p:24s} hybrid hơn có ý nghĩa: {wins[p]}/{len(SEEDS)} seed, kém có ý nghĩa: {losses[p]}/{len(SEEDS)}')
-    out = ROOT / f'artifacts/robustness-{datetime.now().date().isoformat()}.json'  # local date, like the other artifacts
     with out.open('x', encoding='utf-8') as report:
         json.dump({'protocol': __doc__, 'k': K, 'alpha': alpha, 'shoppers': shoppers, 'preset': PRESETS['shop'], 'seeds': SEEDS, 'summary': summary,
-                   'significant_wins': wins, 'significant_losses': losses, 'runs': results}, report, ensure_ascii=False, indent=1)
+                   'amazon_preset': PRESETS['amazon'], 'significant_wins': wins, 'significant_losses': losses, 'runs': results},
+                  report, ensure_ascii=False, indent=1)
     print(out)

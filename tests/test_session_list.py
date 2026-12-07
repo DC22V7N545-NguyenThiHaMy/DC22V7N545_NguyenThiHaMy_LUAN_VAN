@@ -9,7 +9,6 @@ from app.models import Session as AuthSession, User, now
 from app.services.auth import device_label, throttle
 from tests.test_auth import register_verified
 
-PASSWORD = 'GoodPass123!'
 PHONE_UA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1'
 EDGE_UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0 Safari/537.36 Edg/140.0'
 
@@ -25,7 +24,7 @@ def test_list_and_sign_out_one_device(client):
     account = register_verified(client)
     with TestClient(app, headers={'user-agent': PHONE_UA}) as phone, TestClient(app, headers={'user-agent': EDGE_UA}) as laptop:
         for device in (phone, laptop):
-            assert device.post('/api/auth/login', json={'email': account['email'], 'password': PASSWORD}).status_code == 200
+            assert device.post('/api/auth/login', json={'email': account['email'], 'password': account['password']}).status_code == 200
         listed = client.get('/api/auth/sessions').json()
         assert len(listed) == 3 and listed[0]['current'] and [r['current'] for r in listed].count(True) == 1
         assert {r['device'] for r in listed[1:]} == {'Safari trên iPhone', 'Edge trên Windows'}

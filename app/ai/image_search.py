@@ -23,5 +23,8 @@ def image_search(db, image, k=12, filters=None):
     if not vectors:
         return None
     query = get_encoder().image(image)
+    vectors = {pid: vector for pid, vector in vectors.items() if vector.shape == query.shape}
+    if not vectors:
+        return None
     ranked = sorted(((p, float(query @ vectors[p.id])) for p in products if p.id in vectors), key=lambda pair: (-pair[1], pair[0].id))[:k]
     return [{'score': round(score, 5), **serialize_product(p), 'reason_code': 'similar_style'} for p, score in ranked]

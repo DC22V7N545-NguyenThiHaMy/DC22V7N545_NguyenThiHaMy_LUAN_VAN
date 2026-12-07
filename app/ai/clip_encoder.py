@@ -2,7 +2,11 @@ import hashlib
 import logging
 import re
 import threading
+from pathlib import Path
 from stat import S_ISREG
+from tempfile import NamedTemporaryFile
+from zipfile import BadZipFile
+from zlib import error as ZlibError
 import numpy as np
 from PIL import Image
 from app.config import settings, ROOT
@@ -14,6 +18,7 @@ _encoder = None
 _lock = threading.Lock()
 
 DEFAULT_MODEL = 'openai/clip-vit-base-patch32'
+DEFAULT_DIMENSION = 512
 
 class ClipEncoder:
     """Dual image/text encoder. Works with CLIP and with SigLIP / SigLIP 2 (set CLIP_MODEL, e.g. google/siglip2-base-patch16-224)."""
@@ -105,13 +110,44 @@ def fingerprint(product):
     _fingerprints[key] = digest.hexdigest()
     return _fingerprints[key]
 
+_vectors = {}
+
+def read_vector(path, kind):
+    try:
+        stat = path.stat()
+        key = (str(path), stat.st_mtime_ns, stat.st_size, kind)
+        if key in _vectors:
+            return _vectors[key]
+        archive = np.load(path, allow_pickle=False)
+        if isinstance(archive, np.ndarray):
+            return None
+        with archive:
+            vector = archive[kind]
+    except (OSError, ValueError, KeyError, EOFError, BadZipFile, ZlibError):
+        return None
+    if (vector.ndim != 1 or not vector.size or vector.dtype.kind not in 'fiu'
+            or not np.isfinite(vector).all() or not np.isclose(np.linalg.norm(vector.astype(np.float64)), 1.0, atol=1e-3)):
+        return None
+    if len(_vectors) > 20000:
+        _vectors.clear()
+    _vectors[key] = vector
+    return vector
+
+def _valid_embedding(meta):
+    path = ROOT / meta.embedding_path
+    text = read_vector(path, 'text')
+    if text is None or (settings.clip_model == DEFAULT_MODEL and text.size != DEFAULT_DIMENSION):
+        return False
+    kinds = ('combined', 'image') if meta.image_available else ('combined',)
+    return all((vector := read_vector(path, kind)) is not None and vector.shape == text.shape for kind in kinds)
+
 def generate_embeddings(db, products):
     encoder = get_encoder()
     count = 0
     for product in products:
         current = db.get(ProductEmbedding, product.id)
         stamp = fingerprint(product)
-        if current and current.fingerprint == stamp and (ROOT / current.embedding_path).exists():
+        if current and current.fingerprint == stamp and current.model_version == settings.clip_model and _valid_embedding(current):
             continue
         text = product.clip_text or f'{product.name}. {product.description}. {product.color}, {product.material}, {product.style}'
         text_vector = encoder.text(text)
@@ -125,8 +161,16 @@ def generate_embeddings(db, products):
                 log.warning('Invalid catalog image for product %s; text embedding only', product.id)
         combined = normalize(0.6 * image_vector + 0.4 * text_vector) if image_vector is not None else text_vector
         relative = f'{embedding_dir()}/product-{product.id}.npz'
-        (ROOT / relative).parent.mkdir(parents=True, exist_ok=True)
-        np.savez_compressed(ROOT / relative, image=image_vector if image_vector is not None else np.empty(0), text=text_vector, combined=combined)
+        destination = ROOT / relative
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        # Keep the old file available to readers until the replacement archive is complete.
+        with NamedTemporaryFile(dir=destination.parent, suffix='.npz', delete=False) as tmp:
+            temporary = Path(tmp.name)
+        try:
+            np.savez_compressed(temporary, image=image_vector if image_vector is not None else np.empty(0), text=text_vector, combined=combined)
+            temporary.replace(destination)
+        finally:
+            temporary.unlink(missing_ok=True)
         if current is None:
             current = ProductEmbedding(product_id=product.id)
             db.add(current)

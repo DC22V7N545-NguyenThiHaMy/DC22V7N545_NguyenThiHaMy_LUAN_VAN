@@ -87,6 +87,8 @@ Muốn sửa bố cục bằng tay: mở `HYMA-Architecture.mdj` trong StarUML, 
 
 ## Sơ đồ quan hệ thực thể (ERD)
 
+Các tệp StarUML và ảnh ERD dưới đây là tư liệu đã lưu từ mốc trước. Xem [thiết kế dữ liệu và quan hệ bổ sung ở revision 0031](../architecture/overview.md#41-quan-hệ-thay-đổi-ở-revision-0031) khi đối chiếu với bản nghiệm thu hiện tại.
+
 | Tệp | Nội dung |
 | --- | --- |
 | `HYMA-ERD.mdj` | Dự án StarUML 7 có 47 bảng và 58 khóa ngoại theo metadata từ `app/models`. CSDL01 gồm 14 bảng chính của luồng mua sắm và gợi ý (Hình 3.3). CSDL03–08 chia toàn bộ lược đồ thành sáu nhóm; mỗi bảng thuộc đúng một nhóm và mỗi khóa ngoại được vẽ đúng một lần, ở nhóm của bảng con |

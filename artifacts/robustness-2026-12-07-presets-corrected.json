@@ -1,0 +1,936 @@
+{
+  "protocol": "Leave-last-item-out. Re-simulate shoppers per seed with a fixed UTC anchor. Each preset fits its own behaviour model.",
+  "snapshot": {
+    "backup_sha256": "76221f9acb6fd4eddf4bbff9577fb32a13c52eb74aad63c9ec7f953bd58fb19b",
+    "revision": "0030",
+    "catalog": 404,
+    "interactions": 85069,
+    "last_interaction_id": 124982,
+    "simulated": 85004,
+    "clip_vectors": 404,
+    "vectors_sha256": "a764396e64e1e46583e1ab64fe30bbc46e49447f2771700289168e253b926738"
+  },
+  "simulation_anchor_utc": "2026-12-07T07:00:00",
+  "k": 10,
+  "alpha": 0.75,
+  "shoppers": 3000,
+  "presets": {
+    "original": {
+      "engine": "collaborative",
+      "gamma": 0.7,
+      "markov_weight": 0.0,
+      "text_weight": 0.0,
+      "image_weight": 0.6,
+      "cold_ramp": true,
+      "mmr_lambda": 1.0,
+      "als": {
+        "factors": 4,
+        "regularization": 10.0,
+        "confidence": 1.0
+      },
+      "ease": {
+        "regularization": 200.0
+      },
+      "rp3beta": {
+        "alpha": 0.5,
+        "beta": 0.0
+      }
+    },
+    "shop": {
+      "engine": "rp3beta",
+      "gamma": 0.3,
+      "markov_weight": 0.0,
+      "text_weight": 0.0,
+      "image_weight": 0.6,
+      "cold_ramp": true,
+      "mmr_lambda": 1.0,
+      "als": {
+        "factors": 4,
+        "regularization": 10.0,
+        "confidence": 1.0
+      },
+      "ease": {
+        "regularization": 200.0
+      },
+      "rp3beta": {
+        "alpha": 0.8,
+        "beta": 0.2
+      }
+    },
+    "amazon": {
+      "engine": "rp3beta",
+      "gamma": 0.7,
+      "markov_weight": 0.2,
+      "text_weight": 0.2,
+      "image_weight": 0.6,
+      "cold_ramp": true,
+      "mmr_lambda": 1.0,
+      "als": {
+        "factors": 4,
+        "regularization": 10.0,
+        "confidence": 1.0
+      },
+      "ease": {
+        "regularization": 200.0
+      },
+      "rp3beta": {
+        "alpha": 0.5,
+        "beta": 0.0
+      }
+    }
+  },
+  "seeds": [
+    11092026,
+    1,
+    2,
+    3,
+    4
+  ],
+  "summary": {
+    "collaborative": {
+      "mean": 0.127215216978312,
+      "std": 0.007303128947495481
+    },
+    "als": {
+      "mean": 0.10661695191781315,
+      "std": 0.011362829660052965
+    },
+    "rp3beta": {
+      "mean": 0.1614553010132403,
+      "std": 0.007771944711766621
+    },
+    "clip": {
+      "mean": 0.05977137622912164,
+      "std": 0.004817688211749476
+    },
+    "popular": {
+      "mean": 0.08518015119310607,
+      "std": 0.010158582294254127
+    },
+    "cf_thesis": {
+      "mean": 0.10957285818513615,
+      "std": 0.0119576580769688
+    },
+    "hybrid": {
+      "mean": 0.16615417068373728,
+      "std": 0.006949367979832592
+    },
+    "hybrid_no_clip": {
+      "mean": 0.1614553010132403,
+      "std": 0.007771944711766621
+    },
+    "hybrid_image_only": {
+      "mean": 0.16506572694092117,
+      "std": 0.007814009065055536
+    },
+    "hybrid_text_only": {
+      "mean": 0.16705962233258115,
+      "std": 0.006609213810607892
+    },
+    "hybrid_fusion_0.3": {
+      "mean": 0.16682534781958608,
+      "std": 0.0066367076222095325
+    },
+    "hybrid_fixed_alpha": {
+      "mean": 0.1662155918229574,
+      "std": 0.006965229248422608
+    },
+    "hybrid_thesis": {
+      "mean": 0.10787636300765233,
+      "std": 0.01187531590878189
+    },
+    "hybrid_amazon": {
+      "mean": 0.15648744361590433,
+      "std": 0.008372987408618792
+    }
+  },
+  "significant_wins": {
+    "hybrid-collaborative": 5,
+    "hybrid-als": 5,
+    "hybrid-rp3beta": 5,
+    "hybrid-clip": 5,
+    "hybrid-popular": 5,
+    "hybrid-cf_thesis": 5,
+    "hybrid-hybrid_no_clip": 5,
+    "hybrid-hybrid_image_only": 2,
+    "hybrid-hybrid_text_only": 0,
+    "hybrid-hybrid_fusion_0.3": 0,
+    "hybrid-hybrid_fixed_alpha": 0,
+    "hybrid-hybrid_thesis": 5,
+    "hybrid-hybrid_amazon": 5,
+    "hybrid_thesis-cf_thesis": 0
+  },
+  "significant_losses": {
+    "hybrid-collaborative": 0,
+    "hybrid-als": 0,
+    "hybrid-rp3beta": 0,
+    "hybrid-clip": 0,
+    "hybrid-popular": 0,
+    "hybrid-cf_thesis": 0,
+    "hybrid-hybrid_no_clip": 0,
+    "hybrid-hybrid_image_only": 0,
+    "hybrid-hybrid_text_only": 0,
+    "hybrid-hybrid_fusion_0.3": 1,
+    "hybrid-hybrid_fixed_alpha": 0,
+    "hybrid-hybrid_thesis": 0,
+    "hybrid-hybrid_amazon": 0,
+    "hybrid_thesis-cf_thesis": 1
+  },
+  "runs": [
+    {
+      "seed": 11092026,
+      "users": 3052,
+      "train_interactions": 80331,
+      "ndcg_at_10": {
+        "collaborative": 0.13605493477563532,
+        "als": 0.12019856150329772,
+        "rp3beta": 0.1697787607341608,
+        "clip": 0.058012754290929294,
+        "popular": 0.09829818861942957,
+        "cf_thesis": 0.12506741786130066,
+        "hybrid": 0.1744023847588235,
+        "hybrid_no_clip": 0.1697787607341608,
+        "hybrid_image_only": 0.17402891683421748,
+        "hybrid_text_only": 0.17454297236880295,
+        "hybrid_fusion_0.3": 0.17529260481490871,
+        "hybrid_fixed_alpha": 0.17424690277789792,
+        "hybrid_thesis": 0.1200284296453558,
+        "hybrid_amazon": 0.16630795070925028
+      },
+      "hit_rate_at_10": {
+        "collaborative": 0.2375491480996068,
+        "als": 0.21068152031454784,
+        "rp3beta": 0.28342070773263434,
+        "clip": 0.1199213630406291,
+        "popular": 0.1690694626474443,
+        "cf_thesis": 0.21756225425950196,
+        "hybrid": 0.2853866317169069,
+        "hybrid_no_clip": 0.28342070773263434,
+        "hybrid_image_only": 0.28768020969855834,
+        "hybrid_text_only": 0.2870249017038008,
+        "hybrid_fusion_0.3": 0.28833551769331583,
+        "hybrid_fixed_alpha": 0.2850589777195282,
+        "hybrid_thesis": 0.21035386631716907,
+        "hybrid_amazon": 0.28145478374836175
+      },
+      "pairs": {
+        "hybrid-collaborative": {
+          "diff": 0.03834744998318816,
+          "ci": [
+            0.031165534813289552,
+            0.04533390029845456
+          ],
+          "significant": true
+        },
+        "hybrid-als": {
+          "diff": 0.05420382325552577,
+          "ci": [
+            0.04532030099149595,
+            0.06344304632717034
+          ],
+          "significant": true
+        },
+        "hybrid-rp3beta": {
+          "diff": 0.004623624024662718,
+          "ci": [
+            0.0017253218256993283,
+            0.007424588248373073
+          ],
+          "significant": true
+        },
+        "hybrid-clip": {
+          "diff": 0.1163896304678942,
+          "ci": [
+            0.1037679496458012,
+            0.1277006702841886
+          ],
+          "significant": true
+        },
+        "hybrid-popular": {
+          "diff": 0.07610419613939394,
+          "ci": [
+            0.06743418879512507,
+            0.08503874410827476
+          ],
+          "significant": true
+        },
+        "hybrid-cf_thesis": {
+          "diff": 0.04933496689752286,
+          "ci": [
+            0.040631401446101875,
+            0.057983442495480535
+          ],
+          "significant": true
+        },
+        "hybrid-hybrid_no_clip": {
+          "diff": 0.004623624024662718,
+          "ci": [
+            0.0017253218256993283,
+            0.007424588248373073
+          ],
+          "significant": true
+        },
+        "hybrid-hybrid_image_only": {
+          "diff": 0.0003734679246060422,
+          "ci": [
+            -0.0014022744957617604,
+            0.002163251255540006
+          ],
+          "significant": false
+        },
+        "hybrid-hybrid_text_only": {
+          "diff": -0.00014058760997945767,
+          "ci": [
+            -0.002104646632549024,
+            0.0018451229708625842
+          ],
+          "significant": false
+        },
+        "hybrid-hybrid_fusion_0.3": {
+          "diff": -0.0008902200560851848,
+          "ci": [
+            -0.002443746434324862,
+            0.0005815281128789135
+          ],
+          "significant": false
+        },
+        "hybrid-hybrid_fixed_alpha": {
+          "diff": 0.0001554819809255917,
+          "ci": [
+            -0.0002814302763117239,
+            0.0007640780391741685
+          ],
+          "significant": false
+        },
+        "hybrid-hybrid_thesis": {
+          "diff": 0.05437395511346769,
+          "ci": [
+            0.045542755828610136,
+            0.06347539972645193
+          ],
+          "significant": true
+        },
+        "hybrid-hybrid_amazon": {
+          "diff": 0.008094434049573229,
+          "ci": [
+            0.0036922911217345034,
+            0.012397823745745813
+          ],
+          "significant": true
+        },
+        "hybrid_thesis-cf_thesis": {
+          "diff": -0.0050389882159448274,
+          "ci": [
+            -0.009842942671557827,
+            8.36287129060359e-05
+          ],
+          "significant": false
+        }
+      }
+    },
+    {
+      "seed": 1,
+      "users": 3052,
+      "train_interactions": 78569,
+      "ndcg_at_10": {
+        "collaborative": 0.12670568507083513,
+        "als": 0.1154480041365831,
+        "rp3beta": 0.16764315153658227,
+        "clip": 0.05978814305104783,
+        "popular": 0.09351128082795439,
+        "cf_thesis": 0.11729710245685213,
+        "hybrid": 0.17049369860182526,
+        "hybrid_no_clip": 0.16764315153658227,
+        "hybrid_image_only": 0.17019542230956367,
+        "hybrid_text_only": 0.17164133899111877,
+        "hybrid_fusion_0.3": 0.17078910383082738,
+        "hybrid_fixed_alpha": 0.17072432860847528,
+        "hybrid_thesis": 0.11554649372907855,
+        "hybrid_amazon": 0.16363040744157686
+      },
+      "hit_rate_at_10": {
+        "collaborative": 0.23394495412844038,
+        "als": 0.2129750982961992,
+        "rp3beta": 0.2932503276539974,
+        "clip": 0.12155963302752294,
+        "popular": 0.1743119266055046,
+        "cf_thesis": 0.21592398427260812,
+        "hybrid": 0.29685452162516385,
+        "hybrid_no_clip": 0.2932503276539974,
+        "hybrid_image_only": 0.2958715596330275,
+        "hybrid_text_only": 0.30144167758846657,
+        "hybrid_fusion_0.3": 0.300786369593709,
+        "hybrid_fixed_alpha": 0.2978374836173001,
+        "hybrid_thesis": 0.21428571428571427,
+        "hybrid_amazon": 0.2916120576671035
+      },
+      "pairs": {
+        "hybrid-collaborative": {
+          "diff": 0.043788013530990155,
+          "ci": [
+            0.03585985706761644,
+            0.05223762172581038
+          ],
+          "significant": true
+        },
+        "hybrid-als": {
+          "diff": 0.05504569446524216,
+          "ci": [
+            0.04567135981901698,
+            0.06388208803073951
+          ],
+          "significant": true
+        },
+        "hybrid-rp3beta": {
+          "diff": 0.002850547065242988,
+          "ci": [
+            0.00021896903208683288,
+            0.00529724861952883
+          ],
+          "significant": true
+        },
+        "hybrid-clip": {
+          "diff": 0.11070555555077743,
+          "ci": [
+            0.09980634331389504,
+            0.12211996920662974
+          ],
+          "significant": true
+        },
+        "hybrid-popular": {
+          "diff": 0.0769824177738709,
+          "ci": [
+            0.06837286542230567,
+            0.08640290599900824
+          ],
+          "significant": true
+        },
+        "hybrid-cf_thesis": {
+          "diff": 0.05319659614497314,
+          "ci": [
+            0.04445198154738358,
+            0.06206581567724198
+          ],
+          "significant": true
+        },
+        "hybrid-hybrid_no_clip": {
+          "diff": 0.002850547065242988,
+          "ci": [
+            0.00021896903208683288,
+            0.00529724861952883
+          ],
+          "significant": true
+        },
+        "hybrid-hybrid_image_only": {
+          "diff": 0.00029827629226161794,
+          "ci": [
+            -0.0012619229550047887,
+            0.0017669179656196812
+          ],
+          "significant": false
+        },
+        "hybrid-hybrid_text_only": {
+          "diff": -0.0011476403892935224,
+          "ci": [
+            -0.003133072847726109,
+            0.0009314441233272825
+          ],
+          "significant": false
+        },
+        "hybrid-hybrid_fusion_0.3": {
+          "diff": -0.0002954052290021294,
+          "ci": [
+            -0.001953862273420359,
+            0.0013303675145166205
+          ],
+          "significant": false
+        },
+        "hybrid-hybrid_fixed_alpha": {
+          "diff": -0.00023063000665000266,
+          "ci": [
+            -0.0006461723244749616,
+            0.00010212803413378294
+          ],
+          "significant": false
+        },
+        "hybrid-hybrid_thesis": {
+          "diff": 0.054947204872746715,
+          "ci": [
+            0.045732896403141,
+            0.06443118201148378
+          ],
+          "significant": true
+        },
+        "hybrid-hybrid_amazon": {
+          "diff": 0.0068632911602484,
+          "ci": [
+            0.0021961963746089316,
+            0.011522988140330094
+          ],
+          "significant": true
+        },
+        "hybrid_thesis-cf_thesis": {
+          "diff": -0.0017506087277735798,
+          "ci": [
+            -0.00595969367714922,
+            0.002787284566612352
+          ],
+          "significant": false
+        }
+      }
+    },
+    {
+      "seed": 2,
+      "users": 3052,
+      "train_interactions": 79091,
+      "ndcg_at_10": {
+        "collaborative": 0.11593678508486753,
+        "als": 0.091597036734544,
+        "rp3beta": 0.15037340058079318,
+        "clip": 0.06592907459018807,
+        "popular": 0.07502965395518406,
+        "cf_thesis": 0.09413036150954414,
+        "hybrid": 0.15606856500747635,
+        "hybrid_no_clip": 0.15037340058079318,
+        "hybrid_image_only": 0.15377944500732174,
+        "hybrid_text_only": 0.15736430624068948,
+        "hybrid_fusion_0.3": 0.15769728960485654,
+        "hybrid_fixed_alpha": 0.15593707910423885,
+        "hybrid_thesis": 0.08904831704914118,
+        "hybrid_amazon": 0.14640044399421917
+      },
+      "hit_rate_at_10": {
+        "collaborative": 0.21952817824377457,
+        "als": 0.18283093053735255,
+        "rp3beta": 0.27391874180865006,
+        "clip": 0.13564875491480996,
+        "popular": 0.13925294888597642,
+        "cf_thesis": 0.17889908256880735,
+        "hybrid": 0.28145478374836175,
+        "hybrid_no_clip": 0.27391874180865006,
+        "hybrid_image_only": 0.27850589777195284,
+        "hybrid_text_only": 0.2827653997378768,
+        "hybrid_fusion_0.3": 0.28440366972477066,
+        "hybrid_fixed_alpha": 0.28211009174311924,
+        "hybrid_thesis": 0.17038007863695936,
+        "hybrid_amazon": 0.2706422018348624
+      },
+      "pairs": {
+        "hybrid-collaborative": {
+          "diff": 0.0401317799226088,
+          "ci": [
+            0.032642152992198484,
+            0.04718095509998486
+          ],
+          "significant": true
+        },
+        "hybrid-als": {
+          "diff": 0.06447152827293234,
+          "ci": [
+            0.05482672025876027,
+            0.07334310839693486
+          ],
+          "significant": true
+        },
+        "hybrid-rp3beta": {
+          "diff": 0.005695164426683161,
+          "ci": [
+            0.0031608300144299255,
+            0.008428493123582318
+          ],
+          "significant": true
+        },
+        "hybrid-clip": {
+          "diff": 0.09013949041728828,
+          "ci": [
+            0.07937640761539652,
+            0.1003531092236789
+          ],
+          "significant": true
+        },
+        "hybrid-popular": {
+          "diff": 0.08103891105229227,
+          "ci": [
+            0.07233746891221884,
+            0.09048052154725106
+          ],
+          "significant": true
+        },
+        "hybrid-cf_thesis": {
+          "diff": 0.06193820349793221,
+          "ci": [
+            0.05343217479172642,
+            0.07029276639058082
+          ],
+          "significant": true
+        },
+        "hybrid-hybrid_no_clip": {
+          "diff": 0.005695164426683161,
+          "ci": [
+            0.0031608300144299255,
+            0.008428493123582318
+          ],
+          "significant": true
+        },
+        "hybrid-hybrid_image_only": {
+          "diff": 0.0022891200001546002,
+          "ci": [
+            0.0008104590490740075,
+            0.004038654306365942
+          ],
+          "significant": true
+        },
+        "hybrid-hybrid_text_only": {
+          "diff": -0.0012957412332131382,
+          "ci": [
+            -0.0033028445287784577,
+            0.000610618921855732
+          ],
+          "significant": false
+        },
+        "hybrid-hybrid_fusion_0.3": {
+          "diff": -0.0016287245973801876,
+          "ci": [
+            -0.0031422354239093596,
+            -0.00015294537833270285
+          ],
+          "significant": true
+        },
+        "hybrid-hybrid_fixed_alpha": {
+          "diff": 0.00013148590323749956,
+          "ci": [
+            -0.00029860518235433787,
+            0.0005875877078312994
+          ],
+          "significant": false
+        },
+        "hybrid-hybrid_thesis": {
+          "diff": 0.06702024795833515,
+          "ci": [
+            0.058109975487647784,
+            0.0760812266817587
+          ],
+          "significant": true
+        },
+        "hybrid-hybrid_amazon": {
+          "diff": 0.009668121013257178,
+          "ci": [
+            0.005060961400461035,
+            0.014216336796233327
+          ],
+          "significant": true
+        },
+        "hybrid_thesis-cf_thesis": {
+          "diff": -0.005082044460402946,
+          "ci": [
+            -0.009213399200005974,
+            -0.0007093221697697854
+          ],
+          "significant": true
+        }
+      }
+    },
+    {
+      "seed": 3,
+      "users": 3052,
+      "train_interactions": 79126,
+      "ndcg_at_10": {
+        "collaborative": 0.12999192068202603,
+        "als": 0.1021844448230444,
+        "rp3beta": 0.15810442992343504,
+        "clip": 0.06215041229605689,
+        "popular": 0.08101977328908593,
+        "cf_thesis": 0.1043635617400505,
+        "hybrid": 0.16404854463814256,
+        "hybrid_no_clip": 0.15810442992343504,
+        "hybrid_image_only": 0.16189271738691438,
+        "hybrid_text_only": 0.1651938797929912,
+        "hybrid_fusion_0.3": 0.16514605352823758,
+        "hybrid_fixed_alpha": 0.16437001075592042,
+        "hybrid_thesis": 0.10623924350050126,
+        "hybrid_amazon": 0.1511033289017727
+      },
+      "hit_rate_at_10": {
+        "collaborative": 0.23885976408912188,
+        "als": 0.19429882044560945,
+        "rp3beta": 0.2699868938401048,
+        "clip": 0.127129750982962,
+        "popular": 0.15530799475753604,
+        "cf_thesis": 0.19429882044560945,
+        "hybrid": 0.282437745740498,
+        "hybrid_no_clip": 0.2699868938401048,
+        "hybrid_image_only": 0.2749017038007864,
+        "hybrid_text_only": 0.2899737876802097,
+        "hybrid_fusion_0.3": 0.28964613368283093,
+        "hybrid_fixed_alpha": 0.282437745740498,
+        "hybrid_thesis": 0.19560943643512452,
+        "hybrid_amazon": 0.268348623853211
+      },
+      "pairs": {
+        "hybrid-collaborative": {
+          "diff": 0.034056623956116555,
+          "ci": [
+            0.02590319410820828,
+            0.04166095285556169
+          ],
+          "significant": true
+        },
+        "hybrid-als": {
+          "diff": 0.061864099815098175,
+          "ci": [
+            0.05250017442895399,
+            0.07119863007501878
+          ],
+          "significant": true
+        },
+        "hybrid-rp3beta": {
+          "diff": 0.005944114714707512,
+          "ci": [
+            0.0030956414368973023,
+            0.008544186053948848
+          ],
+          "significant": true
+        },
+        "hybrid-clip": {
+          "diff": 0.10189813234208567,
+          "ci": [
+            0.09039804084278748,
+            0.11350279111110886
+          ],
+          "significant": true
+        },
+        "hybrid-popular": {
+          "diff": 0.08302877134905665,
+          "ci": [
+            0.07339663480480965,
+            0.09350273533954781
+          ],
+          "significant": true
+        },
+        "hybrid-cf_thesis": {
+          "diff": 0.059684982898092064,
+          "ci": [
+            0.05056778621104146,
+            0.06907969208388444
+          ],
+          "significant": true
+        },
+        "hybrid-hybrid_no_clip": {
+          "diff": 0.005944114714707512,
+          "ci": [
+            0.0030956414368973023,
+            0.008544186053948848
+          ],
+          "significant": true
+        },
+        "hybrid-hybrid_image_only": {
+          "diff": 0.0021558272512281844,
+          "ci": [
+            0.00039763436951156805,
+            0.003945988523406527
+          ],
+          "significant": true
+        },
+        "hybrid-hybrid_text_only": {
+          "diff": -0.001145335154848624,
+          "ci": [
+            -0.003567462639311363,
+            0.0009955903756493302
+          ],
+          "significant": false
+        },
+        "hybrid-hybrid_fusion_0.3": {
+          "diff": -0.0010975088900950088,
+          "ci": [
+            -0.0028215396489562985,
+            0.0005190916698758937
+          ],
+          "significant": false
+        },
+        "hybrid-hybrid_fixed_alpha": {
+          "diff": -0.00032146611777786484,
+          "ci": [
+            -0.0008691961518190675,
+            7.415388661115183e-05
+          ],
+          "significant": false
+        },
+        "hybrid-hybrid_thesis": {
+          "diff": 0.05780930113764128,
+          "ci": [
+            0.04837186421567078,
+            0.0672266981585307
+          ],
+          "significant": true
+        },
+        "hybrid-hybrid_amazon": {
+          "diff": 0.01294521573636987,
+          "ci": [
+            0.008095307057996402,
+            0.01781417628724729
+          ],
+          "significant": true
+        },
+        "hybrid_thesis-cf_thesis": {
+          "diff": 0.0018756817604507806,
+          "ci": [
+            -0.002557476103239387,
+            0.0060379354987421556
+          ],
+          "significant": false
+        }
+      }
+    },
+    {
+      "seed": 4,
+      "users": 3052,
+      "train_interactions": 78434,
+      "ndcg_at_10": {
+        "collaborative": 0.12738675927819598,
+        "als": 0.10365671239159653,
+        "rp3beta": 0.16137676229123007,
+        "clip": 0.0529764969173861,
+        "popular": 0.07804185927387634,
+        "cf_thesis": 0.10700584735793338,
+        "hybrid": 0.16575766041241874,
+        "hybrid_no_clip": 0.16137676229123007,
+        "hybrid_image_only": 0.1654321331665885,
+        "hybrid_text_only": 0.1665556142693033,
+        "hybrid_fusion_0.3": 0.1652016873191003,
+        "hybrid_fixed_alpha": 0.16579963786825463,
+        "hybrid_thesis": 0.10851933111418492,
+        "hybrid_amazon": 0.15499508703270262
+      },
+      "hit_rate_at_10": {
+        "collaborative": 0.22575360419397117,
+        "als": 0.19102228047182176,
+        "rp3beta": 0.2749017038007864,
+        "clip": 0.11009174311926606,
+        "popular": 0.14318479685452162,
+        "cf_thesis": 0.19397116644823068,
+        "hybrid": 0.2837483617300131,
+        "hybrid_no_clip": 0.2749017038007864,
+        "hybrid_image_only": 0.28309305373525556,
+        "hybrid_text_only": 0.28440366972477066,
+        "hybrid_fusion_0.3": 0.28211009174311924,
+        "hybrid_fixed_alpha": 0.2837483617300131,
+        "hybrid_thesis": 0.1965923984272608,
+        "hybrid_amazon": 0.2703145478374836
+      },
+      "pairs": {
+        "hybrid-collaborative": {
+          "diff": 0.03837090113422276,
+          "ci": [
+            0.0312396947570529,
+            0.045430522504994825
+          ],
+          "significant": true
+        },
+        "hybrid-als": {
+          "diff": 0.06210094802082221,
+          "ci": [
+            0.05274033596718039,
+            0.07167823792853081
+          ],
+          "significant": true
+        },
+        "hybrid-rp3beta": {
+          "diff": 0.004380898121188666,
+          "ci": [
+            0.0021703901101430083,
+            0.006752653580202791
+          ],
+          "significant": true
+        },
+        "hybrid-clip": {
+          "diff": 0.11278116349503264,
+          "ci": [
+            0.10134017738801322,
+            0.12353298240755907
+          ],
+          "significant": true
+        },
+        "hybrid-popular": {
+          "diff": 0.08771580113854241,
+          "ci": [
+            0.07846779673789349,
+            0.09635718406398795
+          ],
+          "significant": true
+        },
+        "hybrid-cf_thesis": {
+          "diff": 0.05875181305448537,
+          "ci": [
+            0.049594118878643796,
+            0.06747421495901636
+          ],
+          "significant": true
+        },
+        "hybrid-hybrid_no_clip": {
+          "diff": 0.004380898121188666,
+          "ci": [
+            0.0021703901101430083,
+            0.006752653580202791
+          ],
+          "significant": true
+        },
+        "hybrid-hybrid_image_only": {
+          "diff": 0.0003255272458302459,
+          "ci": [
+            -0.001250452239039492,
+            0.002033988117985816
+          ],
+          "significant": false
+        },
+        "hybrid-hybrid_text_only": {
+          "diff": -0.0007979538568845386,
+          "ci": [
+            -0.0028156561163373687,
+            0.0010390864202796228
+          ],
+          "significant": false
+        },
+        "hybrid-hybrid_fusion_0.3": {
+          "diff": 0.0005559730933184496,
+          "ci": [
+            -0.0011021210295731095,
+            0.0021415835114956057
+          ],
+          "significant": false
+        },
+        "hybrid-hybrid_fixed_alpha": {
+          "diff": -4.1977455835866233e-05,
+          "ci": [
+            -0.00010124546384644327,
+            5.754426523997213e-06
+          ],
+          "significant": false
+        },
+        "hybrid-hybrid_thesis": {
+          "diff": 0.05723832929823381,
+          "ci": [
+            0.047630759785574184,
+            0.06550248650679691
+          ],
+          "significant": true
+        },
+        "hybrid-hybrid_amazon": {
+          "diff": 0.01076257337971615,
+          "ci": [
+            0.006120765180195311,
+            0.015114707274022681
+          ],
+          "significant": true
+        },
+        "hybrid_thesis-cf_thesis": {
+          "diff": 0.0015134837562515537,
+          "ci": [
+            -0.0024284916116892583,
+            0.005211747070392894
+          ],
+          "significant": false
+        }
+      }
+    }
+  ]
+}

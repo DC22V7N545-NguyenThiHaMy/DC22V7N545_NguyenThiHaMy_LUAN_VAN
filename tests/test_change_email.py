@@ -10,9 +10,6 @@ from app.services import mailer
 from app.services.auth import throttle
 from tests.test_auth import last_code, register_verified
 
-PASSWORD = 'GoodPass123!'
-
-
 def fresh_email():
     return f'moi-{uuid.uuid4().hex[:10]}@example.com'
 
@@ -20,15 +17,16 @@ def fresh_email():
 def test_change_email_with_password_and_code(client):
     account = register_verified(client)
     old, new = account['email'], fresh_email()
+    password = account['password']
     with TestClient(app) as other_device:
-        assert other_device.post('/api/auth/login', json={'email': old, 'password': PASSWORD}).status_code == 200
+        assert other_device.post('/api/auth/login', json={'email': old, 'password': password}).status_code == 200
         start = '/api/auth/change-email/start'
         assert client.post(start, json={'new_email': new, 'password': 'WrongPass123!'}).status_code == 400
-        assert client.post(start, json={'new_email': old.upper(), 'password': PASSWORD}).status_code == 422
-        assert client.post(start, json={'new_email': 'khong-hop-le', 'password': PASSWORD}).status_code == 422
-        sent = client.post(start, json={'new_email': new, 'password': PASSWORD})
+        assert client.post(start, json={'new_email': old.upper(), 'password': password}).status_code == 422
+        assert client.post(start, json={'new_email': 'khong-hop-le', 'password': password}).status_code == 422
+        sent = client.post(start, json={'new_email': new, 'password': password})
         assert sent.status_code == 200 and sent.json()['email'] == new and sent.json()['resend_after'] > 0
-        assert client.post(start, json={'new_email': new, 'password': PASSWORD}).status_code == 429  # resend cooldown
+        assert client.post(start, json={'new_email': new, 'password': password}).status_code == 429  # resend cooldown
         code = last_code(new)
         wrong = '000000' if code != '000000' else '111111'
         assert client.post('/api/auth/change-email/confirm', json={'new_email': new, 'code': wrong}).status_code == 400
@@ -42,8 +40,8 @@ def test_change_email_with_password_and_code(client):
     assert client.post('/api/auth/change-email/confirm', json={'new_email': new, 'code': code}).status_code == 400
     throttle.reset()
     with TestClient(app) as again:
-        assert again.post('/api/auth/login', json={'email': old, 'password': PASSWORD}).status_code == 401
-        assert again.post('/api/auth/login', json={'email': new, 'password': PASSWORD}).status_code == 200
+        assert again.post('/api/auth/login', json={'email': old, 'password': password}).status_code == 401
+        assert again.post('/api/auth/login', json={'email': new, 'password': password}).status_code == 200
 
 
 def test_an_email_used_by_another_account_is_refused_only_at_the_code_step(client):
@@ -51,7 +49,7 @@ def test_an_email_used_by_another_account_is_refused_only_at_the_code_step(clien
     client.post('/api/auth/logout')
     account = register_verified(client)
     # Step 1 does not say whether the address has an account; the inbox owner learns it with the code.
-    assert client.post('/api/auth/change-email/start', json={'new_email': taken, 'password': PASSWORD}).status_code == 200
+    assert client.post('/api/auth/change-email/start', json={'new_email': taken, 'password': account['password']}).status_code == 200
     refused = client.post('/api/auth/change-email/confirm', json={'new_email': taken, 'code': last_code(taken)})
     assert refused.status_code == 409 and 'tài khoản khác' in refused.json()['detail']
     assert client.get('/api/auth/me').json()['email'] == account['email']
@@ -59,8 +57,8 @@ def test_an_email_used_by_another_account_is_refused_only_at_the_code_step(clien
 
 def test_a_code_works_only_for_the_account_that_asked(client):
     target = fresh_email()
-    register_verified(client)
-    assert client.post('/api/auth/change-email/start', json={'new_email': target, 'password': PASSWORD}).status_code == 200
+    account = register_verified(client)
+    assert client.post('/api/auth/change-email/start', json={'new_email': target, 'password': account['password']}).status_code == 200
     code = last_code(target)
     with TestClient(app) as stranger:
         throttle.reset()
@@ -81,5 +79,5 @@ def test_social_accounts_without_a_password_are_sent_to_reset_first(client):
 
 def test_changing_the_email_needs_a_signed_in_account(client):
     client.post('/api/auth/logout')
-    assert client.post('/api/auth/change-email/start', json={'new_email': fresh_email(), 'password': PASSWORD}).status_code == 401
+    assert client.post('/api/auth/change-email/start', json={'new_email': fresh_email(), 'password': 'unused'}).status_code == 401
     assert client.post('/api/auth/change-email/confirm', json={'new_email': fresh_email(), 'code': '123456'}).status_code == 401
