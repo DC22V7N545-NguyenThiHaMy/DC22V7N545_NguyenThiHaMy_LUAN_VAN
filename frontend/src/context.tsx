@@ -3,6 +3,7 @@ import { useLocation, useNavigate } from 'react-router';
 import { api, errorMessage } from './api';
 import { calmRoute } from './format';
 import { navigateWithTransition } from './hooks/transition';
+import { usePending } from './hooks/usePending';
 import { EMPTY_CART, type Cart, type Named, type Providers, type User } from './types';
 
 interface ModalState { content: ReactNode; small: boolean; label: string }
@@ -26,6 +27,8 @@ interface AppValue {
   homeTab: string;
   setHomeTab: (tab: string) => void;
   syncUser: () => Promise<User | null>;
+  signOut: () => Promise<void>;
+  signingOut: boolean;
   refreshTaxonomy: () => Promise<void>;
   requireLogin: () => boolean;
   toggleFavorite: (id: number) => Promise<void>;
@@ -129,6 +132,22 @@ export function AppProvider({ children }: { children: ReactNode }) {
     else move();
   }, [navigate]);
 
+  const { run, pending } = usePending();
+  const signingOut = pending('logout');
+  const signOut = useCallback(() => run('logout', async () => {
+    try {
+      await api('/auth/logout', { method: 'POST' });
+      setUser(null);
+      setFavorites(new Set());
+      setCart(EMPTY_CART);
+      setCartOpen(false);
+      toast('Hẹn gặp lại bạn, với thật nhiều cảm hứng mới.');
+      go('/', { replace: true });
+    } catch (err) {
+      toast(errorMessage(err), true);
+    }
+  }), [go, run, toast]);
+
   const requireLogin = useCallback(() => {
     if (userRef.current) return true;
     toast('Đăng nhập để lưu phong cách và tiếp tục mua sắm.');
@@ -205,8 +224,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const value = useMemo<AppValue>(() => ({
     user, setUser, favorites, favoritesVersion, cart, setCart, cartOpen, openCart, closeCart, categories, brands, providers, homeTab, setHomeTab,
-    syncUser, refreshTaxonomy, requireLogin, toggleFavorite, go, toast, modal, showModal, closeModal, ready, bootError,
-  }), [user, favorites, favoritesVersion, cart, cartOpen, openCart, closeCart, categories, brands, providers, homeTab, syncUser, refreshTaxonomy, requireLogin, toggleFavorite, go, toast, modal, showModal, closeModal, ready, bootError]);
+    syncUser, signOut, signingOut, refreshTaxonomy, requireLogin, toggleFavorite, go, toast, modal, showModal, closeModal, ready, bootError,
+  }), [user, favorites, favoritesVersion, cart, cartOpen, openCart, closeCart, categories, brands, providers, homeTab, syncUser, signOut, signingOut, refreshTaxonomy, requireLogin, toggleFavorite, go, toast, modal, showModal, closeModal, ready, bootError]);
 
   return (
     <AppContext.Provider value={value}>

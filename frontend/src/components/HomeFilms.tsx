@@ -45,7 +45,7 @@ export function HomeFilms({ total }: { total: number }) {
       </div>
       <div className="home-film-copy">
         <span className="home-film-kicker">Lên sóng —</span>
-        <h2 className="home-film-title" id="home-film-title">HỲ.MA: đúng gu của bạn</h2>
+        <h2 className="home-film-title" id="home-film-title">Câu chuyện HỲ.MA</h2>
         <p>
           HỲ.MA gom {total} thiết kế áo, quần, đầm váy, túi và giày cho mùa Thu Đông 2026. Mỗi lần bạn xem, thả tim hay thêm
           vào giỏ, mục Dành riêng cho bạn lại hiểu thêm gu của bạn và nói rõ vì sao một món được gợi ý. Gặp món nào ưng ngoài

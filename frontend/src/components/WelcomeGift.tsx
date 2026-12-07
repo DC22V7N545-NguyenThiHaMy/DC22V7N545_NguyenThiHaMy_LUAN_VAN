@@ -86,7 +86,7 @@ function WelcomeGift() {
         </ul>
         <button type="button" className="gift-cta" onClick={() => go('/san-pham?sort=newest')}>Xem hàng mới về <span aria-hidden="true">→</span></button>
         <button type="button" className="gift-later" onClick={closeModal}>Để sau</button>
-        <p className="gift-note">Mã minh họa trong bản mô phỏng: nhập ở bước thanh toán, mỗi đơn dùng một mã.</p>
+        <p className="gift-note">Mã giảm giá mô phỏng</p>
       </div>
     </div>
   );

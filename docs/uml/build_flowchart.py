@@ -3,9 +3,10 @@
 Run from the repository root:  .venv\\Scripts\\python.exe docs/uml/build_flowchart.py
 Each flowchart is plain data below: nodes on a (column, row) grid and flows between them. Shapes follow StarUML's Flowchart
 toolbox (Terminator, Process, Decision, Database, Flow); sizes are measured with Arial 13 so StarUML wraps the text on the same
-words, and flows get orthogonal waypoints (StarUML's rounded rectilinear style). render_flowchart.py draws the PNGs from this file.
-The steps were checked against the code on 11/11/2026 (app/routes/api.py checkout and login, app/main.py middleware,
-app/ai/hybrid_recommender.py, app/ai/clip_encoder.py, app/routes/admin.py jobs).
+words, and flows get orthogonal waypoints (StarUML's rounded rectilinear style). render_flowchart.py is only a preview.
+The steps were checked against the code on 11/11/2026 and again on 06/12/2026 (app/routes/api.py checkout and login, app/main.py middleware,
+app/ai/hybrid_recommender.py, app/ai/model_config.py, app/ai/image_search.py, app/ai/clip_encoder.py, app/services/commerce.py,
+app/services/permissions.py, app/routes/admin.py jobs). The PNGs in flowchart/ are exported by StarUML itself (README).
 """
 import base64
 import json
@@ -15,9 +16,11 @@ from pathlib import Path
 
 from PIL import ImageFont
 
+from build_usecase import label_polar
+
 OUT = Path(__file__).with_name('HYMA-Flowchart.mdj')
 FONT = ImageFont.truetype('C:/Windows/Fonts/arial.ttf', 13)
-LINE_H, PAD, SLACK = 15, 10, 6
+LINE_H, PAD, SLACK = 13, 10, 6  # StarUML writes Arial 13 on 13 px lines
 COL_GAP, ROW_GAP, LANE_GAP = 40, 30, 30
 TERMINATOR = (96, 36)
 
@@ -39,13 +42,16 @@ FLOWCHARTS = [
         'auto': ('P', 'Chế độ auto: Hybrid, hoặc phương pháp của nhóm A/B nếu đang thử nghiệm', 2, 5),
         'filter': ('P', 'Lọc đã mua, hết hàng, “Không quan tâm”, bộ lọc và sắp xếp; kèm lý do, nhãn trạng thái; hiển thị', 1, 6),
         'dismiss_q': ('D', 'Bấm “Không quan tâm”?', 1, 7),
-        'dismiss': ('P', 'Ghi rec_events “dismiss”; món đó không được gợi ý lại', 0, 8),
-        'end': ('T', 'Kết thúc', 1, 9),
+        'dismiss': ('P', 'Ghi “dismiss” theo tài khoản hoặc mã trình duyệt; ẩn món', 0, 8),
+        'undo': ('D', 'Bấm “Hoàn tác”?', 0, 9),
+        'restore': ('P', 'Ghi “restore”; món có thể được gợi ý lại', 0, 10),
+        'end': ('T', 'Kết thúc', 1, 11),
     }, 'flows': [
         ('start', 'browse'), ('browse', 'login'), ('login', 'local', 'Không'), ('login', 'record', 'Có'), ('local', 'recent'), ('record', 'history'),
         ('recent', 'session', 'Có'), ('recent', 'popular', 'Không'), ('history', 'popular', 'Không'), ('history', 'auto', 'Có'),
         ('session', 'filter'), ('popular', 'filter'), ('auto', 'filter'), ('filter', 'dismiss_q'),
-        ('dismiss_q', 'dismiss', 'Có'), ('dismiss_q', 'end', 'Không'), ('dismiss', 'end'),
+        ('dismiss_q', 'dismiss', 'Có'), ('dismiss_q', 'end', 'Không'), ('dismiss', 'undo'),
+        ('undo', 'restore', 'Có'), ('undo', 'end', 'Không'), ('restore', 'end'),
     ]},
     {'title': 'LĐ02 Tìm kiếm sản phẩm bằng hình ảnh', 'figure': '1.9', 'wrap': 220, 'nodes': {
         'start': ('T', 'Bắt đầu', 0, 0),
@@ -57,7 +63,7 @@ FLOWCHARTS = [
         'e_valid': ('P', 'HTTP 415 / 413 / 422 kèm thông báo tiếng Việt', 1, 4),
         'ready': ('D', 'CLIP sẵn sàng và có embedding?', 0, 5),
         'e_ready': ('P', 'HTTP 503, không tạo kết quả giả', 1, 5),
-        'encode': ('P', 'Chuyển RGB, CLIP mã hóa và chuẩn hóa L2; cosine với vector ảnh của sản phẩm đang bán', 0, 6),
+        'encode': ('P', 'CLIP mã hóa ảnh, chuẩn hóa L2; cosine với vector ảnh của sản phẩm đang bán, còn hàng và khớp bộ lọc nếu có chọn', 0, 6),
         'result': ('P', 'Trả 12 thiết kế kèm độ tương đồng; ảnh < 224 px có cảnh báo; ảnh truy vấn không được lưu', 0, 7),
         'end': ('T', 'Kết thúc', 0, 8),
     }, 'flows': [
@@ -68,18 +74,19 @@ FLOWCHARTS = [
     ]},
     {'title': 'LĐ03 Thuật toán gợi ý lai CF + CLIP', 'figure': '3.4', 'wrap': 190, 'nodes': {
         'start': ('T', 'Bắt đầu', 1, 0),
-        'load': ('P', 'Lấy sản phẩm đang bán và lịch sử của người dùng; gộp 1 hành vi/người/sản phẩm/loại/ngày; món cũ hơn nhân γ = 0,7', 1, 1),
-        'behaviour': ('P', 'Nhánh hành vi: ma trận CSR → CF cosine item–item (mặc định) hoặc ALS / EASE / RP3β theo cấu hình', 0, 2),
+        'load': ('P', 'Lấy sản phẩm đang bán, lịch sử và cấu hình α, γ. Gộp hành vi theo người, món, loại và ngày. Giảm trọng số theo độ cũ bằng γ.', 1, 1),
+        'behaviour': ('P', 'Nhánh hành vi: ma trận CSR, chọn CF cosine item–item, ALS, EASE hoặc RP3β theo cấu hình', 0, 2),
         'content': ('P', 'Nhánh nội dung CLIP: embedding hợp lệ → hồ sơ = trung bình có trọng số (0,6 ảnh + 0,4 văn bản) → cosine', 2, 2),
         'method': ('D', 'Phương pháp?', 1, 3),
+        'config': ('P', 'Mặc định: CF cosine, α = 0,5, γ = 0,7. Cấu hình luận văn: RP3β, α = 0,75, γ = 0,3.', 2, 0),
         's_behaviour': ('P', 'Điểm hành vi', 0, 4),
         's_clip': ('P', 'Điểm CLIP', 1, 4),
-        's_hybrid': ('P', 'Hybrid = α·scale(CF) + (1 − α)·scale(CLIP); scale(x) = max(x, 0)/max(x); α hiệu dụng = 0,5·min(1, n/5); nhánh không có tín hiệu thì bỏ; cộng Markov, TF-IDF nếu bật (mặc định 0)', 2, 4),
+        's_hybrid': ('P', 'Hybrid = a·scale(CF) + (1−a)·scale(CLIP) + w_M·Markov + w_T·TF-IDF (w_M, w_T mặc định 0). Khi bật cold_ramp, a = α·min(1,n/5), với n là số sản phẩm phân biệt; nếu tắt, a = α.', 2, 4),
         'nonzero': ('D', 'Có điểm khác 0?', 1, 5),
         'fallback': ('P', 'Dự phòng: độ phổ biến (trạng thái popular_fallback)', 2, 6),
         'prefs': ('D', 'Chưa có lịch sử nhưng có sở thích khai báo?', 1, 7),
         'bonus': ('P', 'Cộng điểm sở thích: giới tính 0,12 · phong cách 0,1 · màu 0,06 · ngân sách 0,03 (trạng thái preferences)', 2, 8),
-        'rank': ('P', 'Loại đã mua, hết hàng, “Không quan tâm”, ngoài bộ lọc; sắp giảm dần, ID làm tiêu chí phụ → Top-K kèm lý do; ghi recommendation_logs nếu đã đăng nhập', 1, 9),
+        'rank': ('P', 'Loại đã mua, hết hàng, “Không quan tâm”, ngoài bộ lọc; sắp giảm dần, ID làm tiêu chí phụ; đa dạng hóa MMR nếu bật (mặc định tắt) → Top-K kèm lý do; ghi recommendation_logs nếu đã đăng nhập', 1, 9),
         'end': ('T', 'Kết thúc', 1, 10),
     }, 'flows': [
         ('start', 'load'), ('load', 'behaviour'), ('load', 'content'), ('behaviour', 'method', '', 'join'), ('content', 'method', '', 'join'),
@@ -122,13 +129,15 @@ FLOWCHARTS = [
         'list': ('P', 'Danh sách gợi ý kèm lý do', 1, 7),
         'ui': ('P', 'Giao diện React', 1, 8),
         'events': ('DB', 'rec_events', 1, 9),
+        'feedback': ('P', 'Không quan tâm / Hoàn tác: theo tài khoản hoặc mã trình duyệt của khách', 2, 8),
         'ab': ('P', 'Trang Thử nghiệm A/B', 1, 10),
     }, 'flows': [
         ('user', 'api'), ('api', 'record'), ('record', 'interactions'), ('interactions', 'aggregate', '', 'side'), ('interactions', 'evaluate', '', 'side'),
         ('aggregate', 'behaviour'), ('aggregate', 'profile', '', 'side'), ('catalog', 'profile'), ('evaluate', 'runs'),
         ('behaviour', 'hybrid', '', 'join'), ('profile', 'hybrid'), ('hybrid', 'logs'), ('hybrid', 'list'), ('list', 'ui'),
-        ('ui', 'events', 'hiển thị, nhấp, “Không quan tâm”'), ('events', 'ab', 'hiển thị / nhấp: chỉ cho A/B, không dùng huấn luyện', 'dot'),
-        ('events', 'hybrid', 'dismiss → loại khỏi gợi ý', ('lane', 'left')),
+        ('ui', 'events', 'hiển thị, nhấp'), ('ui', 'feedback'), ('feedback', 'events', 'dismiss / restore'),
+        ('events', 'ab', 'chỉ cho A/B, không dùng huấn luyện', 'dot'),
+        ('events', 'hybrid', 'lọc món đã ẩn', ('lane', 'left')),
     ]},
     {'title': 'LĐ06 Đặt hàng có giao dịch và bảo toàn tồn kho', 'figure': '3.7', 'wrap': 270, 'nodes': {
         'start': ('T', 'Bắt đầu', 0, 0),
@@ -137,7 +146,7 @@ FLOWCHARTS = [
         'e_empty': ('P', 'HTTP 400', 1, 2),
         'gateway': ('D', 'Thanh toán online chưa cấu hình?', 0, 3),
         'e_gateway': ('P', 'HTTP 422', 1, 3),
-        'price': ('P', 'Tính tạm tính, phí vận chuyển theo tỉnh; kiểm tra mã giảm giá nếu có', 0, 4),
+        'price': ('P', 'Tính đơn giá với effective_prices theo chương trình giảm giá đang chạy, phí vận chuyển theo tỉnh và mã giảm giá nếu có', 0, 4),
         'voucher': ('D', 'Mã giảm giá sai?', 0, 5),
         'e_voucher': ('P', 'HTTP 409', 1, 5),
         'order': ('P', 'Tạo đơn hàng; trừ một lượt mã giảm giá', 0, 6),
@@ -145,8 +154,8 @@ FLOWCHARTS = [
         'failed': ('D', 'Lỗi mã, ngừng bán hoặc thiếu kho?', 0, 8),
         'e_failed': ('P', 'Rollback, HTTP 409', 1, 8),
         'items': ('P', 'Tạo order_items với đơn giá lúc mua; ghi tương tác “purchase” trọng số 5, xóa dòng giỏ', 0, 9),
-        'confirm': ('P', 'Ghi order_events “Đã xác nhận”, thông báo trong ứng dụng và email xác nhận nếu có SMTP; commit', 0, 10),
-        'reply': ('P', 'HTTP 201, cờ simulated, kèm liên kết thanh toán nếu chọn trực tuyến', 0, 11),
+        'confirm': ('P', 'Ghi sự kiện “Đã xác nhận”, thông báo trong ứng dụng và email xác nhận (nếu có SMTP; gửi lỗi không chặn đơn); commit đơn', 0, 10),
+        'reply': ('P', 'Thanh toán online: tạo liên kết thanh toán; nếu lỗi, đơn vẫn được lưu và phản hồi có payment_error. Trả HTTP 201, cờ simulated.', 0, 11),
         'end': ('T', 'Kết thúc', 0, 12),
     }, 'flows': [
         ('start', 'request'), ('request', 'empty'), ('empty', 'e_empty', 'Có'), ('empty', 'gateway', 'Không'), ('gateway', 'e_gateway', 'Có'),
@@ -173,19 +182,23 @@ FLOWCHARTS = [
     ]},
     {'title': 'LĐ08 Kiểm tra nguồn gốc, phiên và quyền cho mỗi yêu cầu', 'figure': '3.9', 'wrap': 260, 'nodes': {
         'start': ('T', 'Bắt đầu', 0, 0),
-        'request': ('P', 'Yêu cầu tới /api', 0, 1),
-        'origin': ('D', 'Không phải GET và đến từ origin khác?', 0, 2),
+        'request': ('P', 'Yêu cầu HTTP đến ứng dụng', 0, 1),
+        'origin': ('D', 'Yêu cầu ghi (không phải GET, HEAD, OPTIONS) từ nguồn khác chưa được tin cậy?', 0, 2),
         'e_origin': ('P', 'Middleware chặn, HTTP 403', 1, 2),
         'session': ('P', 'optional_user: tra SHA-256 token trong sessions; hợp lệ và còn hạn → user, ngược lại → khách', 0, 3),
         'guest': ('D', 'Endpoint cần đăng nhập mà là khách?', 0, 4),
         'e_guest': ('P', 'current_user: HTTP 401', 1, 4),
-        'admin': ('D', 'API quản trị và role ≠ admin?', 0, 5),
-        'e_admin': ('P', 'admin_user: HTTP 403', 1, 5),
-        'run': ('P', 'Thực hiện thao tác', 0, 6),
-        'end': ('T', 'Kết thúc', 0, 7),
+        'admin': ('D', 'Route thuộc API quản trị?', 0, 5),
+        'staff': ('D', 'staff_user: quản trị viên hoặc nhân viên?', 0, 6),
+        'permission': ('D', 'Quản trị viên hoặc nhân viên có quyền route đã khai báo (require / allow)?', 0, 7),
+        'e_admin': ('P', 'HTTP 403. Route quản trị chưa khai báo quyền mặc định chặn nhân viên.', 1, 7),
+        'run': ('P', 'Thực hiện thao tác', 0, 8),
+        'end': ('T', 'Kết thúc', 0, 9),
     }, 'flows': [
         ('start', 'request'), ('request', 'origin'), ('origin', 'e_origin', 'Có'), ('origin', 'session', 'Không'), ('session', 'guest'),
-        ('guest', 'e_guest', 'Có'), ('guest', 'admin', 'Không'), ('admin', 'e_admin', 'Có'), ('admin', 'run', 'Không'), ('run', 'end'),
+        ('guest', 'e_guest', 'Có'), ('guest', 'admin', 'Không'), ('admin', 'staff', 'Có'), ('admin', 'run', 'Không', ('lane', 'left')),
+        ('staff', 'permission', 'Có'), ('staff', 'e_admin', 'Không'),
+        ('permission', 'run', 'Có'), ('permission', 'e_admin', 'Không'), ('run', 'end'),
         ('e_origin', 'end', '', ('lane', 'right')), ('e_guest', 'end', '', ('lane', 'right')), ('e_admin', 'end', '', ('lane', 'right')),
     ]},
 ]
@@ -216,17 +229,44 @@ def balanced(text, limit):
     while high - low > 1:
         middle = (low + high) / 2
         low, high = (low, middle) if len(wrap(text, middle)) <= count else (middle, high)
+    # Widen a little (up to 40 px past the limit) when the last line would hold a word or two on its own.
+    for width in range(math.ceil(high), math.ceil(limit) + 40):
+        lines = wrap(text, width + SLACK)
+        widths = [width_of(line) for line in lines]
+        if len(lines) == 1 or min(widths) >= 0.4 * max(widths):
+            return width + SLACK, lines
     return high + SLACK, wrap(text, high + SLACK)
+
+def decision(text):
+    """StarUML writes a decision's label in the middle half of the diamond (FCDecisionView.arrangeObject), so the diamond is
+    twice the text block. Try one to five lines and keep the diamond nearest to 2.4 : 1 (on a log scale) whose lines are of similar length,
+    so no line holds a lone word."""
+    best = None
+    for count in range(1, 6):
+        inner = max(width_of(word) for word in text.split())
+        while len(wrap(text, inner)) > count:
+            inner += 1
+        lines = wrap(text, inner + SLACK)
+        if len(lines) != count:
+            continue
+        widths = [width_of(line) for line in lines]
+        if count > 1 and min(widths) < 0.5 * max(widths):
+            continue
+        w, h = max(round((inner + SLACK) * 2), 110), max(count * LINE_H * 2 + 16, 60)
+        score = abs(math.log(w / h / 2.4))
+        if best is None or score < best[0]:
+            best = (score, (w, h), lines)
+    return best[1], best[2]
 
 def size(shape, text, limit):
     if shape == 'T':
         return TERMINATOR, [text]
     if shape == 'D':
-        inner, lines = balanced(text, 120)
-        # StarUML puts a decision's label in the middle half of the diamond, so the diamond is twice the text box.
-        return (max(round(inner * 2), 110), max(len(lines) * LINE_H * 2 + 14, 64)), lines
+        return decision(text)
     inner, lines = balanced(text, limit)
     width = inner + PAD * 2
+    # StarUML writes the label from the top padding down (FCGeneralNodeView.arrangeObject), so the box is exactly the
+    # lines plus the two paddings, or the text would sit high.
     height = len(lines) * LINE_H + PAD * 2
     if shape == 'DB':
         width, height = max(width, 110), height + 26  # room for the cylinder's top ellipse and bottom curve
@@ -298,6 +338,15 @@ def route(nodes, lane_x, source, target, how):
     # Down to the target's middle, then into its near side.
     return [(s['cx'], s['bottom']), (s['cx'], t['cy']), (t['left'] if toward_right else t['right'], t['cy'])]
 
+def label_centre(points, name):
+    """Where a flow's label goes, next to where the flow leaves its shape: above the line when it leaves sideways, on the
+    right of the line just under the shape when it leaves downwards, so 'Có' and 'Không' read the same way everywhere."""
+    (x0, y0), (x1, y1) = points[0], points[1]
+    half = width_of(name) / 2
+    if abs(y1 - y0) < 1:  # sideways
+        return (x0 + 8 + half, y0 - 11) if x1 > x0 else (x0 - 8 - half, y0 - 11)
+    return (x0 + 7 + half, y0 + 13) if y1 > y0 else (x0 + 7 + half, y0 - 13)
+
 def new_id():
     return base64.b64encode(os.urandom(15)).decode()
 
@@ -336,8 +385,9 @@ def build():
             view = {'_type': 'FCFlowView', '_id': new_id(), '_parent': ref(diagram), 'model': ref(model), 'subViews': [], **STYLE,
                     'head': ref(views[target]), 'tail': ref(views[source]), 'lineStyle': 2, 'points': ';'.join(f'{x:.0f}:{y:.0f}' for x, y in points),
                     'tailEndStyle': 'flat', 'headEndStyle': 'solid-arrow', 'lineMode': 'dot' if how == 'dot' else 'solid'}
+            alpha, distance = label_polar(points, label_centre(points, name), position=2) if name else (math.pi / 2, 15)
             label = {'_type': 'EdgeLabelView', '_id': new_id(), '_parent': ref(view), 'model': ref(model), **STYLE, 'visible': bool(name), 'left': 0, 'top': 0,
-                     'width': 0, 'height': 13, 'autoResize': False, 'alpha': math.pi / 2, 'distance': 15, 'hostEdge': ref(view), 'edgePosition': 2,
+                     'width': 0, 'height': 13, 'autoResize': False, 'alpha': alpha, 'distance': distance, 'hostEdge': ref(view), 'edgePosition': 2,
                      'horizontalAlignment': 2, 'verticalAlignment': 5, 'text': name}
             view['subViews'].append(label)
             view['nameLabel'] = ref(label)

@@ -71,10 +71,9 @@ export function OutfitBuilder({ outfit, onQuick }: { outfit: Outfit; onQuick: (i
           {pieces.map(piece => <li key={piece.id}><span><small>{piece.slot}</small>{piece.name}</span><b>{money(priceNow(piece))}</b></li>)}
         </ul>
         <div className="outfit-summary-total"><span>Tổng</span><b>{money(total)}</b></div>
-        <button type="button" className="button primary outfit-buy" onClick={() => showModal(<LookBag items={pieces} />, false, 'Mua trọn bộ')}>
+        <button type="button" className="button primary outfit-buy add-to-cart" onClick={() => showModal(<LookBag items={pieces} />, false, 'Mua trọn bộ')}>
           <Icon name="bag" /> Thêm cả bộ vào giỏ
         </button>
-        <small className="outfit-summary-note">Điểm phối = 55% tương đồng thẩm mỹ CLIP + 30% hài hòa màu + 15% cùng phong cách</small>
       </aside>
       </div>
     </section>

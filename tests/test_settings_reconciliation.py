@@ -76,7 +76,8 @@ def test_notice_switches_turn_notices_and_their_emails_off(admin):
 def test_integrations_name_keys_and_callbacks_but_never_secrets(admin, monkeypatch):
     from app.config import settings
     secrets = {'smtp_password': 'MATKHAU-SMTP-9f2', 'google_client_secret': 'GOOGLE-SECRET-77a', 'facebook_app_secret': 'FB-SECRET-31c',
-               'payos_api_key': 'PAYOS-KEY-5d1', 'payos_checksum_key': 'PAYOS-CHECK-8e4', 'vietqr_account_no': '0123456789999'}
+               'payos_api_key': 'PAYOS-KEY-5d1', 'payos_checksum_key': 'PAYOS-CHECK-8e4', 'vietqr_account_no': '0123456789999',
+               'gemini_api_key': 'GEMINI-KEY-TEST-6b2', 'nvidia_api_key': 'NVIDIA-KEY-TEST-2b6'}
     for name, value in {**secrets, 'smtp_host': 'smtp.example.com', 'google_client_id': 'gid', 'facebook_app_id': 'fid', 'payos_client_id': 'pid',
                         'vietqr_bank': 'MB', 'payos_return_url': 'https://shop.example.vn/api/payments/payos/return'}.items():
         monkeypatch.setattr(settings, name, value)
@@ -84,7 +85,7 @@ def test_integrations_name_keys_and_callbacks_but_never_secrets(admin, monkeypat
     text = json.dumps(data, ensure_ascii=False)
     assert not [value for value in secrets.values() if value in text]
     services = {i['key']: i for i in data['integrations']}
-    assert all(services[k]['configured'] for k in ('email', 'google', 'facebook', 'vietqr', 'payos'))
+    assert all(services[k]['configured'] for k in ('email', 'google', 'facebook', 'vietqr', 'payos', 'assistant_nvidia'))
     # The suite runs on SQLite by default and on PostgreSQL with TEST_DATABASE_URL (as in CI): name the one in use.
     from app.database import engine
     kind = {'postgresql': 'PostgreSQL', 'sqlite': 'SQLite'}[engine.dialect.name]
@@ -131,7 +132,7 @@ def test_reconciliation_sums_each_way_of_paying_and_lists_what_needs_a_look(clie
         assert not payments[payos_cancelled]['matched'] and payments[cod_done]['reference'] == 'Thu hộ khi giao (mô phỏng)'
         assert [r['order_id'] for r in data['refunds']] == [cod_done]
         assert client.get('/api/admin/reconciliation', params={'start': '2024-03-11', 'end': '2024-03-10'}).status_code == 422
-        # Bán hàng or Phân tích may look; Marketing may not.
+        # Older grants cannot open reconciliation.
         with SessionLocal() as db:
             roles = [StaffRole(name=f'Vai trò đối soát {key}', permissions=json.dumps([key])) for key in ('phan-tich', 'marketing')]
             db.add_all(roles); db.flush()
@@ -139,7 +140,7 @@ def test_reconciliation_sums_each_way_of_paying_and_lists_what_needs_a_look(clie
                 db.add(User(full_name='Nhân viên thử', email=email, password_hash=hasher.hash('Hyma@12345'), role='staff', staff_role_id=role.id, email_verified=True))
             db.commit()
         client.post('/api/auth/login', json={'email': 'phantich-doisoat@hyma.vn', 'password': 'Hyma@12345'})
-        assert client.get('/api/admin/reconciliation').status_code == 200 and client.get('/api/admin/notification-settings').status_code == 403
+        assert client.get('/api/admin/reconciliation').status_code == 403 and client.get('/api/admin/notification-settings').status_code == 403
         client.post('/api/auth/login', json={'email': 'marketing-doisoat@hyma.vn', 'password': 'Hyma@12345'})
         assert client.get('/api/admin/reconciliation').status_code == 403
     finally:

@@ -45,9 +45,11 @@ def verify_password(password, encoded):
     except (VerificationError, InvalidHashError):
         return False
 
-def start_session(db, user, response: Response):
+def start_session(db, user, response: Response, request: Request | None = None):
     token = secrets.token_urlsafe(48)
-    db.add(Session(token_hash=hashlib.sha256(token.encode()).hexdigest(), user_id=user.id, expires_at=now() + timedelta(days=settings.session_days)))
+    agent = (request.headers.get('user-agent', '') if request else '')[:300]
+    db.add(Session(token_hash=hashlib.sha256(token.encode()).hexdigest(), user_id=user.id, expires_at=now() + timedelta(days=settings.session_days),
+                   created_at=now(), last_seen_at=now(), user_agent=agent))
     db.commit()
     response.set_cookie('hyma_session', token, httponly=True, secure=settings.cookie_secure, samesite=settings.cookie_samesite, max_age=settings.session_days * 86400, path='/')
 
@@ -57,8 +59,31 @@ def optional_user(request: Request, db: DBSession = Depends(get_db)):
         return None
     session = db.get(Session, hashlib.sha256(token.encode()).hexdigest())
     if session and session.expires_at > now():
+        # "Last used" on the device list; written at most every few minutes so ordinary browsing does not write each request.
+        if not session.last_seen_at or now() - session.last_seen_at > SEEN_EVERY:
+            session.last_seen_at = now()
+            db.commit()
         return db.get(User, session.user_id)
     return None
+
+SEEN_EVERY = timedelta(minutes=5)
+BROWSERS = (('Edg/', 'Edge'), ('EdgiOS', 'Edge'), ('OPR/', 'Opera'), ('SamsungBrowser', 'Samsung Internet'), ('Firefox/', 'Firefox'),
+            ('FxiOS', 'Firefox'), ('CriOS', 'Chrome'), ('Chrome/', 'Chrome'), ('Safari/', 'Safari'))
+SYSTEMS = (('iPhone', 'iPhone'), ('iPad', 'iPad'), ('Android', 'Android'), ('Windows', 'Windows'), ('CrOS', 'ChromeOS'),
+           ('Macintosh', 'macOS'), ('Linux', 'Linux'))
+
+def device_label(user_agent):
+    """A short name the owner can recognise, e.g. 'Chrome trên Windows'. Order matters: Edge and Opera also say Chrome."""
+    agent = user_agent or ''
+    browser = next((name for mark, name in BROWSERS if mark in agent), '')
+    system = next((name for mark, name in SYSTEMS if mark in agent), '')
+    if browser and system:
+        return f'{browser} trên {system}'
+    return browser or system or 'Thiết bị chưa rõ'
+
+def session_key(token_hash):
+    """The id the device list shows: a hash of the stored hash, so it can name a session but never sign in as one."""
+    return hashlib.sha256(token_hash.encode()).hexdigest()[:16]
 
 def current_user(user=Depends(optional_user)):
     if not user:
@@ -73,13 +98,14 @@ def admin_user(user=Depends(current_user)):
 def revoke_sessions(db, user_id):
     db.execute(delete(Session).where(Session.user_id == user_id))
 
+def account_role(user):
+    return 'admin' if user.role == 'admin' else 'user'
+
 def public_user(user):
     import json
     from app.services.permissions import permissions_of  # it imports this module
-    # `permissions`: the admin sidebar groups this account may use (plan 2026-12-05-admin-l5-roles); the server checks
-    # them on every admin request, the list only lets the pages hide what would be refused.
     return {'id': user.id, 'full_name': user.full_name, 'email': user.email, 'username': user.username, 'phone': user.phone,
-            'avatar': user.avatar_path, 'role': user.role, 'google_linked': bool(user.google_sub),
+            'avatar': user.avatar_path, 'role': account_role(user), 'google_linked': bool(user.google_sub),
             'facebook_linked': bool(user.facebook_id), 'has_password': bool(user.password_hash),
             'preferences': json.loads(user.preferences), 'permissions': permissions_of(user),
-            'staff_role': user.staff_role.name if user.role == 'staff' and user.staff_role else None}
+            'staff_role': None}

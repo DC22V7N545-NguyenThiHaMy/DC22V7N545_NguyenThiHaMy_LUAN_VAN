@@ -14,11 +14,17 @@ export function useFloatingTuck() {
   useEffect(() => {
     if (typeof document.elementsFromPoint !== 'function') return;
     let frame = 0;
-    const covers = (el: HTMLElement) => {
-      const x = el.offsetLeft, y = el.offsetTop, w = el.offsetWidth, h = el.offsetHeight;  // layout box, before the tuck's transform
-      const points = [[x + w / 2, y + h / 2], [x + 6, y + 6], [x + w - 6, y + 6], [x + 6, y + h - 6], [x + w - 6, y + h - 6]];
-      return points.some(([px, py]) => document.elementsFromPoint(px, py).some(hit => !hit.closest(FLOATING) && !!hit.closest(CONTROL)));
+    // The parts a floating button really draws: its marked children (`data-tuck-part`, the value is how far in from the
+    // corners to look, so a round face is not judged by the empty corners of its square), or else its whole box.
+    const parts = (el: HTMLElement) => {
+      const marked = el.querySelectorAll<HTMLElement>('[data-tuck-part]');
+      if (!marked.length) return [[el.offsetLeft, el.offsetTop, el.offsetWidth, el.offsetHeight, 6]];
+      return [...marked].map(p => [el.offsetLeft + p.offsetLeft, el.offsetTop + p.offsetTop, p.offsetWidth, p.offsetHeight, Number(p.dataset.tuckPart) || 6]);
     };
+    const covers = (el: HTMLElement) => parts(el).some(([x, y, w, h, i]) => {  // layout boxes, before the tuck's transform
+      const points = [[x + w / 2, y + h / 2], [x + i, y + i], [x + w - i, y + i], [x + i, y + h - i], [x + w - i, y + h - i]];
+      return points.some(([px, py]) => document.elementsFromPoint(px, py).some(hit => !hit.closest(FLOATING) && !!hit.closest(CONTROL)));
+    });
     const check = () => {
       frame = 0;
       for (const el of document.querySelectorAll<HTMLElement>(FLOATING)) {

@@ -37,10 +37,10 @@ Trình duyệt ──► FastAPI (app/main.py)
 
 | Module | Trách nhiệm |
 | --- | --- |
-| `services/auth.py` | Argon2, session (token → SHA-256 trong bảng `sessions`, 7 ngày), `optional_user` / `current_user` / `admin_user`, throttle đăng nhập |
-| `services/permissions.py` | Vai trò nhân viên và quyền quản trị (05/12/2026): 9 quyền trong `services/admin_permissions.json` (frontend đọc chung), `staff_user` (admin hoặc nhân viên), `allow(...)` gắn vào từng route quản trị, `gate` của router quản trị (nhân viên bị 403 ở route không khai báo quyền), `ensure_roles` (hai vai trò mẫu, một lần), `check_account_change` (chống leo quyền) |
+| `services/auth.py` | Argon2, session (token → SHA-256 trong bảng `sessions`, 7 ngày; từ 05/12/2026 ghi thêm `created_at`, `user_agent`, và `optional_user` cập nhật `last_seen_at` tối đa 5 phút một lần), `optional_user` / `current_user` / `admin_user`, `device_label` (tên thiết bị từ User-Agent), `session_key`, throttle đăng nhập |
+| `services/permissions.py` | Các nhóm chức năng quản trị. `allow(...)` kiểm tra phiên quản trị viên bằng `admin_user` và ghi nhãn nhóm của route. |
 | `routes/auth.py` | Toàn bộ endpoint `/api/auth/*`: đăng ký, xác nhận email, đăng nhập, quên/đặt lại mật khẩu, Google OAuth |
-| `services/verification.py` | Mã 6 số (lưu SHA-256), hết hạn 10 phút, tối đa 5 lần nhập sai, gửi lại tối thiểu 120 s |
+| `services/verification.py` | Mã 6 số (lưu SHA-256), hết hạn 10 phút, tối đa 5 lần nhập sai, gửi lại tối thiểu 120 s. Mục đích: `verify`, `reset`, `new-email:<user id>` (đổi email, 05/12/2026; mẫu thư chọn theo phần trước dấu `:`) |
 | `services/mailer.py` | Gửi email qua SMTP (stdlib); chưa cấu hình `SMTP_HOST` thì chỉ ghi log (chế độ dev) |
 | `services/google_oauth.py` | Đổi authorization code lấy thông tin người dùng Google qua `httpx` |
 | `services/interactions.py` | `record()` ghi tương tác có trọng số + debounce |
@@ -48,6 +48,9 @@ Trình duyệt ──► FastAPI (app/main.py)
 | `services/migrations.py` | `upgrade_database()`: create_all + `migrate()` (ALTER cũ) + Alembic; revision mới nằm ở `db_migrations/versions/` |
 | `services/local_time.py` | Ngày báo cáo theo giờ Việt Nam (UTC+7): `local_today`, `local_date`, `day_start_utc`. Dùng cho Thống kê, biểu đồ doanh thu Tổng quan, danh sách phiếu nhập và biểu đồ tương tác theo ngày; thời điểm vẫn lưu UTC. CF/CLIP vẫn gộp tương tác trùng theo ngày UTC để không đổi đầu vào mô hình |
 | `services/assistant.py` | Trợ lý mua sắm, giai đoạn 1 (plan 2026-12-02-shop-assistant-chatbot): nhận ý định bằng luật trên chuỗi đã bỏ dấu, tách khoảng giá, đọc loại / màu / đối tượng / phong cách bằng `ai/semantic_search.interpret`, tìm sản phẩm, trích trang chính sách, đơn hàng của user trong session, gợi ý Hybrid (`log=False`). Không lưu nội dung chat |
+| `services/assistant_conversation.py` | Ghép điều kiện qua nhiều lượt và đối chiếu số thứ tự với danh sách mẫu đã hiển thị. Trả các câu hỏi gợi ý và thao tác chọn size. Bảng `assistant_conversations` giữ ngữ cảnh chuẩn hóa trong 30 phút, ràng buộc vào phiên đăng nhập hoặc cookie riêng của khách vãng lai. Mỗi lượt cập nhật theo số phiên bản để tránh ghi đè khi gửi đồng thời. |
+| `services/assistant_llm.py` | Chọn NVIDIA khi có `NVIDIA_API_KEY`, nếu thiếu khóa NVIDIA thì chọn Gemini khi có `GEMINI_API_KEY`, còn lại dùng `assistant.answer`. Với Gemini, bốn công cụ đọc dữ liệu cửa hàng, backend gửi câu hỏi hiện tại và kết quả tra cứu qua REST `generateContent`. Tối đa 4 lượt gọi, timeout HTTP 10 giây mỗi lượt. |
+| `services/assistant_nvidia.py` | Dùng `assistant.answer` để tra cứu trước. Gửi phần trả lời từ dữ liệu công khai qua REST `chat/completions` để `NVIDIA_MODEL` diễn đạt lại (mặc định `nvidia/ising-calibration-1.5-31b`). Đơn hàng được xử lý trên backend. Câu trả lời theo luật dùng khi API lỗi hoặc kết quả chưa hoàn tất. |
 | `services/help_content.py` | Nội dung gốc của các trang thông tin (`INFO_PAGES`) |
 | `services/pages.py` | (05/12/2026) nơi duy nhất trả nội dung `/thong-tin/<slug>` (`info`): bản đã sửa hoặc trang tự tạo đã đăng trong `static_pages`, nếu không thì `INFO_PAGES`; dùng cho `/api/info/{slug}`, trợ lý mua sắm và trang quản trị Trang tĩnh |
 | `services/suppliers.py` | (05/12/2026) nhà cung cấp: số phiếu, số lượng, tiền nhập, lần nhập cuối gộp bằng một truy vấn; kiểm tên trùng (không phân biệt hoa thường) và nhà cung cấp được chọn trên phiếu nhập |
@@ -71,7 +74,7 @@ Trình duyệt ──► FastAPI (app/main.py)
 | `services/vietqr.py` | Thông tin chuyển khoản + ảnh QR (img.vietqr.io) cho tài khoản cá nhân; xác nhận thủ công |
 | `services/payos.py` | payOS: tạo link (HMAC-SHA256, hết hạn theo hạn thanh toán của đơn), đọc lại trạng thái, hủy link, kiểm tra chữ ký webhook |
 | `services/analytics.py` | Phễu chuyển đổi, doanh thu theo ngày / theo gợi ý (`recommendation_sales`: món mua trong 24 giờ sau khi nhấp gợi ý), top sản phẩm, xuất CSV và báo cáo .xlsx |
-| `services/overview.py` | Biểu đồ trang Tổng quan quản trị (03/12/2026): 6 chỉ số so với kỳ trước kèm chuỗi theo ngày, doanh thu theo ngày / tháng (6 tháng) / danh mục (top 5 + “Khác”), tương tác theo ngày, bán chạy nhất, xem nhiều, từ khóa tìm nhiều, đơn gần đây. Kỳ = 7, 30 hoặc 90 ngày giờ Việt Nam; đơn **Đã hủy** không tính |
+| `services/overview.py` | Biểu đồ Tổng quan quản trị theo kỳ 7, 30 hoặc 90 ngày giờ Việt Nam. Nhóm `business` có doanh thu thuần theo ngày đặt đơn, tổng đơn gồm đơn đã hủy, số khách mới, phân bố trạng thái và tối đa 4 sản phẩm bán chạy. Doanh thu thuần lấy tổng tiền của đơn chưa hủy sau voucher, trừ phí giao hàng và các khoản đã hoàn thành. Biểu đồ danh mục dùng thành tiền sản phẩm trước voucher và hoàn tiền. |
 | `services/search.py` | Tìm thường ở trang sản phẩm: bỏ qua dấu và chữ hoa, khớp từng từ. Gõ không dấu thì thử trước dạng có dấu theo bảng thuật ngữ thời trang (`ai/semantic_search.with_accents`: "dam" → "đầm", "xanh dam" → "xanh đậm", từ 05/12/2026); không ra kết quả thì quay về khớp bỏ dấu |
 | `services/search_log.py` | Ghi từ khóa tìm ở trang sản phẩm (ẩn danh: không lưu tài khoản, chỉ băm HMAC 16 ký tự với muối nằm trong bộ nhớ để bỏ lần lặp cùng trình duyệt trong 30 phút) và `top_searches` (gộp theo dạng bỏ dấu, hiển thị cách viết hay gặp nhất, tỉ lệ không có kết quả) |
 | `services/addresses.py` | Sổ địa chỉ (05/12/2026): tối đa 10 địa chỉ mỗi tài khoản, đúng một mặc định (địa chỉ đầu tiên tự là mặc định; xóa mặc định thì địa chỉ mới thêm gần nhất nhận), địa chỉ trùng (bỏ qua khoảng trắng, hoa/thường) → 409; `save_from_checkout` lưu địa chỉ của đơn khi khách chọn, chạy sau khi đơn đã commit nên không bao giờ làm hỏng đơn |
@@ -93,7 +96,7 @@ Trình duyệt ──► FastAPI (app/main.py)
 
 | Nhóm | Bảng |
 | --- | --- |
-| Người dùng | `users` (username, phone, avatar_path, email_verified, google_sub, role `user`/`staff`/`admin`, `staff_role_id`, preferences JSON, simulated), `sessions`, `email_codes`; `staff_roles` (revision 0023, 05/12/2026): `name` duy nhất, `permissions` (JSON danh sách khóa quyền), `created_at`; `users.staff_role_id` FK `ON DELETE SET NULL`, chỉ có nghĩa khi `role` = `staff` |
+| Người dùng | `users` (tài khoản khách hàng `user` hoặc quản trị viên `admin`), `sessions`, `email_codes`. Dữ liệu `staff_roles` và cột `staff_role_id` của revision 0023 được giữ để tương thích database cũ. |
 | Catalog | `categories` (`parent_id`: danh mục cha, hai tầng — revision 0018), `brands`, `collections` + `collection_products` (bộ sưu tập: slug, tên, mô tả, ảnh bìa, bật/tắt, thứ tự; sản phẩm theo `position` — revision 0019), `products` (active, price > 0, `design_code`: các màu của cùng một kiểu dáng là các sản phẩm riêng dùng chung mã — revision 0013; `/api/products/{id}` trả thêm `colors`), `product_images`, `product_variants` (unique product+size+color, stock ≥ 0, `hidden`: size đã bỏ nhưng còn trong đơn hàng, chỉ giữ cho đơn — revision 0012), `stock_receipts` + `stock_receipt_items` (phiếu nhập: ngày nhập, người nhập `created_by` + tên lưu sẵn `created_by_name`, giá nhập/sp có thể trống, giá bán, ghi chú, `simulated`; dòng theo size — revision 0014, kèm một phiếu “Tồn đầu kỳ (mô phỏng)” cho mỗi sản phẩm có tồn, giá nhập ước tính 50% giá bán; từ revision 0027 có `supplier_id` (`ON DELETE SET NULL`) và `supplier_name` chép lúc nhập, phiếu cũ để trống) |
 | Mua sắm | `carts` (1/user), `cart_items` (quantity > 0), `orders`, `order_items` (unit_price chụp lúc mua) |
 | Tín hiệu | `interactions`, `favorites` (unique user+product), `reviews` (unique user+product, rating 1–5, simulated) |
@@ -111,7 +114,7 @@ File không nằm trong DB: `data/embeddings/product-<id>.npz` (`image`, `text`,
 
 ## 5. API
 
-Quyền: **P** = công khai, **O** = tùy chọn đăng nhập, **U** = cần đăng nhập, **A** = quản trị: `admin`, hoặc `staff` có quyền tương ứng (bảng ở mục 5.1).
+Quyền: **P** = công khai, **O** = tùy chọn đăng nhập, **U** = cần đăng nhập, **A** = chỉ dành cho quản trị viên.
 
 | Method | Path | Quyền | Ghi chú |
 | --- | --- | --- | --- |
@@ -121,20 +124,24 @@ Quyền: **P** = công khai, **O** = tùy chọn đăng nhập, **U** = cần đ
 | POST | `/api/auth/login` | P | `identifier` = email hoặc tên đăng nhập (vẫn nhận `email`); 403 `email_unverified` |
 | POST | `/api/auth/resend-code` · `/forgot-password` | P | 429 nếu gửi lại trong 120 s; trả cùng một câu trả lời dù email có tồn tại hay không |
 | POST | `/api/auth/reset-password` | P | mã đúng → đổi mật khẩu, hủy mọi phiên cũ, tạo phiên mới |
-| GET | `/api/auth/providers` | P | `google`, `facebook`, `email_delivery` đã cấu hình chưa |
+| GET | `/api/auth/providers` | P | Trạng thái cấu hình `google`, `facebook`, `email_delivery`, `vietqr`, `payos`, `assistant_llm` và nhà cung cấp `assistant_provider` (`nvidia`, `gemini` hoặc `null`) |
 | GET | `/api/auth/google/start` · `/google/callback` | P | OAuth 2.0 authorization code, cookie `hyma_oauth_state`; 503 nếu chưa cấu hình |
 | GET | `/api/auth/facebook/start` · `/facebook/callback` | P | Facebook Login, cùng cookie `hyma_oauth_state` nhưng path `/api/auth/facebook`; 503 nếu chưa cấu hình. Thiếu email thì chuyển về `?facebook=noemail` |
 | POST | `/api/auth/change-password` | U | cần mật khẩu hiện tại; mật khẩu mới ≥ 8 ký tự và khác mật khẩu cũ; hủy mọi phiên cũ, tạo phiên mới; có giới hạn tần suất |
+| POST | `/api/auth/change-email/start` | U | (05/12/2026, plan 2026-12-05-change-email) `{new_email, password}`: cần mật khẩu hiện tại (tài khoản chưa có mật khẩu → 400 hướng dẫn "Quên mật khẩu"), email mới khác email đang dùng (422); gửi mã tới email mới với mục đích `new-email:<user id>` nên mã chỉ dùng được cho đúng tài khoản; không báo email đã có người dùng ở bước này; 429 khi chưa hết thời gian chờ gửi lại |
+| POST | `/api/auth/change-email/confirm` | U | `{new_email, code}`: kiểm mã như xác nhận email; email đã thuộc tài khoản khác → 409; đổi email, `email_verified` = true, hủy mọi phiên rồi tạo phiên mới cho thiết bị này, gửi thư báo tới email cũ (email mới được che), trả `public_user` |
 | POST | `/api/auth/logout-others` | U | (05/12/2026) đăng xuất mọi phiên khác của chính tài khoản, giữ phiên hiện tại (so `token_hash` của cookie); trả `{ok, signed_out}` = số phiên còn hạn đã bị đăng xuất (phiên hết hạn cũng bị xóa nhưng không đếm); có giới hạn tần suất |
+| GET | `/api/auth/sessions` | U | (05/12/2026) các phiên còn hạn của chính tài khoản: `[{id, device, created_at, last_seen_at, current}]`, phiên hiện tại đứng đầu rồi theo lần dùng gần nhất; `id` = 16 ký tự đầu của SHA-256(`token_hash`), không dùng để đăng nhập được; không trả `token_hash` |
+| DELETE | `/api/auth/sessions/{id}` | U | đăng xuất một phiên khác của chính tài khoản → `{ok}`; không thấy (đã hết, hoặc của tài khoản khác) → 404; phiên đang dùng → 400; có giới hạn tần suất |
 | POST | `/api/auth/logout` | P | |
-| GET | `/api/auth/me` | O | `null` nếu chưa đăng nhập; có `permissions` (admin: cả 9, nhân viên: của vai trò, khách: rỗng) và `staff_role` (tên vai trò) |
+| GET | `/api/auth/me` | O | `null` nếu chưa đăng nhập. Vai trò trả về là `user` hoặc `admin`. Các trường tương thích `permissions` và `staff_role` giữ nguyên kiểu. |
 | PUT | `/api/profile` | U | lưu preferences; `phone` tùy chọn (05/12/2026): bỏ khoảng trắng rồi kiểm tra `^0\d{9,10}$` (sai → 422), chuỗi rỗng xóa số, không gửi thì giữ số cũ. `phone` không vào preferences |
 | POST · DELETE | `/api/profile/avatar` | U | đặt/đổi ảnh đại diện (multipart `file`; lưu vuông 512×512 JPEG, tên ngẫu nhiên, trong `uploads/avatars/`) · xóa ảnh; cả hai trả user, file cũ bị xóa |
 | GET | `/api/categories` · `/api/brands` | P | danh mục có `parent_id`; `count` của danh mục cha gồm cả các con. `/api/products?category=<id cha>` lọc theo cha và mọi con (`repositories.catalog.category_ids_with_children`, một `IN`) |
 | GET | `/api/collections` · `/api/collections/{slug}` | P | bộ đang bật và có ít nhất một sản phẩm đang bán, theo `position`; không có ảnh bìa thì dùng ảnh của sản phẩm đầu. Chi tiết: sản phẩm đang bán theo thứ tự chủ shop chọn, một truy vấn; không có hoặc đang tắt → 404 (`services/collections.py`) |
-| GET | `/api/products` | P | q, gender, category, brand, color, size, style, season, sale, min/max_price, sort, page, limit; `group` (tùy chọn, 25/11/2026): loại danh mục theo tên `category_group`, phân cách dấu phẩy, ví dụ `top,outer` = Tất cả áo. Từ 05/12/2026 mỗi sản phẩm có thêm `current_price` (giá sau chương trình giảm giá đang chạy, bằng `price` nếu không có) và `sale_program` (`{name, kind, percent, ends_at}` hoặc `null`); `sale=true` gồm cả sản phẩm đang trong chương trình; sắp xếp theo giá và `min/max_price` vẫn theo `price`. `sort=discount` (05/12/2026): mức tiết kiệm lớn nhất trước, tính so với giá gốc (`original_price` nếu lớn hơn `price`) và đã gồm % chương trình giảm giá đang chạy; hòa thì theo id |
+| GET | `/api/products` | P | `q`, `gender`, `category`, `brand`, `color`, `size`, `style`, `season`, `sale`, `in_stock`, `min_price`, `max_price`, `sort`, `page`, `limit` và `group` (ví dụ `top,outer`). Khoảng giá và thứ tự giá dùng `current_price` tại thời điểm tra cứu. `size` và `in_stock=true` chỉ tính các biến thể đang bán và có tồn. `sale=true` gồm cả chương trình giảm giá đang chạy. `sort=discount` vẫn sắp theo tỷ lệ tiết kiệm so với giá trước ưu đãi. |
 | GET | `/api/products/{id}` | O | ghi `view` nếu đăng nhập |
-| GET/POST | `/api/products/{id}/reviews` | P / U | GET chỉ trả đánh giá `published`, có `mine` (đánh giá của người đang đăng nhập); POST trả `status`: `pending` khi đang bật duyệt (`settings['review_moderation']`, mặc định tắt; đánh giá của quản trị viên luôn `published`) |
+| GET/POST | `/api/products/{id}/reviews` | P / U | GET trả các đánh giá công khai, kèm `mine` và `verified_purchase` khi người viết có đơn đã giao chứa sản phẩm. Dùng `rating`, `has_photo`, `offset`, `limit` để lọc và phân trang. Với `summary=true`, GET trả `items`, `summary` cho toàn bộ đánh giá công khai và `own` cho đánh giá của tài khoản đang đăng nhập. POST lưu đánh giá và trả trạng thái duyệt theo cấu hình cửa hàng. |
 | POST | `/api/reviews/{id}/report` | U | 201; báo cáo vi phạm (`reason`: `spam`, `xuc-pham`, `sai-san-pham`, `khac`; `note` ≤ 300); mỗi người một lần (409), không tự báo đánh giá của mình (422), chỉ đánh giá đang hiện (404); giới hạn tần suất như form liên hệ; không tự ẩn đánh giá |
 | POST | `/api/interactions` | U | chỉ `view` |
 | GET | `/api/history` · `/api/favorites` | U | |
@@ -159,13 +166,15 @@ Quyền: **P** = công khai, **O** = tùy chọn đăng nhập, **U** = cần đ
 | GET/PUT | `/api/admin/ai/models` | A | mô hình hành vi của Hybrid, siêu tham số, γ |
 | GET | `/api/shipping/zones` | P | 4 vùng giao hàng, phí, thời gian, 34 tỉnh/thành |
 | GET | `/api/cart/voucher` | U | xem trước mức giảm của một mã trên giỏ hiện tại (`province` để tính ship) |
-| POST | `/api/orders` | U | thêm `save_address` (05/12/2026, tùy chọn): lưu địa chỉ của đơn vào sổ sau khi đơn đã lưu, trả `address_saved` (false khi sổ đầy hoặc đã có địa chỉ đó); thêm `province`, `voucher_code`, `payment_method` (`cod` / `vietqr` / `payos`); trả `vietqr` hoặc `payment_url`. GET trả thêm `pay_before` cho đơn chờ thanh toán; quá hạn thì 409 khi thanh toán lại và đơn tự hủy |
+| POST | `/api/orders` | U | Tạo đơn `Chờ xác nhận` và lưu phương thức, trạng thái thanh toán riêng. `save_address` lưu địa chỉ nếu sổ còn chỗ và địa chỉ chưa có. Đơn VietQR hoặc payOS trả thông tin thanh toán tương ứng. GET trả `pay_before` khi đơn đang chờ thanh toán và còn ở hai bước cho phép hủy. |
 | GET / POST | `/api/search/semantic` · `/api/recommendations/image-search` | P / U | giới hạn `AI_RATE_LIMIT_PER_MINUTE` lần/phút mỗi IP, vượt quá trả 429 |
 | POST | `/api/orders/{id}/pay` | U | lấy lại mã VietQR hoặc tạo link payOS mới cho đơn chưa thanh toán |
-| POST | `/api/orders/{id}/transferred` · `/cancel` | U | báo đã chuyển khoản VietQR; tự hủy đơn chưa giao, chưa thanh toán. Gửi lặp (bấm đúp, thử lại sau mất mạng) trả 200 và không tạo sự kiện/email thứ hai |
+| POST | `/api/orders/{id}/transferred` · `/cancel` | U | Báo đã chuyển khoản VietQR cập nhật trạng thái thanh toán. Chủ đơn chỉ tự hủy khi chưa thanh toán và đơn còn `Chờ xác nhận` hoặc `Đã xác nhận`. Gửi lặp trả 200 mà không tạo thêm sự kiện. |
 | GET / POST | `/api/payments/payos/return` · `/webhook` | P | return: hỏi lại payOS, đã trả → `/thanh-toan?don=<id>` (trang xác nhận), khác → `/don-hang?payment=…`; webhook: kiểm tra chữ ký + số tiền; đánh dấu đã thanh toán một lần |
 | PATCH | `/api/admin/orders/{id}/payment` | A | xác nhận đã nhận chuyển khoản VietQR; xác nhận lặp lại là no-op (200, không thêm sự kiện), bỏ xác nhận đơn đã thanh toán vẫn bị từ chối (409) |
-| GET | `/api/admin/report.xlsx` | A | báo cáo Excel 8 trang theo `days` |
+| GET | `/api/admin/orders/pending-count` | Admin hoặc quyền Bán hàng | Trả `{count}` cho đơn có sản phẩm đặt qua Checkout, đang chờ xác nhận, đã xác nhận hoặc đang chuẩn bị. |
+| GET | `/api/admin/orders` | Admin, Bán hàng hoặc Phân tích | Danh sách đơn và lịch sử phân nhóm theo nghiệp vụ. Với quyền Bán hàng, chi tiết còn có email, màu và mã thiết kế từng dòng, mã liên kết payOS, mã giao dịch và trạng thái các yêu cầu đổi trả. |
+| GET | `/api/admin/report.xlsx` | A | Tải báo cáo quản trị theo quyền của tài khoản. `days` chọn kỳ của các trang thống kê. Khi có `kind`, trả về một trang tính tương ứng với mục quản trị. `tab`, `panel` và các tham số lọc của mục đó chọn dữ liệu trong trang tính. File theo giờ Việt Nam (UTC+7), có kiểu số cho tiền, tỉ lệ và ngày giờ. |
 | GET · POST · PUT/DELETE · POST | `/api/addresses` · `/api/addresses/{id}` · `/api/addresses/{id}/default` | U | sổ địa chỉ của chính mình (05/12/2026). Mọi endpoint trả `{limit, addresses}` (mặc định trước, rồi mới sửa gần nhất); POST trả 201. `AddressIn`: `full_name` 2–100, `phone` `^0\d{9,10}$`, `province` thuộc 34 tỉnh/thành, `address` 10–500 ký tự, `is_default`. 409: đã đủ 10 hoặc trùng địa chỉ có sẵn; địa chỉ của người khác → 404. Bỏ tick mặc định trên chính địa chỉ mặc định không có tác dụng (phải đặt địa chỉ khác làm mặc định) |
 | GET · POST | `/api/returns` · `/api/orders/{id}/returns` | U | yêu cầu đổi trả của chính mình, mới nhất trước · tạo (201; `ReturnIn`: `kind`, `reason` trong `size`, `loi`, `mo-ta`, `giao-nham`, `doi-y`, `khac` (cần `note`), `items` [{order_item_id, quantity, new_size khi đổi size}]). 409: đơn chưa giao, quá 30 ngày, đã có yêu cầu đang mở, vượt số lượng còn trả được; 422: dòng hàng không thuộc đơn, lặp, size đổi không hợp lệ hoặc trùng size cũ. GET `/api/orders` thêm cho đơn đã giao `return_until`, `return_open`, `returnable`, `sizes`; mỗi dòng hàng có `id`, `product_id` |
 | POST | `/api/returns/{id}/photo` · `/api/returns/{id}/cancel` | U | một ảnh kèm theo (kiểm tra như ảnh đánh giá, lưu `uploads/returns/`, thay ảnh cũ), chỉ khi `Chờ duyệt` (409) · khách rút yêu cầu, chỉ khi còn `Chờ duyệt` (409 nếu shop đã xử lý) |
@@ -179,7 +188,8 @@ Quyền: **P** = công khai, **O** = tùy chọn đăng nhập, **U** = cần đ
 | POST | `/api/recommendations/image-search` | U | 503 nếu CLIP/embedding chưa sẵn; chỉ món còn hàng; `notes` báo khi ảnh nhỏ hơn 224 px (CLIP sẽ phóng to); trường form tùy chọn `gender`, `category`, `color`, `style`, `max_price` lọc ứng viên, phản hồi có `filters` |
 | POST | `/api/admin/uploads` | A | re-encode JPEG, tên ngẫu nhiên |
 | GET | `/api/info/{slug}` | P | trang thông tin tĩnh qua `services/pages.info`: `{title, content, edited}`; bản đã sửa hoặc trang tự tạo đã đăng thêm `intro`, `sections` và `edited: true`; trang nháp hoặc không có → 404 |
-| POST | `/api/assistant` | P | trợ lý mua sắm: body `{message: 1–500 ký tự, viewed?: int[≤10]}` → `{reply, products[≤4], links[], chips[], intent, source: 'rules'}`; đơn hàng chỉ của user trong session; giới hạn `AI_RATE_LIMIT_PER_MINUTE` lần/phút mỗi IP (bộ đếm riêng), vượt quá trả 429; không lưu gì |
+| POST | `/api/assistant` | P | Nhận `message` (1–500 ký tự) và `viewed` (tối đa 10 ID). Gửi `conversation_id: null` để bắt đầu hoặc dùng mã lượt trước để tiếp tục. Trả `reply`, tối đa 4 `products`, `links`, `chips`, `intent`, `source` và, với cuộc chat nhiều lượt, `conversation_id`, `conversation_reset` và `actions`. Yêu cầu thiếu hẳn `conversation_id` dùng API một lượt. Vượt `AI_RATE_LIMIT_PER_MINUTE` mỗi IP thì trả 429. |
+| DELETE | `/api/assistant/conversations/{id}` | P | Kết thúc cuộc trò chuyện của phiên hiện tại, trả 204. |
 | GET | `/api/store` | P | địa chỉ, hotline từng cửa hàng và email hỗ trợ cho chân trang và trang Liên hệ (bảng `settings`, khóa `store_info`; chưa lưu thì dùng mặc định trong `services/store_settings.py`) |
 | POST | `/api/contact` | P | 202; form liên hệ gửi thành thông báo `contact` tới mọi quản trị viên; giới hạn tần suất; ô ẩn `website` chặn bot (bot nhận 202 nhưng không có gì được lưu); 503 nếu chưa có quản trị viên |
 | GET | `/api/storefront` · `/api/journal[/{slug}]` | P | journal đọc bảng `articles` từ 05/12/2026, chỉ bài `published`, mới đăng trước; bài nháp hoặc không có → 404 |
@@ -191,7 +201,7 @@ Quyền: **P** = công khai, **O** = tùy chọn đăng nhập, **U** = cần đ
 | POST | `/api/admin/products/{id}/restore` | A | bán lại sản phẩm đã ngừng bán |
 | GET/POST | `/api/admin/products/{id}/receipts` | A | lịch sử nhập / lập phiếu nhập (`received_at` không ở tương lai, `cost_price` tùy chọn, `sale_price`, `note`, `items` [{size, quantity}], `supplier_id` tùy chọn: không tồn tại hoặc đã ngừng hợp tác → 422): cộng tồn trong cùng transaction, giá bán khác thì đổi giá sản phẩm (và báo khách đã lưu như khi sửa); size không có → 409. `POST /api/admin/products` tự ghi phiếu “Nhập lần đầu” (`ProductIn.cost_price` tùy chọn); `GET /api/admin/products` có thêm `last_receipt` |
 | GET | `/api/admin/receipts?start&end&supplier_id` | A | phiếu nhập toàn shop trong khoảng ngày (mặc định 30 ngày; tối đa 366) kèm tổng số phiếu và số lượng; `supplier_id` lọc theo nhà cung cấp. Mỗi phiếu có `supplier_id`, `supplier` (tên lúc nhập) |
-| GET | `/api/admin/overview?days=` | A | biểu đồ trang Tổng quan (`services/overview.py`); `days` chỉ là 7, 30 (mặc định) hoặc 90, khác → 422 |
+| GET | `/api/admin/overview?days=` | A | Biểu đồ trang Tổng quan (`services/overview.py`), gồm nhóm `business` cho KPI, doanh thu thuần theo tháng, đơn theo trạng thái và bán chạy. `days` chỉ là 7, 30 (mặc định) hoặc 90, khác → 422. |
 | GET | `/api/admin/stats?start&end&low&limit` | A | thống kê theo khoảng ngày người bán chọn (ngày giờ Việt Nam UTC+7, `services/local_time.py`; ngày mặc định kết thúc ở hôm nay giờ Việt Nam): đơn, doanh thu, số lượng bán, giá vốn và lãi gộp ước tính (giá nhập bình quân gia quyền), hàng nhập, doanh thu theo ngày, bán chạy theo số lượng, sắp hết (tồn ≤ `low`, kèm số ngày còn đủ bán). `start > end` hoặc > 366 ngày → 422 |
 | DELETE | `/api/admin/products/{id}/permanent` | A | xóa vĩnh viễn, chỉ khi `usage` bằng 0 (lượt xem của tài khoản quản trị không tính và bị xóa theo); có dữ liệu → 409 kèm lý do. Logic ở `app/services/admin_ops.py` |
 | POST/PUT/DELETE | `/api/admin/taxonomy/{kind}[/{id}]` | A | category/brand. Danh mục nhận `parent_id`: hai tầng (cha không có cha → 409; tự làm cha → 422; danh mục đang có con không làm con → 409); brand có `parent_id` → 422; xóa danh mục cha còn con → 409 |
@@ -203,9 +213,9 @@ Quyền: **P** = công khai, **O** = tùy chọn đăng nhập, **U** = cần đ
 | GET/POST · PUT/DELETE | `/api/admin/suppliers` · `/api/admin/suppliers/{id}` | A | nhà cung cấp kèm số phiếu, số lượng, tiền nhập (chỉ phiếu có giá nhập), lần nhập cuối; tạo 201; tên trùng (không phân biệt hoa thường) → 409; số điện thoại / email sai → 422. Xóa nhà cung cấp đã có phiếu → 409 (chỉ ngừng hợp tác bằng PUT `active: false`). Đổi tên không đổi tên trên phiếu cũ. Nhật ký `area` = `supplier` |
 | GET/POST · PUT/DELETE · POST | `/api/admin/pages` · `/api/admin/pages/{slug}` · `/api/admin/pages/{slug}/{publish\|unpublish}` | A | trang thông tin: 4 trang có sẵn sửa được (`status` `original`/`edited`), `ve-chung-toi` và `lien-he` là trang thiết kế riêng (`designed`, sửa → 409), trang tự tạo (`draft`/`published`). Tạo 201, luôn là nháp; slug để trống thì tạo từ tiêu đề, trùng thì thêm `-2`; slug tự gõ đã có hoặc là trang có sẵn → 409. DELETE: trang có sẵn đã sửa thì khôi phục bản gốc (trả trang), trang tự tạo thì xóa; trang đang là bản gốc → 404. Đăng/gỡ trang có sẵn → 409. Nhật ký `area` = `content` |
 | PUT | `/api/admin/article-categories` | A | `{name, new_name}`: đổi tên chuyên mục trên mọi bài có nó; không bài nào → 404 |
-| POST/PUT/DELETE | `/api/admin/users[/{id}]` | A | tạo / sửa (họ tên, email, username, SĐT, vai trò, mật khẩu mới tùy chọn → thu hồi mọi phiên) / xóa người dùng. Chặn: xóa tài khoản có đơn hàng hoặc khách mô phỏng (dữ liệu luận văn), tự xóa / tự hạ quyền, xóa / hạ quyền quản trị cuối cùng (409). `GET /api/admin/users` có thêm `orders`, `kept_orders` (đơn chưa hủy), `spent` (tổng tiền đơn chưa hủy), `last_order_at`, `staff_role_id`, `staff_role`. `role` nhận `user`/`staff`/`admin`, `staff_role_id` chỉ giữ khi `staff`. Tài khoản nhân viên hoặc quản trị cần quyền Hệ thống; chỉ `admin` tạo/sửa `admin` hoặc gán vai trò có Hệ thống; nhân viên không tự đổi vai trò (403) |
-| GET/POST · PUT/DELETE | `/api/admin/roles` · `/api/admin/roles/{id}` | A | vai trò nhân viên (`StaffRoleIn`: tên 2–80 ký tự, `permissions` là khóa có thật). GET trả `{permissions, roles}`, mỗi vai trò có `members`. Đổi quyền có hiệu lực ở request kế tiếp của người giữ (quyền đọc lại mỗi request). Xóa vai trò đang gán → 409. Nhật ký `area` = `user` |
-| PATCH | `/api/admin/orders/{id}` | A | chuyển trạng thái có kiểm soát, hủy hoàn kho. Từ 05/12/2026 chuyển sang "Đã giao" cộng điểm thưởng một lần cho đơn và thêm câu "Bạn nhận được N điểm thưởng." vào thông báo |
+| POST/PUT/DELETE | `/api/admin/users[/{id}]` | A | Tạo, cập nhật và xóa tài khoản. Chỉ nhận `user` hoặc `admin`. Chặn tự xóa, tự hạ quyền, xóa hoặc hạ quyền quản trị viên cuối cùng. Đổi mật khẩu thu hồi các phiên hiện có. |
+| GET/POST · PUT/DELETE | `/api/admin/roles` · `/api/admin/roles/{id}` | A | Đường dẫn tương thích. GET trả `{permissions: [], roles: []}`. Các thao tác ghi trả 403. |
+| PATCH | `/api/admin/orders/{id}` | Bán hàng | Luồng đơn `Chờ xác nhận → Đã xác nhận → Đang chuẩn bị → Đang giao → Đã giao` (hiển thị “Hoàn thành”). Hủy ở hai bước đầu và hoàn kho một lần. Từ `Đang giao` có thể ghi nhận `Giao hàng thất bại`. Bước hoàn thành thu COD mô phỏng và cộng điểm một lần. |
 | GET · PATCH | `/api/admin/returns` · `/api/admin/returns/{id}` | A | mọi yêu cầu đổi trả kèm khách, email, cờ `simulated`, tổng đơn, cách thanh toán, ngày giao · chuyển bước (`ReturnUpdate`: `status`, `admin_note`; `Từ chối` cần ghi chú → 422; sai thứ tự hoặc người khác vừa đổi → 409). Nhật ký `area` = `order` |
 | GET · GET/POST | `/api/admin/members` · `/api/admin/members/{id}/points` | A | khách (`role` = `user`) kèm số dư, điểm tích lũy, hạng, lần thay đổi gần nhất, cùng `rate` và `tiers` · lịch sử điểm / điều chỉnh tay (201; `PointAdjustIn`: `change` ±1–100.000, `reason` ≥ 3 ký tự; tài khoản không phải khách hoặc số dư thành âm → 409). Nhật ký `area` = `user` |
 | DELETE | `/api/admin/orders/{id}` | A | chỉ xóa đơn **Đã hủy** (409 nếu chưa hủy); xóa kèm dòng hàng và lịch sử trạng thái, thông báo của khách giữ lại không còn link đơn; tương tác mua giữ nguyên |
@@ -232,36 +242,13 @@ Quyền: **P** = công khai, **O** = tùy chọn đăng nhập, **U** = cần đ
 
 Lỗi trả `{"detail": "<tiếng Việt>"}` qua `HTTPException`; lỗi validate Pydantic trả 422.
 
-### 5.1. Quyền quản trị (05/12/2026, plan 2026-12-05-admin-l5-roles)
+### 5.1. Quyền quản trị
 
-Mỗi quyền ứng với một nhóm của sidebar quản trị. `admin` có cả 9; `staff` có quyền của vai trò (chưa gán vai trò thì không có quyền nào); khách không có. Mỗi route `/api/admin/*` khai báo `dependencies=allow(...)`: cần **một trong** các quyền ghi ở đó, thiếu thì 403. `tests/test_architecture.py` trượt nếu route nào chưa khai báo. Giao diện ẩn nhóm và trang ngoài quyền (trang "Không có quyền"), nhưng server mới là nơi chặn.
+`admin_user` chỉ cấp quyền cho phiên của tài khoản `admin`. Router `/api/admin` và endpoint tải ảnh quản trị đều dùng kiểm tra này. `allow(...)` giữ nhãn nhóm của endpoint để kiểm tra kiến trúc và đối chiếu với các mục báo cáo.
 
-| Endpoint | Quyền |
-| --- | --- |
-| `/dashboard`, `/overview` | Tổng quan (`tong-quan`) |
-| `/analytics` | Tổng quan hoặc Phân tích |
-| `/report.xlsx`, `/stats` | Phân tích (`phan-tich`) |
-| GET `/products` | Sản phẩm hoặc Marketing |
-| sản phẩm, phiếu nhập, nhà cung cấp, danh mục/thương hiệu, tồn kho, xuất kho, kiểm kê, bộ sưu tập, `/uploads` | Sản phẩm (`san-pham`); `/uploads` thêm Nội dung |
-| `/import/*` (CSV sản phẩm) | Sản phẩm hoặc AI |
-| GET `/users` | Khách hàng, Hệ thống, Marketing hoặc Phân tích |
-| `/users` (ghi) | Khách hàng hoặc Hệ thống (tài khoản nhân viên/quản trị: chỉ Hệ thống) |
-| `/newsletter` | Khách hàng hoặc Marketing |
-| `/reviews`, `/review-reports`, `/review-moderation` | Khách hàng (`khach-hang`) |
-| `/interactions` | Khách hàng hoặc AI |
-| GET `/orders` | Bán hàng hoặc Phân tích |
-| `/returns` (đổi trả & hoàn tiền) | Bán hàng (`ban-hang`) |
-| `/reconciliation` (đối soát) | Bán hàng hoặc Phân tích |
-| `/members` (điểm thưởng, hạng thành viên) | Khách hàng (`khach-hang`) |
-| `/orders` (ghi) | Bán hàng (`ban-hang`) |
-| `/vouchers`, `/notifications`, `/sale-programs`, `/campaigns` | Marketing (`marketing`); GET `/vouchers`, `/campaigns` thêm Phân tích |
-| `/ai/*`, `/evaluations`, `/methodology`, `/online`, `/experiment`, `/dataset`, `/audit/{id}/revert` | AI (`ai`) |
-| `/media`, `/site-content`, `/articles`, `/article-categories`, `/pages` | Nội dung (`noi-dung`) |
-| `/settings/*`, `/store`, `/seo`, `/notification-settings`, `/roles` | Hệ thống (`he-thong`) |
-| `/audit` | cả 9; chỉ trả mục thuộc quyền của người xem (Hệ thống thấy hết) |
-| `/export/*` | theo dữ liệu của file (đơn: Bán hàng/Phân tích; sản phẩm: Sản phẩm/Phân tích; …), kiểm trong endpoint |
+Ứng dụng coi tài khoản `staff` đã lưu trước đây là khách hàng trong đăng nhập, danh sách người dùng, điểm thưởng, phân nhóm và báo cáo. Việc chuyển quyền truy cập diễn ra ở lớp ứng dụng. Các bản ghi tài khoản và liên kết cũ được lưu lại.
 
-Tin nhắn từ form liên hệ gửi tới admin và nhân viên có Khách hàng (`holders`). Người nhận thông báo, nhóm khách và thống kê "khách" chỉ tính `role` = `user`.
+Form Liên hệ gửi thông báo cho quản trị viên.
 
 ## 6. Luồng chính
 

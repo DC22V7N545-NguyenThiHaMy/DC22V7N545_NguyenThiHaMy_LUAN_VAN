@@ -29,7 +29,6 @@ export function VietQRCard({ info, onReported, busy = false }: { info: VietQRInf
             </div>
           ))}
         </dl>
-        <p className="form-hint">Giữ nguyên nội dung <b>{info.content}</b> để cửa hàng đối chiếu. Đơn được xác nhận khi tiền vào tài khoản.</p>
         {onReported && <button type="button" className="button primary small" disabled={busy} aria-busy={busy || undefined} onClick={onReported}><Icon name="check" /> {busy ? 'Đang gửi…' : 'Tôi đã chuyển khoản'}</button>}
       </div>
     </div>

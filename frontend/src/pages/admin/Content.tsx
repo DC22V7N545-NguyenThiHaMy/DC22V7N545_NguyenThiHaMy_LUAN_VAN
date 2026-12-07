@@ -7,7 +7,7 @@ import { formatDate, num } from '../../format';
 import { Icon } from '../../icons';
 import { journalImage, refreshSiteContent, SITE_CONTENT_DEFAULT, type ContentLink, type HeroSlide, type MenuCard, type SiteContent } from '../../siteContent';
 import type { AdminArticle } from '../../types';
-import { AdminHead, FilterTabs, IconAction, plain, Table, Tabs, useFilterTab } from './adminUi';
+import { AdminHead, FilterTabs, IconAction, plain, sortCell, sortDateCell, Table, Tabs, useFilterTab } from './adminUi';
 import { useSection } from './hooks';
 import { MAX_PHOTO_BYTES, PHOTO_TYPES, uploadPhoto } from './Products';
 
@@ -54,7 +54,7 @@ function LinkList({ id, items, min, max, onChange, noun, labelMax = 80 }: { id: 
         ))}
       </ol>
       <p className="content-list-foot">
-        <span className="form-hint">{num(items.length)} / {max}. Đường dẫn trong cửa hàng, bắt đầu bằng “/”, ví dụ /san-pham?sale=true.</span>
+        <span className="form-hint">{num(items.length)} / {max}</span>
         <button type="button" className="button outline small" data-add-link={id} disabled={items.length >= max} onClick={() => onChange([...items, { label: '', href: '/' }])}><Icon name="plus" /> Thêm {noun}</button>
       </p>
     </div>
@@ -211,10 +211,10 @@ export function SiteContentSection() {
   const part = (children: ReactNode, hint: string) => <><p className="admin-note">{hint}</p>{children}</>;
   return (
     <form id="admin-site-content" onSubmit={save}>
-      <AdminHead title="Nội dung website" description="Chữ và ảnh của dải thông báo, banner trang chủ, link chính sách ở footer và menu đầu trang. Bố cục trang chủ và hai bảng menu lớn (Sản phẩm, Bộ sưu tập) giữ nguyên theo thiết kế đã chốt."
+      <AdminHead title="Nội dung website"
         action={<span className="content-actions">
           <button type="button" className="button outline small" data-reset-content onClick={reset}>Về mặc định</button>
-          <button type="submit" className="button primary small" data-save-content disabled={busy || !changed}><Icon name="check" /> {changed ? 'Lưu thay đổi' : 'Đã lưu'}</button>
+          <button type="submit" className={`button primary small${changed ? ' form-save' : ''}`} data-save-content disabled={busy || !changed}><Icon name="check" /> {changed ? 'Lưu thay đổi' : 'Đã lưu'}</button>
         </span>} />
       <Tabs label="Phần nội dung" tabs={[
         { id: 'dai-thong-bao', label: 'Dải thông báo', count: num(content.ticker.length), content: () => part(
@@ -244,7 +244,7 @@ export function SiteContentSection() {
           </>,
           'Thanh menu trên máy tính: “Trang chủ”, “Sản phẩm”, “Bộ sưu tập” luôn đứng đầu, sau đó là các liên kết dưới đây (2 đến 7, chữ tối đa 24 ký tự để thanh menu nằm trên một dòng). Trên điện thoại, liên kết không có sẵn trong menu điện thoại hiện ở nhóm “HỲ.MA”.') },
       ]} />
-      {changed && <p className="content-unsaved" role="status">Có thay đổi chưa lưu. <button type="submit" className="button primary small" disabled={busy}>Lưu thay đổi</button></p>}
+      {changed && <p className="content-unsaved" role="status">Có thay đổi chưa lưu. <button type="submit" className="button primary small form-save" disabled={busy}>Lưu thay đổi</button></p>}
     </form>
   );
 }
@@ -353,7 +353,7 @@ function ArticleForm({ item, topics, onSaved }: { item: AdminArticle | null; top
           </div>
           <div className="form-error">{error}</div>
           <div className="article-form-actions">
-            <button type="submit" className="button outline" disabled={busy}>{item?.status === 'published' ? 'Lưu thay đổi' : 'Lưu nháp'}</button>
+            <button type="submit" className={`button outline${item?.status === 'published' ? ' form-save' : ''}`} disabled={busy}>{item?.status === 'published' ? 'Lưu thay đổi' : 'Lưu nháp'}</button>
             {item?.status !== 'published' && <button type="button" className="button primary" data-save-publish disabled={busy}
               onClick={event => { const form = event.currentTarget.form; if (form?.reportValidity()) void submit({ preventDefault() {} } as FormEvent<HTMLFormElement>, true); }}>Lưu và đăng <Icon name="check" /></button>}
           </div>
@@ -394,7 +394,7 @@ export function ArticlesSection() {
   const rows = data.filter(a => filters[current](a) && (!topic || a.category === topic));
   return (
     <>
-      <AdminHead title="Bài viết" description="Bài Cảm hứng trên cửa hàng (/cam-hung). Bài mới là bản nháp, chỉ hiện với khách sau khi đăng. Chữ thuần, không HTML."
+      <AdminHead title="Bài viết" excel={{ category: topic }}
         action={<button className="button primary small" data-add-article onClick={() => form(null)}><Icon name="plus" /> Viết bài mới</button>} />
       <Tabs label="Bài viết" tabs={[
         { id: 'danh-sach', label: 'Danh sách bài viết', count: num(data.length), content: () => (
@@ -408,11 +408,11 @@ export function ArticlesSection() {
             <Table cards headers={['Bài viết', 'Chuyên mục', 'Trạng thái', 'Cập nhật', 'Thao tác']} searchLabel="Tiêu đề, chuyên mục" search={rows.map(a => plain(`${a.title} ${a.category} ${a.slug}`))}
               empty="Không có bài viết nào ở mục này."
               rows={rows.map(a => [
-                <span className="collection-cell"><span className="collection-cell-cover"><Img src={journalImage(a.image)} alt="" sizes="56px" /></span>
-                  <span><b>{a.title}</b><small className="cell-sub">/cam-hung/{a.slug} · {a.minutes} phút đọc</small></span></span>,
-                a.category,
-                a.status === 'published' ? <span className="status-pill completed">Đã đăng</span> : <span className="status-pill warning">Bản nháp</span>,
-                <span>{formatDate(a.updated_at)}<small className="cell-sub">{a.published_at ? `Đăng ${formatDate(a.published_at)}` : a.created_by_name}</small></span>,
+                sortCell(a.title, <span className="collection-cell"><span className="collection-cell-cover"><Img src={journalImage(a.image)} alt="" sizes="56px" /></span>
+                  <span><b>{a.title}</b><small className="cell-sub">/cam-hung/{a.slug} · {a.minutes} phút đọc</small></span></span>),
+                sortCell(a.category),
+                sortCell(a.status === 'published' ? 'Đã đăng' : 'Bản nháp', a.status === 'published' ? <span className="status-pill completed">Đã đăng</span> : <span className="status-pill warning">Bản nháp</span>),
+                sortDateCell(a.updated_at, <span>{formatDate(a.updated_at)}<small className="cell-sub">{a.published_at ? `Đăng ${formatDate(a.published_at)}` : a.created_by_name}</small></span>),
                 <>
                   <IconAction kind="edit" label="Sửa" data-edit-article={a.id} onClick={() => form(a)} />
                   {a.status === 'published'
@@ -425,11 +425,14 @@ export function ArticlesSection() {
           </>) },
         { id: 'chuyen-muc', label: 'Danh mục bài viết', count: num(topics.length), content: () => (
           <>
-            <p className="admin-note">Chuyên mục là chữ ghi trên mỗi bài. Đổi tên ở đây thì mọi bài thuộc chuyên mục đó đổi theo; chuyên mục mới có ngay khi một bài dùng nó.</p>
-            <Table cards headers={['Chuyên mục', 'Số bài', 'Đã đăng', 'Thao tác']} rows={topics.map(t => [
-              t, num(data.filter(a => a.category === t).length), num(data.filter(a => a.category === t && a.status === 'published').length),
-              <IconAction kind="edit" label={`Đổi tên chuyên mục ${t}`} data-rename-topic={t} onClick={() => rename(t)} />,
-            ])} />
+            <Table cards headers={['Chuyên mục', 'Số bài', 'Đã đăng', 'Thao tác']} rows={topics.map(t => {
+              const articles = data.filter(a => a.category === t);
+              const published = articles.filter(a => a.status === 'published').length;
+              return [
+                sortCell(t), sortCell(articles.length, num(articles.length)), sortCell(published, num(published)),
+                <IconAction kind="edit" label={`Đổi tên chuyên mục ${t}`} data-rename-topic={t} onClick={() => rename(t)} />,
+              ];
+            })} />
           </>) },
       ]} />
     </>
@@ -518,7 +521,6 @@ function PageForm({ item, onSaved }: { item: AdminPage | null; onSaved: () => vo
         <button type="button" aria-pressed={!preview} onClick={() => setPreview(false)}>Soạn</button>
         <button type="button" aria-pressed={preview} data-page-preview onClick={() => setPreview(true)}>Xem trước</button>
       </div>
-      {item?.status === 'original' && <p className="admin-note page-layout-note" role="note">Trang này đang có bố cục thiết kế riêng (bảng, các bước, mục lục). Sau khi lưu, cửa hàng hiện trang dạng chữ: mở bài và các đoạn bên dưới. Muốn quay lại bố cục cũ thì bấm “Khôi phục bản gốc” trong danh sách.</p>}
       {preview ? <PagePreview page={p} /> : (
         <form id="admin-page-form" className="article-form" onSubmit={event => submit(event)}>
           <div className="field-row">
@@ -543,7 +545,7 @@ function PageForm({ item, onSaved }: { item: AdminPage | null; onSaved: () => vo
           </fieldset>
           <div className="form-error">{error}</div>
           <div className="article-form-actions">
-            <button type="submit" className={item && item.kind !== 'custom' ? 'button primary' : 'button outline'} disabled={busy}>{item?.kind === 'built_in' ? 'Lưu và hiển thị' : item?.status === 'published' ? 'Lưu thay đổi' : 'Lưu nháp'}</button>
+            <button type="submit" className={item && item.kind !== 'custom' ? 'button primary' : `button outline${item?.status === 'published' ? ' form-save' : ''}`} disabled={busy}>{item?.kind === 'built_in' ? 'Lưu và hiển thị' : item?.status === 'published' ? 'Lưu thay đổi' : 'Lưu nháp'}</button>
             {(!item || item.status === 'draft') && <button type="button" className="button primary" data-save-publish-page disabled={busy}
               onClick={event => { const form = event.currentTarget.form; if (form?.reportValidity()) void submit({ preventDefault() {} } as FormEvent<HTMLFormElement>, true); }}>Lưu và đăng <Icon name="check" /></button>}
           </div>
@@ -583,15 +585,14 @@ export function PagesSection() {
   const onShop = (page: AdminPage) => page.status !== 'draft';
   return (
     <>
-      <AdminHead title="Trang tĩnh" description="Các trang thông tin (/thong-tin/…): hướng dẫn mua hàng, giao hàng, bảo mật, bảng size và các trang tự tạo. Chữ thuần, không HTML."
+      <AdminHead title="Trang tĩnh"
         action={<button className="button primary small" data-add-page onClick={() => form(null)}><Icon name="plus" /> Tạo trang mới</button>} />
-      <p className="admin-note">Trang có sẵn của cửa hàng luôn hiển thị; sửa xong là khách thấy ngay và trợ lý mua sắm trả lời theo nội dung mới. Trang tự tạo là bản nháp cho tới khi đăng. Giới thiệu và Liên hệ có thiết kế riêng nên không sửa ở đây.</p>
       <Table cards headers={['Trang', 'Loại', 'Trạng thái', 'Cập nhật', 'Thao tác']} searchLabel="Tiêu đề, đường dẫn" search={data.map(p => plain(`${p.title} ${p.slug}`))}
         rows={data.map(page => [
-          <span><b>{page.title}</b><small className="cell-sub">{page.href}</small></span>,
-          page.kind === 'custom' ? 'Tự tạo' : 'Có sẵn',
-          <span className={`status-pill ${PAGE_STATUS[page.status][1]}`.trim()}>{PAGE_STATUS[page.status][0]}</span>,
-          page.updated_at ? <span>{formatDate(page.updated_at)}<small className="cell-sub">{page.updated_by_name}</small></span> : '—',
+          sortCell(page.title, <span><b>{page.title}</b><small className="cell-sub">{page.href}</small></span>),
+          sortCell(page.kind === 'custom' ? 'Tự tạo' : 'Có sẵn'),
+          sortCell(PAGE_STATUS[page.status][0], <span className={`status-pill ${PAGE_STATUS[page.status][1]}`.trim()}>{PAGE_STATUS[page.status][0]}</span>),
+          sortDateCell(page.updated_at, page.updated_at ? <span>{formatDate(page.updated_at)}<small className="cell-sub">{page.updated_by_name}</small></span> : '—'),
           <>
             {page.kind !== 'designed' && <IconAction kind="edit" label={`Sửa ${page.title}`} data-edit-page={page.slug} onClick={() => form(page)} />}
             {onShop(page) && <A className="icon-action is-edit" href={page.href} aria-label={`Xem “${page.title}” trên cửa hàng`} title="Xem trên cửa hàng"><Icon name="eye" /></A>}

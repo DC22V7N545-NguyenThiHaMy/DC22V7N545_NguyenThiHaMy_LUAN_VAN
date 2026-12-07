@@ -44,7 +44,6 @@ export default function ComparePage() {
       <div className="page-intro">
         <span className="small-label">So sánh thiết kế</span>
         <h1 className="page-mono-title"><MonoTitle title="Đặt cạnh nhau, chọn dễ hơn" /></h1>
-        <p>Chọn 2–{COMPARE_LIMIT} thiết kế để xem giá, chất liệu, size còn hàng, hình ảnh và đánh giá trên cùng một bảng</p>
       </div>
       {/* One place for the search, before and after the table exists, so adding a design never clears what was typed. */}
       {products.length < COMPARE_LIMIT && <ComparePicker ids={ids} />}
@@ -164,7 +163,6 @@ function StarterPicks({ ids, near }: { ids: number[]; near?: Product }) {
       <div className="starter-picks-head">
         <div>
           <h2 id="starter-title">{data?.own ? 'Từ những món bạn vừa xem và yêu thích' : near ? 'Thêm một món để đặt cạnh' : 'Bắt đầu với những thiết kế được yêu thích'}</h2>
-          <p>{data?.own ? 'Bấm So sánh để đặt chúng cạnh nhau' : near ? `Cùng danh mục ${near.category.toLowerCase()}, được quan tâm nhiều nhất` : 'Bấm So sánh để thêm ngay, không cần rời trang'}</p>
         </div>
       </div>
       <ul className="starter-grid">

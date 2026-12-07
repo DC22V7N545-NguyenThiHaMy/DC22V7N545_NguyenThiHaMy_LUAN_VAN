@@ -61,7 +61,6 @@ export function CampaignHero({ onSettled }: { onSettled: () => void }) {
       {/* Keyed by the photo so its words come in again with each turn. */}
       <div className="campaign-hero-copy" key={`${current}-${slide.image}`}>
         <span className="campaign-hero-kicker">{pad(current + 1)} — {slide.kicker}</span>
-        {/* Owner's type spec (02/12/2026): the title in capitals, its last words on a lime band, as in "WEAR IT. / YOUR WAY.". */}
         <h1 className="campaign-hero-title">{slide.title} <span className="campaign-hero-mark">{slide.mark}</span></h1>
         <p className="campaign-hero-text">{slide.text}</p>
         <div className="campaign-hero-actions">

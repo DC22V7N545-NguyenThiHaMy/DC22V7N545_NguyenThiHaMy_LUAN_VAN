@@ -7,7 +7,7 @@ import { useAsync } from '../../hooks/useAsync';
 import { Icon } from '../../icons';
 import type { AIStatus, EvalRow, EvalRun, ModelConfig } from '../../types';
 import { ByKTable, ConfidencePanel, GlobalSplitPanel, LeakageList, ShortHistoryTable } from './Methodology';
-import { AdminHead, BarChart, downloadFile, Fold, methodLabels, StatTiles, Table, Tabs } from './adminUi';
+import { AdminHead, BarChart, downloadFile, Fold, methodLabels, sortCell, sortDateCell, StatTiles, Table, Tabs } from './adminUi';
 import { pct } from './Online';
 import { useRunPolling, useSection } from './hooks';
 
@@ -42,7 +42,7 @@ export function EvaluationSection() {
   const running = (polling.runs ?? []).some(run => run.kind === 'evaluate' && run.status === 'running');
   return (
     <>
-      <AdminHead title="Đánh giá mô hình" description={`So sánh ${r ? r.results.length : 'các'} mô hình gợi ý offline trên cùng một cách chia dữ liệu; chỉ số chất lượng càng cao càng tốt, thời gian càng thấp càng tốt`}
+      <AdminHead title="Đánh giá mô hình"
         action={<div className="admin-head-actions">
           <select id="evaluation-k" aria-label="Chọn K" value={k} onChange={event => setK(+event.target.value)}>{[5, 10, 20].map(v => <option key={v} value={v}>K = {v}</option>)}</select>
           <button className="button primary small" data-ai-task="evaluate" disabled={busy || running} onClick={() => void run()}><Icon name="chart" /> {running ? 'Đang chạy…' : 'Chạy đánh giá'}</button>
@@ -70,9 +70,9 @@ export function EvaluationSection() {
                 <MetricExplorer r={r} />
                 <article className="admin-panel"><h2>Bảng đầy đủ</h2>
                   <Table headers={['Phương pháp', 'K', 'Precision', 'Recall', 'NDCG', 'Hit Rate', 'Coverage', 'Thời gian']} rows={r.results.map(v => [
-                    methodLabels[v.model_name] || v.model_name, v.k,
-                    ...metricKeys.map(key => { const best = bestOf(r.results, key) === v[key]; return <span className={best ? 'eval-best' : undefined}>{decimal(v[key] * 100, 2)}%{best && <span className="visually-hidden"> (cao nhất)</span>}</span>; }),
-                    decimal(v.inference_time_ms, 3) + ' ms',
+                    sortCell(methodLabels[v.model_name] || v.model_name), sortCell(v.k),
+                    ...metricKeys.map(key => { const best = bestOf(r.results, key) === v[key]; return sortCell(v[key], <span className={best ? 'eval-best' : undefined}>{decimal(v[key] * 100, 2)}%{best && <span className="visually-hidden"> (cao nhất)</span>}</span>); }),
+                    sortCell(v.inference_time_ms, decimal(v.inference_time_ms, 3) + ' ms'),
                   ])} />
                 </article>
                 <Fold title="Lưu ý khi đọc số liệu" meta="Dữ liệu, quy trình, cách tính từng chỉ số">
@@ -92,7 +92,8 @@ export function EvaluationSection() {
                 {r.results.some(v => v.novelty !== undefined) && (
                   <article className="admin-panel"><h2>Độ mới, độ đa dạng, nhóm người dùng</h2>
                     <Table headers={['Phương pháp', 'Độ mới (bit)', 'Độ đa dạng', `NDCG · ít lịch sử (< ${r.run_info?.cold_threshold ?? 5} sản phẩm)`, 'NDCG · nhiều lịch sử']} rows={r.results.map(v => [
-                      methodLabels[v.model_name] || v.model_name, v.novelty === undefined ? '—' : decimal(v.novelty, 2), v.diversity === undefined ? '—' : decimal(v.diversity, 3),
+                      sortCell(methodLabels[v.model_name] || v.model_name), sortCell(v.novelty, v.novelty === undefined ? '—' : decimal(v.novelty, 2)),
+                      sortCell(v.diversity, v.diversity === undefined ? '—' : decimal(v.diversity, 3)),
                       v.segments?.cold.users ? `${pct(v.segments.cold.ndcg_at_k ?? 0)} (${v.segments.cold.users} người)` : 'Không có người dùng',
                       v.segments?.warm.users ? `${pct(v.segments.warm.ndcg_at_k ?? 0)} (${v.segments.warm.users} người)` : '—',
                     ])} />
@@ -103,7 +104,8 @@ export function EvaluationSection() {
                   <article className="admin-panel"><h2>Đánh đổi độ chính xác và độ đa dạng (MMR)</h2>
                     <p>Cùng người dùng test và cùng điểm Hybrid; chỉ khác bước sắp lại top-{r.results[0]?.k ?? 10} bằng MMR. λ = 1 trùng với hàng Hybrid ở bảng chính.</p>
                     <Table headers={['λ', 'NDCG', 'Hit Rate', 'Độ đa dạng', 'Độ phủ catalog', 'Trạng thái']} rows={r.diversity_tradeoff.map(row => [
-                      decimal(row.mmr_lambda, 2), pct(row.ndcg_at_k), pct(row.hit_rate_at_k), decimal(row.diversity, 3), pct(row.coverage),
+                      sortCell(row.mmr_lambda, decimal(row.mmr_lambda, 2)), sortCell(row.ndcg_at_k, pct(row.ndcg_at_k)), sortCell(row.hit_rate_at_k, pct(row.hit_rate_at_k)),
+                      sortCell(row.diversity, decimal(row.diversity, 3)), sortCell(row.coverage, pct(row.coverage)),
                       row.configured ? 'Đang dùng' : row.mmr_lambda === 1 ? 'Thứ tự gốc' : '',
                     ])} />
                     <p className="form-hint">Độ đa dạng = 1 − cosine CLIP trung bình giữa các món trong cùng danh sách. λ nhỏ làm danh sách đa dạng hơn nhưng thường giảm NDCG; chọn λ là quyết định sản phẩm, không có giá trị đúng duy nhất.</p>
@@ -159,7 +161,7 @@ export function EvaluationSection() {
                       const res = run.result.results;
                       const hybrid = res.find(v => v.model_name === 'hybrid'), cf = res.find(v => v.model_name === 'collaborative');
                       const popular = res.find(v => v.model_name === 'popular');
-                      return [`#${run.id} · ${formatDate(run.created_at)} ${formatTime(run.created_at)}`, res[0]?.k ?? '—', num(run.result.users), leaders(res, 'ndcg_at_k'),
+                      return [sortDateCell(run.created_at, `#${run.id} · ${formatDate(run.created_at)} ${formatTime(run.created_at)}`), sortCell(res[0]?.k, res[0]?.k ?? '—'), sortCell(run.result.users, num(run.result.users)), leaders(res, 'ndcg_at_k'),
                         popular ? pct(popular.ndcg_at_k) : 'Chưa có (code cũ)', hybrid && cf ? signedPoints(hybrid.ndcg_at_k - cf.ndcg_at_k) : '—'];
                     })} />
                   </article>
@@ -216,7 +218,7 @@ function AlphaPanel({ r }: { r: EvalRun['result'] }) {
       <p className="form-hint">{sweep.best_alpha === r.alpha ? `α đang dùng (${decimal(r.alpha)}) cũng là giá trị tốt nhất trên validation.` : `Trên validation, α = ${decimal(sweep.best_alpha)} tốt nhất; hệ thống vẫn dùng α = ${decimal(r.alpha)} cho tới khi quản trị viên đổi ở trang Mô hình gợi ý.`} Kết quả test ở trên luôn dùng α đang cấu hình.</p>
       <Fold title="Bảng NDCG và Hit Rate theo α" meta={`${sweep.rows.length} giá trị α`}>
         <Table headers={['α', 'NDCG (validation)', 'Hit Rate (validation)', 'Trạng thái']} rows={sweep.rows.map(row => [
-          decimal(row.alpha, 2), pct(row.ndcg_at_k), pct(row.hit_rate_at_k),
+          sortCell(row.alpha, decimal(row.alpha, 2)), sortCell(row.ndcg_at_k, pct(row.ndcg_at_k)), sortCell(row.hit_rate_at_k, pct(row.hit_rate_at_k)),
           [row.alpha === sweep.best_alpha ? 'Tốt nhất trên validation' : '', row.alpha === r.alpha ? 'Đang dùng' : ''].filter(Boolean).join(' · '),
         ])} />
       </Fold>

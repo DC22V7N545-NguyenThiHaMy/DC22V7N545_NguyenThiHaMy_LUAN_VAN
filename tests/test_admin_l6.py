@@ -67,15 +67,14 @@ def test_suppliers_list_check_and_name_goods_in_slips(admin):
     assert any('Thêm nhà cung cấp' in s for s in log) and any('Ngừng hợp tác' in s for s in log)
 
 
-def test_stock_clerk_manages_suppliers_and_sees_their_log(client):
-    """A staff account holding only Sản phẩm reaches the suppliers and the log of what was done to them."""
+def test_former_stock_clerk_cannot_manage_suppliers_or_read_admin_logs(client):
+    """An old Sản phẩm grant cannot give access to suppliers or the admin log."""
     try:
         staff('kho-ncc@hyma.vn', ['san-pham'])
         login(client, 'kho-ncc@hyma.vn')
-        made = client.post('/api/admin/suppliers', json={'name': 'Nhà cung cấp của kho'})
-        assert made.status_code == 201, made.text
-        assert any(e['area'] == 'supplier' for e in client.get('/api/admin/audit').json())
-        assert client.delete(f'/api/admin/suppliers/{made.json()["id"]}').status_code == 200
+        assert client.post('/api/admin/suppliers', json={'name': 'Nhà cung cấp của kho'}).status_code == 403
+        assert client.get('/api/admin/suppliers').status_code == 403
+        assert client.get('/api/admin/audit').status_code == 403
         assert client.get('/api/admin/pages').status_code == 403
     finally:
         cleanup('kho-ncc@hyma.vn')

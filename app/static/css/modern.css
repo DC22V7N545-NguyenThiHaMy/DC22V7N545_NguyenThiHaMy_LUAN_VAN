@@ -203,7 +203,6 @@ picture > source { display: none; }
 .because-source img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .product-because p { font-size: 12px; line-height: 1.35; color: var(--ink); margin: 0; overflow-wrap: anywhere; }
 .product-because p b { font-weight: 600; }
-.product-because p small { display: block; font-size: 11px; color: var(--muted); margin-top: 2px; }
 .because-parts { grid-column: 1 / -1; display: flex; flex-wrap: wrap; height: auto; }
 .because-parts span { height: 4px; display: block; }
 .because-parts span:first-child { background: var(--ink); border-radius: 4px 0 0 4px; }
@@ -212,7 +211,7 @@ picture > source { display: none; }
 /* Two-column phone grid: keep the sentence, drop the thumbnail and the signal line. */
 @media (max-width: 600px) {
   .product-because { grid-template-columns: 1fr; padding: 7px; }
-  .because-source, .product-because p small { display: none; }
+  .because-source { display: none; }
   .product-because p { font-size: 11px; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 }
 .product-matched { font-size: 11px; color: var(--muted); margin-top: 6px; letter-spacing: 0.02em; }
@@ -225,12 +224,6 @@ picture > source { display: none; }
 :root[data-theme="dark"] .catalog-search .ai-search-toggle[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .catalog-search .ai-search-toggle[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); } }
 @media (max-width: 520px) { .catalog-search .ai-search-toggle { padding: 7px 10px; } }
-.semantic-meaning { margin: 14px 0 6px; padding: 14px 16px; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--white); }
-.semantic-terms { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
-.semantic-terms span { font-size: 12px; padding: 4px 10px; border-radius: 999px; background: var(--paper); color: var(--ink); }
-.semantic-terms b { font-weight: 600; }
-.semantic-meaning p { font-size: 12px; color: var(--muted); margin: 0; }
-.semantic-meaning code { font-size: 12px; background: var(--paper); color: var(--ink); padding: 1px 6px; border-radius: 6px; overflow-wrap: anywhere; }
 .semantic-suggest { text-align: center; margin-top: 14px; font-size: 13px; color: var(--muted); }
 .semantic-suggest button { display: inline-flex; align-items: center; gap: 5px; background: none; border: 0; font: inherit; color: var(--ink); cursor: pointer; }
 .semantic-suggest svg { width: 15px; height: 15px; }
@@ -322,8 +315,6 @@ picture > source { display: none; }
 .voucher-field input { flex: 1 1 180px; min-width: 0; padding: 11px 14px; border: 1px solid var(--line); border-radius: 999px; background: var(--white); color: var(--ink); font: inherit; letter-spacing: 0.06em; }
 .voucher-ok { display: flex; gap: 6px; align-items: center; margin-top: 8px; font-size: 13px; color: var(--mint-ink); }
 .voucher-ok svg { width: 15px; height: 15px; }
-.voucher-hint { display: flex; gap: 6px; align-items: center; justify-content: center; font-size: 12px; color: var(--muted); margin-top: 10px; }
-.voucher-hint svg { width: 15px; height: 15px; }
 .summary-line.discount span:last-child { color: var(--oxblood); font-weight: 600; }
 :root[data-theme="dark"] .summary-line.discount span:last-child { color: #e2a29d; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .summary-line.discount span:last-child { color: #e2a29d; } }
@@ -493,7 +484,6 @@ picture > source { display: none; }
 .wardrobe-count { font-size: 11px; letter-spacing: 0.22em; color: var(--muted); font-variant-numeric: tabular-nums; }
 .wardrobe-name { margin: 0; font-family: 'Playfair Display', serif; font-weight: 400; font-size: clamp(21px, 1.9vw, 27px); line-height: 1.2; color: var(--ink);
   text-wrap: balance; }
-.wardrobe-hint { margin: 0; font-size: 14px; color: var(--muted); }
 .wardrobe-meta { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 6px 16px; }
 .wardrobe-price { font-size: 15px; color: var(--muted); font-variant-numeric: tabular-nums; }
 .wardrobe-cta { display: inline-flex; align-items: center; gap: 8px; padding: 7px 14px 7px 16px; border-radius: 999px; font-size: 13px; font-weight: 600;

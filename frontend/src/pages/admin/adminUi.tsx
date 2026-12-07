@@ -1,12 +1,16 @@
-import { useEffect, useRef, useState, useSyncExternalStore, type ButtonHTMLAttributes, type KeyboardEvent, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore, type ButtonHTMLAttributes, type Dispatch, type KeyboardEvent, type ReactNode, type SetStateAction } from 'react';
+import { Ellipsis, Table2 } from 'lucide-react';
+import { createPortal } from 'react-dom';
 import { useLocation } from 'react-router';
 import { Bar, BarChart as RBarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import { api } from '../../api';
 import { A } from '../../components/common';
 import { Img } from '../../components/Img';
 import permissionList from '../../../../app/services/admin_permissions.json';
 import { useApp } from '../../context';
-import { formatDate } from '../../format';
+import { formatDate, formatDay } from '../../format';
 import { Icon } from '../../icons';
+import { ORDER_FILTERS, orderStatusLabel } from '../../orderStatuses';
 import type { ModelRun, User } from '../../types';
 
 /** An icon-only admin action (owner, 01/12/2026: every action button shows only its icon): outlined for edit (pencil),
@@ -34,18 +38,17 @@ export function IconAction({ kind, label, reason, ...props }: { kind: keyof type
    Since 05/12/2026 every entry has a page; "Thuộc tính" (#16) was taken out at the owner's request ("ẩn mục #16"): colour,
    material and style stay columns of the product, edited in its form. */
 interface NavLeaf { label: string; href?: string }
-interface NavSub { label: string; href?: string; items?: NavLeaf[] }
+interface NavSub { key?: string; label: string; href?: string; items?: NavLeaf[] }
 interface NavGroup { key: string; label: string; icon: string; subs: NavSub[] }
 const Q = '/quan-tri';
 const ADMIN_NAV: NavGroup[] = [
   { key: 'tong-quan', label: 'Tổng quan', icon: 'grid', subs: [{ label: 'Dashboard', href: Q }] },
   { key: 'ban-hang', label: 'Bán hàng', icon: 'cart', subs: [
-    { label: 'Đơn hàng', items: [
-      { label: 'Tất cả đơn hàng', href: `${Q}/don-hang?loc=tat-ca` }, { label: 'Chờ xác nhận tiền', href: `${Q}/don-hang?loc=chuyen-khoan` },
-      { label: 'Đang xử lý', href: `${Q}/don-hang?loc=cho-giao` }, { label: 'Đang giao', href: `${Q}/don-hang?loc=dang-giao` },
-      { label: 'Đã giao', href: `${Q}/don-hang?loc=da-giao` }, { label: 'Đã hủy', href: `${Q}/don-hang?loc=da-huy` }] },
-    { label: 'Đổi trả & hoàn tiền', items: [{ label: 'Yêu cầu đổi trả', href: `${Q}/doi-tra?loc=dang-xu-ly` }, { label: 'Yêu cầu hoàn tiền', href: `${Q}/doi-tra?loc=hoan-tien` }, { label: 'Lịch sử xử lý', href: `${Q}/doi-tra?loc=lich-su` }] },
-    { label: 'Thanh toán', items: [{ label: 'Giao dịch', href: `${Q}/giao-dich` }, { label: 'Đối soát', href: `${Q}/doi-soat` }] },
+    { key: 'don-hang', label: 'Đơn hàng', items: [
+      { label: 'Tất cả đơn hàng', href: `${Q}/don-hang?loc=tat-ca` }, { label: 'Đang xử lý', href: `${Q}/don-hang?loc=cho-giao` },
+      ...ORDER_FILTERS.map(({ key, status }) => ({ label: orderStatusLabel(status), href: `${Q}/don-hang?loc=${key}` }))] },
+    { label: 'Đổi trả & hoàn tiền', items: [{ label: 'Tất cả yêu cầu', href: `${Q}/doi-tra` }, { label: 'Chờ xử lý', href: `${Q}/doi-tra?loc=cho-duyet` }, { label: 'Yêu cầu hoàn tiền', href: `${Q}/doi-tra?loc=hoan-tien` }, { label: 'Lịch sử xử lý', href: `${Q}/doi-tra?loc=lich-su` }] },
+    { label: 'Thanh toán', items: [{ label: 'Chờ xác nhận tiền', href: `${Q}/don-hang?loc=chuyen-khoan` }, { label: 'Quản lý thanh toán', href: `${Q}/giao-dich` }, { label: 'Đối soát', href: `${Q}/doi-soat` }] },
   ] },
   { key: 'san-pham', label: 'Sản phẩm', icon: 'shirt', subs: [
     { label: 'Sản phẩm', items: [
@@ -54,15 +57,15 @@ const ADMIN_NAV: NavGroup[] = [
     { label: 'Danh mục', items: [{ label: 'Tất cả danh mục', href: `${Q}/danh-muc` }, { label: 'Thương hiệu', href: `${Q}/thuong-hieu` }, { label: 'Danh mục cha', href: `${Q}/danh-muc?loc=cha` }, { label: 'Danh mục con', href: `${Q}/danh-muc?loc=con` }] },
     { label: 'Bộ sưu tập', items: [{ label: 'Tất cả bộ sưu tập', href: `${Q}/bo-suu-tap` }, { label: 'Đang hiển thị', href: `${Q}/bo-suu-tap?loc=dang-hien` }] },
     { label: 'Kho hàng', items: [
-      { label: 'Tồn kho', href: `${Q}#ton-kho` }, { label: 'Nhập kho', href: `${Q}/san-pham?loc=phieu-nhap` },
-      { label: 'Xuất kho', href: `${Q}/xuat-kho` }, { label: 'Kiểm kê', href: `${Q}/kiem-ke` }, { label: 'Lịch sử biến động', href: `${Q}/bien-dong-kho` }] },
-    { label: 'Nhà cung cấp', href: `${Q}/nha-cung-cap` },
+      { label: 'Tổng quan kho', href: `${Q}/kho-hang` }, { label: 'Tồn kho', href: `${Q}/kho-hang?loc=ton-kho` }, { label: 'Nhập kho', href: `${Q}/kho-hang?loc=nhap-kho` },
+      { label: 'Xuất kho', href: `${Q}/xuat-kho` }, { label: 'Kiểm kê', href: `${Q}/kiem-ke` }, { label: 'Điều chỉnh kho', href: `${Q}/kiem-ke?loc=dieu-chinh` },
+      { label: 'Cảnh báo', href: `${Q}/kho-hang?loc=canh-bao` }, { label: 'Lịch sử biến động', href: `${Q}/bien-dong-kho` }, { label: 'Nhà cung cấp', href: `${Q}/nha-cung-cap` }] },
   ] },
   { key: 'khach-hang', label: 'Khách hàng', icon: 'users', subs: [
     { label: 'Khách hàng', items: [
       { label: 'Danh sách khách hàng', href: `${Q}/nguoi-dung` }, { label: 'Hành vi & tương tác', href: `${Q}/tuong-tac` },
       { label: 'Phân nhóm khách hàng', href: `${Q}/nhom-khach` }, { label: 'Thành viên', href: `${Q}/thanh-vien` }] },
-    { label: 'Đánh giá', items: [{ label: 'Tất cả đánh giá', href: `${Q}/danh-gia-khach` }, { label: 'Chờ duyệt', href: `${Q}/danh-gia-khach?loc=cho-duyet` }, { label: 'Báo cáo vi phạm', href: `${Q}/danh-gia-khach?loc=bi-bao-cao` }] },
+    { label: 'Đánh giá', items: [{ label: 'Tổng quan đánh giá', href: `${Q}/danh-gia-khach` }, { label: 'Tất cả đánh giá', href: `${Q}/danh-gia-khach?loc=tat-ca` }, { label: 'Chờ duyệt', href: `${Q}/danh-gia-khach?loc=cho-duyet` }, { label: 'Báo cáo vi phạm', href: `${Q}/danh-gia-khach?loc=bi-bao-cao` }] },
   ] },
   { key: 'marketing', label: 'Marketing', icon: 'megaphone', subs: [
     { label: 'Khuyến mãi', items: [{ label: 'Voucher', href: `${Q}/ma-giam-gia` }, { label: 'Flash Sale', href: `${Q}/flash-sale` }, { label: 'Chương trình giảm giá', href: `${Q}/chuong-trinh-giam-gia` }] },
@@ -83,11 +86,13 @@ const ADMIN_NAV: NavGroup[] = [
   ] },
   { key: 'phan-tich', label: 'Phân tích', icon: 'chart', subs: [
     { label: 'Báo cáo', items: [
-      { label: 'Doanh thu', href: `${Q}/thong-ke` }, { label: 'Đơn hàng', href: `${Q}/thong-ke#don-hang` }, { label: 'Sản phẩm', href: `${Q}/thong-ke#ban-chay` },
-      { label: 'Khách hàng', href: `${Q}/thong-ke#khach-hang` }, { label: 'Tồn kho', href: `${Q}/thong-ke#sap-het` }, { label: 'Hiệu quả marketing', href: `${Q}/chien-dich#hieu-qua` }] },
+      { label: 'Doanh thu', href: `${Q}/thong-ke` }, { label: 'Lợi nhuận', href: `${Q}/thong-ke#loi-nhuan` },
+      { label: 'Đơn hàng', href: `${Q}/thong-ke#don-hang` }, { label: 'Sản phẩm', href: `${Q}/thong-ke#ban-chay` }, { label: 'Danh mục', href: `${Q}/thong-ke#danh-muc` },
+      { label: 'Khách hàng', href: `${Q}/thong-ke#khach-hang` }, { label: 'Tồn kho', href: `${Q}/thong-ke#sap-het` },
+      { label: 'Marketing', href: `${Q}/thong-ke#marketing` }, { label: 'Đề xuất AI', href: `${Q}/thong-ke#goi-y-ai` }, { label: 'Báo cáo tùy chỉnh', href: `${Q}/thong-ke#tuy-chinh` }] },
   ] },
   { key: 'he-thong', label: 'Hệ thống', icon: 'settings', subs: [
-    { label: 'Nhân viên', items: [{ label: 'Danh sách nhân viên', href: `${Q}/nguoi-dung?loc=quan-tri` }, { label: 'Vai trò & phân quyền', href: `${Q}/vai-tro` }, { label: 'Nhật ký hoạt động', href: `${Q}/nhat-ky` }] },
+    { label: 'Tài khoản', items: [{ label: 'Quản trị viên', href: `${Q}/nguoi-dung?loc=quan-tri` }, { label: 'Nhật ký hoạt động', href: `${Q}/nhat-ky` }] },
     { label: 'Cài đặt', items: [
       { label: 'Cửa hàng', href: `${Q}/cai-dat#cua-hang` }, { label: 'Vận chuyển', href: `${Q}/cai-dat#giao-hang` }, { label: 'Thanh toán', href: `${Q}/cai-dat#thanh-toan` },
       { label: 'Thông báo', href: `${Q}/cai-dat#thong-bao` }, { label: 'SEO', href: `${Q}/cai-dat#seo` }, { label: 'Bảo mật', href: `${Q}/cai-dat#bao-mat` },
@@ -96,21 +101,19 @@ const ADMIN_NAV: NavGroup[] = [
 ];
 /** The page title of each admin section, used as the browser tab title. */
 const SECTION_TITLES: Record<string, string> = {
-  '': 'Tổng quan', 'don-hang': 'Đơn hàng', 'san-pham': 'Sản phẩm', 'thong-ke': 'Thống kê', 'danh-muc': 'Danh mục', 'thuong-hieu': 'Thương hiệu',
+  '': 'Tổng quan', 'don-hang': 'Đơn hàng', 'san-pham': 'Sản phẩm', 'thong-ke': 'Báo cáo và thống kê', 'danh-muc': 'Danh mục', 'thuong-hieu': 'Thương hiệu',
   'ma-giam-gia': 'Mã giảm giá', 'nguoi-dung': 'Người dùng', 'tuong-tac': 'Tương tác', ai: 'Mô hình gợi ý', 'danh-gia': 'Đánh giá mô hình',
   'phuong-phap': 'Phương pháp & bằng chứng', online: 'Thử nghiệm A/B', dataset: 'Dữ liệu', 'cai-dat': 'Cài đặt',
-  'giao-dich': 'Giao dịch', 'doi-soat': 'Đối soát', 'bien-the': 'Biến thể sản phẩm', 'nhat-ky': 'Nhật ký hoạt động',
+  'giao-dich': 'Quản lý thanh toán', 'doi-soat': 'Đối soát', 'bien-the': 'Biến thể sản phẩm', 'nhat-ky': 'Nhật ký hoạt động',
   'bien-dong-kho': 'Lịch sử biến động kho', 'danh-gia-khach': 'Tất cả đánh giá', 'nhom-khach': 'Phân nhóm khách hàng', 'thong-bao': 'Thông báo', media: 'Thư viện media', 'xuat-kho': 'Xuất kho', 'kiem-ke': 'Kiểm kê', 'bo-suu-tap': 'Bộ sưu tập', 'noi-dung': 'Nội dung website', 'bai-viet': 'Bài viết',
-  'nha-cung-cap': 'Nhà cung cấp', 'trang-tinh': 'Trang tĩnh',
-  'vai-tro': 'Vai trò & phân quyền', 'doi-tra': 'Đổi trả & hoàn tiền', 'thanh-vien': 'Thành viên', 'flash-sale': 'Flash Sale', 'chuong-trinh-giam-gia': 'Chương trình giảm giá', 'email-marketing': 'Email marketing', 'chien-dich': 'Chiến dịch quảng bá',
+  'kho-hang': 'Quản lý kho hàng', 'nha-cung-cap': 'Nhà cung cấp', 'trang-tinh': 'Trang tĩnh',
+  'doi-tra': 'Đổi trả & hoàn tiền', 'thanh-vien': 'Thành viên', 'flash-sale': 'Flash Sale', 'chuong-trinh-giam-gia': 'Chương trình giảm giá', 'email-marketing': 'Email marketing', 'chien-dich': 'Chiến dịch quảng bá',
 };
 export const sectionTitle = (section: string) => SECTION_TITLES[section];
 
 const sectionOf = (href: string) => href.split(/[?#]/)[0].replace(/^\/quan-tri\/?/, '').split('/')[0];
 
-/* Permissions (plan 2026-12-05-admin-l5-roles): one per sidebar group, listed once in app/services/admin_permissions.json
-   for the server and this page. Each page needs one of its keys; an admin holds all of them. This only hides what the
-   server would refuse anyway (403): the server checks every request. A page missing here is an admin's only. */
+/* Shared admin module labels for navigation and activity history. Access depends on the admin account role. */
 export const PERMISSIONS = permissionList as { key: string; label: string }[];
 export const NAV_GROUP_KEYS = ADMIN_NAV.map(g => g.key);
 /** Every page the sidebar links, by group (for the test that each one names its permission). */
@@ -119,36 +122,57 @@ export const SECTION_PERMISSIONS: Record<string, string[]> = {
   '': ['tong-quan'],
   'don-hang': ['ban-hang'], 'giao-dich': ['ban-hang'], 'doi-soat': ['ban-hang', 'phan-tich'], 'doi-tra': ['ban-hang'],
   'san-pham': ['san-pham'], 'bien-the': ['san-pham'], 'danh-muc': ['san-pham'], 'thuong-hieu': ['san-pham'], 'bo-suu-tap': ['san-pham'],
-  'xuat-kho': ['san-pham'], 'kiem-ke': ['san-pham'], 'bien-dong-kho': ['san-pham'], 'nha-cung-cap': ['san-pham'],
+  'kho-hang': ['san-pham'], 'xuat-kho': ['san-pham'], 'kiem-ke': ['san-pham'], 'bien-dong-kho': ['san-pham'], 'nha-cung-cap': ['san-pham'],
   'nguoi-dung': ['khach-hang', 'he-thong'], 'tuong-tac': ['khach-hang'], 'nhom-khach': ['khach-hang'], 'danh-gia-khach': ['khach-hang'], 'thanh-vien': ['khach-hang'],
   'ma-giam-gia': ['marketing'], 'flash-sale': ['marketing'], 'chuong-trinh-giam-gia': ['marketing'], 'email-marketing': ['marketing'],
   'thong-bao': ['marketing'], 'chien-dich': ['marketing', 'phan-tich'],
   ai: ['ai'], 'danh-gia': ['ai'], 'phuong-phap': ['ai'], online: ['ai'], dataset: ['ai'],
   'noi-dung': ['noi-dung'], 'bai-viet': ['noi-dung'], media: ['noi-dung'], 'trang-tinh': ['noi-dung'],
   'thong-ke': ['phan-tich'],
-  'nhat-ky': ['he-thong'], 'cai-dat': ['he-thong'], 'vai-tro': ['he-thong'],
+  'nhat-ky': ['he-thong'], 'cai-dat': ['he-thong'],
 };
-/** The user holds one of `keys` (an admin holds all). */
-export const holds = (user: User | null | undefined, ...keys: string[]) => user?.role === 'admin' || keys.some(k => user?.permissions?.includes(k));
+/** Only administrators can use admin modules. */
+export const holds = (user: User | null | undefined, ..._modules: string[]) => user?.role === 'admin';
 /** The user may open the admin page `section`. */
-export const canOpen = (user: User | null | undefined, section: string) => user?.role === 'admin' || (section in SECTION_PERMISSIONS && holds(user, ...SECTION_PERMISSIONS[section]));
+export const canOpen = (user: User | null | undefined, section: string) => holds(user) && Object.hasOwn(SECTION_PERMISSIONS, section);
 // Downloads: the report holds every table (Phân tích); each CSV follows its data (routes/admin.py EXPORT_PERMISSIONS).
 const DOWNLOAD_PERMISSIONS: Record<string, string[]> = {
   'report.xlsx': ['phan-tich'], orders: ['ban-hang', 'phan-tich'], products: ['san-pham', 'phan-tich'], interactions: ['khach-hang', 'ai', 'phan-tich'],
   evaluations: ['ai', 'phan-tich'], rec_events: ['ai', 'phan-tich'],
 };
 export const canDownload = (user: User | null | undefined, href: string) => holds(user, ...(DOWNLOAD_PERMISSIONS[href.split('?')[0].split('/').pop() ?? ''] ?? []));
-/** The sidebar for this user: the groups they hold. "Tồn kho" is a part of the dashboard; without Tổng quan it leads to
- *  the low-stock designs instead, so a stock clerk still has it. */
-export const navFor = (user: User | null | undefined): NavGroup[] => {
-  const swap = (href?: string) => (href === `${Q}#ton-kho` && !canOpen(user, '') ? `${Q}/san-pham?loc=sap-het` : href);
-  return ADMIN_NAV.filter(g => holds(user, g.key)).map(g => ({ ...g, subs: g.subs.map(s => ({ ...s, href: swap(s.href), items: s.items?.map(l => ({ ...l, href: swap(l.href) })) })) }));
+
+const REPORT_SECTIONS: Record<string, string> = {
+  '': '', 'don-hang': 'orders', 'san-pham': 'products', 'danh-muc': 'categories', 'thuong-hieu': 'brands',
+  'bien-the': 'variants', 'bo-suu-tap': 'collections', 'kho-hang': 'stock', 'xuat-kho': 'issues', 'kiem-ke': 'stocktakes',
+  'bien-dong-kho': 'stock_movements', 'nha-cung-cap': 'suppliers', 'doi-tra': 'returns',
+  'giao-dich': 'transactions', 'doi-soat': 'reconciliation', 'nguoi-dung': 'users', 'nhom-khach': 'segments',
+  'thanh-vien': 'members', 'danh-gia-khach': 'reviews', 'tuong-tac': 'interactions', 'ma-giam-gia': 'vouchers',
+  'flash-sale': 'flash_sales', 'chuong-trinh-giam-gia': 'sale_programs', 'email-marketing': 'email_campaigns',
+  'chien-dich': 'campaign_performance', 'thong-bao': 'notifications', ai: 'ai_status', 'danh-gia': 'evaluations',
+  'phuong-phap': 'methodology', online: 'online', dataset: 'dataset', 'noi-dung': 'site_content', 'bai-viet': 'articles',
+  'trang-tinh': 'pages', media: 'media', 'thong-ke': 'statistics', 'nhat-ky': 'audit', 'cai-dat': 'settings',
 };
-/** The first page of each sidebar group the user may open, for the "no access" page. */
-export const openGroups = (user: User | null | undefined) => navFor(user).flatMap(g => {
-  const href = g.subs.flatMap(s => [s.href, ...(s.items ?? []).map(l => l.href)]).find(h => h && canOpen(user, sectionOf(h)));
-  return href ? [{ key: g.key, label: g.label, href }] : [];
-});
+const DEFAULT_REPORT_PANELS: Record<string, string> = { 'tuong-tac': 'bieu-do', 'phuong-phap': 'tong-quan', 'noi-dung': 'dai-thong-bao', ai: 'trang-thai' };
+type ExcelParams = Record<string, string | number>;
+
+export function reportUrl(kind: string, values: ExcelParams = {}) {
+  const params = new URLSearchParams();
+  if (kind) params.set('kind', kind);
+  for (const [key, value] of Object.entries(values)) {
+    if (value !== '') params.set(key, String(value));
+  }
+  return '/api/admin/report.xlsx' + (params.size ? '?' + params.toString() : '');
+}
+
+export function pageReport(pathname: string) {
+  const path = pathname.replace(/\/$/, '');
+  if (path !== Q && !path.startsWith(Q + '/')) return undefined;
+  const section = path === Q ? '' : path.slice(Q.length + 1);
+  return Object.hasOwn(REPORT_SECTIONS, section) ? { section, kind: REPORT_SECTIONS[section] } : undefined;
+}
+/** The sidebar groups available to this user. */
+export const navFor = (user: User | null | undefined): NavGroup[] => holds(user) ? ADMIN_NAV : [];
 /** The link the address points at: same page, then the same filter tab (none = "tat-ca") and the same #part. Several
  *  links can share a page; the best match wins, and a link to the bare page wins when the address has no extras. */
 function activeHref(pathname: string, search: string, hash: string) {
@@ -201,10 +225,24 @@ function DataStamp({ section }: { section: string }) {
   return <p className="admin-stamp"><Icon name="clock" /> Số liệu lấy từ máy chủ lúc {when} · tải lại trang để cập nhật</p>;
 }
 
+type BreadcrumbTabs = { panel?: string; filter?: string };
+const AdminBreadcrumbContext = createContext<Dispatch<SetStateAction<BreadcrumbTabs>> | null>(null);
+
+function useBreadcrumbTab(kind: keyof BreadcrumbTabs, label?: string) {
+  const setTabs = useContext(AdminBreadcrumbContext);
+  useLayoutEffect(() => {
+    if (!setTabs || !label) return;
+    setTabs(tabs => ({ ...tabs, [kind]: label }));
+    return () => setTabs(tabs => tabs[kind] === label ? { ...tabs, [kind]: undefined } : tabs);
+  }, [setTabs, kind, label]);
+}
+
 export function AdminShell({ section, children }: { section: string; children: ReactNode }) {
   const { user } = useApp();
   const { pathname, search, hash, key } = useLocation();
-  // Staff see the groups their role holds, and in them the pages they may open (plan 2026-12-05-admin-l5-roles).
+  const [breadcrumbHost, setBreadcrumbHost] = useState<HTMLElement | null>(null);
+  const [breadcrumbTabs, setBreadcrumbTabs] = useState<BreadcrumbTabs>({});
+  useLayoutEffect(() => { setBreadcrumbHost(document.getElementById('admin-breadcrumb-slot')); }, []);
   const nav = navFor(user);
   const shown = (href?: string) => !href || canOpen(user, sectionOf(href));
   const active = activeHref(pathname, search, hash);
@@ -214,6 +252,34 @@ export function AdminShell({ section, children }: { section: string; children: R
   const [open, setOpen] = useState<string | undefined>(home);
   // Phones: the tree folds into one button above the page.
   const [menuOpen, setMenuOpen] = useState(false);
+  const maySeeOrders = canOpen(user, 'don-hang');
+  const [pendingOrders, setPendingOrders] = useState(0);
+  const ordersFetchedAt = useSyncExternalStore(subscribe, () => fetchedAt.get('don-hang') ?? 0);
+  useEffect(() => {
+    if (!maySeeOrders) return;
+    let active = true;
+    let loading = false;
+    const refresh = async () => {
+      if (loading || document.visibilityState === 'hidden') return;
+      loading = true;
+      try {
+        const { count } = await api<{ count: number }>('/admin/orders/pending-count');
+        if (active) setPendingOrders(count);
+      } catch {
+        // Keep the last count during a transient failure. The next refresh retries.
+      } finally {
+        loading = false;
+      }
+    };
+    void refresh();
+    const timer = window.setInterval(refresh, 15000);
+    document.addEventListener('visibilitychange', refresh);
+    return () => {
+      active = false;
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', refresh);
+    };
+  }, [maySeeOrders, ordersFetchedAt, user?.id]);
   useEffect(() => {
     if (home) setOpen(home);
     setMenuOpen(false);
@@ -239,12 +305,39 @@ export function AdminShell({ section, children }: { section: string; children: R
   const soon = (label: string, className: string) => (
     <span key={label} className={`${className} is-soon`} aria-disabled="true">{label}<small>Sắp có</small></span>
   );
+  const orderBadge = maySeeOrders && pendingOrders > 0 ? (
+    <span className="admin-order-count" title={`${pendingOrders} đơn hàng đang xử lý`}>
+      {pendingOrders}<span className="visually-hidden"> đơn hàng đang xử lý</span>
+    </span>
+  ) : null;
   const currentLabel = ADMIN_NAV.flatMap(g => g.subs.flatMap(s => [s, ...(s.items ?? [])])).find(l => l.href && l.href === active)?.label ?? sectionTitle(section) ?? 'Quản trị';
+  const title = sectionTitle(section) ?? 'Không tìm thấy trang';
+  const sectionHref = section ? `${Q}/${section}` : Q;
+  const rootHref = canOpen(user, '') ? Q : undefined;
+  const linkedTab = active && (pathname.replace(/\/$/, '') !== sectionHref || (hash && active.endsWith(hash))
+    || (new URLSearchParams(search).has('loc') && active.includes('?loc='))) ? currentLabel : undefined;
+  const editorLabel = section === 'san-pham' && /\/sua\/?$/.test(pathname) ? 'Sửa sản phẩm' : undefined;
+  const tab = breadcrumbTabs.filter ?? breadcrumbTabs.panel ?? linkedTab ?? editorLabel;
+  const trail = tab && tab !== title ? tab : undefined;
   return (
     <div className="admin-wrapper">
+      {breadcrumbHost && createPortal(
+        <nav className="admin-breadcrumb" aria-label="Đường dẫn quản trị">
+          <ol>
+            <li>{rootHref ? <A href={rootHref}>Admin</A> : <span>Admin</span>}</li>
+            <li>
+              <span aria-hidden="true">/</span>
+              {trail && canOpen(user, section) ? <A href={sectionHref} title={title}>{title}</A>
+                : <span aria-current={trail ? undefined : 'page'} title={title}>{title}</span>}
+            </li>
+            {trail && <li><span aria-hidden="true">/</span><span aria-current="page" title={trail}>{trail}</span></li>}
+          </ol>
+        </nav>,
+        breadcrumbHost,
+      )}
       <aside className={menuOpen ? 'admin-sidebar is-menu-open' : 'admin-sidebar'}>
         <button type="button" className="admin-menu-toggle" aria-expanded={menuOpen} aria-controls="admin-nav" onClick={() => setMenuOpen(v => !v)}>
-          <Icon name="menu" /><span><small>Menu quản trị</small>{currentLabel}</span><Icon name="chevron-down" className="admin-menu-chevron" />
+          <Icon name="menu" /><span><small>Menu quản trị</small>{currentLabel}</span>{!menuOpen && orderBadge}<Icon name="chevron-down" className="admin-menu-chevron" />
         </button>
         <nav aria-label="Quản trị" id="admin-nav" className="admin-nav-tree">
           {nav.map(group => {
@@ -252,13 +345,13 @@ export function AdminShell({ section, children }: { section: string; children: R
             return (
               <div className={isOpen ? 'admin-nav-group is-open' : 'admin-nav-group'} key={group.key}>
                 <button type="button" className={group.key === home ? 'admin-nav-head is-current' : 'admin-nav-head'} aria-expanded={isOpen} aria-controls={`admin-nav-${group.key}`} onClick={() => toggle(group.key)}>
-                  <Icon name={group.icon} /><span>{group.label}</span><Icon name="chevron-down" className="admin-nav-chevron" />
+                  <Icon name={group.icon} /><span>{group.label}</span>{group.key === 'ban-hang' && !isOpen && orderBadge}<Icon name="chevron-down" className="admin-nav-chevron" />
                 </button>
                 {isOpen && (
                   <div className="admin-nav-body" id={`admin-nav-${group.key}`}>
                     {group.subs.filter(sub => shown(sub.href) && (!sub.items || sub.items.some(leaf => shown(leaf.href)))).map(sub => (
-                      <div className="admin-nav-sub" key={sub.label}>
-                        {sub.href ? link(sub.label, sub.href, 'admin-nav-subhead') : sub.items ? <span className="admin-nav-subhead">{sub.label}</span> : soon(sub.label, 'admin-nav-subhead')}
+                      <div className="admin-nav-sub" key={sub.key ?? sub.label}>
+                        {sub.href ? link(sub.label, sub.href, 'admin-nav-subhead') : sub.items ? <span className="admin-nav-subhead">{sub.label}{sub.key === 'don-hang' && orderBadge}</span> : soon(sub.label, 'admin-nav-subhead')}
                         {sub.items?.filter(leaf => shown(leaf.href)).map(leaf => (leaf.href ? link(leaf.label, leaf.href, 'admin-nav-leaf') : soon(leaf.label, 'admin-nav-leaf')))}
                       </div>
                     ))}
@@ -268,10 +361,10 @@ export function AdminShell({ section, children }: { section: string; children: R
             );
           })}
         </nav>
-        {/* A real button, seen at a glance (owner, 26/11/2026); it was white on white in the light theme and hidden on phones. */}
-        <A href="/" className="admin-back admin-switch"><Icon name="bag" /><span><small>Rời quản trị</small>Về cửa hàng</span><Icon name="arrow" /></A>
       </aside>
-      <section className="admin-main"><DataStamp section={section} />{children}</section>
+      <section className="admin-main"><DataStamp section={section} />
+        <AdminBreadcrumbContext.Provider value={setBreadcrumbTabs}>{children}</AdminBreadcrumbContext.Provider>
+      </section>
     </div>
   );
 }
@@ -285,17 +378,49 @@ export function useFilterTab(defaultKey: string) {
   return new URLSearchParams(search).get('loc') || defaultKey;
 }
 
-export function FilterTabs({ tabs, current, label }: { tabs: { key: string; label: string; count?: number; urgent?: boolean }[]; current: string; label: string }) {
-  const { pathname } = useLocation();
+export function FilterTabs({ tabs, current, label }: { tabs: { key: string; label: string; count?: number; urgent?: boolean; href?: string }[]; current: string; label: string }) {
+  const { pathname, search } = useLocation();
+  const filter = new URLSearchParams(search).get('loc');
+  const trackRef = useRef<HTMLElement>(null);
+  useBreadcrumbTab('filter', filter === current ? tabs.find(t => t.key === current)?.label : undefined);
+  useLayoutEffect(() => {
+    const track = trackRef.current;
+    const active = track?.querySelector('[aria-current="true"]');
+    if (!track || !active || track.scrollWidth <= track.clientWidth) return;
+    const trackBounds = track.getBoundingClientRect();
+    const tabBounds = active.getBoundingClientRect();
+    const left = tabBounds.left - trackBounds.left - track.clientLeft;
+    const right = tabBounds.right - trackBounds.left - track.clientLeft - track.clientWidth;
+    if (left < 0) track.scrollLeft += Math.floor(left);
+    else if (right > 0) track.scrollLeft += Math.ceil(right);
+  }, [pathname, current]);
   return (
-    <nav className="filter-tabs" aria-label={label}>
+    <nav ref={trackRef} className="filter-tabs" aria-label={label}>
       {tabs.map(t => (
-        <A key={t.key} href={`${pathname}?loc=${t.key}`} aria-current={t.key === current ? 'true' : undefined} className={t.urgent && t.count ? 'is-urgent' : undefined}>
+        <A key={t.key} href={t.href ?? `${pathname}?loc=${t.key}`} aria-current={t.key === current ? 'true' : undefined} className={t.urgent && t.count ? 'is-urgent' : undefined}>
           {t.label}{t.count !== undefined && <span>{t.count}</span>}
         </A>
       ))}
     </nav>
   );
+}
+
+export function PaymentTabs({ current, counts }: { current: string; counts?: Record<string, number> }) {
+  const tabs = [
+    { key: 'tat-ca', label: 'Tất cả giao dịch' },
+    { key: 'da-thu', label: 'Đã thanh toán' },
+    { key: 'cho-thanh-toan', label: 'Chờ thanh toán', urgent: true },
+    { key: 'that-bai', label: 'Thanh toán thất bại', urgent: true },
+    { key: 'hoan-tien', label: 'Hoàn tiền' },
+    { key: 'doi-soat', label: 'Đối soát' },
+    { key: 'phuong-thuc', label: 'Phương thức thanh toán' },
+    { key: 'thu-khi-giao', label: 'Thu khi giao' },
+    { key: 'da-huy', label: 'Đơn đã hủy' },
+  ];
+  return <FilterTabs current={current} label="Quản lý thanh toán" tabs={tabs.map(tab => ({
+    ...tab, count: counts?.[tab.key],
+    href: tab.key === 'doi-soat' ? `${Q}/doi-soat` : `${Q}/giao-dich?loc=${tab.key}`,
+  }))} />;
 }
 
 /** Save text the page already holds (a run's results) as a file; nothing is fetched again. */
@@ -306,54 +431,122 @@ export function downloadFile(name: string, content: string, type: string) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-export function AdminHead({ title, description, action }: { title: string; description: string; action?: ReactNode }) {
-  return <div className="admin-head"><div><h1>{title}</h1><p>{description}</p></div>{action}</div>;
+export function AdminHead({ title, detail, action, excel }: { title: string; detail?: ReactNode; action?: ReactNode; excel?: ExcelParams | false }) {
+  const { user } = useApp();
+  const { pathname, search } = useLocation();
+  const scope = pageReport(pathname);
+  const allowed = excel !== false && scope && canOpen(user, scope.section) && (scope.kind || canDownload(user, 'report.xlsx'));
+  const controls = allowed ? (
+    <div className="admin-head-actions">
+      <ReportButton label={scope.kind ? 'Xuất Excel' : 'Xuất toàn bộ Excel'} url={() => {
+        const loc = new URLSearchParams(search).get('loc') ?? '';
+        const panel = window.location.hash.slice(1) || DEFAULT_REPORT_PANELS[scope.section] || '';
+        return reportUrl(scope.kind, { ...(scope.kind ? { tab: loc, panel } : {}), ...excel });
+      }} />
+      {action}
+    </div>
+  ) : action;
+  return <div className="admin-head"><div><h1>{title}</h1>{detail && <p>{detail}</p>}</div>{controls}</div>;
 }
 
-/** "Export" (owner, 03/12/2026): a button that opens a short list of files to download (the CSV of this table, the Excel
- *  report). It closes on a choice, on a click elsewhere and on Escape (focus back on the button). */
-export function ExportMenu({ files: all }: { files: { href: string; label: string; hint: string }[] }) {
-  const { user } = useApp();
-  const files = all.filter(f => canDownload(user, f.href));
-  const menu = useRef<HTMLDetailsElement>(null);
-  useEffect(() => {
-    const onClick = (event: MouseEvent) => { if (menu.current?.open && !menu.current.contains(event.target as Node)) menu.current.open = false; };
-    const onKey = (event: globalThis.KeyboardEvent) => {
-      if (event.key === 'Escape' && menu.current?.open) { menu.current.open = false; menu.current.querySelector('summary')?.focus(); }
-    };
-    document.addEventListener('click', onClick);
-    document.addEventListener('keydown', onKey);
-    return () => { document.removeEventListener('click', onClick); document.removeEventListener('keydown', onKey); };
-  }, []);
-  if (!files.length) return null;
+export function ReportButton({ url, label = 'Xuất Excel' }: { url: string | (() => string); label?: string }) {
+  const { toast } = useApp();
+  const [busy, setBusy] = useState(false);
+  const running = useRef(false);
+  const download = async () => {
+    if (running.current) return;
+    running.current = true;
+    setBusy(true);
+    try {
+      const response = await fetch(typeof url === 'function' ? url() : url);
+      if (!response.ok) {
+        const error = await response.json().catch(() => null);
+        throw new Error(typeof error?.detail === 'string' ? error.detail : 'Không tạo được file Excel. Vui lòng thử lại.');
+      }
+      const name = response.headers.get('Content-Disposition')?.match(/filename="([^"]+)"/)?.[1] ?? 'hyma-bao-cao.xlsx';
+      const href = URL.createObjectURL(await response.blob());
+      const link = Object.assign(document.createElement('a'), { href, download: name });
+      document.body.append(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(href), 1000);
+    } catch (error) {
+      toast(error instanceof Error && error.message !== 'Failed to fetch' ? error.message : 'Không tải được file Excel. Vui lòng thử lại.', true);
+    } finally {
+      running.current = false;
+      setBusy(false);
+    }
+  };
   return (
-    <details className="export-menu" ref={menu}>
-      <summary className="button outline small"><Icon name="download" /> Export</summary>
-      <div className="export-menu-list">
-        {files.map(f => (
-          <a key={f.href} href={f.href} download onClick={() => { if (menu.current) menu.current.open = false; }}>
-            <span className="export-type" aria-hidden="true">{f.href.includes('.xlsx') ? 'XLSX' : 'CSV'}</span>
-            <span><b>{f.label}</b><small>{f.hint}</small></span>
-          </a>
-        ))}
-      </div>
-    </details>
+    <button type="button" className="button outline small" disabled={busy} aria-busy={busy || undefined} onClick={() => void download()}>
+      <Icon name="download" /><span aria-live="polite">{busy ? 'Đang xuất Excel…' : label}</span>
+    </button>
   );
 }
+
+type SortCell = { sortValue: string | number | null | undefined; content: ReactNode; kind: 'text' | 'number' | 'date' };
+type TableCell = ReactNode | SortCell;
+type TableSort = { column: number; direction: 'ascending' | 'descending' };
+const tableCollator = new Intl.Collator('vi', { numeric: true, sensitivity: 'accent' });
+
+// Keep the value used for sorting separate from formatted text, badges and row actions.
+export function sortCell(value: SortCell['sortValue'], content: ReactNode = value): SortCell {
+  return { sortValue: value, content, kind: typeof value === 'number' ? 'number' : 'text' };
+}
+
+export function sortDateCell(value: string | null | undefined, content: ReactNode = value ? formatDate(value) : '—'): SortCell {
+  const timestamp = value ? Date.parse(/(?:[zZ]|[+-]\d{2}:?\d{2})$/.test(value) || value.length === 10 ? value : value + 'Z') : NaN;
+  return { sortValue: Number.isFinite(timestamp) ? timestamp : null, content, kind: 'date' };
+}
+
+const isSortCell = (cell: TableCell): cell is SortCell => typeof cell === 'object' && cell !== null && 'sortValue' in cell;
+const tableSortLabel = {
+  text: { ascending: 'A → Z', descending: 'Z → A' },
+  number: { ascending: 'Thấp → cao', descending: 'Cao → thấp' },
+  date: { ascending: 'Cũ → mới', descending: 'Mới → cũ' },
+};
 
 /** `search` holds the searchable text of each row and turns the search box on; long tables are paged. `cards` (lists of
  * records whose first column names the row) turns each row into a card on phones, every other cell labelled with its
  * column, so nothing hides off to the side; tables of figures to compare across rows keep scrolling sideways instead.
  * `tools` (a date range, say) sits on the search row, so a list has one toolbar instead of several stacked panels. */
-export function Table({ headers, rows, search, searchLabel = 'Tìm trong bảng', cards = false, empty = 'Chưa có dữ liệu', tools }: { headers: string[]; rows: ReactNode[][]; search?: string[]; searchLabel?: string; cards?: boolean; empty?: string; tools?: ReactNode }) {
+export function Table({ headers, rows, search, searchLabel = 'Tìm trong bảng', cards = false, empty = 'Chưa có dữ liệu', tools }: { headers: string[]; rows: TableCell[][]; search?: string[]; searchLabel?: string; cards?: boolean; empty?: string; tools?: ReactNode }) {
   const [query, setQuery] = useState('');
   const [page, setPage] = useState(0);
+  const [sort, setSort] = useState<TableSort | null>(null);
   const wanted = plain(query.trim());
-  // Rows keep their original index as key, so a row's uncontrolled controls (order status) never show another row's value.
+  const sortColumns = headers.map((_, j) => {
+    const cell = rows[0]?.[j];
+    if (!isSortCell(cell)) return null;
+    if (cell.kind !== 'text' || cell.sortValue != null) return cell.kind;
+    const defined = rows.find(row => {
+      const candidate = row[j];
+      return isSortCell(candidate) && candidate.sortValue != null;
+    })?.[j];
+    return isSortCell(defined) ? defined.kind : cell.kind;
+  });
+  const activeSort = sort && sortColumns[sort.column] ? sort : null;
+  // Keep row keys and search aligned with the input when sorting and paging change its display order.
   const matches = rows.map((row, index) => ({ row, index })).filter(({ index }) => !wanted || plain(search?.[index] ?? '').includes(wanted));
+  if (activeSort) {
+    const { column, direction } = activeSort;
+    const valueOf = (row: TableCell[]) => {
+      const cell = row[column];
+      return isSortCell(cell) ? cell.sortValue : null;
+    };
+    matches.sort((left, right) => {
+      const a = valueOf(left.row);
+      const b = valueOf(right.row);
+      if (a == null || a === '') return b == null || b === '' ? 0 : 1;
+      if (b == null || b === '') return -1;
+      const comparison = typeof a === 'number' && typeof b === 'number' ? a - b : tableCollator.compare(String(a), String(b));
+      return direction === 'ascending' ? comparison : -comparison;
+    });
+  }
   const pages = Math.max(1, Math.ceil(matches.length / PAGE_SIZE));
   const current = Math.min(page, pages - 1);
   const shown = matches.slice(current * PAGE_SIZE, (current + 1) * PAGE_SIZE);
+  const changeSort = (next: TableSort | null) => { setSort(next); setPage(0); };
   // Sentences (a description, a voucher's condition) wrap; kept on one line they pushed the actions off a 1440px screen.
   // Short lists (sizes, a category, a season) may break onto a second line, so the product list fits a 1440px screen (01/12/2026).
   const numeric = (j: number) => (NUMERIC.has(headers[j]) ? 'num' : WRAP.has(headers[j]) ? 'wrap' : TIGHT.has(headers[j]) ? 'tight' : undefined);
@@ -366,14 +559,54 @@ export function Table({ headers, rows, search, searchLabel = 'Tìm trong bảng'
           {search && <span className="admin-table-count">{matches.length} / {rows.length} dòng</span>}
         </div>
       )}
+      {cards && sortColumns.some(Boolean) && (
+        <label className="admin-table-sort-mobile">
+          <span>Sắp xếp</span>
+          <select value={activeSort ? `${activeSort.column}-${activeSort.direction}` : ''} onChange={event => {
+            const [column, direction] = event.target.value.split('-');
+            changeSort(direction === 'ascending' || direction === 'descending' ? { column: Number(column), direction } : null);
+          }}>
+            <option value="">Thứ tự mặc định</option>
+            {sortColumns.map((kind, j) => kind && (
+              <optgroup key={j} label={headers[j]}>
+                <option value={`${j}-ascending`}>{headers[j]} · {tableSortLabel[kind].ascending}</option>
+                <option value={`${j}-descending`}>{headers[j]} · {tableSortLabel[kind].descending}</option>
+              </optgroup>
+            ))}
+          </select>
+        </label>
+      )}
       {/* A table wider than its box scrolls; keyboard users reach the scroll box with Tab (WCAG 2.1.1). */}
       <div className="admin-table-wrap" tabIndex={0} role="region" aria-label={`Bảng ${headers.slice(0, 3).join(", ").toLowerCase()}`}>
         <table className={cards ? 'admin-table is-cards' : 'admin-table'}>
-          <thead><tr>{headers.map((h, j) => <th key={h} className={numeric(j)}>{h}</th>)}</tr></thead>
+          <thead><tr>
+            <th scope="col" className="admin-table-index" aria-label="Số thứ tự">STT</th>
+            {headers.map((h, j) => {
+              const kind = sortColumns[j];
+              const direction = activeSort?.column === j ? activeSort.direction : undefined;
+              const next = direction === 'ascending' ? 'descending' : direction === 'descending' ? null : 'ascending';
+              const label = kind && (next ? `Sắp xếp ${h} · ${tableSortLabel[kind][next]}` : `Khôi phục thứ tự mặc định cho ${h}`);
+              return (
+                <th key={j} scope="col" className={numeric(j)} aria-sort={direction}>
+                  {kind ? <>
+                    <span className="admin-table-card-label">{h}</span>
+                    <button type="button" className="admin-table-sort" aria-label={label || undefined} title={label || undefined}
+                      onClick={() => changeSort(next ? { column: j, direction: next } : null)}>
+                      <span>{h}</span><span className="admin-table-sort-arrows" aria-hidden="true" />
+                    </button>
+                  </> : h}
+                </th>
+              );
+            })}
+          </tr></thead>
           <tbody>
             {shown.length
-              ? shown.map(({ row, index }) => <tr key={index}>{row.map((cell, j) => <td key={j} className={numeric(j)} data-label={cards ? headers[j] : undefined}>{cell}</td>)}</tr>)
-              : <tr><td colSpan={headers.length} className="table-empty">{wanted ? 'Không có dòng nào khớp. Thử từ khóa khác.' : empty}</td></tr>}
+              ? shown.map(({ row, index }, position) => <tr key={index}>
+                <td className="admin-table-index" data-label="STT">{current * PAGE_SIZE + position + 1}</td>
+                {row.map((cell, j) => <td key={j} className={[numeric(j), j === 0 && 'admin-table-primary'].filter(Boolean).join(' ') || undefined}
+                  data-label={cards ? headers[j] : undefined}>{isSortCell(cell) ? cell.content : cell}</td>)}
+              </tr>)
+              : <tr><td colSpan={headers.length + 1} className="table-empty">{wanted ? 'Không có dòng nào khớp. Thử từ khóa khác.' : empty}</td></tr>}
           </tbody>
         </table>
       </div>
@@ -388,56 +621,106 @@ export function Table({ headers, rows, search, searchLabel = 'Tìm trong bảng'
   );
 }
 
+export function ChartView({ label, headers, rows, children }: { label: string; headers: string[]; rows: ReactNode[][]; children: ReactNode }) {
+  const [table, setTable] = useState(false);
+  const [open, setOpen] = useState(false);
+  const menu = useRef<HTMLDivElement>(null);
+  const toggle = useRef<HTMLButtonElement>(null);
+  const menuId = useId();
+  useEffect(() => {
+    if (!open) return;
+    const outside = (event: PointerEvent) => { if (!menu.current?.contains(event.target as Node)) setOpen(false); };
+    document.addEventListener('pointerdown', outside);
+    return () => document.removeEventListener('pointerdown', outside);
+  }, [open]);
+  const close = () => { setOpen(false); toggle.current?.focus(); };
+  return <div className="admin-chart-view" data-chart-view={table ? 'table' : 'chart'}>
+    <div ref={menu} className="admin-chart-options" onKeyDown={event => { if (open && event.key === 'Escape') { event.stopPropagation(); close(); } }}>
+      <button ref={toggle} type="button" className="admin-chart-toggle" title="Tùy chọn biểu đồ"
+        aria-label={`Tùy chọn biểu đồ ${label}`} aria-expanded={open} aria-controls={open ? menuId : undefined} onClick={() => setOpen(value => !value)}>
+        <Ellipsis aria-hidden="true" focusable="false" />
+      </button>
+      {open && <div id={menuId} className="admin-chart-menu">
+        <button type="button" onClick={() => { setTable(value => !value); close(); }}>
+          {table ? <Icon name="chart" /> : <Table2 aria-hidden="true" focusable="false" />}
+          {table ? 'Xem biểu đồ' : 'Xem dưới dạng bảng'}
+        </button>
+      </div>}
+    </div>
+    {table ? <div className="admin-chart-data" tabIndex={0}>
+      <table>
+        <caption className="visually-hidden">{label}</caption>
+        <thead><tr>{headers.map(header => <th key={header} scope="col">{header}</th>)}</tr></thead>
+        <tbody>{rows.length ? rows.map((cells, row) => <tr key={row}>{cells.map((cell, index) => index === 0
+          ? <th key={index} scope="row">{cell}</th> : <td key={index}>{cell}</td>)}</tr>)
+          : <tr><td colSpan={headers.length}>Chưa có dữ liệu.</td></tr>}</tbody>
+      </table>
+    </div> : children}
+  </div>;
+}
+
 /**
  * Rows of label, bar and value; the best value carries the accent, the rest stay quiet. Best is the largest, or the
  * smallest for a measure where less is better (`lowerIsBetter`, e.g. response time).
  */
-export function BarChart({ items, percent = false, precision = 1, format, lowerIsBetter = false }: { items: { label: string; value: number; note?: string; muted?: boolean }[]; percent?: boolean; precision?: number; format?: (value: number) => string; lowerIsBetter?: boolean }) {
+export function BarChart({ items, label = 'Số liệu', percent = false, precision = 1, format, lowerIsBetter = false }: { items: { label: string; value: number; note?: string; muted?: boolean }[]; label?: string; percent?: boolean; precision?: number; format?: (value: number) => string; lowerIsBetter?: boolean }) {
   const max = Math.max(...items.map(i => i.value), 0.001);
   // A muted row (for instance a sample still too small to read) can never be the highlighted best.
   const counted = items.filter(i => !i.muted).map(i => i.value);
   const best = counted.length ? (lowerIsBetter ? Math.min(...counted) : Math.max(...counted)) : null;
+  const valueText = format ?? ((value: number) => (percent ? value * 100 : Number(value)).toFixed(precision).replace('.', ',') + (percent ? '%' : ''));
   return (
+    <ChartView label={label} headers={['Mục', 'Giá trị']} rows={items.map(item => [<>{item.label}{item.note && <small>{item.note}</small>}</>, valueText(item.value)])}>
     <div className="bar-chart">
       {items.map(i => (
         <div className={`bar-row${!i.muted && i.value === best ? ' is-top' : ''}${i.muted ? ' is-muted' : ''}`} key={i.label}>
           <span>{i.label}{i.note && <small className="bar-note">{i.note}</small>}</span>
           <div className="bar-track"><div className="bar-value" style={{ width: `${Math.max(0, i.value / max * 100)}%` }} /></div>
-          <span>{format ? format(i.value) : percent ? (i.value * 100).toFixed(precision).replace('.', ',') + '%' : Number(i.value).toFixed(precision).replace('.', ',')}</span>
+          <span>{valueText(i.value)}</span>
         </div>
       ))}
     </div>
+    </ChartView>
   );
 }
 
 /**
  * One series over time as columns: total and best day above, first and last date below, the hovered day's value in the
- * header. Every value is also in a table under "Xem từng ngày".
+ * header. The chart menu can show the same series as a table.
  */
 // The value axis in short Vietnamese form ("1,2 Tr", "350 N").
 const compactNumber = new Intl.NumberFormat('vi-VN', { notation: 'compact', maximumFractionDigits: 1 });
 const compact = (value: number) => compactNumber.format(value);
 
-export function ColumnChart({ items, format, label }: { items: { label: string; value: number }[]; format: (value: number) => string; label: string }) {
+export function ChartBarGradient({ id }: { id: string }) {
+  return <linearGradient id={id} x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0%" className="chart-bar-start" />
+    <stop offset="100%" className="chart-bar-end" />
+  </linearGradient>;
+}
+
+export function ColumnChart({ items: days, format, label }: { items: { day: string; value: number }[]; format: (value: number) => string; label: string }) {
+  const gradient = useId();
   const [hover, setHover] = useState<number | null>(null);
-  if (!items.length) return null;
+  if (!days.length) return null;
+  const items = days.map(item => ({ ...item, label: formatDay(item.day) }));
   const max = Math.max(...items.map(i => i.value), 0.001);
   const total = items.reduce((sum, i) => sum + i.value, 0);
   const best = items.reduce((a, b) => (b.value > a.value ? b : a));
   const shown = hover === null ? null : items[hover];
   return (
+    <ChartView label={label} headers={['Ngày', label.split(' theo ngày')[0]]} rows={items.map(i => [i.label, format(i.value)])}>
     <figure className="column-chart">
       <div className="column-chart-summary" aria-live="polite">
         <div><span>Tổng {items.length} ngày</span><b>{format(total)}</b></div>
         <div><span>{shown ? shown.label : `Cao nhất · ${best.label}`}</span><b>{format(shown ? shown.value : best.value)}</b></div>
       </div>
-      {/* Drawn with Recharts (plan 2026-12-02-frontend-libraries): a muted grid, dates and a compact value axis, columns
-          in the accent's tint, the best day in lime and the hovered day in ink. Colours come from the CSS classes, since an
-          SVG fill attribute cannot read a CSS variable. The hovered day also shows in the summary above. */}
+      {/* The gradient follows the dashboard palette. The hovered day also shows in the summary above. */}
       <div className="column-chart-plot is-recharts" role="img" aria-label={`${label}: tổng ${format(total)}, cao nhất ${best.label} với ${format(best.value)}`}>
         <ResponsiveContainer width="100%" height="100%">
           <RBarChart data={items} margin={{ top: 4, right: 0, bottom: 0, left: 0 }} barCategoryGap="18%"
             onMouseMove={state => setHover(state?.activeTooltipIndex == null ? null : Number(state.activeTooltipIndex))} onMouseLeave={() => setHover(null)}>
+            <defs><ChartBarGradient id={gradient} /></defs>
             <CartesianGrid vertical={false} className="column-chart-grid" />
             <XAxis dataKey="label" tickLine={false} axisLine={false} minTickGap={24} interval="preserveStartEnd" tickMargin={8} />
             <YAxis tickLine={false} axisLine={false} width={48} tickFormatter={compact} domain={[0, (dataMax: number) => Math.max(dataMax, max)]} tickCount={4} />
@@ -448,18 +731,13 @@ export function ColumnChart({ items, format, label }: { items: { label: string; 
                 const index = bar.index ?? -1;
                 const cls = `column-chart-rect${items[index] === best ? ' is-best' : ''}${hover === index ? ' is-hover' : ''}`;
                 const height = Math.max(bar.height ?? 0, 2);
-                return <rect className={cls} x={bar.x} y={(bar.y ?? 0) + (bar.height ?? 0) - height} width={bar.width} height={height} rx={3} />;
+                return <rect className={cls} fill={`url(#${gradient})`} x={bar.x} y={(bar.y ?? 0) + (bar.height ?? 0) - height} width={bar.width} height={height} rx={3} />;
               }} />
           </RBarChart>
         </ResponsiveContainer>
       </div>
-      <details className="column-chart-table">
-        <summary>Xem từng ngày</summary>
-        {/* A head row like every other table of the site (25/11/2026): "Ngày" and what is counted ("Tương tác", "Doanh thu"). */}
-        <table><thead><tr><th scope="col">Ngày</th><th scope="col" className="num">{label.split(' theo ngày')[0]}</th></tr></thead>
-          <tbody>{items.map(i => <tr key={i.label}><th scope="row">{i.label}</th><td className="num">{format(i.value)}</td></tr>)}</tbody></table>
-      </details>
     </figure>
+    </ChartView>
   );
 }
 
@@ -515,6 +793,7 @@ export function Tabs({ tabs, label }: { tabs: TabDef[]; label: string }) {
     open(tabs[(next + tabs.length) % tabs.length].id, true);
   };
   const shown = tabs.find(t => t.id === current) ?? tabs[0];
+  useBreadcrumbTab('panel', shown && window.location.hash === '#' + shown.id ? shown.label : undefined);
   if (!shown) return null;
   return (
     <div className="admin-tabs">

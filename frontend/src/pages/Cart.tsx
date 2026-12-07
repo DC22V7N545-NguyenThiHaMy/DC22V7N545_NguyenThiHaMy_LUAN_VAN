@@ -6,15 +6,16 @@ import { useQuickView } from '../components/ProductDetail';
 import { Img } from '../components/Img';
 import { QuantityInput } from '../components/QuantityInput';
 import { useApp } from '../context';
-import { callName, formatTime, money, orderCode, PAYMENT_LABEL, priceNow } from '../format';
+import { formatTime, money, orderCode, PAYMENT_LABEL, priceNow } from '../format';
 import { useAsync } from '../hooks/useAsync';
 import { usePending } from '../hooks/usePending';
 import { usePageReady } from '../hooks/usePageReady';
 import { Icon } from '../icons';
 import { PaymentLogo } from '../components/PaymentLogo';
 import { VietQRCard } from '../components/VietQR';
-import { EMPTY_CART, type Address, type AddressBook, type Cart, type Order, type PlacedOrder, type ProductPage, type ShippingZone, type VoucherPreview } from '../types';
+import { EMPTY_CART, type Address, type AddressBook, type Cart, type Order, type PlacedOrder, type ProductPage, type ShippingZone, type User, type VoucherPreview } from '../types';
 import { addressLine } from '../addresses';
+import { orderStatusLabel } from '../orderStatuses';
 import { AuthPanel } from './Auth';
 
 /** Shipping is free from 999.000đ; otherwise the chosen province's zone, or the flat estimate before one is picked. */
@@ -42,7 +43,6 @@ function Summary({ cart, checkout = false, busy = false, voucher = null, zone }:
       {/* At checkout the discount line is always there, 0đ until a code applies. */}
       {checkout && <div className={discount ? 'summary-line discount' : 'summary-line'}><span>Giảm giá{voucher ? ` · mã ${voucher.code}${voucher.shipping_discount && !voucher.discount ? ' (phí vận chuyển)' : ''}` : ''}</span><span>{discount ? `−${money(discount)}` : money(0)}</span></div>}
       <div className="summary-line total"><span>Tổng cộng</span><span>{money(grandTotal(cart, voucher, zone))}</span></div>
-      {!checkout && <p className="voucher-hint"><Icon name="ticket" /> Mã giảm giá nhập ở bước đặt hàng</p>}
       {checkout ? (
         <>
           <p style={{ textAlign: 'left', marginBottom: 13 }}>Dự án học thuật: giao hàng mô phỏng. Chuyển khoản VietQR / payOS là giao dịch thật vào tài khoản đã cấu hình.</p>
@@ -69,8 +69,8 @@ function CheckoutSteps({ step }: { step: number }) {
 }
 
 /** Cart and checkout open as on 06/11: an eyebrow, a large title and what is in the bag. */
-function CheckoutHead({ label, title, note, mono = false }: { label: string; title: string; note: string; mono?: boolean }) {
-  return <div className="page-intro"><span className="small-label">{label}</span>{mono ? <h1 className="page-mono-title"><MonoTitle title={title} /></h1> : <h1>{title}</h1>}<p>{note}</p></div>;
+function CheckoutHead({ label, title, note, mono = false }: { label: string; title: string; note?: string; mono?: boolean }) {
+  return <div className="page-intro"><span className="small-label">{label}</span>{mono ? <h1 className="page-mono-title"><MonoTitle title={title} /></h1> : <h1>{title}</h1>}{note && <p>{note}</p>}</div>;
 }
 
 /** The steps centred on top of one framed box holding the two columns (owner's checkout spec, 03/12/2026). */
@@ -83,16 +83,6 @@ function CheckoutFrame({ step, layout, children }: { step: number; layout: 'cart
   );
 }
 
-/** What the payment state means for the shopper. "Paid" is only ever the server's word: payOS is read back from payOS
- *  (or its signed webhook), a transfer is confirmed by the shop when the money arrives. */
-function paymentNote(order: Order) {
-  if (order.payment_status === 'Đã thanh toán') return order.payment_method === 'payos' ? 'payOS đã xác nhận giao dịch với máy chủ của HỲ.MA.' : 'Cửa hàng đã nhận được tiền chuyển khoản.';
-  if (order.payment_method === 'cod') return 'Trả tiền mặt khi nhận hàng. Giao hàng mô phỏng (dự án học thuật).';
-  if (order.status === 'Đã hủy') return 'Đơn đã hủy nên không cần thanh toán.';
-  if (order.payment_status === 'Chờ xác nhận chuyển khoản') return 'Bạn đã báo chuyển khoản. Đơn chuyển sang “Đã thanh toán” khi cửa hàng nhận được tiền.';
-  return `Đơn chỉ chuyển sang “Đã thanh toán” khi máy chủ kiểm tra được giao dịch hợp lệ${order.pay_before ? `. Thanh toán trước ${formatTime(order.pay_before)}, quá hạn đơn tự hủy` : ''}.`;
-}
-
 /**
  * After the order (owner's checkout spec, 03/12/2026): the order as the server saved it (code, payment and its real
  * state, where it goes, what it costs) and a way to follow it. Opened at /thanh-toan?don=<id> right after ordering, and
@@ -100,13 +90,28 @@ function paymentNote(order: Order) {
  * are found (GET /orders reads the signed-in account).
  */
 function OrderConfirmation({ orderId, placed }: { orderId: number; placed: PlacedOrder | null }) {
-  const { user, toast } = useApp();
+  const { toast } = useApp();
   const { run, pending } = usePending();
-  const { data: orders, error, reload } = useAsync(() => api<Order[]>('/orders'), [orderId]);
+  const { data: orders, error, loading, reload } = useAsync(() => api<Order[]>('/orders'), [orderId]);
   const [reported, setReported] = useState(false);
+  const [vietqr, setVietqr] = useState(placed?.vietqr);
+  const [paymentError, setPaymentError] = useState(placed?.payment_error);
   const [transferError, setTransferError] = useState('');
   usePageReady(!!orders, '/thanh-toan?don=' + orderId);
   const order = orders?.find(o => o.id === orderId);
+
+  const openPayment = () => run('pay', async () => {
+    setPaymentError(undefined);
+    try {
+      if (placed?.payment_url) { window.location.assign(placed.payment_url); return; }
+      const result = await api<Pick<PlacedOrder, 'payment_url' | 'vietqr'>>(`/orders/${orderId}/pay`, { method: 'POST' });
+      if (result.payment_url) window.location.assign(result.payment_url);
+      if (result.vietqr) setVietqr(result.vietqr);
+    } catch (err) {
+      setPaymentError(errorMessage(err));
+      reload();
+    }
+  });
 
   const reportTransfer = () => run('transfer', async () => {
     setTransferError('');
@@ -128,31 +133,41 @@ function OrderConfirmation({ orderId, placed }: { orderId: number; placed: Place
   const subtotal = order.items.reduce((sum, i) => sum + i.unit_price * i.quantity, 0);
   const method = order.payment_method || 'cod';
   const paid = order.payment_status === 'Đã thanh toán';
-  const awaiting = method === 'vietqr' && order.payment_status === 'Chờ thanh toán' && order.status !== 'Đã hủy';
+  const cancelled = order.status === 'Đã hủy';
+  const awaiting = method !== 'cod' && order.payment_status === 'Chờ thanh toán' && !cancelled;
+  const verifying = order.payment_status === 'Chờ xác nhận chuyển khoản' && !cancelled;
+  const paymentBusy = loading || pending('pay') || pending('transfer');
   return (
     <section className="container page-space order-confirm">
-      <Breadcrumb label="Đặt hàng thành công" />
-      <CheckoutHead label="Cảm ơn bạn đã chọn HỲ.MA" title={`Một lựa chọn thật đẹp, ${callName(user) || 'bạn'}.`}
-        note={`Đơn hàng #${orderCode(order.id)} đã được ghi nhận lúc ${formatTime(order.created_at)}. Trạng thái: ${order.status}.`} />
+      <Breadcrumb label="Xác nhận đơn hàng" />
+      <CheckoutHead label="HỲ.MA" title={cancelled ? 'Đơn hàng đã hủy' : 'Đặt hàng thành công'}
+        note={`Đơn hàng #${orderCode(order.id)} đã được ghi nhận lúc ${formatTime(order.created_at)} · ${orderStatusLabel(order.status)}.`} />
       <CheckoutFrame step={3} layout="checkout-layout">
         <div className="confirm-details">
           <section className="checkout-card" aria-labelledby="confirm-payment-title">
             <h2 className="checkout-section-title" id="confirm-payment-title">Thanh toán</h2>
             <div className="confirm-payment">
               <PaymentLogo method={method} />
-              <span><b>{PAYMENT_LABEL[method]}</b><small>{paymentNote(order)}</small></span>
+              <span><b>{PAYMENT_LABEL[method]}</b>
+                {method === 'cod' && <small>Giao hàng mô phỏng</small>}
+                {awaiting && order.pay_before && <small>Hạn thanh toán: {formatTime(order.pay_before)}</small>}
+              </span>
               {/* Cash on delivery's state is its own name: no chip saying it twice. */}
-              {order.payment_status !== PAYMENT_LABEL[method] && <span className={paid ? 'confirm-status is-paid' : 'confirm-status'}>{order.payment_status}</span>}
+              {order.payment_status !== PAYMENT_LABEL[method] && <span role="status" className={paid ? 'confirm-status is-paid' : 'confirm-status'}>{order.payment_status}</span>}
             </div>
-            {awaiting && placed?.vietqr && !reported && <VietQRCard info={placed.vietqr} busy={pending('transfer')} onReported={() => void reportTransfer()} />}
-            {awaiting && !placed?.vietqr && <p className="form-hint">Mở mã QR chuyển khoản trong mục Đơn hàng.</p>}
+            {awaiting && vietqr && !reported && <VietQRCard info={vietqr} busy={paymentBusy} onReported={() => void reportTransfer()} />}
+            {(awaiting || verifying) && <div className="confirm-payment-actions">
+              {awaiting && !vietqr && !reported && <button type="button" className="button primary small" disabled={paymentBusy} onClick={() => void openPayment()}>
+                {pending('pay') ? 'Đang mở…' : method === 'payos' ? 'Thanh toán qua payOS' : 'Mở mã QR chuyển khoản'}
+              </button>}
+              <button type="button" className="button outline small" disabled={paymentBusy} onClick={reload}>{loading ? 'Đang cập nhật…' : 'Cập nhật trạng thái'}</button>
+            </div>}
             {transferError && <p className="form-error" role="alert">Chưa gửi được: {transferError} Bấm “Tôi đã chuyển khoản” để thử lại.</p>}
-            {placed?.payment_error && <p className="form-error" role="alert">{placed.payment_error}</p>}
+            {awaiting && paymentError && <p className="form-error" role="alert">{paymentError}</p>}
           </section>
           <section className="checkout-card" aria-labelledby="confirm-address-title">
-            <h2 className="checkout-section-title" id="confirm-address-title">Giao đến</h2>
+            <h2 className="checkout-section-title" id="confirm-address-title">Địa chỉ giao hàng</h2>
             <p className="confirm-address"><b>{order.full_name}</b> · {order.phone}<br />{order.address}</p>
-            {user && <p className="form-hint">Thông báo về đơn này gửi tới mục Thông báo và email tài khoản {user.email}.</p>}
           </section>
         </div>
         <aside className="order-summary">
@@ -183,7 +198,7 @@ function CartStarterPicks() {
   if (!data.items.length) return null;
   return (
     <section className="cart-picks" aria-labelledby="cart-picks-title">
-      <SectionHeading kicker="Gợi ý khám phá" title={<span id="cart-picks-title">Bắt đầu từ những thiết kế <em>được yêu thích</em></span>} href="/san-pham?sort=popular" label="Xem thêm" basis="Được quan tâm nhiều nhất · giống nhau với mọi người" />
+      <SectionHeading kicker="Gợi ý khám phá" title={<span id="cart-picks-title">Bắt đầu từ những thiết kế <em>được yêu thích</em></span>} href="/san-pham?sort=popular" label="Xem thêm" />
       <ProductGrid items={data.items} className="four-column" onQuick={openQuick} />
     </section>
   );
@@ -268,15 +283,26 @@ export function CartPage() {
 }
 
 export function CheckoutPage() {
-  const { user, setCart, toast, providers, go } = useApp();
+  const { user, go } = useApp();
   const { search } = useLocation();
-  // /thanh-toan?don=<id>: the confirmation of that order (right after ordering, or back from payOS).
   const confirmId = Number(new URLSearchParams(search).get('don')) || 0;
-  const { data: cart, error, reload } = useAsync(() => (user && !confirmId ? api<Cart>('/cart') : Promise.resolve(EMPTY_CART)), [user?.id, confirmId]);
+  const [placed, setPlaced] = useState<PlacedOrder | null>(null);
+  usePageReady(!user, '/thanh-toan');
+
+  if (!user) return <AuthPanel />;
+  if (confirmId) return <OrderConfirmation key={`${user.id}-${confirmId}`} orderId={confirmId} placed={placed?.id === confirmId ? placed : null} />;
+  return <CheckoutForm key={user.id} user={user} onPlaced={order => {
+    setPlaced(order);
+    go(`/thanh-toan?don=${order.id}`, { replace: true });
+  }} />;
+}
+
+function CheckoutForm({ user, onPlaced }: { user: User; onPlaced: (order: PlacedOrder) => void }) {
+  const { setCart, toast, providers } = useApp();
+  const { data: cart, error, reload } = useAsync(() => api<Cart>('/cart'), []);
   const { data: shipping, error: shippingError, reload: reloadShipping } = useAsync(() => api<{ free_from: number; zones: ShippingZone[] }>('/shipping/zones'), []);
   // Set the moment the order is sent and never cleared on success: a second submit (double click, Enter twice) is ignored.
   const placing = useRef(false);
-  const [placed, setPlaced] = useState<PlacedOrder | null>(null);
   const [formError, setFormError] = useState('');
   const [busy, setBusy] = useState(false);
   const [voucher, setVoucher] = useState<VoucherPreview | null>(null);
@@ -286,10 +312,10 @@ export function CheckoutPage() {
   const zone = shipping?.zones.find(z => z.provinces.includes(province));
   // Address book (plan 2026-12-03-account-addresses-returns-points, part A): the default address is filled in. If the
   // book cannot be read the form simply starts empty, as before.
-  const { data: book } = useAsync(() => (user && !confirmId ? api<AddressBook>('/addresses').catch(() => undefined) : Promise.resolve(undefined)), [user?.id, confirmId]);
+  const { data: book } = useAsync(() => api<AddressBook>('/addresses').catch(() => undefined), []);
   const [choice, setChoice] = useState('');  // '' until the book is read, then a saved address id or 'new'
   // A new address starts from the account's name and phone (plan 2026-12-03-account-small-apis); edits here stay with the order.
-  const [where, setWhere] = useState({ full_name: user?.full_name ?? '', phone: user?.phone ?? '', address: '' });
+  const [where, setWhere] = useState({ full_name: user.full_name, phone: user.phone ?? '', address: '' });
   function pick(a: Address) {
     setChoice(String(a.id));
     setWhere({ full_name: a.full_name, phone: a.phone, address: a.address });
@@ -299,7 +325,7 @@ export function CheckoutPage() {
     const saved = book?.addresses.find(a => String(a.id) === value);
     if (saved) { pick(saved); return; }
     setChoice('new');
-    setWhere({ full_name: user?.full_name ?? '', phone: user?.phone ?? '', address: '' });
+    setWhere({ full_name: user.full_name, phone: user.phone ?? '', address: '' });
     setProvince('');
   }
   // Changing a filled-in field makes it a new address (which may then be saved), without clearing what was typed.
@@ -311,7 +337,7 @@ export function CheckoutPage() {
     if (choice || !book) return;
     const first = book.addresses.find(a => a.is_default) ?? book.addresses[0];
     if (first) pick(first);
-    else { setChoice('new'); setWhere(w => ({ ...w, full_name: w.full_name || user?.full_name || '', phone: w.phone || user?.phone || '' })); }
+    else { setChoice('new'); setWhere(w => ({ ...w, full_name: w.full_name || user.full_name, phone: w.phone || user.phone || '' })); }
   }, [book]); // eslint-disable-line react-hooks/exhaustive-deps
 
   async function applyVoucher(text = code) {
@@ -326,11 +352,9 @@ export function CheckoutPage() {
   }
   // The shipping fee depends on the province, so an applied code is priced again when it changes.
   useEffect(() => { if (voucher) void applyVoucher(voucher.code); }, [province]); // eslint-disable-line react-hooks/exhaustive-deps
-  usePageReady(!confirmId && (!user || !!cart), '/thanh-toan');
-  useEffect(() => { if (cart && user && !confirmId) setCart(cart); }, [cart, user, setCart, confirmId]);
+  usePageReady(!!cart, '/thanh-toan');
+  useEffect(() => { if (cart) setCart(cart); }, [cart, setCart]);
 
-  if (!user) return <AuthPanel />;
-  if (confirmId) return <OrderConfirmation key={confirmId} orderId={confirmId} placed={placed?.id === confirmId ? placed : null} />;
   if (error) return <ErrorState error={error} onRetry={reload} />;
   if (!cart) return <PageLoading label="Đang tải đơn hàng của bạn…" />;
   if (!cart.items.length) {
@@ -348,13 +372,7 @@ export function CheckoutPage() {
       const order = await api<PlacedOrder>('/orders', { method: 'POST', body: { ...values, save_address: values.save_address === 'on', voucher_code: voucher?.code || '' } });
       setCart(EMPTY_CART);
       if (order.address_saved) toast('Đã lưu địa chỉ vào sổ địa chỉ.');
-      // payOS: the order is saved as "awaiting payment" and the shopper continues on the payOS page; the button stays
-      // locked while the browser leaves.
-      if (order.payment_url) { window.location.href = order.payment_url; return; }
-      // The confirmation has its own address, so a reload shows the same order instead of an empty checkout.
-      setPlaced(order);
-      setBusy(false);
-      go(`/thanh-toan?don=${order.id}`, { replace: true });
+      onPlaced(order);
     } catch (err) {
       // Failed: nothing was ordered (the server rolls back), the form keeps what was typed and can be sent again.
       placing.current = false;
@@ -367,7 +385,7 @@ export function CheckoutPage() {
   return (
     <section className="container page-space">
       <Breadcrumb label="Hoàn tất lựa chọn" />
-      <CheckoutHead label="Sắp thành của bạn" title="Một bước nữa thôi." note={`${cart.count} sản phẩm · ${money(grandTotal(cart, voucher, zone))}. Điền nơi nhận, chọn cách thanh toán rồi đặt hàng.`} />
+      <CheckoutHead label="Sắp thành của bạn" title="Một bước nữa thôi." />
       <CheckoutFrame step={2} layout="checkout-layout">
         <form id="checkout-form" onSubmit={submit}>
           <section className="checkout-card" aria-labelledby="checkout-address-title">
@@ -389,8 +407,7 @@ export function CheckoutPage() {
           {/* The account's e-mail, shown so the shopper knows where the order notices go; orders keep no e-mail of their own. */}
           <div className="field">
             <label htmlFor="checkout-email">Email</label>
-            <input id="checkout-email" type="email" value={user.email} readOnly aria-describedby="checkout-email-hint" />
-            <span className="form-hint" id="checkout-email-hint">Email của tài khoản đang đăng nhập, nơi nhận xác nhận và thông báo đơn hàng.</span>
+            <input id="checkout-email" type="email" value={user.email} readOnly />
           </div>
           <div className="field">
             <label htmlFor="checkout-province">Tỉnh / thành phố</label>
@@ -403,22 +420,22 @@ export function CheckoutPage() {
           </div>
           <div className="field"><label htmlFor="checkout-address">Địa chỉ nhận hàng</label><textarea id="checkout-address" name="address" value={where.address} onChange={event => typed('address', event.target.value)} placeholder="Số nhà, đường, phường/xã" required minLength={10} maxLength={500} autoComplete="street-address" /></div>
           {book && choice === 'new' && (book.addresses.length < book.limit
-            ? <label className="check-line" data-save-address><input type="checkbox" name="save_address" /><span>Lưu địa chỉ này vào sổ<small>Lần sau chọn lại nhanh ở bước này.</small></span></label>
+            ? <label className="check-line" data-save-address><input type="checkbox" name="save_address" /><span>Lưu địa chỉ này vào sổ</span></label>
             : <p className="form-hint">Sổ địa chỉ đã đủ {book.limit} địa chỉ nên địa chỉ này không được lưu thêm.</p>)}
           </section>
           <section className="checkout-card" aria-labelledby="checkout-payment-title">
           <h2 className="checkout-section-title" id="checkout-payment-title">Phương thức thanh toán</h2>
           <div className="payment-options">
-            <label className="payment-option"><input type="radio" name="payment_method" value="cod" defaultChecked /><PaymentLogo method="cod" /><span><b>Thanh toán khi nhận hàng (COD)</b><small>Trả tiền mặt khi nhận được đơn.</small></span></label>
+            <label className="payment-option"><input type="radio" name="payment_method" value="cod" defaultChecked /><PaymentLogo method="cod" /><span><b>Thanh toán khi nhận hàng (COD)</b></span></label>
             <label className={`payment-option ${providers.vietqr ? '' : 'disabled'}`.trim()}>
               <input type="radio" name="payment_method" value="vietqr" disabled={!providers.vietqr} />
               <PaymentLogo method="vietqr" />
-              <span><b>Chuyển khoản VietQR</b><small>{providers.vietqr ? 'Quét mã QR bằng ứng dụng ngân hàng; cửa hàng xác nhận khi nhận được tiền.' : 'Chưa cấu hình: thêm VIETQR_BANK và VIETQR_ACCOUNT_NO vào .env.'}</small></span>
+              <span><b>Chuyển khoản VietQR</b>{!providers.vietqr && <small>Chưa cấu hình</small>}</span>
             </label>
             <label className={`payment-option ${providers.payos ? '' : 'disabled'}`.trim()}>
               <input type="radio" name="payment_method" value="payos" disabled={!providers.payos} />
               <PaymentLogo method="payos" />
-              <span><b>payOS (QR ngân hàng, tự xác nhận)</b><small>{providers.payos ? 'Chuyển sang trang payOS; đơn được xác nhận tự động khi thanh toán xong.' : 'Chưa cấu hình: thêm khóa PAYOS_* vào .env.'}</small></span>
+              <span><b>payOS (QR ngân hàng)</b>{!providers.payos && <small>Chưa cấu hình</small>}</span>
             </label>
           </div>
           </section>
@@ -432,7 +449,6 @@ export function CheckoutPage() {
           </div>
           {voucher && <p className="voucher-ok"><Icon name="check" /> {voucher.description}</p>}
           {voucherError && <p className="form-error" role="alert">{voucherError}</p>}
-          <p className="form-hint">Mã minh họa: HYMA10 · CHAOBAN · FREESHIP</p>
           </section>
           <div className="form-error">{formError}</div>
         </form>

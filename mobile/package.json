@@ -1,0 +1,19 @@
+{
+  "name": "hyma-mobile",
+  "version": "1.0.0",
+  "private": true,
+  "description": "HỲ.MA Android app: a Capacitor shell around the shop served by the FastAPI server (plan .claude/plans/2026-12-06-android-app.md).",
+  "scripts": {
+    "www": "node scripts/prepare.js",
+    "sync": "node scripts/prepare.js && cap sync android",
+    "open": "cap open android",
+    "build:apk": "node scripts/build-apk.js"
+  },
+  "dependencies": {
+    "@capacitor/android": "9.1.0",
+    "@capacitor/core": "9.1.0"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "9.1.0"
+  }
+}

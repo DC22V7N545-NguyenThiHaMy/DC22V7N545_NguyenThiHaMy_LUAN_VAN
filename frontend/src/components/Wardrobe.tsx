@@ -59,7 +59,7 @@ export function RackStage({ products, onFail }: { products: Product[]; onFail: (
                   <A className="wardrobe-cta" href={`/san-pham/${front.item.id}`}>Xem chi tiết <Icon name="arrow" /></A>
                 </div>
               </>
-            ) : <p className="wardrobe-hint">Kéo để xoay vòng treo.</p>}
+            ) : <p role="status">Đang tải…</p>}
           </div>
           <button type="button" className="wardrobe-arrow" aria-label="Món tiếp theo" onClick={() => turn(-1)}><Icon name="arrow" /></button>
         </div>

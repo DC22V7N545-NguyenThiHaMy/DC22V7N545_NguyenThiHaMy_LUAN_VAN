@@ -31,7 +31,7 @@ describe('admin reports', () => {
     expect(r.cancelRate).toBeCloseTo(1 / 3);
     expect(r.delivered).toBe(1);
     expect(r.open).toBe(1);
-    expect(r.byStatus.map(s => s.count)).toEqual([1, 0, 1, 1]);
+    expect(r.byStatus.map(s => s.count)).toEqual([0, 1, 0, 0, 1, 0, 1]);
     expect(r.byPayment).toEqual([{ method: 'cod', count: 2 }, { method: 'vietqr', count: 0 }, { method: 'payos', count: 1 }]);
     expect(r.unitsPerOrder).toBe(1.5);
     expect(r.voucherShare).toBe(0.5);
@@ -64,6 +64,16 @@ describe('admin reports', () => {
     expect(payState(order(3, { status: 'Đã xác nhận', payment_method: 'vietqr', payment_status: 'Chờ xác nhận chuyển khoản' }))).toBe('waiting');
     expect(payState(order(4, { status: 'Đã hủy', payment_method: 'payos', payment_status: 'Chờ thanh toán' }))).toBe('void');
     expect(payState(order(5, { status: 'Đã hủy', payment_method: 'payos', payment_status: 'Đã thanh toán' }))).toBe('refund');
+  });
+
+  it('distinguishes expired or failed online payments from a manual cancellation and a later successful payment', () => {
+    const failed = { status: 'Thanh toán chưa thành công', note: 'payOS', created_at: '2026-12-07T01:00:00' };
+    const expired = { ...failed, status: 'Đã hủy', note: 'Quá hạn thanh toán 30 phút: đơn tự hủy.' };
+    const online = { payment_method: 'payos', payment_status: 'Chờ thanh toán' } as const;
+    expect(payState(order(1, { ...online, events: [failed] }))).toBe('failed');
+    expect(payState(order(2, { ...online, status: 'Đã hủy', events: [expired] }))).toBe('failed');
+    expect(payState(order(3, { ...online, status: 'Đã hủy', events: [{ ...expired, note: 'Khách hủy đơn' }] }))).toBe('void');
+    expect(payState(order(4, { ...online, payment_status: 'Đã thanh toán', events: [failed] }))).toBe('paid');
   });
 
   it('lists one row per size', () => {

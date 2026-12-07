@@ -2,13 +2,13 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { api, errorMessage } from '../../api';
 import { A, EmptyState, ErrorState, SectionLoading } from '../../components/common';
 import { useApp } from '../../context';
-import { categoryGroup, categoryTree, COLOR_CHOICES, formatDate, GENDERS, genderLabel, money, num, SEASONS, seasonLabel, STYLES } from '../../format';
+import { catalogCategoryColumns, categoryGroup, categoryTree, COLOR_CHOICES, formatDate, GENDERS, genderLabel, money, motionAllowed, num, SEASONS, seasonLabel, STYLES } from '../../format';
 import { Img } from '../../components/Img';
 import { useAsync } from '../../hooks/useAsync';
 import { usePageReady } from '../../hooks/usePageReady';
 import { Icon } from '../../icons';
 import type { Named, Product } from '../../types';
-import { AdminHead, ExportMenu, FilterTabs, IconAction, plain, ProductCell, Table, useFilterTab } from './adminUi';
+import { AdminHead, canDownload, FilterTabs, IconAction, plain, ProductCell, sortCell, sortDateCell, Table, useFilterTab } from './adminUi';
 import { CsvImport } from './Dataset';
 import { useSection } from './hooks';
 import { ReceiptForm, ReceiptsList } from './Stock';
@@ -49,11 +49,10 @@ function ArchivedProducts({ items, onChanged }: { items: ArchivedProduct[]; onCh
   if (!items.length) return <p className="admin-note">Chưa có thiết kế nào ngừng bán.</p>;
   return (
     <>
-      <p className="admin-note">Chỉ xóa vĩnh viễn được thiết kế chưa có đơn hàng, tương tác của khách, đánh giá hay lượt gợi ý (ví dụ tạo nhầm). Thiết kế đã có dữ liệu được giữ lại để không làm sai lịch sử đơn hàng và dữ liệu huấn luyện gợi ý.</p>
       <Table cards headers={['Sản phẩm', 'Danh mục', 'Giá bán', 'Dữ liệu liên quan', 'Thao tác']} searchLabel="Tìm sản phẩm đã ngừng bán" search={items.map(p => `${p.name} ${p.category} ${p.brand}`)} rows={items.map(p => {
         const used = usageText(p.usage);
         return [
-          <ProductCell thumbnail={p.thumbnail} name={p.name} />, p.category, money(p.price), used || 'Chưa có',
+          sortCell(p.name, <ProductCell thumbnail={p.thumbnail} name={p.name} />), sortCell(p.category), sortCell(p.price, money(p.price)), used || 'Chưa có',
           <><IconAction kind="restore" label="Bán lại" data-restore-product={p.id} onClick={() => restore(p)} />
             <IconAction kind="delete" label="Xóa vĩnh viễn" data-purge-product={p.id} disabled={!!used} reason={used ? `không xóa được vì đã có ${used}` : undefined} onClick={() => purge(p)} /></>,
         ];
@@ -125,7 +124,6 @@ function ExtraPhotos({ photos, onChange }: { photos: ExtraPhoto[]; onChange: (ph
           onChange={event => { add([...(event.currentTarget.files || [])]); event.currentTarget.value = ''; }} />
         <Icon name="plus" /> {photos.length >= MAX_EXTRA_PHOTOS ? 'Đã đủ 7 ảnh' : 'Thêm ảnh góc khác'}
       </label>
-      <p className="form-hint">Mặt sau, cận chất liệu, người mẫu mặc… Hiện ngay sau ảnh chính ở trang chi tiết, theo thứ tự trên. Ô còn trống sẽ tự dùng ảnh phóng to từ ảnh chính.</p>
       {note && <p className="form-hint extra-photos-note" role="status">{note}</p>}
     </div>
   );
@@ -157,7 +155,73 @@ function ProductForm({ product, onDone, codes = [] }: { product: (Product & { cl
   const totalStock = sizes.reduce((sum, size) => sum + (+stocks[size] || 0), 0);
   const off = +original > +price && +price > 0 ? Math.round((1 - +price / +original) * 100) : 0;
   const body = useRef<HTMLDivElement>(null);
-  const jump = (id: string) => body.current?.querySelector(`#${id}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  const jumpScroll = useRef<{ top: number; distance: number } | null>(null);
+  const [activePart, setActivePart] = useState(FORM_PARTS[0][0]);
+  const jump = (id: string) => {
+    const part = body.current?.querySelector(`#${id}`);
+    if (!part) return;
+    const viewport = document.documentElement;
+    const headerHeight = document.querySelector<HTMLElement>('header.header')?.offsetHeight ?? 0;
+    const offset = part.getBoundingClientRect().top + window.scrollY - headerHeight - 16;
+    const top = Math.round(Math.max(0, Math.min(offset, viewport.scrollHeight - viewport.clientHeight)));
+    jumpScroll.current = { top, distance: Math.abs(window.scrollY - top) };
+    setActivePart(id);
+    window.scrollTo({ top, behavior: motionAllowed() ? 'smooth' : 'instant' });
+  };
+  useEffect(() => {
+    const formBody = body.current;
+    if (!formBody) return;
+    const parts = [...formBody.querySelectorAll<HTMLElement>(':scope > .form-section')].reverse();
+    const header = document.querySelector<HTMLElement>('header.header');
+    let frame = 0;
+    const update = () => {
+      frame = 0;
+      // Keep the clicked section selected during its scroll, including near the end of the page.
+      const jump = jumpScroll.current;
+      if (jump) {
+        const distance = Math.abs(window.scrollY - jump.top);
+        if (distance <= jump.distance) {
+          jump.distance = distance;
+          return;
+        }
+        jumpScroll.current = null;
+      }
+      const top = header?.offsetHeight ?? 0;
+      const focused = document.activeElement;
+      if (focused instanceof HTMLElement && formBody.contains(focused)) {
+        const part = focused.closest<HTMLElement>('.form-section');
+        const bounds = focused.getBoundingClientRect();
+        if (part && bounds.top >= top && bounds.bottom <= window.innerHeight) {
+          setActivePart(part.id);
+          return;
+        }
+      }
+      const viewport = document.documentElement;
+      // The last section may not reach the top before scrolling stops.
+      const atEnd = window.scrollY > 0 && window.scrollY + viewport.clientHeight >= viewport.scrollHeight - 2;
+      const part = atEnd ? parts[0] : parts.find(section => section.getBoundingClientRect().top <= top + 40);
+      setActivePart(part?.id ?? FORM_PARTS[0][0]);
+    };
+    const schedule = () => { if (!frame) frame = requestAnimationFrame(update); };
+    const finishScroll = () => {
+      if (jumpScroll.current && Math.abs(window.scrollY - jumpScroll.current.top) > 1) {
+        jumpScroll.current = null;
+        schedule();
+      }
+    };
+    const observer = new ResizeObserver(schedule);
+    observer.observe(formBody);
+    if (header) observer.observe(header);
+    window.addEventListener('scroll', schedule, { passive: true });
+    document.addEventListener('scrollend', finishScroll);
+    schedule();
+    return () => {
+      observer.disconnect();
+      window.removeEventListener('scroll', schedule);
+      document.removeEventListener('scrollend', finishScroll);
+      cancelAnimationFrame(frame);
+    };
+  }, []);
   // What the side preview shows while typing.
   const [name, setName] = useState(p?.name ?? '');
   const [categoryId, setCategoryId] = useState(p ? String(p.category_id) : '');
@@ -197,7 +261,13 @@ function ProductForm({ product, onDone, codes = [] }: { product: (Product & { cl
         <h1>{p ? 'Chỉnh sửa thiết kế' : 'Thêm thiết kế mới'}</h1>
       </header>
       <div className="product-form-page">
-      <div className="product-form-body" ref={body}>
+      <div className="product-form-body" ref={body} onFocus={event => {
+        const part = event.target.closest<HTMLElement>('.form-section');
+        if (part) {
+          jumpScroll.current = null;
+          setActivePart(part.id);
+        }
+      }}>
         <fieldset className="form-section" id="pf-co-ban"><legend><b>01</b>Thông tin cơ bản</legend>
           <div className="field"><label htmlFor="product-name">Tên thiết kế</label><input id="product-name" name="name" value={name} onChange={event => setName(event.target.value)} required minLength={3} maxLength={150} placeholder="Ví dụ: Váy caro đỏ buộc eo" /></div>
           <div className="field-row">
@@ -228,20 +298,18 @@ function ProductForm({ product, onDone, codes = [] }: { product: (Product & { cl
             <div className="field">
               <label htmlFor="product-season">Mùa</label>
               <select id="product-season" name="season" defaultValue={p?.season ?? 'Quanh năm'}>{SEASONS.map(v => <option key={v} value={v}>{seasonLabel(v)}</option>)}</select>
-              <p className="form-hint">Cho bộ lọc «Mùa» và bốn thẻ mùa ở trang chủ. Túi, ví, đồng hồ… thường là “Quanh năm”.</p>
             </div>
             <div className="field">
               <label htmlFor="product-design-code">Mã kiểu dáng</label>
               <input id="product-design-code" name="design_code" list="design-codes" defaultValue={p?.design_code ?? ''} maxLength={40} placeholder="Ví dụ: HADES-ETE-CLUB" autoComplete="off" />
               <datalist id="design-codes">{codes.map(c => <option key={c} value={c} />)}</datalist>
-              <p className="form-hint">Các màu của cùng kiểu dáng dùng chung mã này để khách chuyển màu ở trang sản phẩm. Để trống nếu chỉ có một màu.</p>
             </div>
           </div>
         </fieldset>
         <fieldset className="form-section" id="pf-mo-ta"><legend><b>03</b>Mô tả</legend>
           <div className="field"><label htmlFor="product-description">Mô tả tiếng Việt</label><textarea id="product-description" name="description" defaultValue={p?.description ?? ''} required minLength={10} maxLength={5000} rows={5} placeholder="Phom dáng, chất liệu, cách phối…" /></div>
           <div className="field"><label htmlFor="product-clip-text">Mô tả tiếng Anh cho CLIP (khuyến nghị)</label><textarea id="product-clip-text" name="clip_text" defaultValue={p?.clip_text ?? ''} maxLength={1000} rows={2} placeholder="A woman wearing a beige linen midi dress" />
-            <p className="form-hint">CLIP hiểu tiếng Anh tốt hơn; câu này giúp gợi ý và tìm bằng ảnh chính xác hơn.</p></div>
+            </div>
         </fieldset>
         <fieldset className="form-section" id="pf-hinh-anh"><legend><b>04</b>Hình ảnh</legend>
           <div className="field main-photo-field">
@@ -254,7 +322,7 @@ function ProductForm({ product, onDone, codes = [] }: { product: (Product & { cl
                     onChange={event => { const file = event.currentTarget.files?.[0]; setMainPreview(file ? URL.createObjectURL(file) : ''); setMainName(file?.name ?? ''); }} />
                   <Icon name="upload" /> {p || mainPreview ? 'Đổi ảnh chính' : 'Chọn ảnh chính'}
                 </label>
-                <p className="form-hint">{mainName ? `Ảnh mới: ${mainName}` : p ? 'Đang dùng ảnh hiện tại.' : 'Chưa chọn ảnh.'} JPG, PNG hoặc WebP, tối đa 5 MB. Ảnh này hiện ở danh sách, ô đầu trang sản phẩm và là ảnh CLIP dùng để gợi ý.</p>
+                <p className="form-hint">{mainName ? `Ảnh mới: ${mainName}` : p ? 'Ảnh hiện tại' : 'Chưa chọn ảnh.'}</p>
               </div>
             </div>
             <input type="hidden" name="thumbnail" defaultValue={p?.thumbnail ?? ''} />
@@ -273,9 +341,9 @@ function ProductForm({ product, onDone, codes = [] }: { product: (Product & { cl
               <span className="size-stock-total">Tổng <b>{totalStock}</b> sản phẩm</span>
             </div>
           )}
-          {p ? <p className="form-hint">Mỗi size giữ tồn kho riêng. Hàng mới về: dùng nút nhập hàng ở danh sách để ghi phiếu (ngày nhập, người nhập, giá nhập); các ô ở đây dùng để chỉnh khi kiểm kê lệch.</p> : (
+          {!p && (
             <div className="field"><label htmlFor="product-cost">Giá nhập mỗi sản phẩm (đ)</label><input id="product-cost" type="number" name="cost_price" min={0} max={100000000} placeholder="Không bắt buộc" inputMode="numeric" />
-              <p className="form-hint">Tồn kho ban đầu được ghi thành phiếu “Nhập lần đầu”, người nhập là tài khoản đang đăng nhập.</p></div>
+              </div>
           )}
         </fieldset>
       </div>
@@ -291,11 +359,12 @@ function ProductForm({ product, onDone, codes = [] }: { product: (Product & { cl
           </div>
         </div>
         <nav className="product-form-parts" aria-label="Các phần của biểu mẫu">
-          {FORM_PARTS.map(([id, label], i) => <button key={id} type="button" onClick={() => jump(id)}><b>0{i + 1}</b>{label}</button>)}
+          {FORM_PARTS.map(([id, label], i) => <button key={id} type="button" aria-controls={id}
+            aria-current={id === activePart ? 'location' : undefined} onClick={() => jump(id)}><b>0{i + 1}</b>{label}</button>)}
         </nav>
         <div className="form-error" role={error ? 'alert' : undefined}>{error}</div>
-        <button type="submit" className="button primary wide" disabled={busy} aria-busy={busy || undefined}>{busy ? 'Đang lưu…' : p ? 'Lưu thay đổi' : 'Thêm thiết kế'} <Icon name="check" /></button>
-        <button type="button" className="button outline wide" onClick={onDone}>Hủy</button>
+        <button type="submit" className={`button primary wide${p ? ' form-save' : ''}`} disabled={busy} aria-busy={busy || undefined}>{busy ? 'Đang lưu…' : p ? 'Lưu thay đổi' : 'Thêm thiết kế'} <Icon name="check" /></button>
+        <button type="button" className="button outline wide form-cancel" onClick={onDone}>Hủy</button>
       </aside>
       </div>
     </form>
@@ -334,7 +403,7 @@ const hasSizeOut = (p: Product) => p.stock > 0 && p.variants.some(v => !v.stock)
 const stockCell = (stock: number) => (stock > LOW_STOCK ? stock : <span className={`stock-pill${stock ? '' : ' is-out'}`}>{stock ? `Còn ${stock}` : 'Hết hàng'}</span>);
 
 export function ProductsSection() {
-  const { showModal, closeModal, toast, go } = useApp();
+  const { user, showModal, closeModal, toast, go } = useApp();
   const tab = useFilterTab('tat-ca');
   const [filters, setFilters] = useState<ProductFilters>(NO_FILTERS);
   const [query, setQuery] = useState('');
@@ -377,16 +446,13 @@ export function ProductsSection() {
     </>, true);
   return (
     <>
-      <AdminHead title="Sản phẩm" description={`${all.length} sản phẩm đang bán`} action={
-        // Import / Export (owner, 03/12/2026): the CSV import of the data page in a dialog, and the files to download.
+      <AdminHead title="Sản phẩm" detail={`${all.length} sản phẩm`} excel={tab === 'phieu-nhap' ? false : { ...filters, q: query.trim().slice(0, 200), low: LOW_STOCK }} action={
         <div className="admin-head-actions">
+          {tab === 'tat-ca' && !filtered && canDownload(user, 'products') &&
+            <a className="button outline small" href="/api/admin/export/products" title="Gồm cả sản phẩm đã ngừng bán" download>Tải CSV</a>}
           <button type="button" className="button outline small" data-action="admin-import-products" onClick={() => showModal(<CsvImport onAdded={reloadBoth} />, false, 'Nhập sản phẩm từ CSV')}>
             <Icon name="upload" /> Import CSV
           </button>
-          <ExportMenu files={[
-            { href: '/api/admin/export/products', label: 'Sản phẩm (CSV)', hint: 'Mọi sản phẩm, mở được bằng Excel; để xem, không dùng để nhập lại' },
-            { href: '/api/admin/report.xlsx?days=30', label: 'Báo cáo Excel (.xlsx)', hint: 'Tổng hợp 30 ngày và toàn bộ bảng, có trang Sản phẩm' },
-          ]} />
           <button className="button primary small" data-action="admin-add-product" onClick={() => edit(null)}><Icon name="plus" /> Thêm sản phẩm</button>
         </div>} />
       <FilterTabs label="Lọc sản phẩm" current={tab} tabs={[{ key: 'tat-ca', label: 'Tất cả', count: all.length }, { key: 'sap-het', label: `Sắp hết hàng (≤ ${LOW_STOCK})`, count: low.length, urgent: true },
@@ -414,13 +480,12 @@ export function ProductsSection() {
         {filterSelect('clip', 'CLIP', CLIP_STATES)}
         </div>
       </div>
-      {tab === 'het-size' && sizeOut.length > 0 && <p className="admin-note">Các thiết kế này còn hàng nhưng có size đã hết (gạch ngang ở cột Biến thể): khách không chọn được size đó. Bấm nút nhập hàng ở mỗi dòng để nhập thêm.</p>}
-      {tab === 'clip' && stale.length > 0 && <p className="admin-note">Ảnh, mô tả hoặc mô hình của các thiết kế này đã đổi (hoặc chưa từng tạo đặc trưng). Cập nhật ở trang <A href="/quan-tri/ai">Mô hình gợi ý</A>; tác vụ chạy nền, không ảnh hưởng mua hàng.</p>}
       <Table cards key={tab + JSON.stringify(filters) + query} empty={filtered ? 'Không có sản phẩm nào khớp bộ lọc. Bấm nút xóa bộ lọc (phễu gạch chéo) cạnh số sản phẩm để xem lại tất cả.' : undefined} headers={['Sản phẩm', 'Trạng thái', 'Giá bán', 'Tồn kho', 'Biến thể', 'Nhập gần nhất', 'CLIP', 'Thao tác']} rows={products.map(p => [
         // Category and season read as the product's second line (unslop, 02/12/2026), not as two narrow columns that wrapped.
-        <ProductCell thumbnail={p.thumbnail} name={p.name} meta={[p.category, p.season].filter(Boolean).join(' · ')} />, saleStatus(p), money(p.price), stockCell(p.stock), sizesCell(p.variants),
-        p.last_receipt ? <span className="last-receipt">{formatDate(p.last_receipt.received_at)}<small>{p.last_receipt.by}</small></span> : '—',
-        <span className={`status-pill ${p.embedding === 'ok' ? 'completed' : p.embedding === 'stale' ? 'warning' : ''}`.trim()}>{p.embedding === 'ok' ? 'Hợp lệ' : p.embedding === 'stale' ? 'Đã cũ' : 'Chưa tạo'}</span>,
+        sortCell(p.name, <ProductCell thumbnail={p.thumbnail} name={p.name} meta={[p.category, p.season].filter(Boolean).join(' · ')} />),
+        saleStatus(p), sortCell(p.price, money(p.price)), sortCell(p.stock, stockCell(p.stock)), sizesCell(p.variants),
+        sortDateCell(p.last_receipt?.received_at, p.last_receipt ? <span className="last-receipt">{formatDate(p.last_receipt.received_at)}<small>{p.last_receipt.by}</small></span> : '—'),
+        sortCell(embeddingLabel(p.embedding), <span className={`status-pill ${p.embedding === 'ok' ? 'completed' : p.embedding === 'stale' ? 'warning' : ''}`.trim()}>{embeddingLabel(p.embedding)}</span>),
         <><IconAction kind="receive" label="Nhập hàng" data-receive-product={p.id} disabled={!p.variants.length} reason={p.variants.length ? undefined : 'chưa có size nào'} onClick={() => receive(p)} />
           <IconAction kind="edit" label="Chỉnh sửa" data-edit-product={p.id} onClick={() => edit(p)} />
           <IconAction kind="archive" label="Ngừng bán" data-archive-product={p.id} onClick={() => archive(p.id)} />
@@ -477,20 +542,21 @@ function TaxonomyForm({ kind, item, list, onSaved }: { kind: string; item: Named
         )}
         <div className="field"><label htmlFor="taxonomy-description">Mô tả</label><textarea id="taxonomy-description" name="description" maxLength={1000} defaultValue={item?.description || ''} /></div>
         <div className="form-error">{error}</div>
-        <button type="submit" className="button primary wide" disabled={busy}>Lưu thay đổi <Icon name="check" /></button>
+        <button type="submit" className="button primary wide form-save" disabled={busy}>Lưu thay đổi <Icon name="check" /></button>
       </form>
     </>
   );
 }
 
 /** On sale, running low (at most 5 left, the dashboard's limit), sold out, or with some sizes sold out. */
-function saleStatus(p: { stock: number; variants: { stock: number }[] }) {
-  if (!p.stock) return <span className="status-pill failed">Hết hàng</span>;
-  // Low stock and a missing size are warnings (amber), not work in progress (unslop, 02/12/2026).
-  if (p.stock <= 5) return <span className="status-pill warning">Sắp hết</span>;
-  if (p.variants.some(v => !v.stock)) return <span className="status-pill warning">Thiếu size</span>;
-  return <span className="status-pill completed">Đang bán</span>;
+function saleStatus(p: Product) {
+  const [label, tone] = !p.stock ? ['Hết hàng', 'failed']
+    : p.stock <= LOW_STOCK ? ['Sắp hết', 'warning']
+    : hasSizeOut(p) ? ['Thiếu size', 'warning']
+    : ['Đang bán', 'completed'];
+  return sortCell(label, <span className={`status-pill ${tone}`}>{label}</span>);
 }
+const embeddingLabel = (state?: string) => state === 'ok' ? 'Hợp lệ' : state === 'stale' ? 'Đã cũ' : 'Chưa tạo';
 
 const GROUP_NAMES: Record<string, string> = { top: 'Áo', outer: 'Áo khoác', bottom: 'Quần', skirt: 'Chân váy', dress: 'Đầm & váy', set: 'Set đồ', shoes: 'Giày', accessory: 'Túi & phụ kiện', other: 'Khác' };
 /** Up to two letters of a brand: the first letter of its first two words. */
@@ -510,12 +576,13 @@ export function TaxonomySection({ section }: { section: 'danh-muc' | 'thuong-hie
     const photos = onSale.reduce((m, p) => m.set(key(p), [...(m.get(key(p)) ?? []), p.thumbnail].slice(0, 3)), new Map<number, string[]>());
     return { list, live: tally(onSale), off: tally(offSale), photos };
   });
-  // The tree's pick: 0 = every category, -1 = the ones with no group, else a parent's id.
-  const [group, setGroup] = useState(0);
+  // A category picked in the tree narrows the table and its Excel export.
+  const [pickedCategory, setGroup] = useState(0);
   const tab = useFilterTab('tat-ca');
   const items = data?.list;
   if (error) return <ErrorState error={error} onRetry={reload} />;
   if (!items) return <SectionLoading />;
+  const group = items.some(item => item.id === pickedCategory) ? pickedCategory : 0;
   const form = (item: Named | null) => showModal(<TaxonomyForm kind={kind} item={item} list={items} onSaved={reload} />, true);
   const uses = (t: Named) => (data?.live.get(t.id) ?? 0) + (data?.off.get(t.id) ?? 0);
   const usedBy = (t: Named) => {
@@ -535,13 +602,10 @@ export function TaxonomySection({ section }: { section: 'danh-muc' | 'thuong-hie
     </>, true);
   return (
     <>
-      <AdminHead title={section === 'danh-muc' ? 'Danh mục' : 'Thương hiệu'} description={`${items.length} ${section === 'danh-muc' ? 'danh mục' : 'thương hiệu'} đang được quản lý`}
+      <AdminHead title={section === 'danh-muc' ? 'Danh mục' : 'Thương hiệu'} detail={`${items.length} ${section === 'danh-muc' ? 'danh mục' : 'thương hiệu'}`} excel={{ group }}
         action={<button className="button primary small" data-add-taxonomy={kind} onClick={() => form(null)}><Icon name="plus" /> Thêm {noun}</button>} />
       {section === 'danh-muc' ? (() => {
-        // A real tree since plan 2026-12-05-admin-l2-categories-collections: parents in bold with their children under
-        // them, in the side tree and in the table. Picking a parent in the tree shows it with its children; the tabs
-        // (the sidebar's "Danh mục cha", "Danh mục con") pick a level. The "Nhóm" column is still the kind of garment,
-        // which places the category in the shop's menu.
+        // The folders mirror the storefront menu. The table's levels still describe saved parent-child relationships.
         const kindOf = (t: Named) => categoryGroup(t.name) ?? 'other';
         const childrenOf = (t: Named) => items.filter(c => c.parent_id === t.id);
         const parents = items.filter(t => !t.parent_id && childrenOf(t).length);
@@ -550,38 +614,37 @@ export function TaxonomySection({ section }: { section: 'danh-muc' | 'thuong-hie
           'tat-ca': () => true, cha: t => !t.parent_id && childrenOf(t).length > 0, con: t => !!t.parent_id, 'doc-lap': t => !t.parent_id && !childrenOf(t).length,
         };
         const level = levels[tab] ? tab : 'tat-ca';
-        const inGroup = (t: Named) => !group || (group === -1 ? loose.includes(t) : t.id === group || t.parent_id === group);
+        const inGroup = (t: Named) => !group || t.id === group || t.parent_id === group;
         const rows = categoryTree(items).filter(({ item }) => inGroup(item) && levels[level](item));
         const parentName = (t: Named) => items.find(c => c.id === t.parent_id)?.name ?? '—';
-        // Every count in the tree is a number of designs; a parent's takes its children's.
-        const designs = (list: Named[]) => num(list.reduce((sum, t) => sum + uses(t), 0));
-        const pick = (id: number) => (event: { preventDefault: () => void }) => { event.preventDefault(); setGroup(group === id ? 0 : id); };
+        const columns = catalogCategoryColumns(items);
+        const unlisted = items.filter(t => !categoryGroup(t.name));
+        const node = (category: Named, icon: 'folder' | 'corner-down-right') => (
+          <button type="button" className={`taxonomy-tree-node${icon === 'folder' ? ' is-folder' : ''}`} aria-pressed={group === category.id}
+            data-tree-category={category.id} data-tree-parent={childrenOf(category).length ? category.id : undefined}
+            onClick={() => setGroup(group === category.id ? 0 : category.id)}>
+            <Icon name={icon} /><span>{category.name}</span>
+          </button>
+        );
         return (
           <>
             <FilterTabs label="Cấp danh mục" current={level} tabs={[
               { key: 'tat-ca', label: 'Tất cả', count: items.length }, { key: 'cha', label: 'Danh mục cha', count: parents.length },
-              { key: 'con', label: 'Danh mục con', count: items.filter(t => t.parent_id).length }, { key: 'doc-lap', label: 'Chưa có nhóm', count: loose.length },
+              { key: 'con', label: 'Danh mục con', count: items.filter(t => t.parent_id).length }, { key: 'doc-lap', label: 'Danh mục độc lập', count: loose.length },
             ]} />
-            {!parents.length && <p className="admin-note">Chưa có danh mục cha. Sửa một danh mục và chọn “Danh mục cha” để gom thành cây, ví dụ Áo thun, Áo sơ mi vào Áo. Khách lọc theo danh mục cha sẽ thấy cả sản phẩm của các danh mục con.</p>}
             <div className="taxonomy-tree-layout">
-              <nav className="taxonomy-tree" aria-label="Cây danh mục">
-                <button type="button" aria-pressed={!group} onClick={() => setGroup(0)}><span>Tất cả</span><small>{designs(items)}</small></button>
-                {parents.map(p => (
-                  <details key={p.id} open={group === p.id || !group}>
-                    <summary>
-                      <button type="button" aria-pressed={group === p.id} data-tree-parent={p.id} onClick={pick(p.id)}><span>{p.name}</span><small>{designs([p, ...childrenOf(p)])}</small></button>
-                    </summary>
-                    <ul>{childrenOf(p).map(t => <li key={t.id}><span>{t.name}</span><small>{num(uses(t))}</small></li>)}</ul>
+              <nav className="taxonomy-tree" aria-labelledby="taxonomy-tree-heading">
+                <div className="taxonomy-tree-head">
+                  <h2 id="taxonomy-tree-heading">Cây danh mục sản phẩm</h2>
+                  {group > 0 && <button type="button" className="taxonomy-tree-clear" onClick={() => setGroup(0)}>Bỏ lọc</button>}
+                </div>
+                {columns.map(column => (
+                  <details key={column.title} open>
+                    <summary className="taxonomy-tree-node is-folder"><Icon name="folder" /><span>{column.title}</span></summary>
+                    <ul>{column.items.map(item => <li key={item.id}>{node(item, 'corner-down-right')}</li>)}</ul>
                   </details>
                 ))}
-                {loose.length > 0 && (
-                  <details open={group === -1 || !group}>
-                    <summary>
-                      <button type="button" aria-pressed={group === -1} onClick={pick(-1)}><span>Chưa có nhóm</span><small>{designs(loose)}</small></button>
-                    </summary>
-                    <ul>{loose.map(t => <li key={t.id}><span>{t.name}</span><small>{num(uses(t))}</small></li>)}</ul>
-                  </details>
-                )}
+                {unlisted.map(item => <div key={item.id}>{node(item, 'folder')}</div>)}
               </nav>
               <div>
                 {/* Name first, so on a phone each category becomes a card titled by its name (owner, 25/11/2026). */}
@@ -590,8 +653,8 @@ export function TaxonomySection({ section }: { section: 'danh-muc' | 'thuong-hie
                   const kids = childrenOf(t).length;
                   const blocked = uses(t) > 0 ? usedBy(t) : kids ? `đang có ${num(kids)} danh mục con` : '';
                   return [
-                    <span className={`taxonomy-name${depth ? ' is-child' : kids ? ' is-parent' : ''}`} data-category-row={t.id}>{t.name}</span>,
-                    depth ? parentName(t) : '—', GROUP_NAMES[kindOf(t)], num(uses(t)), t.description,
+                    sortCell(t.name, <span className={`taxonomy-name${depth ? ' is-child' : kids ? ' is-parent' : ''}`} data-category-row={t.id}>{t.name}</span>),
+                    sortCell(depth ? parentName(t) : null, depth ? parentName(t) : '—'), sortCell(GROUP_NAMES[kindOf(t)]), sortCell(uses(t), num(uses(t))), t.description,
                     <><IconAction kind="edit" label="Sửa" data-edit-taxonomy={t.id} data-kind={kind} onClick={() => form(t)} />
                       <IconAction kind="delete" label="Xóa" data-delete-taxonomy={t.id} data-kind={kind} disabled={!!blocked} reason={blocked || undefined} onClick={() => remove(t)} /></>,
                   ];

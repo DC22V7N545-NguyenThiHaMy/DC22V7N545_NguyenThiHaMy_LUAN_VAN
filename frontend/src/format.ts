@@ -68,6 +68,21 @@ export const categoryGroup = (name: string | null | undefined): CategoryGroup | 
   const clean = (name || '').toLowerCase().split(/\s+/).filter(Boolean).join(' ');
   return CATEGORY_GROUPS.find(([, starts]) => starts.some(start => clean.startsWith(start)))?.[0] ?? null;
 };
+
+const CATALOG_COLUMNS: [title: string, groups: CategoryGroup[], href: string, all?: string][] = [
+  ['Áo', ['top', 'outer'], '/san-pham?group=top,outer', 'Tất cả áo'],
+  ['Quần', ['bottom'], '/san-pham?group=bottom', 'Tất cả quần'],
+  ['Đầm & váy', ['dress', 'skirt', 'set'], '/san-pham?group=dress,skirt,set', 'Tất cả đầm & váy'],
+  ['Giày, túi & phụ kiện', ['shoes', 'accessory'], `/san-pham?gender=${encodeURIComponent('Phụ kiện')}`],
+];
+
+/** The storefront's display groups and their order, independent of the saved category hierarchy. */
+export function catalogCategoryColumns<T extends { name: string }>(categories: T[]) {
+  return CATALOG_COLUMNS.map(([title, groups, href, all]) => ({
+    title, href, all,
+    items: groups.flatMap(group => categories.filter(c => categoryGroup(c.name) === group)),
+  })).filter(col => col.items.length);
+}
 /**
  * Categories in tree order (plan 2026-12-05-admin-l2-categories-collections): each top-level one, then its children,
  * keeping the list's order. Two levels only; a child whose parent is not in the list is shown at the top level.

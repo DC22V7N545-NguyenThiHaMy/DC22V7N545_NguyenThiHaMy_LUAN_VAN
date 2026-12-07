@@ -40,8 +40,8 @@ def delivered_order(client, lines, voucher=None, shopper='myy@hyma.vn'):
     assert placed.status_code == 201, placed.text
     order_id = placed.json()['id']
     login(client, 'admin@hyma.vn')
-    assert client.patch(f'/api/admin/orders/{order_id}', json={'status': 'Đang giao'}).status_code == 200
-    assert client.patch(f'/api/admin/orders/{order_id}', json={'status': 'Đã giao'}).status_code == 200
+    for status in ('Đã xác nhận', 'Đang chuẩn bị', 'Đang giao', 'Đã giao'):
+        assert client.patch(f'/api/admin/orders/{order_id}', json={'status': status}).status_code == 200
     login(client, shopper)
     return next(o for o in client.get('/api/orders').json() if o['id'] == order_id)
 
@@ -94,6 +94,9 @@ def test_delivery_adds_points_once_and_a_refund_takes_them_back(client):
         assert client.patch(f'/api/admin/returns/{request["id"]}', json={'status': 'Đã đổi hàng'}).status_code == 409
         refunded = client.patch(f'/api/admin/returns/{request["id"]}', json={'status': 'Đã hoàn tiền'})
         assert refunded.status_code == 200 and refunded.json()['status'] == 'Đã hoàn tiền' and refunded.json()['next'] == []
+        detail = next(o for o in client.get('/api/admin/orders').json() if o['id'] == order['id'])
+        assert detail['status'] == 'Đã giao' and detail['payment_status'] == 'Đã thanh toán'
+        assert detail['return_requests'] == [{'id': request['id'], 'status': 'Đã hoàn tiền'}] and detail['events'][-1]['kind'] == 'return'
         listed = next(r for r in client.get('/api/admin/returns').json() if r['id'] == request['id'])
         assert listed['customer'] and listed['email'] == 'myy@hyma.vn' and listed['simulated_refund'] is True
         assert any(a['summary'].startswith(f'Đổi trả #{request["id"]}') for a in client.get('/api/admin/audit').json())
@@ -225,7 +228,7 @@ def test_members_tiers_manual_points_and_permissions(client):
     assert client.get(f'/api/admin/members/{admin_id}/points').status_code == 404
     assert any('điểm thưởng' in a['summary'] for a in client.get('/api/admin/audit').json())
 
-    # Permissions: Khách hàng opens members, not returns; Bán hàng the other way round.
+    # Older staff grants cannot open either admin page.
     with SessionLocal() as db:
         roles = [StaffRole(name=f'Vai trò thử {key}', permissions=json.dumps([key])) for key in ('khach-hang', 'ban-hang')]
         db.add_all(roles); db.flush()
@@ -234,9 +237,9 @@ def test_members_tiers_manual_points_and_permissions(client):
         db.commit()
     try:
         login(client, 'cskh-diem@hyma.vn')
-        assert client.get('/api/admin/members').status_code == 200 and client.get('/api/admin/returns').status_code == 403
+        assert client.get('/api/admin/members').status_code == 403 and client.get('/api/admin/returns').status_code == 403
         login(client, 'banhang-doitra@hyma.vn')
-        assert client.get('/api/admin/returns').status_code == 200 and client.get('/api/admin/members').status_code == 403
+        assert client.get('/api/admin/returns').status_code == 403 and client.get('/api/admin/members').status_code == 403
         assert client.post(f'/api/admin/members/{me["id"]}/points', json={'change': 5, 'reason': 'Không được phép'}).status_code == 403
         login(client, 'myy@hyma.vn')
         assert client.get('/api/admin/returns').status_code == 403

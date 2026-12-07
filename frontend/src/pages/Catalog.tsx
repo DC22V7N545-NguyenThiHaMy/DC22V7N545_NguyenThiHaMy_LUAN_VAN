@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, type FormEvent }
 import { useLocation } from 'react-router';
 import { api } from '../api';
 import { ClothesLine, lineTitle } from '../components/ClothesLine';
-import { hasPolaroidBoard, PolaroidBoard } from '../components/PolaroidBoard';
+import { hasCategoryBoard, hasPolaroidBoard, PolaroidBoard } from '../components/PolaroidBoard';
 import { Breadcrumb, EmptyState, ErrorState, MonoTitle, PageLoading, ProductGrid } from '../components/common';
 import { useQuickView } from '../components/ProductDetail';
 import { useApp } from '../context';
@@ -30,51 +30,36 @@ function DensityIcon({ dense }: { dense: boolean }) {
   );
 }
 
-interface PageHead { title: string; motto: string; text: string }
+interface PageHead { title: string; motto: string }
 
-/**
- * Title, motto and one line for the catalog head, chosen from the filters (owner's request, 21/11/2026: every page its
- * own words). The first filter that has its own page wins: search, audience, season, category, style, sale, then order.
- */
-/** The whole catalog's title; any other title (a category, a season, a style, a sort, a search) is also the breadcrumb's last
- *  step (unslop, 01/12/2026). Collection titles match their names in the "Bộ sưu tập" menu. */
 const ALL_TITLE = 'Khám phá mọi thiết kế';
-/** What each style page holds, in plain words (they all used to say the same line). */
-const STYLE_TEXT: Record<string, string> = {
-  'Nữ tính': 'Đầm, chân váy và áo kiểu với bèo, nơ, hoa nhí và gam màu dịu.',
-  'Thanh lịch': 'Sơ mi, blazer, đầm suông và quần tây đường cắt gọn, màu trung tính.',
-  'Tối giản': 'Phom đơn giản, ít chi tiết, màu trơn dễ phối với nhau.',
-  'Năng động': 'Áo thun, hoodie, quần short và giày thể thao để mặc suốt ngày dài.',
-  'Đường phố': 'Áo in đồ họa, jeans ống rộng và phom oversize.',
-  'Cổ điển': 'Caro, chấm bi, len dệt và những phom dáng của các thập niên trước.',
-};
-function pageHead(params: URLSearchParams, categoryName?: string, categoryText?: string): PageHead {
+
+function pageHead(params: URLSearchParams, categoryName?: string): PageHead {
   const q = params.get('q');
-  if (q) return { title: `Kết quả cho “${q}”`, motto: 'Bạn gọi tên, HỲ.MA tìm', text: 'Có dấu hay không dấu đều hiểu. Thêm một màu hoặc chất liệu, như “đầm đỏ”, để tìm trúng hơn.' };
+  if (q) return { title: `Kết quả cho “${q}”`, motto: 'Bạn gọi tên, HỲ.MA tìm' };
   switch (params.get('gender') || '') {
-    case 'Nữ': return { title: 'Nét riêng của nàng', motto: 'Dịu dàng là lựa chọn, không phải giới hạn', text: 'Những đường may ôm lấy dáng người, để bạn bước ra ngoài với phiên bản mình thích nhất.' };
-    case 'Phụ kiện': return { title: 'Chi tiết làm nên khác biệt', motto: 'Chi tiết nhỏ, dấu ấn lớn', text: 'Một chiếc túi, một đôi giày, một điểm sáng nơi cổ tay. Đủ để cả bộ đồ nói khác đi.' };
+    case 'Nữ': return { title: 'Nét riêng của nàng', motto: 'Dịu dàng là lựa chọn, không phải giới hạn' };
+    case 'Phụ kiện': return { title: 'Chi tiết làm nên khác biệt', motto: 'Chi tiết nhỏ, dấu ấn lớn' };
   }
   switch (params.get('season') || '') {
-    case 'Xuân': return { title: 'Tủ đồ mùa xuân', motto: 'Mặc như một buổi sáng đầu xuân', text: 'Chất liệu nhẹ tênh, sắc màu tươi tắn, sẵn sàng cho mọi cuộc hẹn khi trời ấm dần.' };
-    case 'Hạ': return { title: 'Tủ đồ mùa hạ', motto: 'Nắng gắt, phong cách thì không', text: 'Vải mỏng, phom thoáng, gam màu mát mắt. Nhẹ nhõm từ sáng đến tối.' };
-    case 'Thu': return { title: 'Tủ đồ mùa thu', motto: 'Trầm một chút, sâu một chút', text: 'Gam màu đất và những lớp áo mỏng xếp tầng, vừa đủ ấm cho những chiều se gió.' };
-    case 'Đông': return { title: 'Tủ đồ mùa đông', motto: 'Ấm áp không có nghĩa là cồng kềnh', text: 'Áo khoác dáng chuẩn, len mềm và những lớp mặc giữ ấm mà vẫn thanh lịch.' };
-    case 'Quanh năm': return { title: 'Mặc đẹp quanh năm', motto: 'Những món không bao giờ lỗi mùa', text: 'Nền móng của mọi tủ đồ đẹp: dễ phối, bền dáng, mặc được suốt mười hai tháng.' };
+    case 'Xuân': return { title: 'Tủ đồ mùa xuân', motto: 'Mặc như một buổi sáng đầu xuân' };
+    case 'Hạ': return { title: 'Tủ đồ mùa hạ', motto: 'Nắng gắt, phong cách thì không' };
+    case 'Thu': return { title: 'Tủ đồ mùa thu', motto: 'Trầm một chút, sâu một chút' };
+    case 'Đông': return { title: 'Tủ đồ mùa đông', motto: 'Ấm áp không có nghĩa là cồng kềnh' };
+    case 'Quanh năm': return { title: 'Mặc đẹp quanh năm', motto: 'Những món không bao giờ lỗi mùa' };
   }
   const group = groupPageLabel(params.get('group') || '');
-  if (group && !params.get('category')) return { title: group, motto: 'Tuyển chọn kỹ, không chọn nhiều', text: `${group} của HỲ.MA trên một trang. Lọc theo size, màu hoặc mức giá để gặp đúng món của bạn.` };
-  // The category's own description (edited in the admin) when it has one (owner, 26/11/2026).
-  if (params.get('category') && categoryName) return { title: categoryName, motto: 'Tuyển chọn kỹ, không chọn nhiều', text: categoryText?.trim() || `Mọi thiết kế ${categoryName.toLowerCase()} của HỲ.MA. Lọc theo size, màu hoặc mức giá để gặp đúng món của bạn.` };
+  if (group && !params.get('category')) return { title: group, motto: 'Tuyển chọn kỹ, không chọn nhiều' };
+  if (params.get('category') && categoryName) return { title: categoryName, motto: 'Tuyển chọn kỹ, không chọn nhiều' };
   const style = params.get('style');
-  if (style) return { title: `Phong cách ${style.toLowerCase()}`, motto: 'Mặc điều bạn yêu, yêu điều bạn mặc', text: STYLE_TEXT[style] ?? `Các thiết kế phong cách ${style.toLowerCase()} của HỲ.MA. Lọc theo size, màu, mùa hoặc mức giá.` };
-  if (params.get('sale') === 'true') return { title: 'Đang ưu đãi', motto: 'Gu vẫn vậy, giá dễ thương hơn', text: 'Giá gốc gạch ngang ngay bên cạnh, để bạn thấy rõ mình tiết kiệm được bao nhiêu.' };
+  if (style) return { title: `Phong cách ${style.toLowerCase()}`, motto: 'Mặc điều bạn yêu, yêu điều bạn mặc' };
+  if (params.get('sale') === 'true') return { title: 'Đang ưu đãi', motto: 'Gu vẫn vậy, giá dễ thương hơn' };
   switch (params.get('sort')) {
-    case 'newest': return { title: 'Hàng mới về', motto: 'Vừa cập bến HỲ.MA', text: 'Những thiết kế mới nhất, món về sau cùng đứng đầu. Ghé sớm để là người chọn trước.' };
-    case 'bestselling': return { title: 'Bán chạy nhất', motto: 'Được chọn, rồi được chọn lại', text: 'Những thiết kế có nhiều lượt mua nhất trên HỲ.MA, xếp từ cao xuống thấp.' };
-    case 'popular': return { title: 'Được yêu thích nhất', motto: 'Nơi mọi ánh nhìn dừng lại', text: 'Xếp theo lượt xem, lượt thích, thêm vào giỏ và lượt mua trên HỲ.MA.' };
+    case 'newest': return { title: 'Hàng mới về', motto: 'Vừa cập bến HỲ.MA' };
+    case 'bestselling': return { title: 'Bán chạy nhất', motto: 'Được chọn, rồi được chọn lại' };
+    case 'popular': return { title: 'Được yêu thích nhất', motto: 'Nơi mọi ánh nhìn dừng lại' };
   }
-  return { title: ALL_TITLE, motto: 'Tuyển chọn Thu Đông 2026', text: 'Áo, quần, đầm, túi và giày của mùa Thu Đông 2026. Lọc theo size, màu, mùa hoặc mức giá.' };
+  return { title: ALL_TITLE, motto: 'Tuyển chọn Thu Đông 2026' };
 }
 
 export default function Catalog() {
@@ -83,7 +68,7 @@ export default function Catalog() {
   const openQuick = useQuickView();
   const params = new URLSearchParams(search);
   const category = categories.find(c => c.id === Number(params.get('category')));
-  const head = pageHead(params, category?.name, category?.description);
+  const head = pageHead(params, category?.name);
   const [filtersOpen, setFiltersOpen] = useState(false);
   // Clothing categories (not a search): the clothesline, then a plain edge-to-edge grid with its own bar (owner, 23/11/2026).
   const lineMode = !!(category && lineTitle(category.name) && !params.get('q'));
@@ -177,16 +162,18 @@ export default function Catalog() {
     const name = key === 'category' ? categories.find(c => c.id === +value)?.name
       : key === 'brand' ? brands.find(b => b.id === +value)?.name
       : key === 'max_price' ? 'Dưới ' + money(+value)
+      : key === 'min_price' ? 'Từ ' + money(+value)
       : key === 'season' ? seasonLabel(value)
       : key === 'group' ? groupPageLabel(value)
-      : key === 'sale' ? 'Đang ưu đãi' : value;  // the page's own title (unslop, 02/12/2026)
+      : key === 'sale' ? 'Đang ưu đãi'
+      : key === 'in_stock' ? 'Còn hàng' : value;
     return { key, label: name || value };
   });
 
   const onFilterChange = (event: FormEvent<HTMLFormElement>) => {
     const form = event.currentTarget;
     const values = Object.fromEntries(new FormData(form)) as Record<string, string>;
-    updateQuery({ ...values, sale: (form.elements.namedItem('sale') as HTMLInputElement | null)?.checked ? 'true' : '', page: '' });
+    updateQuery({ ...values, sale: values.sale || '', in_stock: values.in_stock || '', page: '' });
   };
 
   /** The bar: "Sắp xếp" with the order in capitals, the count in the middle, the filter drawer's button (phones) and two
@@ -207,7 +194,7 @@ export default function Catalog() {
     </div>
   );
   return (
-    <section className="container page-space catalog-page">
+    <section className="container page-space catalog-page" data-sale={params.get('sale') === 'true' ? 'true' : undefined}>
       {/* One name for this page across the shop: "Sản phẩm", as in the menu and on product pages; a category or group adds its name (unslop, 01/12/2026). */}
       <Breadcrumb label={head.title === ALL_TITLE ? 'Sản phẩm' : head.title} previous={head.title !== ALL_TITLE} />
       {/* Compact head (owner's request, 21/11/2026): the title on one line with the intro beside it, so the first screen
@@ -219,10 +206,12 @@ export default function Catalog() {
             (.catalog-page:has(.clothes-line) in editorial.css). */}
         {/* Every catalogue page since 26/11/2026 (group pages, offers, collections, search too), all at one size. */}
         <h1 className="catalog-serif-title"><MonoTitle title={head.title} /></h1>
-        <p><span className="catalog-intro-motto">{head.motto}</span>{head.text}</p>
+        <p><span className="catalog-intro-motto">{head.motto}</span></p>
       </div>
       {/* Clothing categories open with their clothesline (owner, 23/11/2026); not bags, shoes or accessories, not a search. */}
-      {lineMode && category && <ClothesLine categoryId={category.id} categoryName={category.name} />}
+      {/* "Đầm dự tiệc" and "Set đồ & Áo dài" open on the polaroid table of "Tất cả áo" instead (owner, 06/12/2026). */}
+      {lineMode && category && !hasCategoryBoard(category.name) && <ClothesLine categoryId={category.id} categoryName={category.name} />}
+      {category && hasCategoryBoard(category.name) && !q && <PolaroidBoard category={category} />}
       {/* The group pages (Tất cả áo / quần / đầm & váy, Túi & phụ kiện) open on a table of polaroids (owner's sample,
           28/11/2026); not while searching or filtering by category. */}
       {hasPolaroidBoard(group) && !q && !category && <PolaroidBoard group={group} />}
@@ -293,6 +282,7 @@ export default function Catalog() {
             </div>
             <button type="button" className="filter-clear" data-action="clear-filters" onClick={() => go('/san-pham')}>Xóa tất cả bộ lọc</button>
             <div className="filter-group"><label className="filter-option"><input name="sale" type="checkbox" value="true" defaultChecked={params.get('sale') === 'true'} /><span>Chỉ xem thiết kế ưu&nbsp;đãi</span></label></div>
+            <div className="filter-group"><label className="filter-option"><input name="in_stock" type="checkbox" value="true" defaultChecked={params.get('in_stock') === 'true'} /><span>Chỉ xem thiết kế còn hàng</span></label></div>
           </form>
           {/* Filters apply as soon as they change; the drawer's buttons close it or start over. */}
           <div className="filter-drawer-footer">
@@ -314,20 +304,8 @@ export default function Catalog() {
               }}>AI hiểu ý</button>
             <button className="icon-btn" type="submit" aria-label="Tìm kiếm"><Icon name="arrow" /></button>
           </form>
-          {data.meaning && (
-            <div className="semantic-meaning" aria-live="polite">
-              <span className="small-label">HỲ.MA hiểu là</span>
-              <div className="semantic-terms">
-                {data.meaning.terms.map(t => <span key={t.vi + t.en}><b>{t.vi}</b> → {t.en}</span>)}
-                {!data.meaning.terms.length && <span>Chưa nhận ra từ khóa thời trang nào. Thử mô tả loại đồ, màu sắc hoặc dịp mặc.</span>}
-              </div>
-              <p>
-                {data.meaning.status === 'clip'
-                  ? <>Xếp hạng bằng độ tương đồng văn bản–hình ảnh CLIP với câu lệnh <code>{data.meaning.prompt}</code>{Object.keys(data.meaning.filters).length ? ', ưu tiên ' : ''}</>
-                  : 'CLIP chưa sẵn sàng; đang lọc theo thuộc tính nhận ra được'}
-                {[data.meaning.filters.category, data.meaning.filters.color && 'màu ' + data.meaning.filters.color.toLowerCase(), data.meaning.filters.audience && 'cho ' + data.meaning.filters.audience.toLowerCase(), data.meaning.filters.style && 'phong cách ' + data.meaning.filters.style.toLowerCase()].filter(Boolean).join(', ')}.
-              </p>
-            </div>
+          {data.meaning && data.meaning.status !== 'clip' && (
+            <p className="recommendation-note" role="status">CLIP chưa sẵn sàng. Đang lọc theo thuộc tính.</p>
           )}
           {/* Every catalog page, clothesline or not, has the same framed bar in the column above the products
               (owner, 24/11/2026: the clothesline pages "khớp" with the others). */}

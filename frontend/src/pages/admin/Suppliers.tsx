@@ -4,7 +4,7 @@ import { ErrorState, SectionLoading } from '../../components/common';
 import { useApp } from '../../context';
 import { formatDate, localDay, money, num } from '../../format';
 import { Icon } from '../../icons';
-import { AdminHead, FilterTabs, IconAction, Table, useFilterTab } from './adminUi';
+import { AdminHead, FilterTabs, IconAction, sortCell, sortDateCell, Table, useFilterTab } from './adminUi';
 import { useSection } from './hooks';
 
 /* Nhà cung cấp (#20, plan 2026-12-05-admin-l6-suppliers-menu-pages): the shop's suppliers and what each has delivered,
@@ -49,7 +49,6 @@ function SupplierForm({ supplier, onSaved }: { supplier: Supplier | null; onSave
       <div className="field"><label htmlFor="s-address">Địa chỉ</label><input id="s-address" name="address" defaultValue={supplier?.address} maxLength={300} placeholder="Không bắt buộc" /></div>
       <div className="field"><label htmlFor="s-note">Ghi chú</label><textarea id="s-note" name="note" rows={3} defaultValue={supplier?.note} maxLength={500} placeholder="Mặt hàng, điều kiện thanh toán, thời gian giao…" /></div>
       <label className="filter-option"><input type="checkbox" name="active" defaultChecked={supplier?.active ?? true} /> Đang hợp tác</label>
-      <p className="form-hint">Đổi tên không làm đổi các phiếu nhập cũ: mỗi phiếu giữ tên nhà cung cấp lúc nhập.</p>
       <div className="form-error">{error}</div>
       <button type="submit" className="button primary wide" disabled={busy} aria-busy={busy || undefined}>{busy ? 'Đang lưu…' : <>Lưu nhà cung cấp <Icon name="check" /></>}</button>
     </form>
@@ -86,7 +85,7 @@ export function SuppliersSection() {
   const active = suppliers.filter(s => s.active).length;
   return (
     <>
-      <AdminHead title="Nhà cung cấp" description={`${suppliers.length} nhà cung cấp, ${active} đang hợp tác. Chọn nhà cung cấp khi lập phiếu nhập kho để theo dõi ai đã giao gì.`}
+      <AdminHead title="Nhà cung cấp"
         action={<button className="button primary small" data-add-supplier onClick={() => edit(null)}><Icon name="plus" /> Thêm nhà cung cấp</button>} />
       <FilterTabs label="Trạng thái nhà cung cấp" current={current} tabs={[
         { key: 'tat-ca', label: 'Tất cả', count: suppliers.length }, { key: 'dang-hop-tac', label: 'Đang hợp tác', count: active },
@@ -96,14 +95,14 @@ export function SuppliersSection() {
         searchLabel="Tên, người liên hệ, số điện thoại" search={rows.map(s => `${s.name} ${s.contact_name} ${s.phone} ${s.email}`)}
         empty={suppliers.length ? 'Không có nhà cung cấp nào ở mục này.' : 'Chưa có nhà cung cấp nào. Bấm “Thêm nhà cung cấp” để bắt đầu.'}
         rows={rows.map(s => [
-          <span><b>{s.name}</b>{s.address && <small className="cell-sub">{s.address}</small>}</span>,
+          sortCell(s.name, <span><b>{s.name}</b>{s.address && <small className="cell-sub">{s.address}</small>}</span>),
           s.contact_name || s.phone || s.email
             ? <span>{s.contact_name || '—'}{(s.phone || s.email) && <small className="cell-sub">{[s.phone, s.email].filter(Boolean).join(' · ')}</small>}</span>
             : '—',
-          num(s.receipts),
-          num(s.units),
-          s.cost ? money(s.cost) : '—',
-          s.last_received_at ? formatDate(s.last_received_at) : 'Chưa giao',
+          sortCell(s.receipts, num(s.receipts)),
+          sortCell(s.units, num(s.units)),
+          sortCell(s.cost || null, s.cost ? money(s.cost) : '—'),
+          sortDateCell(s.last_received_at, s.last_received_at ? formatDate(s.last_received_at) : 'Chưa giao'),
           s.active ? <span className="status-pill completed">Đang hợp tác</span> : <span className="status-pill">Đã ngừng</span>,
           <>
             <IconAction kind="edit" label={`Sửa ${s.name}`} data-edit-supplier={s.id} onClick={() => edit(s)} />

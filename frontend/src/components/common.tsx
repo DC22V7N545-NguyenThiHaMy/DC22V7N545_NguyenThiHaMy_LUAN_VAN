@@ -44,13 +44,13 @@ export function Breadcrumb({ label, previous = false }: { label: string; previou
   );
 }
 
-interface EmptyProps { title: string; description: string; button?: string; href?: string; icon?: string }
+interface EmptyProps { title: string; description?: string; button?: string; href?: string; icon?: string }
 export function EmptyState({ title, description, button = 'Khám phá thiết kế', href = '/san-pham', icon = 'bag' }: EmptyProps) {
   return (
     <div className="empty-state">
       <Icon name={icon} />
       <h2>{title}</h2>
-      <p>{description}</p>
+      {description && <p>{description}</p>}
       {button && <A className="button primary" href={href}>{button} <Icon name="arrow" /></A>}
     </div>
   );
@@ -123,10 +123,10 @@ export function LoadError({ what, error, onRetry }: { what: string; error: Error
  * `basis` says how a list that is the same for everyone is put together ("Mới nhất", "Được quan tâm nhiều"), so it is
  * never taken for an AI recommendation; personal lists say so through their source tags instead.
  */
-export function SectionHeading({ kicker, title, description, href = '/san-pham', label = 'Khám phá tất cả', basis }: { kicker: string; title: ReactNode; description?: ReactNode; href?: string | null; label?: string; basis?: string }) {
+export function SectionHeading({ kicker, title, href = '/san-pham', label = 'Khám phá tất cả' }: { kicker: string; title: ReactNode; href?: string | null; label?: string }) {
   return (
     <div className="section-heading">
-      <div><span className="small-label">{kicker}</span><h2>{title}</h2>{description && <p>{description}</p>}{basis && <span className="list-basis"><Icon name="filter" /> {basis}</span>}</div>
+      <div><span className="small-label">{kicker}</span><h2>{title}</h2></div>
       {href && <A href={href} className="button outline round">{label} <Icon name="arrow" /></A>}
     </div>
   );
@@ -187,8 +187,8 @@ export function Because({ p }: { p: Product }) {
       </A>
       {/* Shoppers see the reason in words; raw similarities and score splits stay on the admin pages. */}
       {b.signal === 'sequence'
-        ? <p>Người chọn <b>{b.name}</b> thường chọn tiếp món này<small>Theo thứ tự lựa chọn của nhiều người</small></p>
-        : <p>Vì bạn đã {b.action} <b>{b.name}</b><small>{b.signal === 'visual' ? 'Gần về dáng, màu và chất liệu' : 'Thường được quan tâm cùng nhau'}</small></p>}
+        ? <p>Người chọn <b>{b.name}</b> thường chọn tiếp món này</p>
+        : <p>Vì bạn đã {b.action} <b>{b.name}</b></p>}
     </div>
   );
 }
@@ -254,13 +254,13 @@ export function ProductCard({ p, reason = false, score = false, index = 0, track
           <Icon name="heart" />
         </button>
         {/* Opens the quick view to pick a size: a design cannot go into the bag without one. */}
-        <button className="quick-view" data-quick={p.id} aria-label={`Chọn kích thước và thêm ${p.name} vào giỏ`} onClick={() => onQuick(p.id)}><Icon name="bag" /> Thêm vào giỏ</button>
+        <button className="quick-view add-to-cart" data-quick={p.id} aria-label={`Chọn kích thước và thêm ${p.name} vào giỏ`} onClick={() => onQuick(p.id)}><Icon name="bag" /> Thêm vào giỏ</button>
         {score && p.score !== undefined && <span className="image-search-score">Độ tương đồng hình ảnh {p.score.toFixed(2).replace('.', ',')}</span>}
       </div>
       <div className="product-info">
         <span className="product-category">{p.brand} / {p.category}</span>
         <A className="product-name" href={`/san-pham/${p.id}`}>{p.name}</A>
-        <button className="product-cart" data-quick={p.id} aria-label={`Chọn kích thước và thêm ${p.name} vào giỏ`} onClick={() => onQuick(p.id)}><Icon name="bag" /></button>
+        <button className="product-cart add-to-cart" data-quick={p.id} aria-label={`Chọn kích thước và thêm ${p.name} vào giỏ`} onClick={() => onQuick(p.id)}><Icon name="bag" /></button>
         <div className="product-price">{money(priceNow(p))}{saleOff(p) ? <span className="old-price">{money(wasPrice(p))}</span> : null}</div>
         <div className="swatches">
           <span className="swatch" style={{ background: colorHex[p.color] || '#b5ad98' }} title={p.color} />
@@ -272,8 +272,8 @@ export function ProductCard({ p, reason = false, score = false, index = 0, track
         {p.matched?.length ? <p className="product-matched">{p.matched.join(' · ')}</p> : null}
         {buy && (
           <div className="card-buy">
-            <button type="button" className="card-buy-add" disabled={!inStock.length} onClick={() => buyFromCard(false)} aria-label={`Thêm ${p.name} vào giỏ`}><Icon name="bag" /><span>Thêm vào giỏ</span></button>
-            <button type="button" className="card-buy-now" disabled={!inStock.length} onClick={() => buyFromCard(true)} aria-label={`Mua ngay ${p.name}`}>Mua ngay</button>
+            <button type="button" className="card-buy-add add-to-cart" disabled={!inStock.length} onClick={() => buyFromCard(false)} aria-label={`Thêm ${p.name} vào giỏ`}><Icon name="bag" /><span>Thêm vào giỏ</span></button>
+            <button type="button" className="card-buy-now buy-now" disabled={!inStock.length} onClick={() => buyFromCard(true)} aria-label={`Mua ngay ${p.name}`}>Mua ngay</button>
           </div>
         )}
       </div>

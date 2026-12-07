@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import useEmblaCarousel from 'embla-carousel-react';
 import { api } from '../api';
-import { A, ErrorState, PageLoading, ProductCard } from '../components/common';
+import { A, ErrorState, MonoTitle, PageLoading, ProductCard, type RecSource } from '../components/common';
 import { Img } from '../components/Img';
 import { useQuickView } from '../components/ProductDetail';
 import { CampaignHero } from '../components/CampaignHero';
@@ -9,12 +9,15 @@ import { DropStrip } from '../components/DropStrip';
 import { FlashSaleBand } from '../components/FlashSaleBand';
 import { HomeFilms } from '../components/HomeFilms';
 import { LookStage } from '../components/Looks';
+import { useApp } from '../context';
 import { categoryGroup, motionAllowed } from '../format';
+import { preferenceQuery } from '../guestPrefs';
 import { useAsync } from '../hooks/useAsync';
 import { usePageReady } from '../hooks/usePageReady';
 import { Icon } from '../icons';
-import type { JournalItem, LookPage, Product, ProductPage, Storefront } from '../types';
+import type { JournalItem, LookPage, Product, ProductPage, Recommendations, Storefront } from '../types';
 import { JournalCard } from '../components/JournalCard';
+import { visitorId, type Tracking } from '../track';
 
 /**
  * Shop the Look on the home page (owner's request, 22/11/2026): three ready outfits under the categories, the rest on
@@ -94,7 +97,7 @@ function StyleCorner() {
   return (
     <section className="container section style-corner" aria-labelledby="style-corner-title">
       <div className="shop-cat-head">
-        <h2 className="shop-cat-title" id="style-corner-title">Góc <em>phong</em> cách</h2>
+        <h2 className="shop-cat-title home-section-title" id="style-corner-title">Khám phá <em>phong cách</em></h2>
         <A href="/phoi-do" className="shop-cat-all">XEM BỘ PHỐI <Icon name="arrow" /></A>
       </div>
       <span className="list-basis"><Icon name="sparkles" /> Góc nhỏ những người mặc đẹp · ảnh minh họa, không phải khách hàng thật</span>
@@ -102,7 +105,10 @@ function StyleCorner() {
         {STYLE_CORNER.map(({ image, alt, look, tag, q }, i) => (
           <li key={image} style={{ '--tile-index': i } as React.CSSProperties}>
             <A href={`/san-pham?q=${encodeURIComponent(q)}`} className="style-corner-tile" aria-label={`${look}: tìm thiết kế tương tự`}>
-              <Img src={`/static/images/${image}.jpg`} alt={alt} loading="lazy" width={480} height={640} sizes="(max-width: 700px) 50vw, (max-width: 1100px) 33vw, 17vw" />
+              {/* Three columns from 701px up since 06/12/2026 (two on phones): `sizes` says so, or the browser keeps the
+                  480px copy of the six-column wall and blurs it. It asks for a bit more than the drawn width (about 30vw) so
+                  a 100% screen gets the 800/960px copy too: the 480px AVIF looked soft at this size. */}
+              <Img src={`/static/images/${image}.jpg`} alt={alt} loading="lazy" width={480} height={640} sizes="(max-width: 700px) 50vw, 45vw" />
               <span className="style-corner-tag">{tag}</span>
               <span className="style-corner-caption"><b>{look}</b><span>Mặc giống vậy <Icon name="arrow" /></span></span>
             </A>
@@ -118,7 +124,8 @@ function StyleCorner() {
  * Carousel moves it (plan 2026-12-02-frontend-libraries): drag or swipe, a page of cards per arrow, the arrows switched off
  * at either end. With reduced motion the arrows jump instead of gliding. A click on a card after a drag is not a click.
  */
-function ProductRail({ id, items, onQuick, label }: { id: string; items: Product[]; onQuick: (id: number) => void; label: string }) {
+function ProductRail({ id, items, onQuick, label, reason = false, source, tracking }: { id: string; items: Product[]; onQuick: (id: number) => void; label: string;
+  reason?: boolean; source?: RecSource; tracking?: Tracking }) {
   const [viewport, embla] = useEmblaCarousel({ align: 'start', containScroll: 'trimSnaps', slidesToScroll: 'auto', skipSnaps: true });
   const [edges, setEdges] = useState({ prev: false, next: true });
   useEffect(() => {
@@ -132,7 +139,7 @@ function ProductRail({ id, items, onQuick, label }: { id: string; items: Product
   return (
     <div className="rail-wrap">
       <div className="product-rail is-embla" id={id} ref={viewport}>
-        <div className="product-rail-track">{items.map((p, index) => <ProductCard key={p.id} p={p} index={index} onQuick={onQuick} buy />)}</div>
+        <div className="product-rail-track">{items.map((p, index) => <ProductCard key={p.id} p={p} index={index} onQuick={onQuick} reason={reason} source={source} tracking={tracking} buy />)}</div>
       </div>
       <div className="rail-controls">
         <span>Kéo ngang để khám phá thêm</span>
@@ -148,9 +155,9 @@ function ProductRail({ id, items, onQuick, label }: { id: string; items: Product
 export default function Home() {
   const openQuick = useQuickView();
   const { data, error, reload } = useAsync(async () => {
-    const [summary, latest, best] = await Promise.all([api<Storefront>('/storefront'), api<ProductPage>('/products?sort=newest&limit=18'),
-      api<ProductPage>('/products?sort=bestselling&limit=8')]);
-    return { summary, latest, best };
+    const [summary, latest, best, trend] = await Promise.all([api<Storefront>('/storefront'), api<ProductPage>('/products?sort=newest&limit=18'),
+      api<ProductPage>('/products?sort=bestselling&limit=8'), api<ProductPage>('/products?sort=popular&limit=8')]);
+    return { summary, latest, best, trend };
   }, []);
   // The page opening (veil, hero photo, heading, products) waits for the hero's photos too, so the photo really comes up
   // first; a slow hero answer is still bounded by the veil's own wait in Layout.tsx.
@@ -163,10 +170,10 @@ export default function Home() {
   // The hero rail already shows its ten designs; the new-arrivals rail skips them (it used to repeat two).
   const latest = latest_eight(data.latest.items);
 
-  // Order (owner's homepage plan, 22/11/2026), under the announcement bar (01) and header (02) from Layout.tsx:
-  // 03 campaign hero (one campaign photo at a time) → 04 shop by category (with the running strip above it) → 05 shop the look →
-  // 06 new arrivals / best sellers (one block with two tabs since 02/12/2026) → featured items picture → style corner (added 23/11/2026) → short film and a few words on HỲ.MA (29/11/2026) → 07 brand / editorial → 08 footer.
-  // The Hybrid picks live on /danh-rieng-cho-ban.
+  // Order (owner, 06/12/2026, plan 2026-12-06-home-layout), under the announcement bar and header from Layout.tsx:
+  // campaign hero → sale band → shop by category (running strip above it) → new arrivals / best sellers / trending (one
+  // block, three tabs) → shop the look → for you (Hybrid) → featured items picture → style corner → short film and the
+  // journal stories → the shop's promises → footer (with the newsletter, Layout.tsx).
   return (
     <>
       {/* 03 Hero (owner's spec 2.2): a full-screen fashion campaign, NEW SEASON DROP and SHOP NOW (CampaignHero.tsx). */}
@@ -175,9 +182,11 @@ export default function Home() {
       <FlashSaleBand />
       <DropStrip />
       <section className="container section category-section">
-        {/* Heading as in the owner's spec image (22/11/2026), in Vietnamese since 26/11/2026: mono words, an italic "theo", a mono link. */}
         <div className="shop-cat-head">
-          <h2 className="shop-cat-title">Mua <em>theo</em> danh mục</h2>
+          {/* Block names from the owner's table (06/12/2026, Vietnamese column): Khám phá danh mục, Sản phẩm mới, Sản phẩm bán
+              chạy, Xu hướng hiện nay, Gợi ý phối đồ, Dành riêng cho bạn, Bộ sưu tập nổi bật, Khám phá phong cách, Câu chuyện
+              HỲ.MA, Tạp chí thời trang. */}
+          <h2 className="shop-cat-title home-section-title">Khám phá <em>danh mục</em></h2>
           <A href="/san-pham" className="shop-cat-all">TẤT CẢ SẢN PHẨM <Icon name="arrow" /></A>
         </div>
         <div className="drop-grid">
@@ -213,19 +222,20 @@ export default function Home() {
           })}
         </div>
       </section>
+      {/* New arrivals, best sellers and trending share one block (02/12/2026, trending since 06/12/2026): tabs over one rail,
+          each list still its own query and its own note that it is not an AI ranking. */}
+      <HomeRails latest={latest} best={data.best.items} trend={data.trend.items} onQuick={openQuick} />
       <ShopTheLook />
-      {/* New arrivals and best sellers share one block (02/12/2026, to shorten the home page): two tabs over one rail, each
-          list still its own query and its own note that it is not an AI ranking. */}
-      <HomeRails latest={latest} best={data.best.items} onQuick={openQuick} />
+      <HomeForYou onQuick={openQuick} />
       {/* Featured items (owner's campaign picture, 23/11/2026): one full-width image; the whole picture opens the most viewed
           designs. The English title printed in the picture sits under a Vietnamese label (02/12/2026); the file is unchanged. */}
       <section className="featured-banner" aria-labelledby="featured-banner-title">
-        <h2 className="visually-hidden" id="featured-banner-title">Thiết kế nổi bật</h2>
-        <A href="/san-pham?sort=popular" className="featured-banner-link" aria-label="Thiết kế nổi bật: xem các thiết kế được xem nhiều nhất">
-          <Img src="/static/images/featured-items.jpg" alt="Thiết kế nổi bật: người mẫu áo thun kẻ sọc, mũ đỏ và bốn bộ phối streetwear trong khung cửa sổ trên nền đỏ sẫm" loading="lazy" width={2048} height={1152} sizes="100vw" />
+        <h2 className="visually-hidden" id="featured-banner-title">Bộ sưu tập nổi bật</h2>
+        <A href="/san-pham?sort=popular" className="featured-banner-link" aria-label="Bộ sưu tập nổi bật: xem các thiết kế được xem nhiều nhất">
+          <Img src="/static/images/featured-items.jpg" alt="Bộ sưu tập nổi bật: người mẫu áo thun kẻ sọc, mũ đỏ và bốn bộ phối streetwear trong khung cửa sổ trên nền đỏ sẫm" loading="lazy" width={2048} height={1152} sizes="100vw" />
           <span className="featured-banner-label" aria-hidden="true">
             <small>Tuyển chọn HỲ.MA</small>
-            <b>Thiết kế <em>nổi bật</em></b>
+            <b>Bộ sưu tập <em>nổi bật</em></b>
             <i>Xem ngay <Icon name="arrow" /></i>
           </span>
         </A>
@@ -235,20 +245,21 @@ export default function Home() {
       <HomeFilms total={summary.total} />
       {/* 07 The journal (owner, 26/11/2026: in place of the brand block, "Những câu chuyện – CHUYỆN HỲ.MA"), then the footer. */}
       <HomeStories />
+      <HomePromises />
     </>
   );
 }
 
-/** New arrivals and best sellers as two folder tabs over one panel (owner's sample, 03/12/2026; two tabs since 02/12/2026).
- *  The chosen tab is white and joins the panel, the other is grey. The panel has a centred title and note, then the same
- *  rail of photo cards as before (image hover, "Thêm vào giỏ" / "Mua ngay"); the rail is rebuilt for each list so the
- *  carousel starts at its first card. Arrow keys move between the tabs. Best sellers drop out when nothing has sold yet. */
-function HomeRails({ latest, best, onQuick }: { latest: Product[]; best: Product[]; onQuick: (id: number) => void }) {
+/** Each tab starts its product carousel at the first card. Arrow keys switch tabs. */
+function HomeRails({ latest, best, trend, onQuick }: { latest: Product[]; best: Product[]; trend: Product[]; onQuick: (id: number) => void }) {
   const tabs = [
-    { key: 'new', label: 'Hàng mới về', icon: 'clock', items: latest, href: '/san-pham?sort=newest', all: 'TẤT CẢ HÀNG MỚI',
-      title: 'Thiết kế mới nhất của HỲ.MA', basis: 'Mới nhất trước · không phải gợi ý AI', rail: 'Thiết kế mới' },
-    { key: 'best', label: 'Bán chạy nhất', icon: 'flame', items: best, href: '/san-pham?sort=bestselling', all: 'TẤT CẢ BÁN CHẠY',
-      title: 'Được mua nhiều nhất', basis: 'Sản phẩm bán chạy · theo số lượt mua, không phải gợi ý AI', rail: 'Thiết kế bán chạy' },
+    { key: 'new', label: 'Mới nhất', icon: 'clock', items: latest, href: '/san-pham?sort=newest',
+      title: 'Thiết kế mới nhất của HỲ.MA', rail: 'Thiết kế mới' },
+    { key: 'best', label: 'Bán chạy', icon: 'flame', items: best, href: '/san-pham?sort=bestselling',
+      title: 'Được mua nhiều nhất', rail: 'Thiết kế bán chạy' },
+    // Trending (06/12/2026): the catalogue's "popular" order, the summed weight of every view, save, cart and purchase.
+    { key: 'trend', label: 'Xu hướng', icon: 'trend', items: trend, href: '/san-pham?sort=popular',
+      title: 'Đang được quan tâm nhiều', rail: 'Thiết kế thịnh hành' },
   ].filter(tab => tab.items.length > 0);
   const [active, setActive] = useState(0);
   if (!tabs.length) return null;
@@ -263,42 +274,97 @@ function HomeRails({ latest, best, onQuick }: { latest: Product[]; best: Product
   };
   return (
     <section className="container section new-section home-rails" aria-labelledby="new-section-title">
-      <h2 className="visually-hidden" id="new-section-title">Hàng mới về và bán chạy nhất</h2>
-      <div className="home-rails-folder">
-        <div className="home-rails-tabs" role="tablist" aria-label="Danh sách sản phẩm">
-          {tabs.map((t, i) => (
-            <button key={t.key} type="button" role="tab" id={`home-rails-tab-${t.key}`} className="home-rails-tab" aria-selected={t === tab}
-              aria-controls="home-rails-panel" tabIndex={t === tab ? 0 : -1} onClick={() => setActive(i)} onKeyDown={event => move(event, i)}>
-              <Icon name={t.icon} /><span className="home-rails-label">{t.label}</span>
-            </button>
-          ))}
+      <h2 className="visually-hidden" id="new-section-title">Sản phẩm mới, sản phẩm bán chạy và xu hướng hiện nay</h2>
+      <div className="home-rails-tabs" role="tablist" aria-label="Danh sách sản phẩm">
+        {tabs.map((t, i) => (
+          <button key={t.key} type="button" role="tab" id={`home-rails-tab-${t.key}`} className="home-rails-tab" aria-selected={t === tab}
+            aria-controls="home-rails-panel" tabIndex={t === tab ? 0 : -1} onClick={() => setActive(i)} onKeyDown={event => move(event, i)}>
+            <Icon name={t.icon} /><span className="home-rails-label"><MonoTitle title={t.label} /></span>
+          </button>
+        ))}
+      </div>
+      <div id="home-rails-panel" className="home-rails-panel" role="tabpanel" aria-labelledby={`home-rails-tab-${tab.key}`} data-list={tab.key}>
+        <div className="home-rails-intro">
+          <h3>{tab.title}</h3>
+          <A href={tab.href} className="shop-cat-all home-rails-all" aria-label={`Xem tất cả ${tab.rail.toLowerCase()}`}>Xem tất cả <Icon name="arrow" /></A>
         </div>
-        <div id="home-rails-panel" className="home-rails-panel" role="tabpanel" aria-labelledby={`home-rails-tab-${tab.key}`} data-list={tab.key}>
-          <div className="home-rails-intro">
-            <h3>{tab.title}</h3>
-            <span className="list-basis">{tab.basis}</span>
-          </div>
-          <ProductRail key={tab.key} id={`${tab.key}-rail`} items={tab.items} onQuick={onQuick} label={tab.rail} />
-          <A href={tab.href} className="shop-cat-all home-rails-all">{tab.all} <Icon name="arrow" /></A>
-        </div>
+        <ProductRail key={tab.key} id={`${tab.key}-rail`} items={tab.items} onQuick={onQuick} label={tab.rail} />
       </div>
     </section>
   );
 }
 
-/** The latest stories from the journal (/cam-hung), as the other home blocks: a kicker, a mono title with one italic word
- *  and a link on the right, then three article cards. Hidden when the journal cannot be read. */
+/** The latest stories from the journal (/cam-hung), as the other home blocks: a title with one italic word and a link on
+ *  the right, then three article cards. Hidden when the journal cannot be read. Since 06/12/2026 (owner) the small
+ *  "Chuyện HỲ.MA" kicker and its lime square are gone. The title follows the owner's reference image (same day): a small
+ *  italic serif line "Những câu chuyện —" over a large heavy CHUYỆN HỲ.MA in capitals; later that day it took the exact
+ *  look of the film block's "Lên sóng — / HỲ.MA: đúng gu của bạn" (HomeFilms.tsx), both a little smaller. */
 function HomeStories() {
   const { data } = useAsync(() => api<JournalItem[]>('/journal'), []);
   if (!data?.length) return null;
   return (
     <section className="container section home-stories" aria-labelledby="home-stories-title">
-      <span className="small-label home-stories-kicker">Chuyện HỲ.MA</span>
       <div className="shop-cat-head">
-        <h2 className="shop-cat-title" id="home-stories-title">Những <em>câu</em> chuyện</h2>
+        <h2 className="shop-cat-title home-stories-title" id="home-stories-title">
+          <span className="home-stories-lead">Cảm hứng —</span> <span className="home-stories-name">Tạp chí thời trang</span>
+        </h2>
         <A href="/cam-hung" className="shop-cat-all">TẤT CẢ BÀI VIẾT <Icon name="arrow" /></A>
       </div>
       <div className="journal-grid">{data.slice(0, 3).map(j => <JournalCard key={j.slug} j={j} />)}</div>
+    </section>
+  );
+}
+
+const HOME_TRACKING: Tracking = { slot: 'home', method: 'hybrid' };
+
+/** "Dành cho bạn" on the home page (owner, 06/12/2026, plan 2026-12-06-home-layout): eight Hybrid picks (CF + CLIP) in the
+ *  same rail as the new arrivals, each card with its reason and source tag, the rest on /danh-rieng-cho-ban. Without enough
+ *  history the server falls back to the popular list (or the guest's quiz answers), and the note says so: it is never
+ *  called personal then. Impressions and clicks go to the "home" slot of the online evaluation. Hidden if it cannot load. */
+function HomeForYou({ onQuick }: { onQuick: (id: number) => void }) {
+  const { user } = useApp();
+  const { data } = useAsync(() => api<Recommendations>(`/recommendations/hybrid?k=8&visitor=${visitorId()}${preferenceQuery(!!user)}`), [user?.id]);
+  if (!data?.items.length) return null;
+  const personal = !!user && data.status === 'personalized';
+  const chosen = data.status === 'preferences';
+  const source: RecSource = personal ? 'hybrid' : chosen ? 'preferences' : 'popular';
+  return (
+    <section className="container section best-section home-foryou" aria-labelledby="home-foryou-title">
+      <div className="shop-cat-head">
+        <h2 className="shop-cat-title home-section-title" id="home-foryou-title">Dành riêng <em>cho bạn</em></h2>
+        <A href="/danh-rieng-cho-ban" className="shop-cat-all">XEM TẤT CẢ GỢI Ý <Icon name="arrow" /></A>
+      </div>
+      <p className="list-basis" data-foryou-status={data.status}>
+        <Icon name="sparkles" />
+        {/* One span: the note is a flex row, and loose words around the link would each become a column. */}
+        <span>{personal ? 'Hybrid · từ những món bạn đã xem, lưu và mua, kết hợp hình ảnh sản phẩm'
+          : chosen ? 'Theo sở thích bạn đã chọn · chưa dùng lịch sử xem và mua'
+          : user ? 'Chưa cá nhân hóa · xem, lưu vài thiết kế để HỲ.MA hiểu gu của bạn'
+          : <>Chưa cá nhân hóa · thiết kế được quan tâm nhiều. <A href="/tai-khoan" className="home-foryou-login">Đăng nhập</A> để nhận gợi ý riêng</>}</span>
+      </p>
+      <ProductRail id="foryou-rail" items={data.items} onQuick={onQuick} label="Gợi ý" reason={personal || chosen} source={source} tracking={HOME_TRACKING} />
+    </section>
+  );
+}
+
+/** The shop's promises above the footer (owner, 06/12/2026): four short lines, each opening the page that spells it out.
+ *  The figures are the project's reference policy (Journal.tsx, ProductDetail.tsx); delivery is simulated and says so. */
+const PROMISES = [
+  { icon: 'truck', title: 'Miễn phí giao hàng', text: 'Đơn từ 999.000đ · giao hàng mô phỏng', href: '/thong-tin/giao-hang' },
+  { icon: 'return', title: 'Đổi trả 30 ngày', text: 'Còn nguyên tem, chưa sử dụng', href: '/thong-tin/giao-hang' },
+  { icon: 'shield', title: 'COD, VietQR, payOS', text: 'Chọn cách thanh toán khi đặt hàng', href: '/thong-tin/mua-hang' },
+  { icon: 'ruler', title: 'Chọn đúng size', text: 'Bảng số đo tham khảo theo size', href: '/thong-tin/kich-thuoc' },
+];
+
+function HomePromises() {
+  return (
+    <section className="container home-promises" aria-labelledby="home-promises-title">
+      <h2 className="visually-hidden" id="home-promises-title">Cam kết của HỲ.MA</h2>
+      <ul>
+        {PROMISES.map(({ icon, title, text, href }) => (
+          <li key={title}><A href={href} className="home-promise"><Icon name={icon} /><span><b>{title}</b><small>{text}</small></span></A></li>
+        ))}
+      </ul>
     </section>
   );
 }

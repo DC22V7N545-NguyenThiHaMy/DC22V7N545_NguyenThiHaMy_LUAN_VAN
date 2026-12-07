@@ -43,7 +43,10 @@ def scroll_through(pg):
 # The owner's homepage plan (22/11/2026): 03 hero → 04 shop by category (strip above) → 05 shop the look → 06 new arrivals → 07 brand / editorial.
 # Since 02/12/2026 the page ends with the film story ("Lên sóng") and the journal stories; the brand / editorial block is gone.
 # Later on 02/12/2026 new arrivals and best sellers became two tabs of one block (.new-section), above the featured picture.
-HOME_ORDER = ['campaign-hero', 'drop-strip', 'category-section', 'look-section', 'new-section', 'featured-banner', 'style-corner', 'home-film-story', 'home-stories']
+# 06/12/2026 (owner, plan 2026-12-06-home-layout): category → new / best / trending tabs → shop the look → "Dành cho bạn" (Hybrid)
+# → featured picture → style corner → film and stories → the shop's promises, last before the footer.
+HOME_ORDER = ['campaign-hero', 'drop-strip', 'category-section', 'new-section', 'look-section', 'home-foryou', 'featured-banner', 'style-corner',
+              'home-film-story', 'home-stories', 'home-promises']
 REMOVED = '.quiz-banner, .plus-section, .season-section, .journal-section, .home-benefits, .session-section, .style-section, .brand-marquee, .faq-section, .editor-note, .season-story, .bestseller-section, .selected-section, .text-marquee'
 HERO_PICKS = ['Giày cao gót Fleur', 'Áo blazer Linen', 'Bộ suit Gentleman', 'Áo bomber Terra', 'Áo trench xanh Ciel',
               'Đầm midi sơ mi Élise', 'Áo denim Daily', 'Đầm dạ hội Ruby', 'Áo blazer kẻ Atelier', 'Áo khoác Bordeaux']
@@ -70,8 +73,13 @@ with sync_playwright() as p:
     slides = pg.locator('.campaign-hero .campaign-hero-slide').count()
     check('hero: các ảnh chiến dịch thay nhau, một tiêu đề và một nút chính', slides >= 1 and pg.locator('.campaign-hero .campaign-hero-photo').count() == slides
           and pg.locator('.campaign-hero h1').count() == 1 and pg.locator('.campaign-hero .campaign-hero-cta').count() == 1, f'{slides} ảnh')
-    check('trang chủ: "Những câu chuyện" là khối cuối, trước footer', index('home-stories') == len(order) - 1)
-    check('trang chủ: đã bỏ quiz, sale, bốn mùa, cảm hứng, cam kết, "vừa xem", khối bán chạy cũ, gợi ý Hybrid', pg.locator(REMOVED).count() == 0)
+    check('trang chủ: dải cam kết là khối cuối, ngay sau "Tạp chí thời trang"', index('home-promises') == len(order) - 1 and index('home-stories') == len(order) - 2
+          and pg.locator('.home-promises .home-promise[href^="/thong-tin/"]').count() == 4)
+    check('trang chủ: đã bỏ quiz, sale, bốn mùa, cảm hứng, khối cam kết cũ, "vừa xem", khối bán chạy cũ', pg.locator(REMOVED).count() == 0)
+    status = pg.locator('.home-foryou [data-foryou-status]').get_attribute('data-foryou-status')
+    check('dành cho bạn: khách chưa đăng nhập thấy danh sách phổ biến, ghi rõ chưa cá nhân hóa, có link xem tất cả', status in ('popular_fallback', 'preferences')
+          and pg.locator('.home-foryou .product-card').count() >= 1 and 'Chưa cá nhân hóa' in (pg.locator('.home-foryou .list-basis').text_content() or '')
+          and pg.locator('.home-foryou .shop-cat-all[href="/danh-rieng-cho-ban"]').count() == 1, status or '')
     figures = pg.locator('.look-stage .look-figure').count()
     check('shop the look: sân khấu có look ở giữa và bảng "In this look"', figures >= 1 and pg.locator('.look-figure.is-current').count() == 1
           and pg.locator('.look-panel-list li').count() >= 1 and pg.locator('.look-panel-foot .button').count() == 1, f'{figures} look')
@@ -81,12 +89,17 @@ with sync_playwright() as p:
           and pg.locator('.new-section .card-buy-add').count() == 8 and pg.locator('.home-rails-folder .home-rails-intro h3').count() == 1, f'{len(rail)} món')
     pg.locator('#home-rails-tab-best').click(); pg.wait_for_timeout(600)
     best = pg.locator('#home-rails-panel[data-list="best"] .product-card').count()
-    check('bán chạy: tab thứ hai của cùng khối, thẻ có Mua ngay, ghi rõ không phải gợi ý AI', 1 <= best <= 8
+    check('bán chạy: tab thứ hai của cùng khối, thẻ có Mua ngay', 1 <= best <= 8
           and pg.locator('#home-rails-panel .card-buy-now').count() == best and pg.locator('#home-rails-tab-best[aria-selected="true"]').count() == 1
-          and 'không phải gợi ý AI' in (pg.locator('#home-rails-panel .list-basis').text_content() or ''), f'{best} món')
+          and pg.locator('#home-rails-panel .list-basis').count() == 0, f'{best} món')
+    pg.locator('#home-rails-tab-trend').click(); pg.wait_for_timeout(600)
+    trend = pg.locator('#home-rails-panel[data-list="trend"] .product-card').count()
+    check('thịnh hành: tab thứ ba của cùng khối', 1 <= trend <= 8
+          and pg.locator('#home-rails-tab-trend[aria-selected="true"]').count() == 1
+          and pg.locator('#home-rails-panel .list-basis').count() == 0, f'{trend} món')
     pg.locator('#home-rails-tab-new').click(); pg.wait_for_timeout(600)
     check('featured items: ảnh chiến dịch dưới khối hàng mới, có nhãn tiếng Việt', pg.locator('.featured-banner img').count() == 1
-          and 'Thiết kế nổi bật' in (pg.locator('.featured-banner-label').text_content() or ''))
+          and 'Bộ sưu tập nổi bật' in (pg.locator('.featured-banner-label').text_content() or ''))
     check('style corner: 6 ảnh người mặc đẹp, mỗi ảnh mở tìm kiếm, ghi rõ ảnh minh họa', pg.locator('.style-corner-tile').count() == 6
           and pg.locator('.style-corner-tile[href^="/san-pham?q="]').count() == 6 and 'minh họa' in (pg.locator('.style-corner .list-basis').text_content() or ''))
     # Effects from the owner's spec (21/11/2026): image hover, marquee text, hover underline, cart drawer.

@@ -380,7 +380,7 @@
 :root body.route-admin .csv-import-row input[type=file] { font-size: 14px; max-width: 100%; }
 :root body.route-admin .csv-summary { font-weight: 600; color: var(--hyma-text); }
 :root body.route-admin .csv-import .admin-table td:last-child { white-space: normal; min-width: 280px; }
-:root body.route-admin .csv-import .admin-table td:nth-child(3) { white-space: nowrap; }
+:root body.route-admin .csv-import .admin-table td:has(.status-pill) { white-space: nowrap; }
 
 /* Phương pháp & bằng chứng: pipeline steps, definition rows. Status is always written, colour only repeats it. */
 :root body.route-admin .pipeline-flow { list-style: none; margin: 12px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); gap: 12px; }
@@ -401,8 +401,8 @@
 @media (max-width: 640px) { :root body.route-admin .method-rows > div { grid-template-columns: 1fr; } }
 
 /* Text-heavy tables (definitions, reason codes) wrap instead of scrolling sideways. */
-:root body.route-admin .method-text-table .admin-table td { white-space: normal; vertical-align: top; min-width: 150px; line-height: 1.5; }
-:root body.route-admin .method-text-table .admin-table td:first-child { min-width: 130px; }
+:root body.route-admin .method-text-table .admin-table td:not(.admin-table-index) { white-space: normal; vertical-align: top; min-width: 150px; line-height: 1.5; }
+:root body.route-admin .method-text-table .admin-table td.admin-table-primary { min-width: 130px; }
 
 :root body.route-admin .method-text-table .status-pill { white-space: normal; line-height: 1.4; }
 
@@ -515,8 +515,6 @@
 :root body.route-admin .date-range .form-error { flex-basis: 100%; margin: 0; }
 :root body.route-admin .stats-block { margin-top: 18px; }
 :root body.route-admin .stats-block > .form-hint { margin: -6px 0 12px; }
-:root body.route-admin .stats-rank { display: flex; align-items: center; gap: 10px; }
-:root body.route-admin .stats-rank > b { flex: none; min-width: 22px; font-variant-numeric: tabular-nums; color: var(--muted); text-align: right; }
 @media (max-width: 700px) {
   :root body.route-admin .date-range { padding: 12px; }
   :root body.route-admin .date-range label { flex: 1 1 140px; }

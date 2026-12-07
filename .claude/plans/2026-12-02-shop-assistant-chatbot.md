@@ -155,6 +155,7 @@ Assistant.tsx --POST /api/assistant {message, viewed[]}--> routes/api.py (option
 - [ ] Review (`/change-review`) không còn mục Nghiêm trọng
 
 ## Giai đoạn 2 (chỉ ghi hướng, cần kế hoạch và duyệt riêng)
+Đã làm theo plan riêng [2026-12-05-assistant-claude-api.md](2026-12-05-assistant-claude-api.md) (05/12/2026).
 - Lớp mô hình ngôn ngữ gọi các hàm của giai đoạn 1 làm công cụ (tìm sản phẩm, chính sách, gợi ý, đơn hàng), nên số liệu vẫn lấy từ DB.
 - Thêm thư viện `anthropic` vào `requirements.txt`: cần đồng ý vì là dependency mới.
 - Cấu hình `ANTHROPIC_API_KEY`, `ASSISTANT_MODEL` trong `Settings` và `.env.example`; chủ dự án tự điền `.env`.

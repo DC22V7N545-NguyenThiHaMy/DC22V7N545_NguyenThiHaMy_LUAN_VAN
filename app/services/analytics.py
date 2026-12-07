@@ -2,10 +2,10 @@
 import csv
 import io
 from collections import Counter, defaultdict
-from datetime import timedelta
-from sqlalchemy import select
-from app.models import Interaction, ModelEvaluation, Order, Product, RecEvent, User, now
-from app.services.local_time import day_start_utc, local_date
+from datetime import date, datetime, timedelta
+from sqlalchemy import func, select
+from app.models import Brand, Category, Interaction, ModelEvaluation, Order, OrderItem, Product, ProductVariant, RecEvent, User, now
+from app.services.local_time import OFFSET, day_start_utc, local_date
 
 ATTRIBUTION_WINDOW = timedelta(hours=24)
 PAYMENT_LABELS = {'cod': 'COD', 'vietqr': 'VietQR', 'payos': 'payOS'}
@@ -14,40 +14,48 @@ def recommendation_sales(db, sales, since):
     """Revenue that followed a recommendation: an ordered product the same user clicked in a recommendation slot within
     24 h before. `sales`: (user_id, product_id, ordered_at, amount) of the order lines, all placed at or after `since`.
     Returns (ordered_at, amount, slot of the latest such click) for each line that qualifies."""
+    if not sales: return []
     clicks = defaultdict(list)
     for user_id, product_id, created, slot in db.execute(select(RecEvent.user_id, RecEvent.product_id, RecEvent.created_at, RecEvent.slot).where(
             RecEvent.event == 'click', RecEvent.user_id.is_not(None), RecEvent.created_at >= since - ATTRIBUTION_WINDOW).order_by(RecEvent.id)):
         clicks[(user_id, product_id)].append((created, slot))
     found = []
     for user_id, product_id, ordered_at, amount in sales:
-        hits = [slot for when, slot in clicks.get((user_id, product_id), []) if when <= ordered_at <= when + ATTRIBUTION_WINDOW]
-        if hits:
-            found.append((ordered_at, amount, hits[-1]))
+        for when, slot in reversed(clicks.get((user_id, product_id), ())):
+            if timedelta(0) <= ordered_at - when <= ATTRIBUTION_WINDOW:
+                found.append((ordered_at, amount, slot))
+                break
     return found
 
 def shop_analytics(db, days=30):
     since = now() - timedelta(days=days)
-    events = db.execute(select(Interaction.user_id, Interaction.interaction_type).where(Interaction.created_at >= since)).all()
-    stage_users = defaultdict(set)
-    for user_id, kind in events:
-        stage_users[kind].add(user_id)
-    funnel = [{'stage': stage, 'users': len(stage_users[stage])} for stage in ['view', 'favorite', 'cart', 'purchase']]
-    placed = list(db.scalars(select(Order).where(Order.created_at >= since)))
+    stage_users = dict(db.execute(select(Interaction.interaction_type, func.count(Interaction.user_id.distinct()))
+                                  .where(Interaction.created_at >= since).group_by(Interaction.interaction_type)).all())
+    funnel = [{'stage': stage, 'users': stage_users.get(stage, 0)} for stage in ['view', 'favorite', 'cart', 'purchase']]
+    placed = db.execute(select(Order.id, Order.created_at, Order.status, Order.total_amount, Order.payment_method,
+                               Order.voucher_code, Order.discount_amount, Order.shipping_fee)
+                        .where(Order.created_at >= since).order_by(Order.id)).all()
     orders = [o for o in placed if o.status != 'Đã hủy']
     revenue = sum(o.total_amount for o in orders)
     by_day, products = defaultdict(int), defaultdict(lambda: [None, 0, 0])
     for o in orders:
         by_day[local_date(o.created_at).isoformat()] += o.total_amount
-        for item in o.items:
-            entry = products[item.variant.product_id]
-            entry[0] = item.variant.product.name
-            entry[1] += item.quantity
-            entry[2] += item.quantity * item.unit_price
+    sales = []
+    lines = (select(Order.user_id, Product.id, Product.name, Order.created_at, OrderItem.quantity, OrderItem.unit_price)
+             .select_from(OrderItem).join(Order, Order.id == OrderItem.order_id)
+             .join(ProductVariant, ProductVariant.id == OrderItem.product_variant_id).join(Product, Product.id == ProductVariant.product_id)
+             .where(Order.created_at >= since, Order.status != 'Đã hủy').order_by(Order.id, OrderItem.id))
+    for user_id, pid, name, created, quantity, price in db.execute(lines):
+        amount = quantity * price
+        entry = products[pid]
+        entry[0] = name
+        entry[1] += quantity
+        entry[2] += amount
+        sales.append((user_id, pid, created, amount))
     top_products = [{'id': pid, 'name': name, 'quantity': quantity, 'revenue': amount}
                     for pid, (name, quantity, amount) in sorted(products.items(), key=lambda p: -p[1][2])[:10]]
     payments = Counter(o.payment_method or 'cod' for o in orders)
     vouchers = Counter(o.voucher_code for o in orders if o.voucher_code)
-    sales = [(o.user_id, item.variant.product_id, o.created_at, item.quantity * item.unit_price) for o in orders for item in o.items]
     attributed, by_slot = 0, Counter()
     for _, amount, slot in recommendation_sales(db, sales, since):
         attributed += amount
@@ -62,24 +70,47 @@ def shop_analytics(db, days=30):
         'simulated': any(u for u, in db.execute(select(User.simulated).join(Order, Order.user_id == User.id).where(Order.created_at >= since, User.simulated.is_(True)).limit(1))),
     }
 
+def order_export_rows(db, *conditions, include_simulated=False):
+    query = select(Order.id, Order.created_at, Order.full_name, Order.address, Order.status, Order.payment_method,
+                   Order.payment_status, Order.voucher_code, Order.discount_amount, Order.shipping_fee, Order.total_amount)
+    if include_simulated:
+        query = query.add_columns(User.simulated).join(User, Order.user_id == User.id)
+    for o in db.execute(query.where(*conditions).order_by(Order.id).execution_options(yield_per=2000)):
+        yield (f'HYMA{o.id:05d}', o.created_at, o.full_name, o.address, o.status, PAYMENT_LABELS.get(o.payment_method or 'cod'),
+               o.payment_status or '', o.voucher_code or '', o.discount_amount or 0, o.shipping_fee or 0, o.total_amount,
+               *((o.simulated,) if include_simulated else ()))
+
+
+def product_export_rows(db, *conditions, shown_stock=False):
+    variants = select(ProductVariant.product_id, func.sum(ProductVariant.stock).label('stock'))
+    if shown_stock:
+        variants = variants.where(ProductVariant.hidden.is_(False))
+    stocks = variants.group_by(ProductVariant.product_id).subquery()
+    query = (select(Product.id, Product.name, Category.name, Brand.name, Product.price, Product.original_price,
+                    Product.color, Product.style, Product.season, func.coalesce(stocks.c.stock, 0), Product.active)
+             .select_from(Product).join(Category, Product.category_id == Category.id).join(Brand, Product.brand_id == Brand.id)
+             .outerjoin(stocks, stocks.c.product_id == Product.id))
+    return db.execute(query.where(*conditions).order_by(Product.id).execution_options(yield_per=2000))
+
+
 EXPORTS = {
     'orders': (['Mã đơn', 'Ngày', 'Khách hàng', 'Địa chỉ', 'Trạng thái', 'Thanh toán', 'Trạng thái thanh toán', 'Mã giảm giá', 'Giảm giá', 'Phí vận chuyển', 'Tổng tiền'],
-               lambda db: ([f'HYMA{o.id:05d}', o.created_at.strftime('%Y-%m-%d %H:%M'), o.full_name, o.address, o.status, PAYMENT_LABELS.get(o.payment_method or 'cod'),
-                            o.payment_status or '', o.voucher_code or '', o.discount_amount or 0, o.shipping_fee or 0, o.total_amount]
-                           for o in db.scalars(select(Order).order_by(Order.id)))),
+               order_export_rows),
     'products': (['ID', 'Tên', 'Danh mục', 'Thương hiệu', 'Giá', 'Giá gốc', 'Màu', 'Phong cách', 'Mùa', 'Tồn kho', 'Đang bán'],
-                 lambda db: ([p.id, p.name, p.category.name, p.brand.name, p.price, p.original_price or '', p.color, p.style, p.season,
-                              sum(v.stock for v in p.variants), 'có' if p.active else 'không'] for p in db.scalars(select(Product).order_by(Product.id)))),
+                 lambda db: ((*row[:-1], 'có' if row[-1] else 'không') for row in product_export_rows(db))),
     'interactions': (['ID', 'Người dùng', 'Sản phẩm', 'Loại', 'Trọng số', 'Mô phỏng', 'Thời điểm'],
-                     lambda db: ([i.id, i.user_id, i.product_id, i.interaction_type, i.interaction_weight, 'có' if i.simulated else 'không',
-                                  i.created_at.strftime('%Y-%m-%d %H:%M:%S')] for i in db.scalars(select(Interaction).order_by(Interaction.id)))),
+                     lambda db: ((*row[:5], 'có' if row[5] else 'không', row[6]) for row in db.execute(
+                         select(Interaction.id, Interaction.user_id, Interaction.product_id, Interaction.interaction_type,
+                                Interaction.interaction_weight, Interaction.simulated, Interaction.created_at)
+                         .order_by(Interaction.id).execution_options(yield_per=2000)))),
     'evaluations': (['Lượt chạy', 'Mô hình', 'K', 'Precision', 'Recall', 'NDCG', 'Hit Rate', 'Coverage', 'ms'],
                     lambda db: ([e.run_id, e.model_name, e.k, round(e.precision_at_k, 5), round(e.recall_at_k, 5), round(e.ndcg_at_k, 5),
                                  round(e.hit_rate_at_k, 5), round(e.coverage, 5), round(e.inference_time_ms, 4)]
                                 for e in db.scalars(select(ModelEvaluation).order_by(ModelEvaluation.id)))),
     'rec_events': (['ID', 'Người dùng', 'Khách', 'Vị trí', 'Phương pháp', 'Sản phẩm', 'Sự kiện', 'Thứ tự', 'Nhóm A/B', 'Thời điểm'],
-                   lambda db: ([e.id, e.user_id or '', e.visitor, e.slot, e.method, e.product_id, e.event, e.position, e.experiment_group or '',
-                                e.created_at.strftime('%Y-%m-%d %H:%M:%S')] for e in db.scalars(select(RecEvent).order_by(RecEvent.id)))),
+                   lambda db: db.execute(select(RecEvent.id, RecEvent.user_id, RecEvent.visitor, RecEvent.slot, RecEvent.method,
+                                                RecEvent.product_id, RecEvent.event, RecEvent.position, RecEvent.experiment_group, RecEvent.created_at)
+                                         .order_by(RecEvent.id).execution_options(yield_per=2000))),
 }
 
 def export_csv(db, kind):
@@ -88,38 +119,65 @@ def export_csv(db, kind):
     buffer = io.StringIO()
     writer = csv.writer(buffer, delimiter=';')
     writer.writerow(headers)
-    writer.writerows(rows(db))
+    time_format = '%Y-%m-%d %H:%M' if kind == 'orders' else '%Y-%m-%d %H:%M:%S'
+    writer.writerows([value.strftime(time_format) if isinstance(value, datetime) else value for value in row]
+                     for row in rows(db))
     return '﻿' + buffer.getvalue()
 
 STAGE_LABELS = {'view': 'Xem sản phẩm', 'favorite': 'Yêu thích', 'cart': 'Thêm vào giỏ', 'purchase': 'Mua hàng'}
 SHEET_NAMES = {'orders': 'Đơn hàng', 'products': 'Sản phẩm', 'interactions': 'Tương tác', 'evaluations': 'Đánh giá mô hình', 'rec_events': 'Sự kiện gợi ý'}
+SHEET_FORMATS = {
+    'orders': ('center', 'datetime', 'text', 'text', 'text', 'center', 'text', 'center', 'money', 'money', 'money'),
+    'products': ('id', 'text', 'text', 'text', 'money', 'money', 'text', 'text', 'center', 'count', 'center'),
+    'interactions': ('id', 'id', 'id', 'text', 'weight', 'center', 'timestamp'),
+    'evaluations': ('id', 'text', 'id', 'score', 'score', 'score', 'score', 'score', 'ms'),
+    'rec_events': ('id', 'id', 'text', 'text', 'text', 'id', 'text', 'id', 'center', 'timestamp'),
+}
+SHEET_SUBTITLES = {
+    'orders': 'Toàn bộ đơn hàng, gồm cả đơn đã hủy | Giờ Việt Nam (UTC+7)',
+    'products': 'Danh mục sản phẩm và tồn kho tại thời điểm xuất báo cáo',
+    'interactions': 'Toàn bộ tương tác đã ghi nhận | Giờ Việt Nam (UTC+7)',
+    'evaluations': 'Tất cả lượt đánh giá | Chỉ số hiển thị theo %, thời gian tính bằng ms',
+    'rec_events': 'Toàn bộ sự kiện gợi ý đã ghi nhận | Giờ Việt Nam (UTC+7)',
+}
 
-def report_xlsx(db, days=30):
-    """One workbook for the thesis appendix or the shop owner: summary, daily revenue, top products, then every raw table."""
-    from app.services.xlsx import workbook
+def analytics_sheets(db, days):
+    from app.services.xlsx import Sheet
     a = shop_analytics(db, days)
-    summary = [['Khoảng thời gian', f'{days} ngày gần nhất'], ['Ngày xuất', now().strftime('%Y-%m-%d %H:%M')],
-               ['Đơn hàng (không tính đơn hủy)', a['orders']], ['Đơn bị hủy', a['cancelled']], ['Tỉ lệ hủy', round(a['cancel_rate'], 4)],
-               ['Doanh thu (đ)', a['revenue']], ['Giá trị đơn trung bình (đ)', a['average_order_value']], ['Tổng giảm giá (đ)', a['discount_total']],
-               ['Phí vận chuyển thu (đ)', a['shipping_total']], ['Doanh thu sau khi nhấp gợi ý (đ)', a['recommendation_revenue']],
-               ['Tỉ lệ doanh thu từ gợi ý', round(a['recommendation_share'], 4)],
-               *[[f'Phễu: {STAGE_LABELS[s["stage"]]} (người dùng)', s['users']] for s in a['funnel']],
-               *[[f'Thanh toán: {PAYMENT_LABELS.get(k, k)} (đơn)', v] for k, v in a['payments'].items()],
-               *[[f'Mã giảm giá {k} (lượt)', v] for k, v in a['vouchers'].items()],
-               ['Ghi chú', 'Có đơn từ tài khoản mô phỏng.' if a['simulated'] else 'Không có đơn mô phỏng trong giai đoạn này.']]
-    sheets = [('Tổng quan', ['Chỉ số', 'Giá trị'], summary),
-              ('Doanh thu theo ngày', ['Ngày', 'Doanh thu (đ)'], [[d['date'], d['total']] for d in a['revenue_by_day']]),
-              ('Top sản phẩm', ['ID', 'Sản phẩm', 'Số lượng', 'Doanh thu (đ)'], [[p['id'], p['name'], p['quantity'], p['revenue']] for p in a['top_products']])]
-    for kind, (headers, rows) in EXPORTS.items():
-        sheets.append((SHEET_NAMES[kind], headers, rows(db)))
-    return workbook(sheets)
-
+    period = f'{days} ngày gần nhất'
+    summary = [
+        ('Khoảng thời gian', period, 'text'),
+        ('Ngày xuất', now() + OFFSET, 'datetime'),
+        ('Đơn hàng (không tính đơn hủy)', a['orders'], 'count'),
+        ('Đơn bị hủy', a['cancelled'], 'count'),
+        ('Tỉ lệ hủy', round(a['cancel_rate'], 4), 'rate'),
+        ('Doanh thu (đ)', a['revenue'], 'money'),
+        ('Giá trị đơn trung bình (đ)', a['average_order_value'], 'money'),
+        ('Tổng giảm giá (đ)', a['discount_total'], 'money'),
+        ('Phí vận chuyển thu (đ)', a['shipping_total'], 'money'),
+        ('Doanh thu sau khi nhấp gợi ý (đ)', a['recommendation_revenue'], 'money'),
+        ('Tỉ lệ doanh thu từ gợi ý', round(a['recommendation_share'], 4), 'rate'),
+        *((f'Phễu: {STAGE_LABELS[s["stage"]]} (người dùng)', s['users'], 'count') for s in a['funnel']),
+        *((f'Thanh toán: {PAYMENT_LABELS.get(k, k)} (đơn)', v, 'count') for k, v in a['payments'].items()),
+        *((f'Mã giảm giá {k} (lượt)', v, 'count') for k, v in a['vouchers'].items()),
+        ('Ghi chú', 'Có đơn từ tài khoản mô phỏng.' if a['simulated'] else 'Không có đơn mô phỏng trong giai đoạn này.', 'text'),
+    ]
+    return [
+        Sheet('Tổng quan', ['Chỉ số', 'Giá trị'], [(label, value) for label, value, _ in summary],
+              subtitle='Báo cáo quản trị HỲ.MA | Giờ Việt Nam (UTC+7)',
+              row_formats={index: ('text', fmt) for index, (_, _, fmt) in enumerate(summary)},
+              highlight_rows=(2, 5), filter_rows=False),
+        Sheet('Doanh thu theo ngày', ['Ngày', 'Doanh thu (đ)'],
+              [(date.fromisoformat(d['date']), d['total']) for d in a['revenue_by_day']],
+              ('date', 'money'), f'{period} | Theo ngày tại Việt Nam'),
+        Sheet('Top sản phẩm', ['ID', 'Sản phẩm', 'Số lượng', 'Doanh thu (đ)'],
+              [(p['id'], p['name'], p['quantity'], p['revenue']) for p in a['top_products']],
+              ('id', 'text', 'count', 'money'), f'{period} | Xếp hạng theo doanh thu'),
+    ]
 def sales_stats(db, start, end, low=5, limit=20):
     """The seller's own report (plan 2026-12-01-stock-receipts-and-sales-stats) for the days start..end (Việt Nam dates,
     plan 2026-12-02-report-days-in-vietnam-time): totals, revenue by day, best sellers by units, and what is running out at the seller's threshold.
     Cost is estimated from the goods-in slips' weighted average cost price; products without one are left out of it."""
-    from sqlalchemy import func
-    from app.models import OrderItem, ProductVariant
     from app.services.inventory import average_costs, receipts_between, stock_by_product
     since, until = day_start_utc(start), day_start_utc(end + timedelta(days=1))
     days = (end - start).days + 1

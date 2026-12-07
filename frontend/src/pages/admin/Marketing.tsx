@@ -5,7 +5,7 @@ import { useApp } from '../../context';
 import { formatDate, formatTime, money, num, saleDiscounted } from '../../format';
 import { Icon } from '../../icons';
 import type { AdminCampaign, AdminSaleProgram, CampaignAudience, Product, Voucher } from '../../types';
-import { AdminHead, FilterTabs, IconAction, plain, ProductCell, StatTiles, Table, Tabs, useFilterTab } from './adminUi';
+import { AdminHead, FilterTabs, IconAction, plain, ProductCell, sortCell, sortDateCell, StatTiles, Table, Tabs, useFilterTab } from './adminUi';
 import { useSection } from './hooks';
 import { SEGMENTS } from './segments';
 
@@ -75,7 +75,6 @@ function SaleProgramForm({ item, kind, products, onSaved }: { item: AdminSalePro
             <div className="field"><label htmlFor="sale-end">Kết thúc</label><input id="sale-end" name="ends_at" type="datetime-local" required defaultValue={localInput(item ? utcMs(item.ends_at) : start + (kind === 'flash' ? 2 : 24 * 7) * HOUR)} /></div>
           </div>
           <label className="filter-option"><input type="checkbox" name="active" defaultChecked={item?.active ?? true} /> Bật chương trình</label>
-          <p className="form-hint">Giá giảm tính trên giá bán của sản phẩm, làm tròn xuống tới 1.000đ. Một sản phẩm trong hai chương trình cùng lúc lấy mức giảm lớn hơn, không cộng dồn. Mã giảm giá vẫn dùng được, tính trên giá đã giảm. Hết giờ, giá tự trở lại.</p>
         </div>
         <fieldset className="collection-items">
           <legend>Sản phẩm giảm giá <small>{num(ids.length)} / {MAX_PRODUCTS}</small></legend>
@@ -111,7 +110,7 @@ function SaleProgramForm({ item, kind, products, onSaved }: { item: AdminSalePro
           ) : <p className="form-hint">Chưa có sản phẩm nào.</p>}
         </fieldset>
         <div className="form-error">{error}</div>
-        <button type="submit" className="button primary wide" disabled={busy}>{item ? 'Lưu thay đổi' : 'Tạo chương trình'} <Icon name="check" /></button>
+        <button type="submit" className={`button primary wide${item ? ' form-save' : ''}`} disabled={busy}>{item ? 'Lưu thay đổi' : 'Tạo chương trình'} <Icon name="check" /></button>
       </form>
     </>
   );
@@ -159,7 +158,6 @@ export function SaleProgramsSection({ section }: { section: 'flash-sale' | 'chuo
   return (
     <>
       <AdminHead title={title}
-        description={kind === 'flash' ? 'Giảm giá trong vài giờ, có đếm ngược ở trang chủ. Giá tự trở lại khi hết giờ.' : 'Giảm giá nhiều ngày cho một nhóm sản phẩm. Giá tự trở lại khi chương trình kết thúc.'}
         action={<button className="button primary small" data-add-sale onClick={() => form(null)}><Icon name="plus" /> Tạo {kind === 'flash' ? 'Flash Sale' : 'chương trình'}</button>} />
       <FilterTabs label="Trạng thái chương trình" current={current} tabs={[
         { key: 'tat-ca', label: 'Tất cả', count: mine.length }, { key: 'dang-chay', label: 'Đang chạy', count: mine.filter(filters['dang-chay']).length },
@@ -169,11 +167,11 @@ export function SaleProgramsSection({ section }: { section: 'flash-sale' | 'chuo
       <Table cards headers={['Chương trình', 'Giảm', 'Thời gian', 'Sản phẩm', 'Trạng thái', 'Thao tác']} searchLabel="Tên chương trình" search={rows.map(p => p.name)}
         empty={mine.length ? 'Không có chương trình nào ở mục này.' : `Chưa có ${title.toLowerCase().replace('flash sale', 'Flash Sale')} nào. Bấm nút tạo để bắt đầu.`}
         rows={rows.map(p => [
-          <span><b>{p.name}</b><small className="cell-sub">Tạo bởi {p.created_by_name || '—'}</small></span>,
-          <b>−{p.percent}%</b>,
-          <span className="sale-time">{when(p.starts_at)}<small className="cell-sub">đến {when(p.ends_at)}</small></span>,
-          num(p.products.length),
-          <span className={`status-pill ${STATUS[p.status][1]}`.trim()}>{STATUS[p.status][0]}</span>,
+          sortCell(p.name, <span><b>{p.name}</b><small className="cell-sub">Tạo bởi {p.created_by_name || '—'}</small></span>),
+          sortCell(p.percent, <b>−{p.percent}%</b>),
+          sortDateCell(p.starts_at, <span className="sale-time">{when(p.starts_at)}<small className="cell-sub">đến {when(p.ends_at)}</small></span>),
+          sortCell(p.products.length, num(p.products.length)),
+          sortCell(STATUS[p.status][0], <span className={`status-pill ${STATUS[p.status][1]}`.trim()}>{STATUS[p.status][0]}</span>),
           <>
             <IconAction kind="edit" label="Sửa" data-edit-sale={p.id} onClick={() => form(p)} />
             {p.status !== 'ended' && <IconAction kind={p.active ? 'archive' : 'restore'} label={p.active ? 'Tắt chương trình' : 'Bật lại'} data-toggle-sale={p.id} onClick={() => toggle(p)} />}
@@ -312,7 +310,7 @@ export function CampaignsSection({ section }: { section: 'email-marketing' | 'ch
   const withCode = sent.filter(c => c.results);
   return (
     <>
-      <AdminHead title="Email marketing" description={`Soạn email gửi người đăng ký bản tin hoặc một nhóm khách, kèm mã giảm giá. ${SIMULATED}`}
+      <AdminHead title="Email marketing" detail={SIMULATED}
         action={<button className="button primary small" data-add-campaign onClick={() => form(null)}><Icon name="plus" /> Soạn chiến dịch</button>} />
       <Tabs label="Email marketing" tabs={[
         { id: 'danh-sach', label: 'Chiến dịch', count: num(data.list.length), content: () => (
@@ -324,9 +322,9 @@ export function CampaignsSection({ section }: { section: 'email-marketing' | 'ch
             <Table cards headers={['Chiến dịch', 'Người nhận', 'Mã kèm theo', 'Trạng thái', 'Thao tác']} searchLabel="Tên, tiêu đề" search={rows.map(c => `${c.name} ${c.subject}`)}
               empty={data.list.length ? 'Không có chiến dịch nào ở mục này.' : 'Chưa có chiến dịch nào. Bấm “Soạn chiến dịch” để bắt đầu.'}
               rows={rows.map(c => [
-                <span><b>{c.name}</b><small className="cell-sub">{c.subject}</small></span>,
+                sortCell(c.name, <span><b>{c.name}</b><small className="cell-sub">{c.subject}</small></span>),
                 c.status === 'sent' ? `${num(c.recipients)} · ${c.audience_label}` : c.audience_label,
-                c.voucher_code ?? '—',
+                sortCell(c.voucher_code, c.voucher_code ?? '—'),
                 c.status === 'sent' ? <span className="status-pill completed" title={SIMULATED}>Đã gửi (mô phỏng) {formatDate(c.sent_at!)}</span> : <span className="status-pill">Bản nháp</span>,
                 c.status === 'draft' ? (
                   <>
@@ -349,9 +347,9 @@ export function CampaignsSection({ section }: { section: 'email-marketing' | 'ch
             ]} />
             <Table headers={['Chiến dịch', 'Ngày gửi', 'Người nhận', 'Mã', 'Đơn dùng mã', 'Doanh thu']}
               empty="Chưa gửi chiến dịch nào."
-              rows={sent.map(c => [<b>{c.name}</b>, formatDate(c.sent_at!), num(c.recipients), c.voucher_code ?? '—',
-                c.results ? num(c.results.orders) : <small className="cell-sub">không kèm mã</small>, c.results ? money(c.results.revenue) : '—'])} />
-            <p className="form-hint">Đơn và doanh thu là số thật từ đơn hàng: đơn chưa hủy dùng mã của chiến dịch kể từ lúc gửi. Mã cũng có thể đến tay khách theo đường khác, nên đây là mức trên của hiệu quả.</p>
+              rows={sent.map(c => [sortCell(c.name, <b>{c.name}</b>), sortDateCell(c.sent_at), sortCell(c.recipients, num(c.recipients)), sortCell(c.voucher_code, c.voucher_code ?? '—'),
+                sortCell(c.results?.orders, c.results ? num(c.results.orders) : <small className="cell-sub">không kèm mã</small>),
+                sortCell(c.results?.revenue, c.results ? money(c.results.revenue) : '—')])} />
           </>
         ) },
       ]} />

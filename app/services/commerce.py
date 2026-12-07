@@ -1,13 +1,17 @@
 """Vouchers, order timeline, payment settlement and expiry, customer notifications (in-app, plus e-mail through services/mailer)."""
 import logging
 from datetime import timedelta, timezone
+from fastapi import HTTPException
 from sqlalchemy import func, select, update
 from app.config import settings
 from app.models import Favorite, Notification, Order, OrderEvent, ProductVariant, User, Voucher, now
+from app.order_status import ORDER_CANCELLABLE, ORDER_TRANSITIONS, order_status_label
 from app.services.mailer import send_mail
 
 log = logging.getLogger(__name__)
 GATEWAYS = {'vietqr': 'VietQR', 'payos': 'payOS'}
+ORDER_PLACED_NOTE = 'Đặt hàng thành công'
+PAYMENT_EVENTS = {'Đã báo chuyển khoản', 'Đã thanh toán', 'Chưa nhận được chuyển khoản', 'Thanh toán chưa thành công'}
 # A payment started just before the deadline (bank app open, payOS processing) gets this long to arrive before the order is cancelled.
 PAYMENT_GRACE_MINUTES = 5
 FREE_SHIPPING_FROM = 999000
@@ -115,7 +119,8 @@ def add_order_event(db, order, status, note='', notify_customer=False):
     if notify_customer:
         user = db.get(User, order.user_id)
         code = f'HYMA{order.id:05d}'
-        notify(db, user, 'order', f'Đơn {code}: {status}', f'Đơn hàng {code} của bạn vừa chuyển sang trạng thái “{status}”. {note}'.strip(), order_id=order.id)
+        label = order_status_label(status)
+        notify(db, user, 'order', f'Đơn {code}: {label}', f'Đơn hàng {code} của bạn vừa chuyển sang trạng thái “{label}”. {note}'.strip(), order_id=order.id)
 
 def close_payos_link(order, reason):
     """Close the order's open payOS link, so a cancelled or replaced order can no longer be paid. Best effort: payOS
@@ -130,6 +135,11 @@ def close_payos_link(order, reason):
 
 def cancel_order(db, order, note, notify_customer=True):
     """Cancel an order: return its stock, give the voucher use back, close its payOS link and record the change on the timeline."""
+    changed = db.execute(update(Order).where(Order.id == order.id, Order.status.in_(ORDER_CANCELLABLE),
+                                            Order.status == order.status, Order.payment_status == order.payment_status)
+                         .values(status='Đã hủy'))
+    if changed.rowcount != 1:
+        return False
     close_payos_link(order, 'Đơn hàng đã hủy')
     for item in order.items:
         # A size no longer sold (hidden, revision 0012) keeps stock 0: the pieces of a cancelled order do not go back to it.
@@ -137,12 +147,51 @@ def cancel_order(db, order, note, notify_customer=True):
                    .values(stock=ProductVariant.stock + item.quantity))
     if order.voucher_code:
         db.execute(update(Voucher).where(Voucher.code == order.voucher_code, Voucher.used_count > 0).values(used_count=Voucher.used_count - 1))
-    order.status = 'Đã hủy'
     add_order_event(db, order, 'Đã hủy', note, notify_customer=notify_customer)
+    return True
+
+
+ORDER_NOTES = {
+    'Đã xác nhận': 'Cửa hàng đã xác nhận đơn hàng.',
+    'Đang chuẩn bị': 'Cửa hàng đang đóng gói sản phẩm.',
+    'Đang giao': 'Đơn hàng đã được bàn giao cho đơn vị vận chuyển.',
+    'Đã giao': 'Giao hàng thành công. Cảm ơn bạn đã chọn HỲ.MA.',
+    'Giao hàng thất bại': 'Đơn vị vận chuyển ghi nhận chưa giao được đơn hàng.',
+}
+
+
+def advance_order(db, order, status):
+    """Apply one fulfilment step. A repeat leaves the stock, points and event history unchanged."""
+    if status == order.status:
+        return
+    if status not in ORDER_TRANSITIONS.get(order.status, ()):
+        raise HTTPException(409, 'Không thể chuyển sang trạng thái này.')
+
+    if status == 'Đã hủy':
+        if cancel_order(db, order, 'Cửa hàng đã hủy đơn và hoàn lại tồn kho.'):
+            return
+    else:
+        changes = {'status': status}
+        if status == 'Đã giao' and order.payment_method == 'cod':
+            changes['payment_status'] = 'Đã thanh toán'
+        changed = db.execute(update(Order).where(Order.id == order.id, Order.status == order.status).values(**changes))
+        if changed.rowcount == 1:
+            note = ORDER_NOTES[status]
+            if status == 'Đã giao':
+                from app.services.points import earn_for_order
+                earned = earn_for_order(db, order)
+                if earned:
+                    note += f' Bạn nhận được {earned} điểm thưởng.'
+            add_order_event(db, order, status, note, notify_customer=True)
+            return
+
+    db.refresh(order)
+    if order.status != status:
+        raise HTTPException(409, 'Đơn hàng vừa được cập nhật. Vui lòng tải lại trước khi tiếp tục.')
 
 def payment_deadline(order):
     """When an online order stops holding its stock (naive UTC), or None for cash on delivery / expiry turned off."""
-    if order.payment_method not in GATEWAYS or settings.payment_timeout_minutes <= 0:
+    if order.status not in ORDER_CANCELLABLE or order.payment_method not in GATEWAYS or settings.payment_timeout_minutes <= 0:
         return None
     return order.created_at + timedelta(minutes=settings.payment_timeout_minutes)
 
@@ -177,7 +226,7 @@ def expire_unpaid_orders(db):
         return 0
     cutoff = now() - timedelta(minutes=settings.payment_timeout_minutes + PAYMENT_GRACE_MINUTES)
     expired = list(db.scalars(select(Order).where(Order.payment_method.in_(list(GATEWAYS)), Order.payment_status == 'Chờ thanh toán',
-                                                  Order.status == 'Đã xác nhận', Order.created_at < cutoff)))
+                                                  Order.status.in_(ORDER_CANCELLABLE), Order.created_at < cutoff)))
     cancelled = 0
     for order in expired:
         if order.payment_method == 'payos' and order.payment_ref and payos.configured():
@@ -190,8 +239,8 @@ def expire_unpaid_orders(db):
                 settle_payment(db, 'payos', order.id, True, amount, f'{status} · {order.payment_ref}')
                 continue
         # cancel_order also closes the payOS link (it expires on its own at the deadline anyway).
-        cancel_order(db, order, f'Quá hạn thanh toán {settings.payment_timeout_minutes} phút: đơn tự hủy, hàng đã được hoàn kho.')
-        cancelled += 1
+        if cancel_order(db, order, f'Quá hạn thanh toán {settings.payment_timeout_minutes} phút: đơn tự hủy, hàng đã được hoàn kho.'):
+            cancelled += 1
     db.commit()
     return cancelled
 

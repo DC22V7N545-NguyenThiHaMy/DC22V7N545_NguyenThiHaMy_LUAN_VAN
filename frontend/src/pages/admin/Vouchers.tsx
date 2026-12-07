@@ -100,9 +100,8 @@ export function VouchersSection() {
   const value = (v: Voucher) => (v.kind === 'percent' ? `${v.value}%${v.max_discount ? ` (tối đa ${money(v.max_discount)})` : ''}` : v.kind === 'fixed' ? money(v.value) : `Tối đa ${money(v.value)}`);
   return (
     <>
-      <AdminHead title="Mã giảm giá" description={`${vouchers.length} mã. Khách nhập mã ở bước đặt hàng.`}
+      <AdminHead title="Mã giảm giá" detail={`${vouchers.length} mã`}
         action={<button className="button primary small" onClick={() => edit(null)}><Icon name="plus" /> Tạo mã</button>} />
-      <p className="admin-note">Điều kiện (đơn tối thiểu, mức giảm tối đa, số lượt, hạn dùng) được kiểm tra lại ở máy chủ khi khách đặt hàng. “Sắp hết lượt” khi đã dùng từ 80% số lượt.</p>
       {/* One card per campaign (owner, 02/12/2026: "Thẻ chiến dịch, thời hạn, lượt sử dụng"): the code, what it gives, its
           condition, until when, and how much of it is used. */}
       <div className="voucher-cards">

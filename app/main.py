@@ -29,9 +29,6 @@ async def lifespan(app):
         # The first three Cảm hứng articles, once, when the table is empty (plan 2026-12-05-admin-l4-site-content).
         from app.services.articles import ensure_articles
         ensure_articles(db)
-        # The two sample staff roles, once (plan 2026-12-05-admin-l5-roles); never a staff account.
-        from app.services.permissions import ensure_roles
-        ensure_roles(db)
         # Points for the orders delivered before reward points existed, once (plan 2026-12-03-account-addresses-returns-points).
         from app.services.points import ensure_backfill
         ensure_backfill(db)

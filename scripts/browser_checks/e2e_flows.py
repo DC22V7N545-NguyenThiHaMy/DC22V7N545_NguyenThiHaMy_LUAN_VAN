@@ -177,8 +177,9 @@ with sync_playwright() as p:
           and any(p['name'] == 'Áo sơ mi thử nghiệm E2E' for p in api(pg, '/admin/products')), summary)
 
     pg.goto(BASE + '/quan-tri/don-hang'); pg.wait_for_timeout(2000)
-    pg.select_option(f'select[data-order-status="{second}"]', 'Đang giao')
-    check('đổi trạng thái đơn sang “Đang giao”', wait_for(pg, lambda: next(o for o in api(pg, '/admin/orders') if o['id'] == second)['status'] == 'Đang giao'))
+    for status in ('Đã xác nhận', 'Đang chuẩn bị', 'Đang giao'):
+        pg.select_option(f'select[data-order-status="{second}"]', status)
+        check(f'đổi trạng thái đơn sang “{status}”', wait_for(pg, lambda: next(o for o in api(pg, '/admin/orders') if o['id'] == second)['status'] == status))
     check('trang quản trị không lỗi JS', not errors, str(errors))
     pg.goto(BASE + '/quan-tri'); pg.wait_for_timeout(1500)
     check('mốc thời điểm số liệu hiện trên quản trị', pg.locator('.admin-stamp').count() == 1, pg.locator('.admin-stamp').inner_text() if pg.locator('.admin-stamp').count() else '')

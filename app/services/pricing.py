@@ -9,7 +9,7 @@ so a page of 60 designs does not query once per design. Writes to programs call 
 """
 from datetime import timedelta
 
-from sqlalchemy import func, select
+from sqlalchemy import case, func, select
 from sqlalchemy.orm import object_session
 from sqlalchemy.orm.exc import UnmappedInstanceError
 
@@ -49,6 +49,15 @@ def effective_prices(db, products, at=None):
     """{product id: price now} for many products, one query (FR1)."""
     programs = running(db, at)
     return {p.id: discounted(p.price, programs[p.id].percent) if p.id in programs else p.price for p in products}
+
+def effective_price_expression(db):
+    """The checkout price as a SQL expression for filtering and sorting the catalog."""
+    programs = running(db)
+    if not programs:
+        return Product.price
+    prices = {pid: discounted(price, programs[pid].percent) for pid, price in db.execute(
+        select(Product.id, Product.price).where(Product.id.in_(programs)))}
+    return case(prices, value=Product.id, else_=Product.price) if prices else Product.price
 
 def program_badge(program):
     """What the shop shows of a running program next to a price."""

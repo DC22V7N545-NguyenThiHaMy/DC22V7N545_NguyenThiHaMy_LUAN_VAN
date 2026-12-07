@@ -22,3 +22,10 @@ _backup_*/
 
 # Dữ liệu ngoài tải về cho thí nghiệm (xem docs/guides/real-data-experiment.md)
 data/external/
+
+# App Android (mobile/, plan 2026-12-06-android-app): thư viện, trang sinh ra và file APK không đưa vào git
+mobile/node_modules/
+mobile/www/
+mobile/dist/
+mobile/android/app/src/main/assets/public/
+mobile/android/app/src/main/assets/capacitor.config.json

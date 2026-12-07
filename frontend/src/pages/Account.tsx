@@ -3,33 +3,35 @@ import { useLocation } from 'react-router';
 import { api, errorMessage } from '../api';
 import { AvatarDialog } from '../components/AvatarDialog';
 import { Img } from '../components/Img';
-import { A, Breadcrumb, EmptyState, ErrorState, MonoTitle, LoadError, PageLoading, ProductGrid, SectionLoading } from '../components/common';
+import { A, Breadcrumb, EmptyState, LoadError, MonoTitle, ProductGrid, SectionLoading } from '../components/common';
 import { useQuickView } from '../components/ProductDetail';
 import { useApp } from '../context';
-import { COLOR_CHOICES, formatDate, formatTime, GENDERS, genderLabel, money, motionAllowed, orderCode, PAYMENT_LABEL, STYLES } from '../format';
+import { COLOR_CHOICES, formatDate, formatTime, GENDERS, genderLabel, money, orderCode, PAYMENT_LABEL, STYLES } from '../format';
 import { useAsync } from '../hooks/useAsync';
 import { usePending } from '../hooks/usePending';
 import { usePageReady } from '../hooks/usePageReady';
 import { Icon } from '../icons';
 import { PaymentLogo } from '../components/PaymentLogo';
+import { OrderTimeline } from '../components/OrderTimeline';
 import { VietQRCard } from '../components/VietQR';
-import type { Address, AddressBook as AddressBookData, AppNotification, MyReviews, Order, PointsSummary, Product, ReviewToWrite, ShippingZone, User, VietQRInfo, VoucherWallet, WalletVoucher } from '../types';
+import type { Address, AddressBook as AddressBookData, AppNotification, MyReviews, Order, PointsSummary, Product, ReviewToWrite, ShippingZone, SignedInDevice, User, VietQRInfo, VoucherWallet, WalletVoucher } from '../types';
 import { addressKey, addressLine, splitOrderAddress } from '../addresses';
-import { AuthPanel } from './Auth';
+import { ORDER_STATUSES, orderStatusLabel } from '../orderStatuses';
+import { AuthPanel, ResendButton } from './Auth';
 
-// In the order of the owner's "My Account" table (03/12/2026); tabs HỲ.MA does not have yet are not listed. The
-// sections of /tai-khoan are reached by their anchor. Compare and personal picks stay in their own short group.
+// Keep account section URLs shareable so direct links and browser history open the same panel as the menu.
 const ACCOUNT_MENU = [
   { label: 'Tài khoản', items: [
     { href: '/tai-khoan', icon: 'grid', text: 'Tổng quan' },
     { href: '/tai-khoan#ho-so', icon: 'user', text: 'Hồ sơ cá nhân' },
     { href: '/don-hang', icon: 'box', text: 'Đơn hàng của tôi' },
-    { href: '/doi-tra', icon: 'return', text: 'Đổi trả & hoàn tiền' },
-    { href: '/diem-thuong', icon: 'award', text: 'Điểm thưởng' },
-    { href: '/tai-khoan#voucher', icon: 'ticket', text: 'Voucher của tôi' },
-    { href: '/tai-khoan#danh-gia', icon: 'chat', text: 'Đánh giá của tôi' },
+    { href: '/don-hang#chi-tiet', icon: 'book', text: 'Chi tiết đơn hàng' },
     { href: '/tai-khoan#dia-chi', icon: 'pin', text: 'Sổ địa chỉ' },
     { href: '/yeu-thich', icon: 'heart', text: 'Sản phẩm yêu thích' },
+    { href: '/doi-tra', icon: 'return', text: 'Đổi trả & hoàn tiền' },
+    { href: '/tai-khoan#danh-gia', icon: 'chat', text: 'Đánh giá của tôi' },
+    { href: '/tai-khoan#voucher', icon: 'ticket', text: 'Voucher của tôi' },
+    { href: '/diem-thuong', icon: 'award', text: 'Điểm thưởng' },
     { href: '/thong-bao', icon: 'bell', text: 'Thông báo' },
     { href: '/tai-khoan#mat-khau', icon: 'shield', text: 'Bảo mật' },
   ] },
@@ -39,30 +41,27 @@ const ACCOUNT_MENU = [
   ] },
 ];
 
+const isOrderDetail = (hash: string) => hash === '#chi-tiet' || hash.startsWith('#don-');
+
+function activeAccountHref(pathname: string, hash: string) {
+  if (pathname === '/don-hang' && isOrderDetail(hash)) return '/don-hang#chi-tiet';
+  const address = pathname + hash;
+  return ACCOUNT_MENU.some(group => group.items.some(item => item.href === address)) ? address : pathname;
+}
+
 export function AccountSidebar() {
-  const { user, syncUser, toast, go, showModal } = useApp();
+  const { user, signOut, signingOut, showModal } = useApp();
   const { pathname, hash } = useLocation();
-  // "/tai-khoan" alone is the overview; with an anchor, the section it names.
-  const current = (href: string) => href === pathname + hash || (href === pathname && !(pathname === '/tai-khoan' && hash));
+  const active = activeAccountHref(pathname, hash);
   const menu = useRef<HTMLElement>(null);
   // On a phone the menu is one sideways-scrolling row: bring the current page's pill into view.
   useEffect(() => {
     const current = menu.current?.querySelector<HTMLElement>('[aria-current=page]');
     if (current && menu.current && menu.current.scrollWidth > menu.current.clientWidth) menu.current.scrollLeft = current.offsetLeft - (menu.current.clientWidth - current.offsetWidth) / 2;
-  }, [pathname, hash]);
+  }, [active]);
   if (!user) return null;
   // A long address wraps at the @, not at whichever letter reaches the edge.
   const [emailName, emailDomain] = user.email.split('@');
-  async function logout() {
-    try {
-      await api('/auth/logout', { method: 'POST' });
-      await syncUser();
-      toast('Hẹn gặp lại bạn, với thật nhiều cảm hứng mới.');
-      go('/');
-    } catch (err) {
-      toast(errorMessage(err), true);
-    }
-  }
   return (
     <aside className="account-side">
       <div className="account-tag">
@@ -78,23 +77,78 @@ export function AccountSidebar() {
         <p className="account-email">{emailName}<wbr />@{emailDomain}</p>
       </div>
       {/* Phones: the menu below is a sideways strip, so the admin door sits above it, in view (the strip's own copy is hidden there). */}
-      {(user.role === 'admin' || user.role === 'staff') && <A href="/quan-tri" className="account-admin-switch admin-switch account-admin-switch-phone" aria-hidden="true" tabIndex={-1}><Icon name="grid" /><span><small>{user.role === 'staff' ? 'Dành cho nhân viên' : 'Dành cho quản trị viên'}</small>Quản trị cửa hàng</span><Icon name="arrow" /></A>}
+      {user.role === 'admin' && <A href="/quan-tri" className="account-admin-switch admin-switch account-admin-switch-phone" aria-hidden="true" tabIndex={-1}><Icon name="grid" /><span><small>Dành cho quản trị viên</small>Quản trị website</span><Icon name="arrow" /></A>}
       <nav aria-label="Menu tài khoản" ref={menu}>
         {ACCOUNT_MENU.map(group => (
           <div key={group.label} className="account-group">
             <span className="account-group-label">{group.label}</span>
             {group.items.map(item => (
-              <A key={item.href} href={item.href} aria-current={current(item.href) ? 'page' : undefined}><Icon name={item.icon} /> {item.text}</A>
+              <A key={item.href} href={item.href} aria-current={active === item.href ? 'page' : undefined}><Icon name={item.icon} /> {item.text}</A>
             ))}
           </div>
         ))}
         <div className="account-group account-group-end">
           {/* Set apart from the shopper's links: a solid button with an ADMIN tag (owner, 26/11/2026). */}
-          {(user.role === 'admin' || user.role === 'staff') && <A href="/quan-tri" className="account-admin-switch admin-switch"><Icon name="grid" /><span><small>{user.role === 'staff' ? 'Dành cho nhân viên' : 'Dành cho quản trị viên'}</small>Quản trị cửa hàng</span><Icon name="arrow" /></A>}
-          <button data-action="logout" onClick={() => void logout()}><Icon name="logout" /> Đăng xuất</button>
+          {user.role === 'admin' && <A href="/quan-tri" className="account-admin-switch admin-switch"><Icon name="grid" /><span><small>Dành cho quản trị viên</small>Quản trị website</span><Icon name="arrow" /></A>}
+          <button type="button" data-action="logout" disabled={signingOut} onClick={() => void signOut()}><Icon name="logout" /> {signingOut ? 'Đang đăng xuất…' : 'Đăng xuất'}</button>
         </div>
       </nav>
     </aside>
+  );
+}
+
+/** Change the sign-in email (plan 2026-12-05-change-email): the password, then the 6-digit code sent to the new address.
+    The password stays in this dialog's memory only, so "Gửi lại mã" can ask again without retyping it. */
+function ChangeEmailDialog() {
+  const { user, setUser, closeModal, toast } = useApp();
+  const [step, setStep] = useState<'start' | 'code'>('start');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [resendAt, setResendAt] = useState(0);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  if (!user) return null;
+  async function send(newEmail: string, secret: string) {
+    const result = await api<{ email: string; resend_after: number; message: string }>('/auth/change-email/start', { method: 'POST', body: { new_email: newEmail, password: secret } });
+    setEmail(result.email); setPassword(secret); setResendAt(Date.now() + result.resend_after * 1000); setStep('code');
+    toast(result.message);
+  }
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const values = Object.fromEntries(new FormData(event.currentTarget)) as Record<string, string>;
+    setError(''); setBusy(true);
+    try {
+      if (step === 'start') await send(values.new_email, values.password);
+      else {
+        setUser(await api<User>('/auth/change-email/confirm', { method: 'POST', body: { new_email: email, code: values.code } }));
+        closeModal();
+        toast('Đã đổi email đăng nhập. Các thiết bị khác đã được đăng xuất.');
+      }
+    } catch (err) {
+      setError(errorMessage(err));
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <form className="profile-form change-email-form" data-change-email-form onSubmit={submit}>
+      <h2>Đổi email đăng nhập</h2>
+      {step === 'start' ? <>
+        <div className="field"><label htmlFor="new-email">Email mới</label><input id="new-email" name="new_email" type="email" required maxLength={200} autoComplete="email" placeholder="ban@example.com" /></div>
+        <div className="field"><label htmlFor="change-email-password">Mật khẩu hiện tại</label><input id="change-email-password" name="password" type="password" required maxLength={128} autoComplete="current-password" /></div>
+      </> : <>
+        <p className="form-hint">Mã xác nhận gửi tới <b>{email}</b>.</p>
+        <div className="field"><label htmlFor="change-email-code">Mã xác nhận</label><input id="change-email-code" name="code" required pattern="[0-9]{6}" maxLength={6} inputMode="numeric" autoComplete="one-time-code" placeholder="6 chữ số" /></div>
+        <div className="auth-links">
+          <ResendButton resendAt={resendAt} onResend={async () => { try { await send(email, password); } catch (err) { toast(errorMessage(err), true); } }} />
+          <button type="button" onClick={() => { setStep('start'); setError(''); }}>Dùng email khác</button>
+        </div>
+      </>}
+      {error && <p className="form-error" role="alert">{error}</p>}
+      <button type="submit" className="button primary wide" disabled={busy} aria-busy={busy || undefined}>
+        {busy ? 'Đang xử lý…' : step === 'start' ? 'Gửi mã xác nhận' : 'Xác nhận đổi email'}
+      </button>
+    </form>
   );
 }
 
@@ -122,9 +176,7 @@ function PasswordForm() {
   }
   return (
     <form id="mat-khau" className="profile-form password-form" onSubmit={submit}>
-      <span className="small-label">Bảo mật</span>
       <h2>Đổi mật khẩu</h2>
-      <p className="form-hint">Sau khi đổi, các phiên đăng nhập trên thiết bị khác sẽ bị đăng xuất. Đăng nhập bằng Google hoặc Facebook? Dùng “Quên mật khẩu” ở trang đăng nhập để đặt mật khẩu.</p>
       <div className="field"><label htmlFor="current-password">Mật khẩu hiện tại</label><input id="current-password" name="current_password" type="password" required maxLength={128} autoComplete="current-password" /></div>
       <div className="field-row">
         <div className="field"><label htmlFor="new-password">Mật khẩu mới</label><input id="new-password" name="new_password" type="password" required minLength={8} maxLength={128} autoComplete="new-password" placeholder="Ít nhất 8 ký tự" /></div>
@@ -137,31 +189,70 @@ function PasswordForm() {
 }
 
 /** Sign the account out on every other device without changing the password (plan 2026-12-03-account-small-apis). */
+const seenAt = (value: string) => `${formatTime(value)} ${formatDate(value)}`;
+
+/** Signed-in devices, each signed out on its own, plus "sign out every other device" (plans 2026-12-03-account-small-apis, 2026-12-05-session-list). */
 function SignOutOthers() {
   const { toast } = useApp();
   const [busy, setBusy] = useState(false);
+  const [ending, setEnding] = useState('');
+  const { data: devices, error, reload } = useAsync(() => api<SignedInDevice[]>('/auth/sessions'), []);
   async function signOut() {
     if (!window.confirm('Đăng xuất tài khoản trên mọi thiết bị khác? Thiết bị bạn đang dùng vẫn giữ đăng nhập.')) return;
     setBusy(true);
     try {
       const result = await api<{ signed_out: number }>('/auth/logout-others', { method: 'POST' });
       toast(result.signed_out ? `Đã đăng xuất ${result.signed_out} phiên trên thiết bị khác.` : 'Không có thiết bị nào khác đang đăng nhập.');
+      reload();
     } catch (err) {
       toast(errorMessage(err), true);
     } finally {
       setBusy(false);
     }
   }
+  async function end(device: SignedInDevice) {
+    if (!window.confirm(`Đăng xuất ${device.device}? Thiết bị đó sẽ phải đăng nhập lại.`)) return;
+    setEnding(device.id);
+    try {
+      await api(`/auth/sessions/${device.id}`, { method: 'DELETE' });
+      toast(`Đã đăng xuất ${device.device}.`);
+    } catch (err) {
+      toast(errorMessage(err), true);
+    } finally {
+      setEnding('');
+      reload();
+    }
+  }
+  const others = devices ? devices.filter((d) => !d.current).length : 0;
   return (
     <div className="profile-form password-form sign-out-others">
-      <h2>Đăng xuất mọi thiết bị khác</h2>
-      <p className="form-hint">Nghi tài khoản đang mở trên một máy lạ? Mọi thiết bị khác sẽ phải đăng nhập lại; mật khẩu giữ nguyên.</p>
-      <button type="button" className="button outline" data-logout-others disabled={busy} aria-busy={busy || undefined} onClick={() => void signOut()}><Icon name="logout" /> {busy ? 'Đang đăng xuất…' : 'Đăng xuất thiết bị khác'}</button>
+      <h2>Thiết bị đang đăng nhập</h2>
+      {error ? <LoadError what="danh sách thiết bị" error={error} onRetry={reload} /> : !devices ? <SectionLoading label="Đang tải thiết bị…" /> : (
+        <ul className="device-list" data-device-list>
+          {devices.map((d) => (
+            <li key={d.id} data-device={d.id}>
+              <Icon name={/iPhone|Android/.test(d.device) ? 'phone' : 'monitor'} />
+              <span>
+                <b>{d.device}{d.current && <em className="device-current"> · Thiết bị này</em>}</b>
+                <small>
+                  {d.created_at ? `Đăng nhập ${seenAt(d.created_at)}` : 'Đăng nhập trước khi có danh sách thiết bị'}
+                  {d.last_seen_at && !d.current ? ` · Dùng gần nhất ${seenAt(d.last_seen_at)}` : ''}
+                </small>
+              </span>
+              {!d.current && (
+                <button type="button" className="button outline small" data-end-session={d.id} disabled={ending === d.id} aria-busy={ending === d.id || undefined}
+                  onClick={() => void end(d)}>{ending === d.id ? 'Đang đăng xuất…' : 'Đăng xuất'}</button>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+      <button type="button" className="button outline" data-logout-others disabled={busy || (!!devices && !others)} aria-busy={busy || undefined} onClick={() => void signOut()}><Icon name="logout" /> {busy ? 'Đang đăng xuất…' : 'Đăng xuất thiết bị khác'}</button>
     </div>
   );
 }
 
-function ProfileForm({ user, onSaved }: { user: User; onSaved: () => void }) {
+function ProfileForm({ user }: { user: User }) {
   const { setUser, toast, showModal } = useApp();
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -175,7 +266,6 @@ function ProfileForm({ user, onSaved }: { user: User; onSaved: () => void }) {
     try {
       setUser(await api<User>('/profile', { method: 'PUT', body: { ...values, budget: +values.budget } }));
       toast('Đã lưu hồ sơ. Chúng mình hiểu bạn thêm một chút.');
-      onSaved();
     } catch (err) {
       setError(errorMessage(err));
     } finally {
@@ -185,17 +275,20 @@ function ProfileForm({ user, onSaved }: { user: User; onSaved: () => void }) {
 
   return (
     <form id="profile-form" className="profile-form" onSubmit={submit}>
-      <span className="small-label" id="ho-so">Thông tin và sở thích, dùng để xếp gợi ý cho bạn</span>
-      <h2>Hồ sơ cá nhân</h2>
       <div className="profile-avatar-row">
         <span className="avatar">{user.avatar ? <img src={user.avatar} alt="" /> : user.full_name[0]}</span>
-        <span><b>Ảnh đại diện</b><small>JPG, PNG hoặc WebP, tối đa 5 MB.</small></span>
+        <b>Ảnh đại diện</b>
         <button type="button" className="button outline small" onClick={() => showModal(<AvatarDialog />, true, 'Ảnh đại diện')}>{user.avatar ? 'Đổi ảnh' : 'Thêm ảnh'}</button>
       </div>
       <div className="field-row">
         <div className="field"><label htmlFor="profile-name">Họ và tên</label><input id="profile-name" name="full_name" defaultValue={user.full_name} required minLength={2} maxLength={100} autoComplete="name" /></div>
-        {/* Signing in uses this address, so it is shown, not edited here. */}
-        <div className="field"><label htmlFor="profile-email">Email</label><input id="profile-email" type="email" value={user.email} readOnly aria-describedby="profile-email-hint" /><span className="form-hint" id="profile-email-hint">Email đăng nhập, không đổi được tại đây.</span></div>
+        {/* Signing in uses this address: it changes only through the code step of ChangeEmailDialog, not with this form. */}
+        <div className="field">
+          <label htmlFor="profile-email">Email</label><input id="profile-email" type="email" value={user.email} readOnly />
+          <button type="button" className="change-email-button" data-change-email aria-haspopup="dialog" onClick={() => showModal(<ChangeEmailDialog />, true, 'Đổi email đăng nhập')}>
+            <Icon name="mail" /> Đổi email
+          </button>
+        </div>
       </div>
       <div className="field-row">
         {/* Filled in at checkout when no saved address is picked; leaving it empty removes it. */}
@@ -273,10 +366,11 @@ function AddressForm({ draft, zones, first, onSaved }: { draft: Draft; zones: Sh
  * Address book (plan 2026-12-03-account-addresses-returns-points, part A): up to 10 saved addresses, exactly one default,
  * picked at checkout. Addresses of past orders that are not in the book yet are offered for saving, since the book is new.
  */
-function AddressBook({ orders }: { orders: Order[] | undefined }) {
+function AddressBook() {
   const { showModal, toast } = useApp();
   const { data: book, error, reload, mutate } = useAsync(() => api<AddressBookData>('/addresses'), []);
-  const { data: shipping } = useAsync(() => api<Zones>('/shipping/zones'), []);
+  const { data: shipping, error: shippingError, reload: reloadShipping } = useAsync(() => api<Zones>('/shipping/zones'), []);
+  const { data: orders } = useAsync(() => api<Order[]>('/orders'), []);
   const { pending, run } = usePending();
   const zones = shipping?.zones ?? [];
   const full = !!book && book.addresses.length >= book.limit;
@@ -308,11 +402,11 @@ function AddressBook({ orders }: { orders: Order[] | undefined }) {
   return (
     <section id="dia-chi" className="account-card address-book" aria-labelledby="address-title">
       <div className="address-book-head">
-        <h2 id="address-title">Sổ địa chỉ</h2>
+        <h2 id="address-title">Địa chỉ đã lưu</h2>
         {book && <button type="button" className="button outline small" data-address-add disabled={full || !zones.length} title={full ? `Sổ địa chỉ đã đủ ${book.limit} địa chỉ` : undefined}
           onClick={() => edit({ full_name: '', phone: '', province: '', address: '' })}><Icon name="plus" /> Thêm địa chỉ</button>}
       </div>
-      <p className="form-hint">Lưu tối đa {book?.limit ?? 10} địa chỉ; địa chỉ mặc định được điền sẵn khi thanh toán. Sửa hay xóa ở đây không đổi địa chỉ của đơn đã đặt.</p>
+      {shippingError && <LoadError what="danh sách tỉnh, thành phố" error={shippingError} onRetry={reloadShipping} />}
       {error ? <LoadError what="sổ địa chỉ" error={error} onRetry={reload} /> : !book ? <SectionLoading label="Đang tải sổ địa chỉ…" /> : book.addresses.length ? (
         <ul className="address-list">
           {book.addresses.map(a => (
@@ -370,8 +464,8 @@ function VoucherWalletCard() {
   const items: (WalletVoucher & { order_id?: number; used_at?: string })[] = data ? data[group] : [];
   return (
     <section id="voucher" className="account-card voucher-wallet" aria-labelledby="voucher-title">
-      <h2 id="voucher-title">Voucher của tôi</h2>
-      <p className="form-hint">Nhập mã ở bước thanh toán; mỗi đơn dùng một mã. Mã của cửa hàng mẫu, giảm giá trên đơn mô phỏng.</p>
+      <h2 id="voucher-title">Mã giảm giá</h2>
+      <p className="form-hint">Mã giảm giá cho đơn mô phỏng.</p>
       {error ? <LoadError what="voucher" error={error} onRetry={reload} /> : !data ? <SectionLoading label="Đang tải voucher…" /> : (
         <>
           <nav className="status-tabs" aria-label="Nhóm voucher">
@@ -411,18 +505,17 @@ function MyReviewsCard() {
   // The form lives with the product page's code and loads with it.
   const write = (item: ReviewToWrite) => run(`review-${item.product_id}`, async () => {
     try {
-      const { ReviewForm } = await import('./Detail');
+      const { ReviewForm } = await import('../components/ProductReviews');
       showModal(<div className="account-review-form"><h2>Đánh giá “{item.name}”</h2><ReviewForm productId={item.product_id} onSaved={() => { closeModal(); reload(); }} /></div>, true, `Đánh giá ${item.name}`);
     } catch (err) {
       toast(errorMessage(err), true);
     }
   });
   return (
-    <section id="danh-gia" className="account-card my-reviews" aria-labelledby="my-reviews-title">
-      <h2 id="my-reviews-title">Đánh giá của tôi</h2>
+    <section id="danh-gia" className="account-card my-reviews" aria-label="Đánh giá sản phẩm">
       {error ? <LoadError what="đánh giá" error={error} onRetry={reload} /> : !data ? <SectionLoading label="Đang tải đánh giá…" /> : (
         <>
-          <h3>Chờ đánh giá <span>{data.pending.length}</span></h3>
+          <h2>Chờ đánh giá <span>{data.pending.length}</span></h2>
           {data.pending.length ? (
             <ul className="review-todo">
               {data.pending.map(item => (
@@ -434,7 +527,7 @@ function MyReviewsCard() {
               ))}
             </ul>
           ) : <p className="address-empty">Không còn món nào chờ đánh giá. Món trong đơn đã giao sẽ hiện ở đây.</p>}
-          <h3>Đã viết <span>{data.written.length}</span></h3>
+          <h2>Lịch sử đánh giá <span>{data.written.length}</span></h2>
           {data.written.length ? (
             <ul className="review-history">
               {data.written.map(r => (
@@ -473,19 +566,19 @@ function AccountOverview({ orders, viewed, points }: { orders: number | null; vi
   );
 }
 
-/** The overview's latest three orders (owner's "My Account" table, 03/12/2026), each opening that order on the orders page. */
+/** The overview's latest three orders, each opening its own detail. */
 function RecentOrders({ orders }: { orders: Order[] }) {
   const recent = orders.slice(0, 3);
   return (
     <section className="account-card recent-orders" aria-labelledby="recent-orders-title">
-      <div className="recent-orders-head"><h2 id="recent-orders-title">Đơn gần đây</h2>{orders.length > 3 && <A href="/don-hang" className="underlined">Xem tất cả {orders.length} đơn</A>}</div>
+      <div className="recent-orders-head"><h2 id="recent-orders-title">Đơn gần đây</h2>{orders.length > 0 && <A href="/don-hang" className="underlined">Xem tất cả {orders.length} đơn</A>}</div>
       {recent.length ? (
         <ul>
           {recent.map(o => (
             <li key={o.id}>
               <A href={`/don-hang#don-${o.id}`}>
                 <span className="recent-order-code"><b>#{orderCode(o.id)}</b><small>{formatDate(o.created_at)} · {o.items.reduce((sum, i) => sum + i.quantity, 0)} sản phẩm</small></span>
-                <span className="order-status">{o.status}</span>
+                <span className="order-status">{orderStatusLabel(o.status)}</span>
                 <b className="recent-order-total">{money(o.total)}</b>
                 <Icon name="arrow" />
               </A>
@@ -497,43 +590,71 @@ function RecentOrders({ orders }: { orders: Order[] }) {
   );
 }
 
+function AccountDashboard({ user }: { user: User }) {
+  const openQuick = useQuickView();
+  const { data: history, error: historyError, reload: reloadHistory } = useAsync(() => api<Product[]>('/history'), []);
+  const { data: orders, error: ordersError, reload: reloadOrders } = useAsync(() => api<Order[]>('/orders'), []);
+  const { data: points } = useAsync(() => api<PointsSummary>('/points'), []);
+  const { data: vouchers, error: voucherError, reload: reloadVouchers } = useAsync(() => api<VoucherWallet>('/vouchers'), []);
+  return (
+    <>
+      <section className="account-card account-customer" aria-labelledby="account-customer-title">
+        <div className="account-customer-head">
+          <h2 id="account-customer-title">Thông tin khách hàng</h2>
+          <A className="account-customer-edit" href="/tai-khoan#ho-so"><Icon name="edit" /> Sửa hồ sơ</A>
+        </div>
+        <dl>
+          <div><dt><Icon name="user" />Họ và tên</dt><dd>{user.full_name}</dd></div>
+          <div><dt><Icon name="mail" />Email</dt><dd>{user.email}</dd></div>
+          <div><dt><Icon name="phone" />Số điện thoại</dt><dd>{user.phone || 'Chưa cập nhật'}</dd></div>
+        </dl>
+      </section>
+      <AccountOverview orders={orders?.length ?? null} viewed={history?.length ?? 0} points={points} />
+      {ordersError ? <LoadError what="đơn gần đây" error={ordersError} onRetry={reloadOrders} /> : orders ? <RecentOrders orders={orders} /> : <SectionLoading label="Đang tải đơn gần đây…" />}
+      <section className="account-card account-offers" aria-labelledby="account-offers-title">
+        <div className="recent-orders-head"><h2 id="account-offers-title">Ưu đãi khả dụng</h2><A className="underlined" href="/tai-khoan#voucher">Xem voucher</A></div>
+        {voucherError ? <LoadError what="ưu đãi" error={voucherError} onRetry={reloadVouchers} /> : !vouchers ? <SectionLoading label="Đang tải ưu đãi…" /> : vouchers.available.length ? (
+          <ul>
+            {vouchers.available.slice(0, 3).map(v => <li key={v.code}><code className="voucher-code">{v.code}</code><span>{voucherOffer(v)}</span></li>)}
+          </ul>
+        ) : <p className="address-empty">Hiện chưa có ưu đãi khả dụng.</p>}
+      </section>
+      {historyError && <LoadError what="sản phẩm đã xem" error={historyError} onRetry={reloadHistory} />}
+      {!!history?.length && (
+        <>
+          <div className="section-heading account-history-heading"><h2>Sản phẩm đã xem</h2></div>
+          <ProductGrid items={history.slice(0, 6)} onQuick={openQuick} />
+        </>
+      )}
+    </>
+  );
+}
+
 export function AccountPage() {
   const { user } = useApp();
-  const openQuick = useQuickView();
-  const { data: history, error, reload } = useAsync(() => (user ? api<Product[]>('/history') : Promise.resolve([] as Product[])), [user?.id]);
-  const { data: orders, error: ordersError, reload: reloadOrders } = useAsync(() => (user ? api<Order[]>('/orders') : Promise.resolve([] as Order[])), [user?.id]);
-  // Reward points (plan 2026-12-03-account-addresses-returns-points): a failure only leaves the tile at "…".
-  const { data: points } = useAsync(() => (user ? api<PointsSummary>('/points') : Promise.resolve(undefined)), [user?.id]);
-  usePageReady(user ? !!history : true, '/tai-khoan', user ? 'Tài khoản của bạn' : undefined);
-  // #ho-so, #dia-chi, #mat-khau from the menu: once the sections are on the page, bring the one named into view.
-  const { hash } = useLocation();
-  useEffect(() => {
-    if (hash && history && orders) document.getElementById(hash.slice(1))?.scrollIntoView({ block: 'start', behavior: motionAllowed() ? 'smooth' : 'auto' });
-  }, [hash, !!history, !!orders]); // eslint-disable-line react-hooks/exhaustive-deps
+  const { pathname, hash } = useLocation();
+  const active = activeAccountHref(pathname, hash);
+  const title = ACCOUNT_MENU[0].items.find(item => item.href === active)?.text ?? 'Tổng quan';
+  usePageReady(true, active, user ? title : undefined);
   if (!user) return <AuthPanel />;
-  if (error) return <ErrorState error={error} onRetry={reload} />;
-  if (!history) return <PageLoading label="Đang tải tài khoản…" />;
+
+  let content;
+  switch (active) {
+    case '/tai-khoan#ho-so': content = <ProfileForm user={user} />; break;
+    case '/tai-khoan#dia-chi': content = <AddressBook />; break;
+    case '/tai-khoan#danh-gia': content = <MyReviewsCard />; break;
+    case '/tai-khoan#voucher': content = <VoucherWalletCard />; break;
+    case '/tai-khoan#mat-khau': content = <><PasswordForm /><SignOutOthers /></>; break;
+    default: content = <AccountDashboard user={user} />;
+  }
   return (
     <section className="container page-space">
       <Breadcrumb label="Tài khoản của bạn" />
       <div className="account-layout">
         <AccountSidebar />
-        <div>
-          <h1 className="visually-hidden">Tài khoản của bạn</h1>
-          <AccountOverview orders={orders ? orders.length : null} viewed={history.length} points={points ?? undefined} />
-          {ordersError ? <LoadError what="đơn gần đây" error={ordersError} onRetry={reloadOrders} /> : orders ? <RecentOrders orders={orders} /> : <SectionLoading label="Đang tải đơn gần đây…" />}
-          <ProfileForm user={user} onSaved={reload} />
-          <AddressBook orders={orders} />
-          <VoucherWalletCard />
-          <MyReviewsCard />
-          <PasswordForm />
-          <SignOutOthers />
-          {history.length > 0 && (
-            <>
-              <div className="section-heading account-history-heading" style={{ marginTop: 48 }}><div><span className="small-label">Dấu chân phong cách</span><h2>Bạn đã <em>ghé xem</em></h2></div></div>
-              <ProductGrid items={history.slice(0, 6)} onQuick={openQuick} />
-            </>
-          )}
+        <div key={`${user.id}-${active}`}>
+          <div className="page-intro"><h1 className="page-mono-title"><MonoTitle title={title} /></h1></div>
+          {content}
         </div>
       </div>
     </section>
@@ -545,67 +666,46 @@ export function FavoritesPage() {
   const openQuick = useQuickView();
   const { data: items, error, reload } = useAsync(() => (user ? api<Product[]>('/favorites') : Promise.resolve([] as Product[])), [user?.id, favoritesVersion]);
   usePageReady(!!items, '/yeu-thich');
-  if (error) return <ErrorState error={error} onRetry={reload} />;
-  if (!items) return <PageLoading label="Đang tải thiết kế yêu thích…" />;
   return (
     <section className="container page-space">
-      <Breadcrumb label="Yêu thích" />
-      <div className="page-intro">
-        <span className="small-label">Thiết kế đã lưu</span>
-        <h1 className="page-mono-title"><MonoTitle title="Những điều khiến bạn rung động" /></h1>
-        {/* What is true about this list (commerce.notify_product_change): saved designs bring a notice on a price drop or restock. */}
-        <p>{!user ? 'Thiết kế bạn bấm trái tim được lưu theo tài khoản, mở lại trên máy nào cũng thấy'
-          : items.length ? `${items.length} thiết kế đã lưu · HỲ.MA báo cho bạn khi món nào giảm giá hoặc có hàng lại`
-          : 'Bấm trái tim trên mỗi thiết kế để lưu vào đây'}</p>
+      <Breadcrumb label="Sản phẩm yêu thích" />
+      <div className={user ? 'account-layout' : undefined}>
+        {user && <AccountSidebar />}
+        <div>
+          <div className="page-intro"><h1 className="page-mono-title"><MonoTitle title="Sản phẩm yêu thích" /></h1></div>
+          {error ? <LoadError what="sản phẩm yêu thích" error={error} onRetry={reload} /> : !items ? <SectionLoading label="Đang tải sản phẩm yêu thích…" /> : items.length
+            ? <ProductGrid items={items} onQuick={openQuick} />
+            : <EmptyState title={user ? 'Chưa lưu thiết kế nào' : 'Đăng nhập để xem yêu thích'}
+                button={user ? 'Tìm thiết kế yêu thích' : 'Đăng nhập'} href={user ? '/san-pham' : '/tai-khoan'} icon="heart" />}
+        </div>
       </div>
-      {items.length
-        ? <ProductGrid items={items} onQuick={openQuick} />
-        : <EmptyState title={user ? 'Tủ đồ yêu thích đang chờ bạn' : 'Lưu lại những thiết kế bạn yêu'}
-            description={user ? 'Món bạn lưu sẽ hiện ở đây, kèm thông báo khi giảm giá hoặc có hàng lại' : 'Đăng nhập để những lựa chọn của bạn luôn được lưu lại'}
-            button={user ? 'Tìm thiết kế yêu thích' : 'Đăng nhập'} href={user ? '/san-pham' : '/tai-khoan'} icon="heart" />}
     </section>
   );
 }
 
 const PAYMENT_NOTICE: Record<string, [string, boolean]> = {
-  success: ['Thanh toán thành công. Cảm ơn bạn!', false],
   failed: ['Thanh toán chưa thành công. Bạn có thể thử lại từ đơn hàng.', true],
   cancelled: ['Bạn đã hủy thanh toán. Đơn vẫn được giữ đến hạn ghi bên dưới, bấm "Thanh toán qua payOS" để trả lại.', false],
   invalid: ['Không xác thực được kết quả thanh toán.', true],
 };
 
-function OrderTimeline({ order }: { order: Order }) {
-  if (!order.events?.length) return null;
-  return (
-    <ol className="order-timeline" aria-label={`Hành trình đơn ${orderCode(order.id)}`}>
-      {order.events.map((e, i) => (
-        <li key={i} className={i === order.events!.length - 1 ? 'current' : ''}>
-          <b>{e.status}</b><time>{formatDate(e.created_at)}</time>{e.note && <p>{e.note}</p>}
-        </li>
-      ))}
-    </ol>
-  );
-}
-
-/** The statuses an order really has (app/routes/admin.py, OrderStatus); "" = all. */
-const ORDER_TABS: [string, string][] = [['', 'Tất cả'], ['Đã xác nhận', 'Đang xử lý'], ['Đang giao', 'Đang giao'], ['Đã giao', 'Đã giao'], ['Đã hủy', 'Đã hủy']];
+const ORDER_TABS = ['', ...ORDER_STATUSES];
 
 export function OrdersPage() {
-  const { user, toast, showModal, closeModal } = useApp();
+  const { user, toast, showModal, closeModal, go } = useApp();
   const [tab, setTab] = useState('');
   const { run, pending } = usePending();
   const { search, hash } = useLocation();
   const { data: items, error, reload } = useAsync(() => (user ? api<Order[]>('/orders') : Promise.resolve([] as Order[])), [user?.id]);
-  usePageReady(!user || !!items, '/don-hang');
-  // "Theo dõi đơn hàng" on the order confirmation opens /don-hang#don-<id>: that order is brought into view and marked.
-  const target = hash.startsWith('#don-') ? Number(hash.slice(5)) : 0;
-  useEffect(() => {
-    if (!items || !target) return;
-    setTab('');
-    document.getElementById(`don-${target}`)?.scrollIntoView({ block: 'start', behavior: motionAllowed() ? 'smooth' : 'auto' });
-  }, [items, target]);
+  const detail = isOrderDetail(hash);
+  const title = detail ? 'Chi tiết đơn hàng' : 'Đơn hàng của tôi';
+  const selected = hash === '#chi-tiet' ? items?.[0] : items?.find(o => hash === `#don-${o.id}`);
+  const visibleOrders = detail ? selected ? [selected] : [] : items?.filter(o => !tab || o.status === tab) ?? [];
+  usePageReady(true, '/don-hang' + hash, user ? title : undefined);
   const payment = new URLSearchParams(search).get('payment');
-  useEffect(() => { if (payment && PAYMENT_NOTICE[payment]) toast(...PAYMENT_NOTICE[payment]); }, [payment]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (payment && Object.hasOwn(PAYMENT_NOTICE, payment)) toast(...PAYMENT_NOTICE[payment]);
+  }, [payment, toast]);
   const reported = useRef(new Set<number>());
   const payAgain = (order: Order) => run(`pay-${order.id}`, async () => {
     try {
@@ -652,40 +752,67 @@ export function OrdersPage() {
     }
   });
   if (!user) return <AuthPanel />;
-  if (error) return <ErrorState error={error} onRetry={reload} />;
-  if (!items) return <PageLoading label="Đang tải đơn hàng…" />;
   return (
     <section className="container page-space">
-      <Breadcrumb label="Đơn hàng của tôi" />
+      <Breadcrumb label={title} />
       <div className="account-layout">
         <AccountSidebar />
         <div>
           <div className="page-intro">
-            <span className="small-label">Hành trình phong cách</span>
-            <h1>Đơn hàng của bạn</h1>
-            <p>Lịch sử đơn hàng mô phỏng của bạn.</p>
+            <h1 className="page-mono-title"><MonoTitle title={title} /></h1>
+            <p>Đơn hàng mô phỏng</p>
           </div>
-          {items.length > 0 && (
+          {detail && !!items?.length && (
+            <div className="order-picker">
+              <div className="field"><label htmlFor="account-order">Chọn đơn hàng</label>
+                <select id="account-order" value={selected?.id ?? ''} onChange={event => go(`/don-hang#don-${event.target.value}`, { scroll: false })}>
+                  {!selected && <option value="" disabled>Chọn đơn của bạn</option>}
+                  {items.map(o => <option key={o.id} value={o.id}>#{orderCode(o.id)} · {formatDate(o.created_at)} · {orderStatusLabel(o.status)}</option>)}
+                </select>
+              </div>
+              <A className="underlined" href="/don-hang">Về danh sách đơn hàng</A>
+            </div>
+          )}
+          {!detail && !!items?.length && (
             <nav className="status-tabs" aria-label="Lọc đơn theo trạng thái">
-              {ORDER_TABS.map(([key, label]) => {
+              {ORDER_TABS.map(key => {
                 const count = items.filter(o => !key || o.status === key).length;
-                return <button key={label} type="button" aria-pressed={tab === key} onClick={() => setTab(key)} disabled={!count && !!key}>{label}<span>{count}</span></button>;
+                return <button key={key} type="button" aria-pressed={tab === key} onClick={() => setTab(key)} disabled={!count && !!key}>{key ? orderStatusLabel(key) : 'Tất cả'}<span>{count}</span></button>;
               })}
             </nav>
           )}
-          {items.length ? items.filter(o => !tab || o.status === tab).map(o => (
-            <article key={o.id} id={`don-${o.id}`} className={o.id === target ? 'order-card is-target' : 'order-card'}>
-              <div className="order-card-head"><div><b>Đơn hàng #{orderCode(o.id)}</b><br /><span className="form-hint">{formatDate(o.created_at)}</span></div><span className="order-status">{o.status}</span></div>
-              {o.items.map((i, index) => (
-                <div key={index} className="order-line"><Img src={i.thumbnail} alt={i.name} sizes="64px" /><div>{i.name}<br /><span>Kích thước {i.size} · SL {i.quantity} · {money(i.unit_price)}</span></div></div>
-              ))}
-              <div className="order-payment">
-                <span><PaymentLogo method={o.payment_method || 'cod'} small /> {PAYMENT_LABEL[o.payment_method || 'cod']}{o.payment_status !== PAYMENT_LABEL[o.payment_method || 'cod'] && ` · ${o.payment_status}`}</span>
-                {o.pay_before && <span className="order-deadline">Thanh toán trước {formatTime(o.pay_before)} · quá hạn đơn sẽ tự hủy</span>}
+          {error ? <LoadError what="đơn hàng" error={error} onRetry={reload} /> : !items ? <SectionLoading label="Đang tải đơn hàng…" /> : visibleOrders.length ? visibleOrders.map(o => (
+            <article key={o.id} id={`don-${o.id}`} className={detail ? 'order-card is-target' : 'order-card'}>
+              <div className="order-card-head"><div><b>Đơn hàng #{orderCode(o.id)}</b><br /><span className="form-hint">{formatDate(o.created_at)}</span></div><span className="order-status">{orderStatusLabel(o.status)}</span></div>
+              {detail && <section className="order-detail-section" aria-labelledby="order-products-title">
+                <h2 id="order-products-title">Sản phẩm</h2>
+                {o.items.map((i, index) => (
+                  <div key={i.id ?? index} className="order-line"><Img src={i.thumbnail} alt={i.name} sizes="64px" /><div>{i.name}<br /><span>Kích thước {i.size} · SL {i.quantity} · {money(i.unit_price)}</span></div></div>
+                ))}
+              </section>}
+              {detail && <section className="order-detail-section" aria-labelledby="order-shipping-title">
+                <h2 id="order-shipping-title">Vận chuyển</h2>
+                <p className="order-address"><Icon name="truck" /><span>Giao đến <b>{o.full_name}</b> · {o.phone}<br />{o.address}</span></p>
+              </section>}
+              <div className={detail ? 'order-detail-section' : undefined}>
+                {detail && <h2>Thanh toán</h2>}
+                <div className="order-payment">
+                  <span><PaymentLogo method={o.payment_method || 'cod'} small /> {PAYMENT_LABEL[o.payment_method || 'cod']}{o.payment_status && o.payment_status !== PAYMENT_LABEL[o.payment_method || 'cod'] && ` · ${o.payment_status}`}</span>
+                  {o.pay_before && <span className="order-deadline">Thanh toán trước {formatTime(o.pay_before)} · quá hạn đơn sẽ tự hủy</span>}
+                </div>
+                {detail && <dl className="order-money">
+                  <div><dt>Tạm tính</dt><dd>{money(o.items.reduce((sum, i) => sum + i.unit_price * i.quantity, 0))}</dd></div>
+                  <div><dt>Phí vận chuyển</dt><dd>{o.shipping ? money(o.shipping) : 'Miễn phí'}</dd></div>
+                  <div><dt>Giảm giá{o.voucher_code ? ` · mã ${o.voucher_code}` : ''}</dt><dd>{o.discount ? `−${money(o.discount)}` : money(0)}</dd></div>
+                </dl>}
+                <div className="order-card-total">Tổng cộng <b>{money(o.total)}</b></div>
               </div>
-              {/* Where it goes and what it costs, line by line (owner's "My Account" table: the order in full, 03/12/2026). */}
-              <p className="order-address"><Icon name="truck" /><span>Giao đến <b>{o.full_name}</b> · {o.phone}<br />{o.address}</span></p>
+              {detail && <section className="order-detail-section" aria-labelledby="order-history-title">
+                <h2 id="order-history-title">Lịch sử trạng thái</h2>
+                <OrderTimeline events={o.events} label={`Hành trình đơn ${orderCode(o.id)}`} />
+              </section>}
               <div className="order-actions">
+                {!detail && <A href={`/don-hang#don-${o.id}`} className="button outline small" aria-label={`Xem chi tiết đơn #${orderCode(o.id)}`}>Xem chi tiết <Icon name="arrow" /></A>}
                 {o.payment_method !== 'cod' && o.payment_status === 'Chờ thanh toán' && o.status !== 'Đã hủy' && (
                   <button className="button primary small" disabled={pending(`pay-${o.id}`)} aria-busy={pending(`pay-${o.id}`) || undefined} onClick={() => void payAgain(o)}>{pending(`pay-${o.id}`) ? 'Đang mở…' : o.payment_method === 'vietqr' ? 'Mở mã QR chuyển khoản' : 'Thanh toán qua payOS'}</button>
                 )}
@@ -693,15 +820,10 @@ export function OrdersPage() {
                 {o.return_until && <button className="button outline small" data-ask-return={o.id} disabled={pending(`return-${o.id}`)} aria-busy={pending(`return-${o.id}`) || undefined} onClick={() => void askReturn(o)}><Icon name="return" /> Yêu cầu đổi trả</button>}
                 {o.return_open && <A href="/doi-tra" className="button outline small">Xem yêu cầu đổi trả</A>}
               </div>
-              <OrderTimeline order={o} />
-              <dl className="order-money">
-                <div><dt>Tạm tính</dt><dd>{money(o.items.reduce((sum, i) => sum + i.unit_price * i.quantity, 0))}</dd></div>
-                <div><dt>Phí vận chuyển</dt><dd>{o.shipping ? money(o.shipping) : 'Miễn phí'}</dd></div>
-                <div><dt>Giảm giá{o.voucher_code ? ` · mã ${o.voucher_code}` : ''}</dt><dd>{o.discount ? `−${money(o.discount)}` : money(0)}</dd></div>
-              </dl>
-              <div className="order-card-total">Tổng cộng: <b>{money(o.total)}</b></div>
             </article>
-          )) : <EmptyState title="Câu chuyện mua sắm chưa bắt đầu" description="Những đơn hàng của bạn sẽ được lưu tại đây." />}
+          )) : detail && hash !== '#chi-tiet'
+            ? <EmptyState title="Không tìm thấy đơn hàng này" button="Về danh sách đơn hàng" href="/don-hang" icon="box" />
+            : <EmptyState title={items.length ? 'Không có đơn ở trạng thái này' : 'Bạn chưa có đơn hàng'} icon="box" />}
         </div>
       </div>
     </section>
@@ -709,6 +831,7 @@ export function OrdersPage() {
 }
 
 const NOTIFICATION_ICON: Record<string, string> = { order: 'box', price_drop: 'ticket', back_in_stock: 'bag', contact: 'user', promo: 'megaphone', review: 'chat' };
+const NOTIFICATION_LABEL: Record<string, string> = { order: 'Đơn hàng', promo: 'Khuyến mãi', system: 'Cập nhật hệ thống' };
 
 /** No news yet: what will arrive here, an example of each, and the one thing that makes them arrive (saving designs). */
 function NotificationsEmpty() {
@@ -722,9 +845,7 @@ function NotificationsEmpty() {
   return (
     <div className="showcase-empty">
       <div>
-        <span className="small-label">Chưa có thông báo</span>
-        <h2>HỲ.MA sẽ báo khi đơn hàng đổi trạng thái hoặc món bạn lưu giảm giá, có hàng lại</h2>
-        <p>{saved ? `Bạn đang theo dõi ${saved} thiết kế yêu thích. Khi chúng giảm giá hay có hàng lại, thông báo sẽ hiện ở đây và gửi qua email.` : 'Lưu một thiết kế bằng nút trái tim để nhận tin khi nó giảm giá hoặc có hàng lại. Thông báo cũng được gửi qua email.'}</p>
+        <h2>Chưa có thông báo</h2>
         <div className="showcase-actions">
           <A className="button primary" href={saved ? '/yeu-thich' : '/san-pham'}>{saved ? 'Xem thiết kế yêu thích' : 'Tìm thiết kế để lưu'} <Icon name="arrow" /></A>
           <A className="button outline" href="/don-hang">Đơn hàng của tôi</A>
@@ -736,7 +857,6 @@ function NotificationsEmpty() {
             <li key={title}><span className="notification-icon"><Icon name={icon} /></span><div><b>{title}</b><p>{body}</p></div></li>
           ))}
         </ul>
-        <figcaption>Ví dụ ba loại thông báo bạn sẽ nhận</figcaption>
       </figure>
     </div>
   );
@@ -745,17 +865,16 @@ function NotificationsEmpty() {
 export function NotificationsPage() {
   const { user, toast } = useApp();
   const { data, error, reload } = useAsync(() => (user ? api<{ unread: number; items: AppNotification[] }>('/notifications') : Promise.resolve(null)), [user?.id]);
-  usePageReady(!user || !!data, '/thong-bao');
+  usePageReady(true, '/thong-bao', 'Thông báo');
   const [onlyUnread, setOnlyUnread] = useState(false);
   const [marking, setMarking] = useState(false);
+  const visibleNotifications = data?.items.filter(n => !onlyUnread || !n.read) ?? [];
   // Reading the page no longer marks everything read by itself; the shopper does it with the button.
   async function markRead() {
     setMarking(true);
     try { await api('/notifications/read', { method: 'POST' }); window.dispatchEvent(new Event('hyma:notifications-read')); reload(); toast('Đã đánh dấu tất cả là đã đọc.'); } catch (err) { toast(errorMessage(err), true); } finally { setMarking(false); }
   }
   if (!user) return <AuthPanel />;
-  if (error) return <ErrorState error={error} onRetry={reload} />;
-  if (!data) return <PageLoading label="Đang tải thông báo…" />;
   return (
     <section className="container page-space">
       <Breadcrumb label="Thông báo" />
@@ -763,33 +882,38 @@ export function NotificationsPage() {
         <AccountSidebar />
         <div>
           <div className="page-intro">
-            <span className="small-label">Tin mới của bạn</span>
-            <h1>Thông báo</h1>
-            <p>Cập nhật đơn hàng, thiết kế yêu thích giảm giá hoặc có hàng trở lại</p>
+            <h1 className="page-mono-title"><MonoTitle title="Thông báo" /></h1>
           </div>
-          {data.items.length > 0 && (
-            <div className="status-tabs notification-tools">
-              <button type="button" aria-pressed={!onlyUnread} onClick={() => setOnlyUnread(false)}>Tất cả<span>{data.items.length}</span></button>
-              <button type="button" aria-pressed={onlyUnread} onClick={() => setOnlyUnread(true)}>Chưa đọc<span>{data.unread}</span></button>
-              <button type="button" className="button outline small" disabled={!data.unread || marking} onClick={() => void markRead()}><Icon name="check" /> Đánh dấu tất cả đã đọc</button>
-            </div>
-          )}
-          {data.items.length ? (
-            <ul className="notification-list">
-              {data.items.filter(n => !onlyUnread || !n.read).map(n => (
-                <li key={n.id} className={n.read ? '' : 'unread'}>
-                  {!n.read && <span className="visually-hidden">Chưa đọc: </span>}
-                  <span className="notification-icon"><Icon name={NOTIFICATION_ICON[n.kind] || 'bell'} /></span>
-                  <div>
-                    <b>{n.title}</b><p>{n.body}</p><time>{formatDate(n.created_at)}</time>
-                    {n.product_id && <A href={`/san-pham/${n.product_id}`} className="underlined">Xem thiết kế <Icon name="arrow" /></A>}
-                    {n.order_id && <A href="/don-hang" className="underlined">Xem đơn hàng <Icon name="arrow" /></A>}
+          {error ? <LoadError what="thông báo" error={error} onRetry={reload} /> : !data ? <SectionLoading label="Đang tải thông báo…" /> : (
+            <>
+              {data.items.length ? (
+                <>
+                  <div className="status-tabs notification-tools">
+                    <button type="button" aria-pressed={!onlyUnread} onClick={() => setOnlyUnread(false)}>Tất cả<span>{data.items.length}</span></button>
+                    <button type="button" aria-pressed={onlyUnread} onClick={() => setOnlyUnread(true)}>Chưa đọc<span>{data.unread}</span></button>
+                    <button type="button" className="button outline small" disabled={!data.unread || marking} onClick={() => void markRead()}><Icon name="check" /> Đánh dấu tất cả đã đọc</button>
                   </div>
-                </li>
-              ))}
-            </ul>
-          ) : <NotificationsEmpty />}
-          <button className="underlined" style={{ marginTop: 20 }} onClick={reload}>Làm mới</button>
+                  {!visibleNotifications.length ? <p className="address-empty">Chưa có thông báo chưa đọc trong danh sách.</p> : (
+                    <ul className="notification-list">
+                      {visibleNotifications.map(n => (
+                        <li key={n.id} className={n.read ? '' : 'unread'}>
+                          {!n.read && <span className="visually-hidden">Chưa đọc</span>}
+                          <span className="notification-icon"><Icon name={NOTIFICATION_ICON[n.kind] || 'bell'} /></span>
+                          <div>
+                            <small className="form-hint">{NOTIFICATION_LABEL[n.kind] || 'Cập nhật'}</small>
+                            <b>{n.title}</b><p>{n.body}</p><time>{formatDate(n.created_at)}</time>
+                            {n.product_id && <A href={`/san-pham/${n.product_id}`} className="underlined">Xem thiết kế <Icon name="arrow" /></A>}
+                            {n.order_id && <A href={`/don-hang#don-${n.order_id}`} className="underlined">Xem đơn hàng <Icon name="arrow" /></A>}
+                          </div>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </>
+              ) : <NotificationsEmpty />}
+              <button className="underlined" style={{ marginTop: 20 }} onClick={reload}>Làm mới</button>
+            </>
+          )}
         </div>
       </div>
     </section>

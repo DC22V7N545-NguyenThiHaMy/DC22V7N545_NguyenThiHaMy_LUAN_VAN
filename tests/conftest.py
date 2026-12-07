@@ -13,7 +13,7 @@ if TEST_DATABASE_URL and not TEST_DATABASE_URL.rsplit('/', 1)[-1].split('?')[0].
 os.environ['DATABASE_URL'] = TEST_DATABASE_URL or 'sqlite:///' + (Path(_test_dir.name) / 'test.db').as_posix()
 # Real credentials in .env must never be used by tests: no real emails, no Google or Facebook. Mail goes to mailer.outbox instead.
 for _name in ['SMTP_HOST', 'SMTP_USER', 'SMTP_PASSWORD', 'SMTP_FROM', 'GOOGLE_CLIENT_ID', 'GOOGLE_CLIENT_SECRET', 'FACEBOOK_APP_ID', 'FACEBOOK_APP_SECRET', 'CORS_ORIGINS',
-              'VIETQR_BANK', 'VIETQR_ACCOUNT_NO', 'PAYOS_CLIENT_ID', 'PAYOS_API_KEY', 'PAYOS_CHECKSUM_KEY']:
+              'VIETQR_BANK', 'VIETQR_ACCOUNT_NO', 'PAYOS_CLIENT_ID', 'PAYOS_API_KEY', 'PAYOS_CHECKSUM_KEY', 'GEMINI_API_KEY', 'NVIDIA_API_KEY']:
     os.environ[_name] = ''
 os.environ['CLIP_WARMUP'] = 'false'
 

@@ -3,14 +3,52 @@ reject, and shoppers' reports. Reviews feed no recommender (app/ai reads none), 
 import json
 
 from fastapi import HTTPException
-from sqlalchemy import func, select
+from sqlalchemy import case, func, select
 
-from app.models import Notification, Order, OrderEvent, OrderItem, Product, ProductVariant, Review, ReviewReport, Setting
+from app.models import Notification, Order, OrderEvent, OrderItem, Product, ProductVariant, Review, ReviewReport, Setting, User
 
 MODERATION_KEY = 'review_moderation'
 PUBLISHED = Review.status == 'published'
 STATUSES = {'published': 'Đã đăng', 'pending': 'Chờ duyệt', 'rejected': 'Đã từ chối'}
 REPORT_REASONS = {'spam': 'Spam, quảng cáo', 'xuc-pham': 'Ngôn từ xúc phạm', 'sai-san-pham': 'Không đúng sản phẩm', 'khac': 'Lý do khác'}
+
+
+def product_reviews(db, product_id, user, *, rating=None, has_photo=False, offset=0, limit=50, summary=False):
+    """Public reviews and optional product-wide totals; the private draft belongs to the current account."""
+    published = (Review.product_id == product_id, PUBLISHED)
+    photo = func.nullif(Review.image_path, '')
+    purchased = (select(Order.id).join(OrderItem, OrderItem.order_id == Order.id)
+                 .join(ProductVariant, ProductVariant.id == OrderItem.product_variant_id)
+                 .where(Order.user_id == Review.user_id, Order.status == 'Đã giao', ProductVariant.product_id == product_id)
+                 .correlate(Review).exists())
+    query = (select(Review, User.full_name, purchased).join(User, User.id == Review.user_id)
+             .where(*published).order_by(Review.created_at.desc(), Review.id.desc()))
+    if rating is not None:
+        query = query.where(Review.rating == rating)
+    if has_photo:
+        query = query.where(photo.is_not(None))
+    items = [
+        {'id': r.id, 'name': name, 'rating': r.rating, 'comment': r.comment, 'image': r.image_path, 'simulated': r.simulated,
+         'created_at': r.created_at.isoformat(), 'mine': bool(user and r.user_id == user.id),
+         'verified_purchase': bool(verified and not r.simulated)}
+        for r, name, verified in db.execute(query.offset(offset).limit(limit))
+    ]
+    if not summary:
+        return items
+    counts = [0] * 5
+    photos = simulated = 0
+    grouped = select(Review.rating, func.count(Review.id), func.count(photo),
+                     func.sum(case((Review.simulated.is_(True), 1), else_=0))).where(*published).group_by(Review.rating)
+    for stars, count, images, samples in db.execute(grouped):
+        counts[stars - 1] = count
+        photos += images
+        simulated += samples
+    total = sum(counts)
+    average = round(sum(stars * count for stars, count in enumerate(counts, 1)) / total, 1) if total else None
+    own = db.scalar(select(Review).where(Review.product_id == product_id, Review.user_id == user.id,
+                                        Review.simulated.is_(False))) if user else None
+    return {'items': items, 'summary': {'total': total, 'average': average, 'counts': counts, 'photos': photos, 'simulated': simulated},
+            'own': {'rating': own.rating, 'comment': own.comment, 'image': own.image_path, 'status': own.status} if own else None}
 
 
 def mine(db, user):

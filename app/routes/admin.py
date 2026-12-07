@@ -6,12 +6,13 @@ from datetime import date, timedelta
 from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile
 from sqlalchemy import delete, select, func
 from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import selectinload
 from app.database import get_db, SessionLocal
-from app.models import Product, ProductVariant, ProductImage, User, Order, Interaction, ProductEmbedding, ModelRun, ModelEvaluation, Setting, Category, Brand, NewsletterSubscriber, now
-from app.schemas import NoticeSettingsIn, PointAdjustIn, ReturnUpdate, ProductIn, TaxonomyIn, AISettings, OrderStatus, Experiment, ModelSettings, VoucherIn, PaymentConfirm, AdminUserIn, AdminUserUpdate, ReceiptIn, NoticeIn, StoreInfoIn, SeoIn, IssueIn, StocktakeIn, ReviewModerationIn, CollectionIn, CollectionProductsIn, SiteContentIn, ArticleIn, ArticleCategoryIn, SaleProgramIn, CampaignIn, StaffRoleIn, StaticPageIn, SupplierIn
+from app.models import Product, ProductVariant, ProductImage, User, Order, OrderItem, ReturnRequest, Interaction, ProductEmbedding, ModelRun, ModelEvaluation, Setting, Category, Brand, NewsletterSubscriber, now
+from app.schemas import NoticeSettingsIn, PointAdjustIn, ReturnUpdate, ProductIn, TaxonomyIn, AISettings, OrderStatus, Experiment, ModelSettings, VoucherIn, PaymentConfirm, AdminUserIn, AdminUserUpdate, ReceiptIn, NoticeIn, StoreInfoIn, SeoIn, IssueIn, StocktakeIn, ReviewModerationIn, CollectionIn, CollectionProductsIn, SiteContentIn, ArticleIn, ArticleCategoryIn, SaleProgramIn, CampaignIn, StaticPageIn, SupplierIn
 from app.services import admin_ops, audit, inventory
-from app.services.auth import hasher, revoke_sessions
-from app.services.permissions import allow, gate, permissions_of, staff_user
+from app.services.auth import account_role, admin_user, hasher, revoke_sessions
+from app.services.permissions import KEYS, allow, permissions_of
 from app.services.seasons import guess_season
 from app.services.local_time import day_start_utc, local_date, local_today
 from app.services.product_checks import validate_product
@@ -19,9 +20,7 @@ from app.repositories.catalog import parent_problem, serialize_product, active_p
 from app.routes.api import serialize_order
 from app.ai.hybrid_recommender import get_alpha
 
-# Admins and staff; each route also declares the permission (sidebar group) it needs, and staff are refused on a route
-# that declares none (services/permissions.py, plan 2026-12-05-admin-l5-roles).
-router = APIRouter(prefix='/api/admin', dependencies=[Depends(gate)])
+router = APIRouter(prefix='/api/admin', dependencies=[Depends(admin_user)])
 log = logging.getLogger(__name__)
 _job_lock = threading.Lock()
 
@@ -102,7 +101,7 @@ def attention(db):
     products = active_products(db)
     stock = func.coalesce(func.sum(ProductVariant.stock), 0)
     low = select(Product.id, Product.name, Product.thumbnail, stock.label('stock')).outerjoin(ProductVariant, ProductVariant.product_id == Product.id)         .where(Product.active.is_(True)).group_by(Product.id).having(stock <= LOW_STOCK)
-    return {'to_ship': db.scalar(select(func.count(Order.id)).where(Order.status == 'Đã xác nhận')),
+    return {'to_ship': admin_ops.pending_order_count(db),
             'transfers': db.scalar(select(func.count(Order.id)).where(Order.status != 'Đã hủy', Order.payment_status == 'Chờ xác nhận chuyển khoản')),
             'low_stock_count': db.scalar(select(func.count()).select_from(low.subquery())),
             'low_stock': [{'id': i, 'name': n, 'thumbnail': t, 'stock': int(q)} for i, n, t, q in db.execute(low.order_by(stock, Product.name).limit(5))],
@@ -134,7 +133,7 @@ def product_images(thumbnail, extras):
     return [ProductImage(image_path=path, is_primary=i == 0) for i, path in enumerate(paths)]
 
 @router.post('/products', dependencies=allow('san-pham'), status_code=201)
-def create_product(payload: ProductIn, db=Depends(get_db), user=Depends(staff_user)):
+def create_product(payload: ProductIn, db=Depends(get_db), user=Depends(admin_user)):
     validate_product(payload, db)
     product = Product(**payload.model_dump(exclude={'stock', 'stocks', 'sizes', 'season', 'images', 'cost_price'}), season=payload.season or guess_season(payload.name, payload.material))
     product.variants = [ProductVariant(size=size.strip(), color=payload.color, stock=payload.stock_for(size)) for size in payload.sizes]
@@ -151,7 +150,7 @@ def product_receipts(product_id: int, db=Depends(get_db)):
     return inventory.product_receipts(db, product_id)
 
 @router.post('/products/{product_id}/receipts', dependencies=allow('san-pham'), status_code=201)
-def receive_stock(product_id: int, payload: ReceiptIn, db=Depends(get_db), user=Depends(staff_user)):
+def receive_stock(product_id: int, payload: ReceiptIn, db=Depends(get_db), user=Depends(admin_user)):
     """A goods-in slip: adds to the sizes' stock; a new selling price on it becomes the product's price."""
     from app.services.commerce import notify_product_change
     product = db.get(Product, product_id)
@@ -192,7 +191,7 @@ def stats(start: date | None = None, end: date | None = None, low: int = Query(5
     return sales_stats(db, start, end, low, limit)
 
 @router.put('/products/{product_id}', dependencies=allow('san-pham'))
-def edit_product(product_id: int, payload: ProductIn, db=Depends(get_db), user=Depends(staff_user)):
+def edit_product(product_id: int, payload: ProductIn, db=Depends(get_db), user=Depends(admin_user)):
     from app.services.commerce import notify_product_change
     validate_product(payload, db)
     product = db.get(Product, product_id)
@@ -250,7 +249,7 @@ def delete_product(product_id: int, db=Depends(get_db)):
     return {'ok': True}
 
 @router.post('/products/{product_id}/restore', dependencies=allow('san-pham'))
-def restore_product(product_id: int, db=Depends(get_db), user=Depends(staff_user)):
+def restore_product(product_id: int, db=Depends(get_db), user=Depends(admin_user)):
     """Put a design taken off sale back on sale."""
     product = db.get(Product, product_id)
     if not product: raise HTTPException(404, 'Không tìm thấy sản phẩm.')
@@ -260,7 +259,7 @@ def restore_product(product_id: int, db=Depends(get_db), user=Depends(staff_user
     return serialize_product(product)
 
 @router.delete('/products/{product_id}/permanent', dependencies=allow('san-pham'))
-def purge_product(product_id: int, db=Depends(get_db), user=Depends(staff_user)):
+def purge_product(product_id: int, db=Depends(get_db), user=Depends(admin_user)):
     """Delete a design for good: only one nothing refers to (no order, interaction, review or recommendation log)."""
     product = db.get(Product, product_id)
     if not product: raise HTTPException(404, 'Không tìm thấy sản phẩm.')
@@ -320,8 +319,8 @@ def serialize_admin_user(u, orders=0, kept_orders=0, spent=0, last_order_at=None
     # orders counts every order (deleting an account needs it); kept_orders, spent and last_order_at only the ones not
     # cancelled (customer groups, plan 2026-12-05-admin-backlog-m).
     return {'id': u.id, 'name': u.full_name, 'email': u.email, 'username': u.username, 'phone': u.phone, 'email_verified': u.email_verified,
-            'google_linked': bool(u.google_sub), 'facebook_linked': bool(u.facebook_id), 'role': u.role,
-            'staff_role_id': u.staff_role_id if u.role == 'staff' else None, 'staff_role': u.staff_role.name if u.role == 'staff' and u.staff_role else None,
+            'google_linked': bool(u.google_sub), 'facebook_linked': bool(u.facebook_id), 'role': account_role(u),
+            'staff_role_id': None, 'staff_role': None,
             'simulated': u.simulated, 'created_at': u.created_at.isoformat(), 'orders': orders,
             'kept_orders': kept_orders, 'spent': spent, 'last_order_at': last_order_at.isoformat() if last_order_at else None}
 
@@ -340,38 +339,37 @@ def check_unique_login(db, payload, user_id=None):
     if payload.username and db.scalar(others.where(User.username == payload.username)):
         raise HTTPException(409, 'Tên đăng nhập đã có người sử dụng.')
 
+
 @router.post('/users', dependencies=allow('khach-hang', 'he-thong'), status_code=201)
-def create_user(payload: AdminUserIn, db=Depends(get_db), user=Depends(staff_user)):
+def create_user(payload: AdminUserIn, db=Depends(get_db), user=Depends(admin_user)):
     """An account made by the admin: verified, never simulated, signs in with the password set here."""
-    from app.services.permissions import check_account_change
-    staff_role = check_account_change(db, user, None, payload.role, payload.staff_role_id)
     check_unique_login(db, payload)
     account = User(full_name=payload.full_name, email=payload.email, username=payload.username, phone=payload.phone,
-                   role=payload.role, staff_role_id=staff_role.id if staff_role else None,
+                   role=payload.role,
                    password_hash=hasher.hash(payload.password), email_verified=True, simulated=False)
     db.add(account)
     try: db.flush()
     except IntegrityError:
         db.rollback(); raise HTTPException(409, 'Email hoặc tên đăng nhập đã được sử dụng.')
-    kind = {'admin': 'quản trị', 'staff': f'nhân viên, vai trò {staff_role.name if staff_role else "chưa gán"}'}.get(account.role, 'khách')
-    audit.record(db, user, 'user', f'Tạo tài khoản #{account.id} {account.email} ({kind})')
+    kind = 'quản trị' if account.role == 'admin' else 'khách'
+    after = {'role': 'admin'} if account.role == 'admin' else None
+    audit.record(db, user, 'user', f'Tạo tài khoản #{account.id} {account.email} ({kind})', after=after)
     db.commit()
     return serialize_admin_user(account)
 
 @router.put('/users/{user_id}', dependencies=allow('khach-hang', 'he-thong'))
-def edit_user(user_id: int, payload: AdminUserUpdate, db=Depends(get_db), user=Depends(staff_user)):
+def edit_user(user_id: int, payload: AdminUserUpdate, db=Depends(get_db), user=Depends(admin_user)):
     account = db.get(User, user_id)
     if not account: raise HTTPException(404, 'Không tìm thấy người dùng.')
-    from app.services.permissions import check_account_change
-    staff_role = check_account_change(db, user, account, payload.role, payload.staff_role_id)
     check_unique_login(db, payload, user_id)
     admin_ops.check_role_change(db, user, account, payload.role)
-    new_staff_role_id = staff_role.id if staff_role else None
+    previous_role = account_role(account)
+    before = {'role': previous_role} if previous_role != payload.role else None
     changed = [label for label, old, new in (('họ tên', account.full_name, payload.full_name), ('email', account.email, payload.email),
                                              ('tên đăng nhập', account.username, payload.username), ('SĐT', account.phone, payload.phone),
-                                             ('vai trò', account.role, payload.role), ('vai trò nhân viên', account.staff_role_id, new_staff_role_id)) if old != new]
+                                             ('vai trò', previous_role, payload.role)) if old != new]
     account.full_name, account.email, account.username, account.phone, account.role, account.staff_role_id = (
-        payload.full_name, payload.email, payload.username, payload.phone, payload.role, new_staff_role_id)
+        payload.full_name, payload.email, payload.username, payload.phone, payload.role, None)
     if payload.password:
         account.password_hash = hasher.hash(payload.password)
         revoke_sessions(db, account.id)  # the old password's sessions end everywhere
@@ -380,19 +378,19 @@ def edit_user(user_id: int, payload: AdminUserUpdate, db=Depends(get_db), user=D
     except IntegrityError:
         db.rollback(); raise HTTPException(409, 'Email hoặc tên đăng nhập đã được sử dụng.')
     if changed:
-        audit.record(db, user, 'user', f'Sửa tài khoản #{account.id} {account.email}: ' + ', '.join(changed))
+        after = {'role': account.role} if before else None
+        audit.record(db, user, 'user', f'Sửa tài khoản #{account.id} {account.email}: ' + ', '.join(changed), before, after)
     db.commit()
     return serialize_admin_user(account, admin_ops.user_order_count(db, account.id))
 
 @router.delete('/users/{user_id}', dependencies=allow('khach-hang', 'he-thong'))
-def remove_user(user_id: int, db=Depends(get_db), user=Depends(staff_user)):
-    from app.services.permissions import check_account_change
+def remove_user(user_id: int, db=Depends(get_db), user=Depends(admin_user)):
     account = db.get(User, user_id)
     if not account: raise HTTPException(404, 'Không tìm thấy người dùng.')
-    check_account_change(db, user, account, account.role, account.staff_role_id)
     email = account.email
+    before = {'role': 'admin'} if account.role == 'admin' else None
     admin_ops.delete_user(db, user, account)
-    audit.record(db, user, 'user', f'Xóa tài khoản #{user_id} {email}')
+    audit.record(db, user, 'user', f'Xóa tài khoản #{user_id} {email}', before=before)
     db.commit()
     return {'ok': True}
 
@@ -410,36 +408,47 @@ def remove_newsletter_subscriber(subscriber_id: int, db=Depends(get_db)):
     db.delete(subscriber); db.commit()
     return {'ok': True}
 
+def admin_order_detail(order, email, returns):
+    data = serialize_order(order)
+    for line, item in zip(data['items'], order.items):
+        line.update(color=item.variant.color, design_code=item.variant.product.design_code)
+    data['customer_email'] = email
+    data['return_requests'] = returns
+    if order.payment_method == 'payos':
+        data['payment_link_code'] = order.payment_ref
+        prefix = 'payOS · mã giao dịch '
+        for event in order.events:
+            if event.status == 'Đã thanh toán' and event.note.startswith(prefix):
+                reference = event.note[len(prefix):]
+                # A browser return confirmed by the server records the payOS link code, not the bank reference.
+                if not reference.startswith('PAID · '):
+                    data['transaction_code'] = reference.split(' · ', 1)[0]
+                break
+    return data
+
+
 @router.get('/orders', dependencies=allow('ban-hang', 'phan-tich'))
 def orders(db=Depends(get_db)):
     from app.services.commerce import expire_unpaid_orders
     expire_unpaid_orders(db)
-    return [serialize_order(o) for o in db.scalars(select(Order).order_by(Order.created_at.desc()))]
+    query = select(Order).options(selectinload(Order.items).selectinload(OrderItem.variant).selectinload(ProductVariant.product),
+                                  selectinload(Order.events)).order_by(Order.created_at.desc(), Order.id.desc())
+    requests_by_order = defaultdict(list)
+    for order_id, request_id, status in db.execute(select(ReturnRequest.order_id, ReturnRequest.id, ReturnRequest.status).order_by(ReturnRequest.id.desc())):
+        requests_by_order[order_id].append({'id': request_id, 'status': status})
+    rows = db.execute(query.add_columns(User.email).outerjoin(User, User.id == Order.user_id))
+    return [admin_order_detail(order, email, requests_by_order.get(order.id, [])) for order, email in rows]
+
+@router.get('/orders/pending-count', dependencies=allow('ban-hang'))
+def pending_orders(db=Depends(get_db)):
+    return {'count': admin_ops.pending_order_count(db)}
 
 @router.patch('/orders/{order_id}', dependencies=allow('ban-hang'))
 def update_order(order_id: int, payload: OrderStatus, db=Depends(get_db)):
+    from app.services.commerce import advance_order
     order = db.get(Order, order_id)
     if not order: raise HTTPException(404, 'Không tìm thấy đơn hàng.')
-    transitions = {'Đã xác nhận': ['Đang giao', 'Đã hủy'], 'Đang giao': ['Đã giao'], 'Đã giao': [], 'Đã hủy': []}
-    if payload.status != order.status and payload.status not in transitions.get(order.status, []):
-        raise HTTPException(409, 'Không thể chuyển sang trạng thái này.')
-    if payload.status != order.status:
-        from app.services.commerce import add_order_event, cancel_order
-        if payload.status == 'Đã hủy':
-            cancel_order(db, order, 'Cửa hàng đã hủy đơn và hoàn lại tồn kho.')
-        else:
-            notes = {'Đang giao': 'Đơn hàng đã được bàn giao cho đơn vị vận chuyển.', 'Đã giao': 'Giao hàng thành công. Cảm ơn bạn đã chọn HỲ.MA.'}
-            order.status = payload.status
-            # Cash on delivery is collected by the courier: a delivered COD order counts as paid.
-            if payload.status == 'Đã giao' and order.payment_method == 'cod':
-                order.payment_status = 'Đã thanh toán'
-            note = notes.get(payload.status, '')
-            if payload.status == 'Đã giao':
-                # Reward points, once per order (plan 2026-12-03-account-addresses-returns-points, part C).
-                from app.services.points import earn_for_order
-                earned = earn_for_order(db, order)
-                if earned: note += f' Bạn nhận được {earned} điểm thưởng.'
-            add_order_event(db, order, payload.status, note, notify_customer=True)
+    advance_order(db, order, payload.status)
     db.commit()
     db.refresh(order)
     return serialize_order(order)
@@ -452,7 +461,7 @@ def return_requests(db=Depends(get_db)):
     return [serialize(r, staff=True) for r in db.scalars(select(ReturnRequest).order_by(ReturnRequest.created_at.desc(), ReturnRequest.id.desc()))]
 
 @router.patch('/returns/{request_id}', dependencies=allow('ban-hang'))
-def update_return(request_id: int, payload: ReturnUpdate, db=Depends(get_db), user=Depends(staff_user)):
+def update_return(request_id: int, payload: ReturnUpdate, db=Depends(get_db), user=Depends(admin_user)):
     """The next step of a request. Stock comes back when the parcel arrives; the refund is simulated (no money moves)."""
     from app.models import ReturnRequest
     from app.services import returns
@@ -482,7 +491,7 @@ def member_points(user_id: int, db=Depends(get_db)):
     return summary(db, shopper_or_404(db, user_id))
 
 @router.post('/members/{user_id}/points', status_code=201, dependencies=allow('khach-hang'))
-def adjust_points(user_id: int, payload: PointAdjustIn, db=Depends(get_db), user=Depends(staff_user)):
+def adjust_points(user_id: int, payload: PointAdjustIn, db=Depends(get_db), user=Depends(admin_user)):
     from app.services.points import adjust, summary
     account = shopper_or_404(db, user_id)
     adjust(db, user, account, payload.change, payload.reason)
@@ -492,7 +501,7 @@ def adjust_points(user_id: int, payload: PointAdjustIn, db=Depends(get_db), user
     return summary(db, account)
 
 @router.delete('/orders/{order_id}', dependencies=allow('ban-hang'))
-def delete_order(order_id: int, db=Depends(get_db), user=Depends(staff_user)):
+def delete_order(order_id: int, db=Depends(get_db), user=Depends(admin_user)):
     """Delete a cancelled order (plan 2026-12-01): an order still in progress or delivered must stay."""
     order = db.get(Order, order_id)
     if not order: raise HTTPException(404, 'Không tìm thấy đơn hàng.')
@@ -521,11 +530,6 @@ def confirm_payment(order_id: int, payload: PaymentConfirm, db=Depends(get_db)):
     db.refresh(order)
     return serialize_order(order)
 
-# Which permissions see an audit area, and which may download an export (plan 2026-12-05-admin-l5-roles).
-AUDIT_PERMISSIONS = {'hybrid': ('ai',), 'model': ('ai',), 'experiment': ('ai',), 'job': ('ai',), 'import': ('ai',), 'order': ('ban-hang',),
-                     'product': ('san-pham',), 'inventory': ('san-pham',), 'collection': ('san-pham',), 'supplier': ('san-pham',), 'user': ('khach-hang',),
-                     'review': ('khach-hang',), 'voucher': ('marketing',), 'notification': ('marketing',), 'sale': ('marketing',),
-                     'media': ('noi-dung',), 'content': ('noi-dung',), 'settings': ('he-thong',)}
 EXPORT_PERMISSIONS = {'orders': ('ban-hang', 'phan-tich'), 'products': ('san-pham', 'phan-tich'), 'interactions': ('khach-hang', 'ai', 'phan-tich'),
                       'evaluations': ('ai', 'phan-tich'), 'rec_events': ('ai', 'phan-tich')}
 
@@ -534,15 +538,35 @@ def analytics(days: int = Query(30, ge=1, le=365), db=Depends(get_db)):
     from app.services.analytics import shop_analytics
     return shop_analytics(db, days)
 
-@router.get('/report.xlsx', dependencies=allow('phan-tich'))
-def report(days: int = Query(30, ge=1, le=365), db=Depends(get_db)):
+@router.get('/report.xlsx', dependencies=allow(*KEYS))
+def report(
+    days: int = Query(30, ge=1, le=365), kind: str = Query('', max_length=32), tab: str = Query('', max_length=40),
+    panel: str = Query('', max_length=40), start: date | None = None, end: date | None = None,
+    low: int = Query(5, ge=0, le=1000), supplier_id: int | None = Query(None, ge=1), group: int = Query(0, ge=-1),
+    category: str = Query('', max_length=100), brand: str = Query('', max_length=100), season: str = Query('', max_length=20),
+    style: str = Query('', max_length=100), color: str = Query('', max_length=50), gender: str = Query('', max_length=20),
+    clip: str = Query('', pattern='^(|ok|stale|missing)$'), q: str = Query('', max_length=200),
+    db=Depends(get_db), user=Depends(admin_user),
+):
     from fastapi.responses import Response
-    from app.services.analytics import report_xlsx
-    return Response(report_xlsx(db, days), media_type='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-                    headers={'Content-Disposition': f'attachment; filename="hyma-bao-cao-{days}-ngay-{now():%Y%m%d}.xlsx"'})
+    from app.services.admin_reports import REPORTS, ReportOptions, report_xlsx
+
+    if kind and kind not in REPORTS: raise HTTPException(404, 'Không có báo cáo này.')
+    permissions = set(permissions_of(user))
+    required = REPORTS[kind][0] if kind else ('phan-tich',)
+    if not permissions.intersection(required): raise HTTPException(403, 'Bạn không có quyền xuất báo cáo này.')
+    if start == date.min or end == date.max: raise HTTPException(422, 'Khoảng ngày vượt giới hạn.')
+    if kind in ('statistics', 'reconciliation', 'receipts', 'stock_movements', 'issues', 'stocktakes') and (start or end):
+        start, end = date_window(start, end, default_days=days)
+    if start and end and start > end: raise HTTPException(422, 'Ngày bắt đầu phải trước hoặc bằng ngày kết thúc.')
+    options = ReportOptions(days=days, tab=tab, panel=panel, start=start, end=end, low=low, supplier_id=supplier_id,
+                            group=group, category=category, brand=brand, season=season, style=style, color=color, gender=gender, clip=clip, q=q)
+    name = kind.replace('_', '-') if kind else f'bao-cao-{days}-ngay'
+    return Response(report_xlsx(db, kind, options, permissions), media_type='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+                    headers={'Content-Disposition': f'attachment; filename="hyma-{name}-{local_today():%Y%m%d}.xlsx"'})
 
 @router.get('/export/{kind}', dependencies=allow('ban-hang', 'san-pham', 'khach-hang', 'ai', 'phan-tich'))
-def export(kind: str, db=Depends(get_db), user=Depends(staff_user)):
+def export(kind: str, db=Depends(get_db), user=Depends(admin_user)):
     from fastapi.responses import Response
     from app.services.analytics import EXPORTS, export_csv
     if kind not in EXPORTS: raise HTTPException(404, 'Không có loại dữ liệu này.')
@@ -596,7 +620,7 @@ def edit_voucher(voucher_id: int, payload: VoucherIn, db=Depends(get_db)):
     return serialize_voucher(voucher)
 
 @router.delete('/vouchers/{voucher_id}', dependencies=allow('marketing'))
-def remove_voucher(voucher_id: int, db=Depends(get_db), user=Depends(staff_user)):
+def remove_voucher(voucher_id: int, db=Depends(get_db), user=Depends(admin_user)):
     """Orders keep the code they used as text, so the voucher itself can go."""
     from app.models import Voucher
     voucher = db.get(Voucher, voucher_id)
@@ -625,7 +649,7 @@ def ai_status(db=Depends(get_db)):
             'embedding_health': embedding_health(db, products), 'cf': cf_stats(db, products)}
 
 @router.put('/ai/settings', dependencies=allow('ai'))
-def ai_settings(payload: AISettings, db=Depends(get_db), user=Depends(staff_user)):
+def ai_settings(payload: AISettings, db=Depends(get_db), user=Depends(admin_user)):
     before = get_alpha(db)
     setting = db.get(Setting, 'alpha')
     if not setting: setting = Setting(key='alpha'); db.add(setting)
@@ -641,7 +665,7 @@ def model_settings(db=Depends(get_db)):
     return {**get_config(db), 'presets': PRESETS}
 
 @router.put('/ai/models', dependencies=allow('ai'))
-def save_model_settings(payload: ModelSettings, db=Depends(get_db), user=Depends(staff_user)):
+def save_model_settings(payload: ModelSettings, db=Depends(get_db), user=Depends(admin_user)):
     from app.ai.model_config import get_config, save_config
     before = get_config(db)
     after = save_config(db, {'image_weight': before['image_weight'] if payload.image_weight is None else payload.image_weight, 'cold_ramp': before['cold_ramp'] if payload.cold_ramp is None else payload.cold_ramp,
@@ -656,14 +680,12 @@ def save_model_settings(payload: ModelSettings, db=Depends(get_db), user=Depends
     return after
 
 @router.get('/audit', dependencies=allow('tong-quan', 'ban-hang', 'san-pham', 'khach-hang', 'marketing', 'ai', 'noi-dung', 'phan-tich', 'he-thong'))
-def audit_log(area: str = Query('', max_length=40), db=Depends(get_db), user=Depends(staff_user)):
-    """Staff see the entries of the areas their permissions cover; Hệ thống (and admins) see all of them."""
-    mine = set(permissions_of(user))
-    seen = lambda e: 'he-thong' in mine or bool(set(AUDIT_PERMISSIONS.get(e['area'], ())) & mine)
-    return list(reversed([e for e in audit.entries(db) if (not area or e['area'] in area.split(',')) and seen(e)]))
+def audit_log(area: str = Query('', max_length=40), db=Depends(get_db)):
+    areas = set(area.split(',')) if area else set()
+    return [e for e in reversed(audit.entries(db)) if not areas or e['area'] in areas]
 
 @router.post('/audit/{entry_id}/revert', dependencies=allow('ai'))
-def revert_change(entry_id: int, db=Depends(get_db), user=Depends(staff_user)):
+def revert_change(entry_id: int, db=Depends(get_db), user=Depends(admin_user)):
     """Undo one recorded change of α or of the behaviour model: the setting goes back to its value before that change."""
     from app.ai.model_config import get_config, save_config
     entry = next((e for e in audit.entries(db) if e['id'] == entry_id), None)
@@ -708,7 +730,7 @@ def online(days: int = Query(30, ge=1, le=365), db=Depends(get_db)):
     return online_metrics(db, days)
 
 @router.put('/experiment', dependencies=allow('ai'))
-def experiment(payload: Experiment, db=Depends(get_db), user=Depends(staff_user)):
+def experiment(payload: Experiment, db=Depends(get_db), user=Depends(admin_user)):
     from app.services.experiments import get_experiment, save_experiment
     before = get_experiment(db)
     after = save_experiment(db, payload.enabled, payload.a, payload.b, payload.name, payload.hypothesis)
@@ -756,7 +778,7 @@ def run_task(run_id, kind, k):
 TASK_LABELS = {'generate-embeddings': 'Tạo / cập nhật CLIP', 'rebuild-cf': 'Xây dựng lại CF', 'evaluate': 'Đánh giá mô hình'}
 
 @router.post('/ai/{kind}', dependencies=allow('ai'), status_code=202)
-def start_ai_task(kind: str, k: int = Query(10, ge=1, le=50), db=Depends(get_db), user=Depends(staff_user)):
+def start_ai_task(kind: str, k: int = Query(10, ge=1, le=50), db=Depends(get_db), user=Depends(admin_user)):
     if kind not in TASK_LABELS: raise HTTPException(404, 'Tác vụ không tồn tại.')
     if not _job_lock.acquire(blocking=False): raise HTTPException(409, 'Đang có tác vụ AI khác chạy. Vui lòng đợi hoàn tất.')
     run = ModelRun(kind=kind)
@@ -816,7 +838,7 @@ async def import_preview(file: UploadFile = File(...), db=Depends(get_db)):
         raise HTTPException(422, str(exc))
 
 @router.post('/import/commit', dependencies=allow('san-pham', 'ai'))
-async def import_commit(file: UploadFile = File(...), db=Depends(get_db), user=Depends(staff_user)):
+async def import_commit(file: UploadFile = File(...), db=Depends(get_db), user=Depends(admin_user)):
     """Add the new, valid rows of the same CSV (checked again on the server); existing names are never overwritten."""
     from app.services.catalog_import import import_rows, read_rows
     try:
@@ -899,7 +921,7 @@ def all_reviews(status: str = Query('', pattern='^(|published|pending|rejected)$
              'status': r.status, 'reports': reports.get(r.id, 0)} for r, name, thumb, who, email in rows]
 
 @router.delete('/reviews/{review_id}', dependencies=allow('khach-hang'))
-def delete_review(review_id: int, db=Depends(get_db), user=Depends(staff_user)):
+def delete_review(review_id: int, db=Depends(get_db), user=Depends(admin_user)):
     """#7: remove a review (simulated ones too, owner 05/12/2026) and its photo."""
     from app.models import Review
     review = db.get(Review, review_id)
@@ -913,7 +935,7 @@ def delete_review(review_id: int, db=Depends(get_db), user=Depends(staff_user)):
     return {'ok': True}
 
 @router.post('/notifications', dependencies=allow('marketing'), status_code=201)
-def send_notice(payload: NoticeIn, db=Depends(get_db), user=Depends(staff_user)):
+def send_notice(payload: NoticeIn, db=Depends(get_db), user=Depends(admin_user)):
     """#13: an in-app notice to every shopper or to one group. Never an email (the shop sends no real mail campaigns)."""
     from app.models import Notification
     from app.services.segments import SEGMENTS, audience
@@ -935,7 +957,7 @@ def media_library(db=Depends(get_db)):
     return media.library(db)
 
 @router.delete('/media', dependencies=allow('noi-dung'))
-def delete_media(path: str = Query(max_length=300), db=Depends(get_db), user=Depends(staff_user)):
+def delete_media(path: str = Query(max_length=300), db=Depends(get_db), user=Depends(admin_user)):
     """#25: delete one uploaded picture nothing uses; the server checks again."""
     from app.services import media
     media.remove_unused(db, path)
@@ -949,7 +971,7 @@ def store_info(db=Depends(get_db)):
     return ss.read(db, ss.STORE_KEY, ss.STORE_DEFAULT)
 
 @router.put('/store', dependencies=allow('he-thong'))
-def save_store_info(payload: StoreInfoIn, db=Depends(get_db), user=Depends(staff_user)):
+def save_store_info(payload: StoreInfoIn, db=Depends(get_db), user=Depends(admin_user)):
     """#27: the shop's places, hotlines and email (footer, Liên hệ)."""
     from app.services import store_settings as ss
     before = ss.read(db, ss.STORE_KEY, ss.STORE_DEFAULT)
@@ -964,7 +986,7 @@ def notification_settings(db=Depends(get_db)):
     return notice_settings(db)
 
 @router.put('/notification-settings', dependencies=allow('he-thong'))
-def save_notification_settings(payload: NoticeSettingsIn, db=Depends(get_db), user=Depends(staff_user)):
+def save_notification_settings(payload: NoticeSettingsIn, db=Depends(get_db), user=Depends(admin_user)):
     """#27 Thông báo: which automatic notices are made, and which get an e-mail copy."""
     from app.services import store_settings as ss
     before = ss.notice_settings(db)
@@ -986,7 +1008,7 @@ def seo_info(db=Depends(get_db)):
     return ss.read(db, ss.SEO_KEY, ss.SEO_DEFAULT)
 
 @router.put('/seo', dependencies=allow('he-thong'))
-def save_seo(payload: SeoIn, db=Depends(get_db), user=Depends(staff_user)):
+def save_seo(payload: SeoIn, db=Depends(get_db), user=Depends(admin_user)):
     """#27: the title and description in the first HTML of every page."""
     from app.services import store_settings as ss
     before = ss.read(db, ss.SEO_KEY, ss.SEO_DEFAULT)
@@ -1001,7 +1023,7 @@ def product_on_sale(db, product_id):
     return product
 
 @router.post('/products/{product_id}/issues', dependencies=allow('san-pham'), status_code=201)
-def issue_stock(product_id: int, payload: IssueIn, db=Depends(get_db), user=Depends(staff_user)):
+def issue_stock(product_id: int, payload: IssueIn, db=Depends(get_db), user=Depends(admin_user)):
     """#19: a goods-out slip (faulty pieces, samples, gifts) takes its lines from stock; short on a size → 409, nothing taken."""
     product = product_on_sale(db, product_id)
     slip = inventory.issue(db, product, user, payload)
@@ -1011,7 +1033,7 @@ def issue_stock(product_id: int, payload: IssueIn, db=Depends(get_db), user=Depe
     return {**inventory.serialize_issue(slip), 'stock': sum(v.stock for v in product.variants if not v.hidden)}
 
 @router.post('/products/{product_id}/stocktakes', dependencies=allow('san-pham'), status_code=201)
-def count_stock(product_id: int, payload: StocktakeIn, db=Depends(get_db), user=Depends(staff_user)):
+def count_stock(product_id: int, payload: StocktakeIn, db=Depends(get_db), user=Depends(admin_user)):
     """#19: a stock count sets each counted size to what was counted, if its stock is still what the form showed."""
     product = product_on_sale(db, product_id)
     slip = inventory.stocktake(db, product, user, payload)
@@ -1046,7 +1068,7 @@ def resolve_reports(db, review_id):
     return db.execute(update(ReviewReport).where(ReviewReport.review_id == review_id, ReviewReport.resolved.is_(False)).values(resolved=True)).rowcount
 
 @router.post('/reviews/{review_id}/{action}', dependencies=allow('khach-hang'))
-def moderate_review(review_id: int, action: str, db=Depends(get_db), user=Depends(staff_user)):
+def moderate_review(review_id: int, action: str, db=Depends(get_db), user=Depends(admin_user)):
     """#8: approve (show), reject (hide) or keep (a reported review stays; its reports are closed). Each one closes the reports."""
     from app.services import reviews as rules
     if action not in ('approve', 'reject', 'keep'): raise HTTPException(404, 'Không có thao tác này.')
@@ -1080,7 +1102,7 @@ def review_moderation(db=Depends(get_db)):
     return {'on': moderation_on(db)}
 
 @router.put('/review-moderation', dependencies=allow('khach-hang'))
-def save_review_moderation(payload: ReviewModerationIn, db=Depends(get_db), user=Depends(staff_user)):
+def save_review_moderation(payload: ReviewModerationIn, db=Depends(get_db), user=Depends(admin_user)):
     """#8: hold new reviews for approval, or show them at once (default, owner 05/12/2026)."""
     from app.services import reviews as rules
     before = rules.moderation_on(db)
@@ -1103,7 +1125,7 @@ def collections(db=Depends(get_db)):
     return [serialize(db, c) for c in db.scalars(select(Collection).order_by(Collection.position, Collection.id))]
 
 @router.post('/collections', dependencies=allow('san-pham'), status_code=201)
-def create_collection(payload: CollectionIn, db=Depends(get_db), user=Depends(staff_user)):
+def create_collection(payload: CollectionIn, db=Depends(get_db), user=Depends(admin_user)):
     from app.models import Collection
     from app.services.collections import serialize, unique_slug
     collection = Collection(**payload.model_dump(), slug=unique_slug(db, payload.name))
@@ -1113,7 +1135,7 @@ def create_collection(payload: CollectionIn, db=Depends(get_db), user=Depends(st
     return serialize(db, collection)
 
 @router.put('/collections/{collection_id}', dependencies=allow('san-pham'))
-def edit_collection(collection_id: int, payload: CollectionIn, db=Depends(get_db), user=Depends(staff_user)):
+def edit_collection(collection_id: int, payload: CollectionIn, db=Depends(get_db), user=Depends(admin_user)):
     """The slug stays as it was made, so links to the collection keep working after a rename."""
     from app.services.collections import serialize
     collection = collection_or_404(db, collection_id)
@@ -1124,7 +1146,7 @@ def edit_collection(collection_id: int, payload: CollectionIn, db=Depends(get_db
     return serialize(db, collection)
 
 @router.put('/collections/{collection_id}/products', dependencies=allow('san-pham'))
-def save_collection_products(collection_id: int, payload: CollectionProductsIn, db=Depends(get_db), user=Depends(staff_user)):
+def save_collection_products(collection_id: int, payload: CollectionProductsIn, db=Depends(get_db), user=Depends(admin_user)):
     from app.services.collections import product_ids, serialize, set_products
     collection = collection_or_404(db, collection_id)
     before = product_ids(collection)
@@ -1135,7 +1157,7 @@ def save_collection_products(collection_id: int, payload: CollectionProductsIn, 
     return serialize(db, collection)
 
 @router.delete('/collections/{collection_id}', dependencies=allow('san-pham'))
-def delete_collection(collection_id: int, db=Depends(get_db), user=Depends(staff_user)):
+def delete_collection(collection_id: int, db=Depends(get_db), user=Depends(admin_user)):
     """The collection and its list go; the designs and the cover picture stay (the picture shows in Thư viện media)."""
     collection = collection_or_404(db, collection_id)
     audit.record(db, user, 'collection', f'Xóa bộ sưu tập “{collection.name}”', {'name': collection.name, 'slug': collection.slug}, None)
@@ -1148,7 +1170,7 @@ def site_content(db=Depends(get_db)):
     return read(db)
 
 @router.put('/site-content', dependencies=allow('noi-dung'))
-def save_site_content(payload: SiteContentIn, db=Depends(get_db), user=Depends(staff_user)):
+def save_site_content(payload: SiteContentIn, db=Depends(get_db), user=Depends(admin_user)):
     from app.services import site_content
     before = site_content.read(db)
     content = payload.model_dump()
@@ -1162,7 +1184,7 @@ def save_site_content(payload: SiteContentIn, db=Depends(get_db), user=Depends(s
     return after
 
 @router.post('/site-content/reset', dependencies=allow('noi-dung'))
-def reset_site_content(db=Depends(get_db), user=Depends(staff_user)):
+def reset_site_content(db=Depends(get_db), user=Depends(admin_user)):
     from app.services import site_content
     before = site_content.read(db)
     after = site_content.reset(db)
@@ -1185,7 +1207,7 @@ def articles(db=Depends(get_db)):
     return [serialize_admin(a) for a in db.scalars(select(Article).order_by(Article.updated_at.desc(), Article.id.desc()))]
 
 @router.post('/articles', dependencies=allow('noi-dung'), status_code=201)
-def create_article(payload: ArticleIn, db=Depends(get_db), user=Depends(staff_user)):
+def create_article(payload: ArticleIn, db=Depends(get_db), user=Depends(admin_user)):
     """A new article starts as a draft; the shop does not see it until it is published."""
     from app.models import Article
     from app.services.articles import apply, serialize_admin
@@ -1197,7 +1219,7 @@ def create_article(payload: ArticleIn, db=Depends(get_db), user=Depends(staff_us
     return serialize_admin(article)
 
 @router.put('/articles/{article_id}', dependencies=allow('noi-dung'))
-def edit_article(article_id: int, payload: ArticleIn, db=Depends(get_db), user=Depends(staff_user)):
+def edit_article(article_id: int, payload: ArticleIn, db=Depends(get_db), user=Depends(admin_user)):
     from app.services.articles import apply, serialize_admin
     article = article_or_404(db, article_id)
     before = serialize_admin(article)
@@ -1211,7 +1233,7 @@ def edit_article(article_id: int, payload: ArticleIn, db=Depends(get_db), user=D
     return after
 
 @router.post('/articles/{article_id}/{action}', dependencies=allow('noi-dung'))
-def publish_article(article_id: int, action: str, db=Depends(get_db), user=Depends(staff_user)):
+def publish_article(article_id: int, action: str, db=Depends(get_db), user=Depends(admin_user)):
     """publish: on the shop (the first publication date is kept); unpublish: back to draft, gone from the shop."""
     from app.services.articles import serialize_admin
     if action not in ('publish', 'unpublish'): raise HTTPException(404, 'Không có thao tác này.')
@@ -1225,7 +1247,7 @@ def publish_article(article_id: int, action: str, db=Depends(get_db), user=Depen
     return serialize_admin(article)
 
 @router.delete('/articles/{article_id}', dependencies=allow('noi-dung'))
-def delete_article(article_id: int, db=Depends(get_db), user=Depends(staff_user)):
+def delete_article(article_id: int, db=Depends(get_db), user=Depends(admin_user)):
     """The article goes; its cover picture stays (an uploaded one shows in Thư viện media)."""
     article = article_or_404(db, article_id)
     audit.record(db, user, 'content', f'Xóa bài “{article.title}”', {'slug': article.slug, 'status': article.status}, None)
@@ -1233,7 +1255,7 @@ def delete_article(article_id: int, db=Depends(get_db), user=Depends(staff_user)
     return {'ok': True}
 
 @router.put('/article-categories', dependencies=allow('noi-dung'))
-def rename_article_category(payload: ArticleCategoryIn, db=Depends(get_db), user=Depends(staff_user)):
+def rename_article_category(payload: ArticleCategoryIn, db=Depends(get_db), user=Depends(admin_user)):
     """Rename a journal topic on every article that has it (topics are the articles' own `category` text)."""
     from app.models import Article
     old, new = ' '.join(payload.name.split()), ' '.join(payload.new_name.split())
@@ -1262,7 +1284,7 @@ def sale_programs(db=Depends(get_db)):
     return [serialize_program(db, p) for p in db.scalars(select(SaleProgram).order_by(SaleProgram.starts_at.desc(), SaleProgram.id.desc()))]
 
 @router.post('/sale-programs', dependencies=allow('marketing'), status_code=201)
-def create_sale_program(payload: SaleProgramIn, db=Depends(get_db), user=Depends(staff_user)):
+def create_sale_program(payload: SaleProgramIn, db=Depends(get_db), user=Depends(admin_user)):
     from app.models import SaleProgram
     from app.services.pricing import KINDS, apply_program, serialize_program
     program = SaleProgram(created_by_name=user.full_name)
@@ -1273,7 +1295,7 @@ def create_sale_program(payload: SaleProgramIn, db=Depends(get_db), user=Depends
     return serialize_program(db, program)
 
 @router.put('/sale-programs/{program_id}', dependencies=allow('marketing'))
-def edit_sale_program(program_id: int, payload: SaleProgramIn, db=Depends(get_db), user=Depends(staff_user)):
+def edit_sale_program(program_id: int, payload: SaleProgramIn, db=Depends(get_db), user=Depends(admin_user)):
     """Any program can be edited or switched off; orders already placed keep the price they were placed at."""
     from app.services.pricing import apply_program, serialize_program
     program = program_or_404(db, program_id)
@@ -1286,7 +1308,7 @@ def edit_sale_program(program_id: int, payload: SaleProgramIn, db=Depends(get_db
     return serialize_program(db, program)
 
 @router.delete('/sale-programs/{program_id}', dependencies=allow('marketing'))
-def delete_sale_program(program_id: int, db=Depends(get_db), user=Depends(staff_user)):
+def delete_sale_program(program_id: int, db=Depends(get_db), user=Depends(admin_user)):
     """Only a program that has not started yet goes; one that has started may have sold at its price, so it is switched off instead."""
     from app.services.pricing import forget
     program = program_or_404(db, program_id)
@@ -1309,7 +1331,7 @@ def campaigns(db=Depends(get_db)):
     return [serialize(db, c) for c in db.scalars(select(EmailCampaign).order_by(EmailCampaign.created_at.desc(), EmailCampaign.id.desc()))]
 
 @router.post('/campaigns', dependencies=allow('marketing'), status_code=201)
-def create_campaign(payload: CampaignIn, db=Depends(get_db), user=Depends(staff_user)):
+def create_campaign(payload: CampaignIn, db=Depends(get_db), user=Depends(admin_user)):
     from app.models import EmailCampaign
     from app.services.campaigns import check_voucher, serialize
     check_voucher(db, payload.voucher_code)
@@ -1320,7 +1342,7 @@ def create_campaign(payload: CampaignIn, db=Depends(get_db), user=Depends(staff_
     return serialize(db, campaign)
 
 @router.put('/campaigns/{campaign_id}', dependencies=allow('marketing'))
-def edit_campaign(campaign_id: int, payload: CampaignIn, db=Depends(get_db), user=Depends(staff_user)):
+def edit_campaign(campaign_id: int, payload: CampaignIn, db=Depends(get_db), user=Depends(admin_user)):
     from app.services.campaigns import check_voucher, serialize
     campaign = campaign_or_404(db, campaign_id, draft=True)
     check_voucher(db, payload.voucher_code)
@@ -1329,7 +1351,7 @@ def edit_campaign(campaign_id: int, payload: CampaignIn, db=Depends(get_db), use
     return serialize(db, campaign)
 
 @router.delete('/campaigns/{campaign_id}', dependencies=allow('marketing'))
-def delete_campaign(campaign_id: int, db=Depends(get_db), user=Depends(staff_user)):
+def delete_campaign(campaign_id: int, db=Depends(get_db), user=Depends(admin_user)):
     campaign = campaign_or_404(db, campaign_id, draft=True)
     audit.record(db, user, 'sale', f'Xóa chiến dịch nháp “{campaign.name}”', {'audience': campaign.audience}, None)
     db.delete(campaign); db.commit()
@@ -1344,7 +1366,7 @@ def campaign_audience(campaign_id: int, db=Depends(get_db)):
     return {'audience': campaign.audience, 'label': AUDIENCES.get(campaign.audience, campaign.audience), 'count': len(found), 'sample': [masked(e) for e in found[:5]]}
 
 @router.post('/campaigns/{campaign_id}/send', dependencies=allow('marketing'))
-def send_campaign(campaign_id: int, db=Depends(get_db), user=Depends(staff_user)):
+def send_campaign(campaign_id: int, db=Depends(get_db), user=Depends(admin_user)):
     """SIMULATED send: marks the campaign sent with its number of recipients. No e-mail is sent (AGENTS §9)."""
     from app.services.campaigns import recipients, serialize
     campaign = campaign_or_404(db, campaign_id)
@@ -1356,69 +1378,19 @@ def send_campaign(campaign_id: int, db=Depends(get_db), user=Depends(staff_user)
                  {'recipients': len(found), 'simulated': True})
     db.commit()
     return serialize(db, campaign)
-# Staff roles (plan 2026-12-05-admin-l5-roles, #26). Only Hệ thống; a role holding Hệ thống is an admin's to give or change.
-def role_or_404(db, role_id):
-    from app.models import StaffRole
-    role = db.get(StaffRole, role_id)
-    if not role: raise HTTPException(404, 'Không tìm thấy vai trò.')
-    return role
-
-def role_values(db, payload, user, role=None):
-    from app.models import StaffRole
-    from app.services.permissions import KEYS
-    unknown = [k for k in payload.permissions if k not in KEYS]
-    if unknown: raise HTTPException(422, f'Không có quyền “{unknown[0]}”.')
-    keys = [k for k in KEYS if k in payload.permissions]
-    if user.role != 'admin' and ('he-thong' in keys or (role and 'he-thong' in json.loads(role.permissions or '[]'))):
-        raise HTTPException(403, 'Chỉ quản trị viên được tạo hoặc sửa vai trò có quyền Hệ thống.')
-    same = select(StaffRole.id).where(func.lower(StaffRole.name) == payload.name.lower())
-    if db.scalar(same.where(StaffRole.id != role.id) if role else same): raise HTTPException(409, 'Đã có vai trò cùng tên.')
-    return keys
-
-def role_members(db):
-    return dict(db.execute(select(User.staff_role_id, func.count(User.id)).where(User.role == 'staff', User.staff_role_id.is_not(None))
-                           .group_by(User.staff_role_id)).all())
-
+# Legacy URLs remain safe for cached clients after staff management was retired.
 @router.get('/roles', dependencies=allow('he-thong'))
-def roles(db=Depends(get_db)):
-    from app.models import StaffRole
-    from app.services.permissions import PERMISSIONS, serialize_role
-    members = role_members(db)
-    return {'permissions': PERMISSIONS, 'roles': [serialize_role(r, members.get(r.id, 0)) for r in db.scalars(select(StaffRole).order_by(StaffRole.id))]}
+def roles():
+    return {'permissions': [], 'roles': []}
 
-@router.post('/roles', status_code=201, dependencies=allow('he-thong'))
-def create_role(payload: StaffRoleIn, db=Depends(get_db), user=Depends(staff_user)):
-    from app.models import StaffRole
-    from app.services.permissions import serialize_role
-    keys = role_values(db, payload, user)
-    role = StaffRole(name=payload.name, permissions=json.dumps(keys))
-    db.add(role); db.flush()
-    audit.record(db, user, 'user', f'Tạo vai trò “{role.name}”', None, {'permissions': keys})
-    db.commit()
-    return serialize_role(role)
 
+@router.post('/roles', dependencies=allow('he-thong'))
 @router.put('/roles/{role_id}', dependencies=allow('he-thong'))
-def edit_role(role_id: int, payload: StaffRoleIn, db=Depends(get_db), user=Depends(staff_user)):
-    """Takes effect on the holders' next request: permissions are read from the role each time, never kept in the session."""
-    from app.services.permissions import role_keys, serialize_role
-    role = role_or_404(db, role_id)
-    keys = role_values(db, payload, user, role)
-    before = {'name': role.name, 'permissions': role_keys(role)}
-    role.name, role.permissions = payload.name, json.dumps(keys)
-    audit.record(db, user, 'user', f'Sửa vai trò “{role.name}”', before, {'name': role.name, 'permissions': keys})
-    db.commit()
-    return serialize_role(role, role_members(db).get(role.id, 0))
-
 @router.delete('/roles/{role_id}', dependencies=allow('he-thong'))
-def delete_role(role_id: int, db=Depends(get_db), user=Depends(staff_user)):
-    from app.services.permissions import role_keys
-    role = role_or_404(db, role_id)
-    held = role_members(db).get(role.id, 0)
-    if held: raise HTTPException(409, f'Vai trò đang gán cho {held} người. Đổi vai trò của họ trước khi xóa.')
-    if 'he-thong' in role_keys(role) and user.role != 'admin': raise HTTPException(403, 'Chỉ quản trị viên được xóa vai trò có quyền Hệ thống.')
-    audit.record(db, user, 'user', f'Xóa vai trò “{role.name}”', {'permissions': role_keys(role)}, None)
-    db.delete(role); db.commit()
-    return {'ok': True}
+def retired_staff_roles():
+    raise HTTPException(403, 'Website chỉ hỗ trợ tài khoản khách hàng và quản trị viên.')
+
+
 # ---- Suppliers (#20, plan 2026-12-05-admin-l6-suppliers-menu-pages); the audit area is `supplier`. ----
 def supplier_or_404(db, supplier_id):
     from app.models import Supplier
@@ -1434,7 +1406,7 @@ def suppliers(db=Depends(get_db)):
     return listing(db)
 
 @router.post('/suppliers', dependencies=allow('san-pham'), status_code=201)
-def create_supplier(payload: SupplierIn, db=Depends(get_db), user=Depends(staff_user)):
+def create_supplier(payload: SupplierIn, db=Depends(get_db), user=Depends(admin_user)):
     from app.models import Supplier
     from app.services.suppliers import check_name, serialize
     check_name(db, payload.name)
@@ -1449,7 +1421,7 @@ def create_supplier(payload: SupplierIn, db=Depends(get_db), user=Depends(staff_
     return serialize(supplier)
 
 @router.put('/suppliers/{supplier_id}', dependencies=allow('san-pham'))
-def edit_supplier(supplier_id: int, payload: SupplierIn, db=Depends(get_db), user=Depends(staff_user)):
+def edit_supplier(supplier_id: int, payload: SupplierIn, db=Depends(get_db), user=Depends(admin_user)):
     from app.services.suppliers import check_name, deliveries, serialize
     supplier = supplier_or_404(db, supplier_id)
     check_name(db, payload.name, supplier.id)
@@ -1466,7 +1438,7 @@ def edit_supplier(supplier_id: int, payload: SupplierIn, db=Depends(get_db), use
     return serialize(supplier, deliveries(db).get(supplier.id))
 
 @router.delete('/suppliers/{supplier_id}', dependencies=allow('san-pham'))
-def delete_supplier(supplier_id: int, db=Depends(get_db), user=Depends(staff_user)):
+def delete_supplier(supplier_id: int, db=Depends(get_db), user=Depends(admin_user)):
     """Only a supplier with no goods-in slip; one that has delivered is marked as no longer used instead."""
     from app.services.suppliers import has_deliveries
     supplier = supplier_or_404(db, supplier_id)
@@ -1483,7 +1455,7 @@ def static_pages(db=Depends(get_db)):
     return admin_list(db)
 
 @router.post('/pages', dependencies=allow('noi-dung'), status_code=201)
-def create_static_page(payload: StaticPageIn, db=Depends(get_db), user=Depends(staff_user)):
+def create_static_page(payload: StaticPageIn, db=Depends(get_db), user=Depends(admin_user)):
     """A new page starts as a draft; the shop does not show it until it is published."""
     from app.services import pages
     page = pages.create(db, payload, user)
@@ -1492,7 +1464,7 @@ def create_static_page(payload: StaticPageIn, db=Depends(get_db), user=Depends(s
     return pages.one(db, page.slug)
 
 @router.put('/pages/{slug}', dependencies=allow('noi-dung'))
-def save_static_page(slug: str, payload: StaticPageIn, db=Depends(get_db), user=Depends(staff_user)):
+def save_static_page(slug: str, payload: StaticPageIn, db=Depends(get_db), user=Depends(admin_user)):
     from app.services import pages
     before = pages.one(db, slug)
     page, created = pages.save(db, slug, payload, user)
@@ -1505,7 +1477,7 @@ def save_static_page(slug: str, payload: StaticPageIn, db=Depends(get_db), user=
     return after
 
 @router.post('/pages/{slug}/{action}', dependencies=allow('noi-dung'))
-def publish_static_page(slug: str, action: str, db=Depends(get_db), user=Depends(staff_user)):
+def publish_static_page(slug: str, action: str, db=Depends(get_db), user=Depends(admin_user)):
     """publish: on the shop at /thong-tin/<slug>; unpublish: back to draft. Pages of the admin's own only."""
     from app.services import pages
     if action not in ('publish', 'unpublish'): raise HTTPException(404, 'Không có thao tác này.')
@@ -1517,7 +1489,7 @@ def publish_static_page(slug: str, action: str, db=Depends(get_db), user=Depends
     return pages.one(db, slug)
 
 @router.delete('/pages/{slug}', dependencies=allow('noi-dung'))
-def delete_static_page(slug: str, db=Depends(get_db), user=Depends(staff_user)):
+def delete_static_page(slug: str, db=Depends(get_db), user=Depends(admin_user)):
     """A shipped page goes back to its original; a page of the admin's own is deleted."""
     from app.services import pages
     from app.services.help_content import INFO_PAGES

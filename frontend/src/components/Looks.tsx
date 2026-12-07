@@ -76,7 +76,7 @@ export function LookBag({ items }: { items: LookItem[] }) {
         ))}
       </ul>
       <div className="look-bag-total"><span>Trọn bộ {items.length} món</span><b>{money(total)}</b></div>
-      <button type="button" className="button wide" disabled={busy} onClick={addAll}>
+      <button type="button" className="button wide add-to-cart" disabled={busy} onClick={addAll}>
         <Icon name="bag" /> {busy ? 'Đang thêm…' : 'Thêm cả bộ vào giỏ'}
       </button>
     </div>
@@ -196,8 +196,9 @@ export function LookStage({ looks }: { looks: Look[] }) {
   return (
     <div className="look-stage-wrap" onPointerEnter={() => setHeld(true)} onPointerLeave={() => setHeld(false)}>
       <div className="look-stage" aria-roledescription="carousel" aria-label="Các bộ phối">
+        {/* The title stays inside the stage with the same type as the other home sections. */}
         <div className="look-stage-head">
-          <h2 className="look-stage-title" id="look-section-title">Mua <em>trọn</em> bộ phối</h2>
+          <h2 className="look-stage-title shop-cat-title home-section-title" id="look-section-title">Gợi ý <em>phối đồ</em></h2>
           <p>Mỗi bộ phối là một bộ trang phục hoàn chỉnh. Bấm vào bộ bạn thích, chọn size và thêm cả bộ vào giỏ.</p>
         </div>
         <div className="look-stage-figures">
@@ -276,7 +277,7 @@ function LookPanel({ look }: { look: Look }) {
       <div className="look-panel-foot">
         {/* A stage look can be the one piece of the photo: then it is a price and a plain "add". */}
         <div className="look-panel-total-price"><span>{look.items.length > 1 ? 'Trọn bộ phối' : 'Giá'}</span><b>{money(total)}</b></div>
-        <button type="button" className="button wide" disabled={busy} onClick={addAll}>{busy ? 'Đang thêm…' : look.items.length > 1 ? 'Thêm cả bộ vào giỏ' : 'Thêm vào giỏ'}</button>
+        <button type="button" className="button wide add-to-cart" disabled={busy} onClick={addAll}>{busy ? 'Đang thêm…' : look.items.length > 1 ? 'Thêm cả bộ vào giỏ' : 'Thêm vào giỏ'}</button>
       </div>
     </aside>
   );

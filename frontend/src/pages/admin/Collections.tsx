@@ -1,4 +1,5 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { CalendarDays, ListOrdered } from 'lucide-react';
 import { api, errorMessage } from '../../api';
 import { A, ErrorState, SectionLoading } from '../../components/common';
 import { Img } from '../../components/Img';
@@ -6,7 +7,7 @@ import { useApp } from '../../context';
 import { num } from '../../format';
 import { Icon } from '../../icons';
 import type { AdminCollection, Product } from '../../types';
-import { AdminHead, FilterTabs, IconAction, plain, ProductCell, Table, useFilterTab } from './adminUi';
+import { AdminHead, FilterTabs, IconAction, plain, ProductCell, sortCell, Table, useFilterTab } from './adminUi';
 import { useSection } from './hooks';
 import { MAX_PHOTO_BYTES, PHOTO_TYPES, uploadPhoto } from './Products';
 
@@ -15,15 +16,22 @@ import { MAX_PHOTO_BYTES, PHOTO_TYPES, uploadPhoto } from './Products';
    while it is on and has a design on sale. */
 
 const MAX_ITEMS = 60;
+const COLLECTIONS_PATH = '/quan-tri/bo-suu-tap';
 const shown = (c: AdminCollection) => c.active && c.on_sale > 0;
 
-function CollectionForm({ item, products, onSaved }: { item: AdminCollection | null; products: Map<number, Product & { archived?: boolean }>; onSaved: () => void }) {
+function CollectionForm({ item, products, orderProducts, onSaved }: { item: AdminCollection | null; products: Map<number, Product & { archived?: boolean }>; orderProducts: boolean; onSaved: () => void }) {
   const { closeModal, toast } = useApp();
   const [ids, setIds] = useState<number[]>(item?.product_ids ?? []);
   const [query, setQuery] = useState('');
   const [cover, setCover] = useState<{ src: string | null; file?: File }>({ src: item?.cover_image ?? null });
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const productOrder = useRef<HTMLOListElement>(null);
+  useEffect(() => {
+    if (!orderProducts) return;
+    const frame = requestAnimationFrame(() => productOrder.current?.focus());
+    return () => cancelAnimationFrame(frame);
+  }, [orderProducts]);
   // Each word typed starts a word of the name or category ("áo" finds "Áo khoác", not "Giày cao gót").
   const words = plain(query.trim()).split(/\s+/).filter(Boolean);
   const typed = words.join(' ').length >= 2;
@@ -46,12 +54,16 @@ function CollectionForm({ item, products, onSaved }: { item: AdminCollection | n
     setError('');
     setBusy(true);
     try {
-      const cover_image = cover.file ? await uploadPhoto(cover.file) : cover.src;
-      const body = { name: String(form.get('name') || ''), description: String(form.get('description') || ''), cover_image, active: form.get('active') === 'on', position: Number(form.get('position') || 0) };
-      const saved = await api<AdminCollection>('/admin/collections' + (item ? `/${item.id}` : ''), { method: item ? 'PUT' : 'POST', body });
-      await api(`/admin/collections/${saved.id}/products`, { method: 'PUT', body: { product_ids: ids } });
+      let collectionId = item?.id;
+      if (!orderProducts || !collectionId) {
+        const cover_image = cover.file ? await uploadPhoto(cover.file) : cover.src;
+        const body = { name: String(form.get('name') || ''), description: String(form.get('description') || ''), cover_image, active: form.get('active') === 'on', position: Number(form.get('position') || 0) };
+        const saved = await api<AdminCollection>('/admin/collections' + (item ? `/${item.id}` : ''), { method: item ? 'PUT' : 'POST', body });
+        collectionId = saved.id;
+      }
+      await api(`/admin/collections/${collectionId}/products`, { method: 'PUT', body: { product_ids: ids } });
       closeModal();
-      toast(item ? 'Đã lưu bộ sưu tập.' : 'Đã tạo bộ sưu tập.');
+      toast(orderProducts ? 'Đã lưu thứ tự sản phẩm.' : item ? 'Đã lưu bộ sưu tập.' : 'Đã tạo bộ sưu tập.');
       onSaved();
     } catch (err) {
       setError(errorMessage(err));
@@ -61,9 +73,9 @@ function CollectionForm({ item, products, onSaved }: { item: AdminCollection | n
   }
   return (
     <>
-      <h2>{item ? `Sửa “${item.name}”` : 'Tạo bộ sưu tập'}</h2>
-      <form id="admin-collection-form" className="collection-form" onSubmit={submit}>
-        <div className="collection-form-main">
+      <h2>{item ? `${orderProducts ? 'Sắp xếp sản phẩm trong' : 'Sửa'} “${item.name}”` : 'Tạo bộ sưu tập'}</h2>
+      <form id="admin-collection-form" className={`collection-form${orderProducts ? ' is-order' : ''}`} onSubmit={submit}>
+        {!orderProducts && <div className="collection-form-main">
           <div className="field"><label htmlFor="collection-name">Tên</label><input id="collection-name" name="name" required minLength={2} maxLength={120} defaultValue={item?.name ?? ''} placeholder="Thu Đông 2026" /></div>
           <div className="field"><label htmlFor="collection-description">Mô tả</label><textarea id="collection-description" name="description" rows={3} maxLength={2000} defaultValue={item?.description ?? ''} /></div>
           <div className="field">
@@ -81,13 +93,13 @@ function CollectionForm({ item, products, onSaved }: { item: AdminCollection | n
             <div className="field"><label htmlFor="collection-position">Thứ tự hiển thị</label><input id="collection-position" name="position" type="number" min={0} max={999} defaultValue={item?.position ?? 0} /></div>
             <label className="filter-option"><input type="checkbox" name="active" defaultChecked={item?.active ?? false} /> Hiển thị trên cửa hàng</label>
           </div>
-        </div>
+        </div>}
         <fieldset className="collection-items">
           <legend>Sản phẩm trong bộ sưu tập <small>{num(ids.length)} / {MAX_ITEMS}</small></legend>
-          <div className="field">
+          {!orderProducts && <div className="field">
             <label htmlFor="collection-search">Thêm sản phẩm đang bán</label>
             <input id="collection-search" type="search" value={query} onChange={event => setQuery(event.currentTarget.value)} placeholder="Gõ tên hoặc danh mục" autoComplete="off" />
-          </div>
+          </div>}
           {matches.length > 0 && (
             <ul className="collection-matches" aria-label="Kết quả tìm">
               {matches.map(p => (
@@ -100,7 +112,7 @@ function CollectionForm({ item, products, onSaved }: { item: AdminCollection | n
           )}
           {typed && !matches.length && <p className="form-hint">Không có sản phẩm đang bán nào khớp, hoặc đã có trong danh sách.</p>}
           {ids.length ? (
-            <ol className="collection-order">
+            <ol className="collection-order" ref={productOrder} tabIndex={orderProducts ? -1 : undefined}>
               {ids.map((id, index) => {
                 const p = products.get(id);
                 return (
@@ -110,16 +122,16 @@ function CollectionForm({ item, products, onSaved }: { item: AdminCollection | n
                     <span className="collection-order-actions">
                       <IconAction kind="up" label="Đưa lên" data-move-up={id} disabled={index === 0} onClick={() => move(index, -1)} />
                       <IconAction kind="down" label="Đưa xuống" data-move-down={id} disabled={index === ids.length - 1} onClick={() => move(index, 1)} />
-                      <IconAction kind="remove" label="Bỏ khỏi bộ sưu tập" data-remove-from-collection={id} onClick={() => setIds(list => list.filter(x => x !== id))} />
+                      {!orderProducts && <IconAction kind="remove" label="Bỏ khỏi bộ sưu tập" data-remove-from-collection={id} onClick={() => setIds(list => list.filter(x => x !== id))} />}
                     </span>
                   </li>
                 );
               })}
             </ol>
-          ) : <p className="form-hint">Chưa có sản phẩm. Bộ sưu tập chỉ hiện trên cửa hàng khi có ít nhất một thiết kế đang bán.</p>}
+          ) : <p className="form-hint">Chưa có sản phẩm.</p>}
         </fieldset>
         <div className="form-error">{error}</div>
-        <button type="submit" className="button primary wide" disabled={busy}>{item ? 'Lưu thay đổi' : 'Tạo bộ sưu tập'} <Icon name="check" /></button>
+        <button type="submit" className={`button primary wide${item ? ' form-save' : ''}`} disabled={busy}>{orderProducts ? 'Lưu thứ tự' : item ? 'Lưu thay đổi' : 'Tạo bộ sưu tập'} <Icon name="check" /></button>
       </form>
     </>
   );
@@ -135,7 +147,10 @@ export function CollectionsSection() {
   });
   if (error) return <ErrorState error={error} onRetry={reload} />;
   if (!data) return <SectionLoading />;
-  const form = (item: AdminCollection | null) => showModal(<CollectionForm item={item} products={data.products} onSaved={reload} />, false, item ? 'Sửa bộ sưu tập' : 'Tạo bộ sưu tập');
+  const form = (item: AdminCollection | null, orderProducts = false) => showModal(
+    <CollectionForm item={item} products={data.products} orderProducts={orderProducts} onSaved={reload} />,
+    false, orderProducts ? 'Thứ tự sản phẩm' : item ? 'Sửa bộ sưu tập' : 'Tạo bộ sưu tập',
+  );
   const remove = (c: AdminCollection) => showModal(
     <>
       <h2>Xóa bộ sưu tập “{c.name}”?</h2>
@@ -147,30 +162,50 @@ export function CollectionsSection() {
       }}>Xác nhận xóa</button>
     </>, true);
   const filters: Record<string, (c: AdminCollection) => boolean> = { 'tat-ca': () => true, 'dang-hien': shown, 'dang-tat': c => !shown(c) };
+  const ordering = tab === 'thu-tu';
   const current = filters[tab] ? tab : 'tat-ca';
-  const rows = data.list.filter(filters[current]);
+  const rows = ordering ? data.list.filter(c => c.product_ids.length > 1) : data.list.filter(filters[current]);
   const coverOf = (c: AdminCollection) => c.cover_image ?? data.products.get(c.product_ids[0])?.thumbnail;
   return (
     <>
-      <AdminHead title="Bộ sưu tập" description="Nhóm thiết kế theo một câu chuyện, mỗi bộ có trang riêng ở cửa hàng (/bo-suu-tap). Sắp thứ tự sản phẩm bằng nút lên, xuống."
-        action={<button className="button primary small" data-add-collection onClick={() => form(null)}><Icon name="plus" /> Tạo bộ sưu tập</button>} />
-      <FilterTabs label="Trạng thái bộ sưu tập" current={current} tabs={[
+      <AdminHead title="Bộ sưu tập" />
+      <nav className="admin-section-tools" aria-label="Quản lý bộ sưu tập">
+        <A href={COLLECTIONS_PATH} aria-current={ordering ? undefined : 'page'}>
+          <Icon name="layers" /><span>Tất cả bộ sưu tập</span>
+        </A>
+        <button type="button" data-add-collection onClick={() => form(null)}>
+          <Icon name="hand" /><span>Bộ sưu tập thủ công<small>Tạo và chọn sản phẩm</small></span>
+        </button>
+        <div className="admin-section-tool-unavailable">
+          <Icon name="filter" /><span>Bộ sưu tập tự động<small>Chưa hỗ trợ</small></span>
+        </div>
+        <A href="/phoi-do">
+          <Icon name="book" /><span>Lookbook<small>Xem trên cửa hàng</small></span>
+        </A>
+        <div className="admin-section-tool-unavailable">
+          <CalendarDays aria-hidden="true" focusable="false" /><span>Lịch xuất bản<small>Chưa hỗ trợ</small></span>
+        </div>
+        <A href={`${COLLECTIONS_PATH}?loc=thu-tu`} aria-current={ordering ? 'page' : undefined}>
+          <ListOrdered aria-hidden="true" focusable="false" /><span>Thứ tự sản phẩm</span>
+        </A>
+      </nav>
+      {!ordering && <FilterTabs label="Trạng thái bộ sưu tập" current={current} tabs={[
         { key: 'tat-ca', label: 'Tất cả', count: data.list.length }, { key: 'dang-hien', label: 'Đang hiển thị', count: data.list.filter(shown).length },
         { key: 'dang-tat', label: 'Chưa hiển thị', count: data.list.filter(c => !shown(c)).length },
-      ]} />
-      <Table cards headers={['Bộ sưu tập', 'Trạng thái', 'Sản phẩm', 'Thứ tự', 'Thao tác']} searchLabel="Tên bộ sưu tập" search={rows.map(c => `${c.name} ${c.slug}`)}
-        empty={data.list.length ? 'Không có bộ sưu tập nào ở mục này.' : 'Chưa có bộ sưu tập nào. Bấm “Tạo bộ sưu tập” để bắt đầu.'}
+      ]} />}
+      <Table key={ordering ? 'thu-tu' : 'danh-sach'} cards headers={['Bộ sưu tập', 'Trạng thái', 'Sản phẩm', 'Thứ tự hiển thị', 'Thao tác']} searchLabel="Tên bộ sưu tập" search={rows.map(c => `${c.name} ${c.slug}`)}
+        empty={ordering ? 'Cần ít nhất hai sản phẩm trong một bộ sưu tập để sắp xếp.' : data.list.length ? 'Không có bộ sưu tập nào ở mục này.' : 'Chưa có bộ sưu tập nào. Chọn “Bộ sưu tập thủ công” để bắt đầu.'}
         rows={rows.map(c => [
-          <span className="collection-cell">
+          sortCell(c.name, <span className="collection-cell">
             <span className="collection-cell-cover">{coverOf(c) ? <Img src={coverOf(c)!} alt="" sizes="56px" /> : <Icon name="layers" />}</span>
             <span><b>{c.name}</b><small className="cell-sub">/bo-suu-tap/{c.slug}</small></span>
-          </span>,
+          </span>),
           shown(c) ? <span className="status-pill completed">Đang hiển thị</span>
             : c.active ? <span className="status-pill warning" title="Cần ít nhất một thiết kế đang bán">Bật, chưa có hàng đang bán</span>
             : <span className="status-pill">Đang tắt</span>,
-          c.on_sale === c.product_ids.length ? num(c.on_sale) : `${num(c.on_sale)} đang bán / ${num(c.product_ids.length)}`,
-          num(c.position),
-          <>
+          sortCell(c.on_sale, c.on_sale === c.product_ids.length ? num(c.on_sale) : `${num(c.on_sale)} đang bán / ${num(c.product_ids.length)}`),
+          sortCell(c.position, num(c.position)),
+          ordering ? <button type="button" className="button outline small" onClick={() => form(c, true)}><ListOrdered aria-hidden="true" focusable="false" /> Sắp xếp sản phẩm</button> : <>
             <IconAction kind="edit" label="Sửa" data-edit-collection={c.id} onClick={() => form(c)} />
             {shown(c) && <A className="icon-action is-edit" href={`/bo-suu-tap/${c.slug}`} aria-label={`Xem “${c.name}” trên cửa hàng`} title="Xem trên cửa hàng"><Icon name="eye" /></A>}
             <IconAction kind="delete" label="Xóa" data-delete-collection={c.id} onClick={() => remove(c)} />

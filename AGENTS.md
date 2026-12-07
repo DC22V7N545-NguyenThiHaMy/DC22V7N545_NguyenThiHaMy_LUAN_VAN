@@ -23,7 +23,7 @@ Dữ liệu seed, đơn hàng, thanh toán là mô phỏng và phải luôn đư
 | Frontend | React 19 + TypeScript + Vite + react-router trong `frontend/` (thư viện giao diện từ 02/12/2026: lucide-react cho biểu tượng, Recharts cho biểu đồ quản trị, Embla Carousel cho slider sản phẩm trang chủ), build ra `app/static/dist/` (đã commit) và phục vụ qua `app/templates/react.html`; CSS thuần dùng chung ở `app/static/css`. JS thuần cũ (`base.html` + `app/static/js/`) là **phương án dự phòng**: tự dùng khi chưa có build hoặc đặt `FRONTEND=legacy` |
 | Test | pytest + FastAPI TestClient; Playwright (tùy chọn, dev) cho QA trình duyệt |
 | Migration | Alembic (`alembic.ini`, `db_migrations/`) chạy sau `create_all` + `migrate()` cũ qua `upgrade_database()` |
-| Đóng gói / CI | `Dockerfile` + `docker-compose.yml` (CPU-only torch, Python 3.13; chạy thử được ngày 05/12/2026); GitHub Actions `.github/workflows/ci.yml` (các bước đã chạy trên máy 05/12/2026, chưa chạy trên GitHub) |
+| Đóng gói / CI | `Dockerfile` + `docker-compose.yml` (CPU-only torch, Python 3.13; chạy thử được ngày 05/12/2026); GitHub Actions `.github/workflows/ci.yml` (xanh trên GitHub từ commit 47827ac, 05/12/2026) |
 | Lint | ruff cho Python (`ruff.toml`) và oxlint cho React/TS (`frontend/.oxlintrc.json`): chỉ luật bắt lỗi (import/biến thừa, tên chưa định nghĩa, luật hooks), không có luật style. **Không có formatter** |
 
 ## 3. Bản đồ mã nguồn

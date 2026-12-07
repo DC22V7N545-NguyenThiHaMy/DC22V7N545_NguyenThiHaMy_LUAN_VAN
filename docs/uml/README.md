@@ -34,18 +34,18 @@ Cập nhật: chạy `.venv\Scripts\python.exe docs/uml/build_flows.py`. Thông 
 
 | Tệp | Nội dung |
 | --- | --- |
-| `HYMA-UseCase.mdj` | Dự án StarUML 7: 1 sơ đồ tổng quát và 6 sơ đồ chi tiết, 8 tác nhân, 59 use case chức năng (cộng 7 nhóm ở sơ đồ tổng quát) |
-| `usecase/` | Ảnh PNG để chèn vào báo cáo (độ phân giải gấp đôi, đủ nét khi in) |
-| `build_usecase.py` | Nơi định nghĩa tác nhân, use case và quan hệ; chạy lại để cập nhật tệp `.mdj`. Mỗi tác nhân được đặt ngang giữa các use case nó dùng |
+| `HYMA-UseCase.mdj` | Dự án StarUML 7 gồm 1 sơ đồ tổng quát, 6 sơ đồ chi tiết, 10 tác nhân và 87 ca sử dụng chức năng, ngoài 7 nhóm tổng quát |
+| `usecase/` | Ảnh trong báo cáo được xuất từ StarUML và chuyển từ SVG sang PNG ở độ phân giải gấp ba |
+| `build_usecase.py` | Nơi định nghĩa tác nhân, use case và quan hệ; chạy lại để cập nhật tệp `.mdj`. Mỗi tác nhân được đặt ngang giữa các use case nó dùng. Mỗi hình elip có độ rộng nhỏ nhất (từ 190 px) để StarUML ngắt tên thành một dòng hoặc hai dòng dài tương đương, không để một từ lẻ ở dòng sau. Nhãn «include»/«extend» nằm giữa đường nối |
 | `render_usecase.py` | Vẽ ảnh PNG trong `usecase/` từ chính tệp `.mdj`, không cần StarUML; báo lỗi nếu một đường nối cắt qua use case khác |
 
-Tác nhân được gán theo quyền thật trong `app/routes`: chức năng mở tự do thuộc Khách vãng lai, cần `current_user` thuộc Khách hàng, cần `admin_user` thuộc Quản trị viên. Quản trị viên kế thừa Khách hàng, Khách hàng kế thừa Khách vãng lai.
+Khách vãng lai dùng các route công khai. Khách hàng dùng thêm các route có `current_user`. Trong khu vực quản trị, `staff_user` tiếp nhận Quản trị viên và Nhân viên. Nhân viên cần quyền được khai báo trên từng route qua `require` hoặc `allow`. Quản trị viên có đầy đủ quyền quản trị. Dịch vụ LLM (Gemini hoặc NVIDIA, `app/services/assistant_llm.py`) là tác nhân ngoài của trợ lý mua sắm; khi chưa cấu hình, trợ lý trả lời theo luật. UC05 vẽ hai hình Nhân viên để thể hiện cùng một tác nhân ở hai cột.
 
 Cập nhật:
 1. Chạy `.venv\Scripts\python.exe docs/uml/build_usecase.py`.
 2. Chạy `.venv\Scripts\python.exe docs/uml/render_usecase.py`.
 
-Nếu muốn xuất bằng StarUML: **đóng hẳn tệp đang mở rồi File → Open lại**, sau đó mới xuất. StarUML giữ bản cũ trong bộ nhớ, nên nếu xuất ngay thì ảnh vẫn là sơ đồ cũ. Đây là lỗi đã gặp ngày 07/11/2026: ảnh xuất ra trùng từng byte với bản ngày 03/11.
+Để xuất hình cho báo cáo, dùng quy trình xuất SVG ở mục kiến trúc với `HYMA-UseCase.mdj`, sau đó chuyển sang PNG ở độ phân giải gấp ba. Lệnh xuất chạy trong một tiến trình StarUML riêng, nên cửa sổ StarUML đang mở không bị ảnh hưởng. Bộ ảnh ngày 06/12/2026 (tối, bản sau cùng) được xuất theo cách này. Hình 1.1–1.7 trong báo cáo VER14 là các ảnh này, thu về rộng 2000 px. Đường kết hợp không gom về một trục dọc rồi rẽ nhánh nữa: mỗi đường đi thẳng từ tác nhân tới đầu gần của hình elip (đầu trái hoặc phải). Elip trong cột trái căn lề trái, cột phải căn lề phải, để các đường tỏa ra từ một tác nhân lách giữa các hàng và không cắt nhau. Ở UC05, các use case «extend» (tải ảnh, nhập CSV, xác nhận đã nhận tiền) nằm cuối cột phải, ngang hàng với use case gốc. Tên tác nhân viết trên một dòng (hình tác nhân rộng 116 px). UC01 vẽ Nhân viên kế thừa Khách hàng, đúng chuỗi ở UC00 (Quản trị viên → Nhân viên → Khách hàng).
 
 Script ghi đè tệp `.mdj`, nên chỉnh sửa tay trong StarUML sẽ mất nếu chạy lại script.
 
@@ -54,22 +54,22 @@ Script ghi đè tệp `.mdj`, nên chỉnh sửa tay trong StarUML sẽ mất n�
 | Tệp | Nội dung |
 | --- | --- |
 | `HYMA-Flowchart.mdj` | Dự án StarUML 7: 8 sơ đồ Flowchart (Terminator, Process, Decision, Database, Flow) dùng trong báo cáo, LĐ01–LĐ08 = Hình 1.8, 1.9, 3.4–3.9 |
-| `flowchart/` | Ảnh PNG để chèn vào báo cáo, vẽ theo đúng cách StarUML vẽ các hình Flowchart (độ phân giải gấp đôi) |
+| `flowchart/` | Ảnh PNG để chèn vào báo cáo, do chính StarUML vẽ (xuất SVG rồi chuyển sang PNG gấp ba), từ 06/12/2026 |
 | `build_flowchart.py` | Nơi định nghĩa các bước, nhánh và vị trí (cột, hàng); chạy lại để cập nhật tệp `.mdj` |
-| `render_flowchart.py` | Vẽ ảnh PNG trong `flowchart/` từ chính tệp `.mdj`, không cần StarUML; in cỡ chữ ước tính khi ảnh được thu vào khổ chữ của báo cáo |
+| `render_flowchart.py` | Xem trước không cần StarUML. Script này ghi đè `flowchart/`, nên không chạy khi muốn giữ ảnh do StarUML vẽ |
 
 Cập nhật:
 1. Chạy `.venv\Scripts\python.exe docs/uml/build_flowchart.py`.
 2. Chạy `.venv\Scripts\python.exe docs/uml/render_flowchart.py`.
 
-Muốn xuất bằng chính StarUML: đóng StarUML rồi chạy `"C:\Program Files\StarUML\StarUML.exe" image docs/uml/HYMA-Flowchart.mdj -f png`. Lệnh này gửi tới mọi cửa sổ StarUML đang mở rồi thoát, nên không chạy khi đang làm việc trong StarUML.
+Ảnh cho báo cáo: xuất SVG bằng StarUML theo quy trình ở mục kiến trúc (với `HYMA-Flowchart.mdj`), rồi chuyển sang PNG gấp ba. StarUML tự đặt nhãn của đường nối theo góc và khoảng cách so với đầu đường (EdgeParasiticView), không theo vị trí lưu trong tệp; `build_flowchart.py` tính hai giá trị đó (`label_polar` trong `build_usecase.py`) để nhãn Có/Không luôn nằm cạnh chỗ đường rời hình. StarUML viết chữ trong ô xử lý từ lề trên xuống với dòng cao 13 px và viết chữ của ô quyết định trong nửa giữa hình thoi, nên script tính kích thước ô theo đúng hai quy tắc đó và nới rộng ô khi dòng cuối chỉ còn một chữ. Nội dung các bước đối chiếu với code ngày 06/12/2026: LĐ02 lọc sản phẩm còn hàng và bộ lọc tùy chọn, LĐ03 có thêm Markov, TF-IDF và MMR (mặc định tắt), LĐ06 gửi email xác nhận trước khi commit đơn.
 
 ## Sơ đồ kiến trúc
 
 | Tệp | Nội dung |
 | --- | --- |
 | `HYMA-Architecture.mdj` | Dự án StarUML 7: KT01 sơ đồ thành phần (Hình 3.1) và KT02 sơ đồ triển khai (Hình 3.2) |
-| `architecture/` | Ảnh PNG để chèn vào báo cáo, vẽ theo kiểu StarUML (node hình hộp 3D, component, artifact, dependency nét đứt) |
+| `architecture/` | Ảnh PNG để chèn vào báo cáo, do chính StarUML vẽ (node hình hộp 3D, component, artifact, dependency nét đứt) |
 | `build_architecture.py` | Nơi định nghĩa thành phần, node và vị trí (đặt tay để không đường nào cắt nhau); chạy lại để cập nhật tệp `.mdj` |
 | `render_architecture.py` | Vẽ ảnh PNG trong `architecture/` từ chính tệp `.mdj`, không cần StarUML |
 
@@ -81,18 +81,20 @@ Từ 12/11/2026, hai ảnh trong `architecture/` (Hình 3.1, 3.2 của báo cáo
 2. Xuất SVG: `"C:\Program Files\StarUML\StarUML.exe" image docs/uml/HYMA-Architecture.mdj -f svg -o "<thư mục>/<%= element.name.slice(0,4) %>.svg"`. Nếu chạy từ terminal của VS Code, xóa biến `ELECTRON_RUN_AS_NODE` trước, nếu không StarUML chạy như Node.js và báo `Cannot find module …\image`.
 3. Đổi SVG sang PNG gấp 3 lần (StarUML chỉ xuất PNG ở 1x, in ra bị mờ), ví dụ mở SVG bằng Chrome và chụp với device scale factor 3.
 
+KT01 (06/12/2026): `main.py` khởi động hai luồng nền (hủy đơn quá hạn, nạp sẵn CLIP) và chạy middleware; routes khởi chạy luồng tác vụ AI; trợ lý mua sắm nằm trong services và gọi LLM qua dịch vụ bên ngoài. KT02: tiến trình Uvicorn chứa ứng dụng FastAPI và ba luồng nền; dịch vụ bên ngoài gồm SMTP, Google/Facebook OAuth, payOS và LLM, nối qua HTTPS và SMTP.
+
 Muốn sửa bố cục bằng tay: mở `HYMA-Architecture.mdj` trong StarUML, kéo chỉnh, lưu, rồi xuất như trên. Lưu ý chạy lại `build_architecture.py` sẽ ghi đè phần chỉnh tay.
 
 ## Sơ đồ quan hệ thực thể (ERD)
 
 | Tệp | Nội dung |
 | --- | --- |
-| `HYMA-ERD.mdj` | Dự án StarUML 7, ER Diagram ký hiệu chân chim: 22 trong 24 bảng của `app/models` (bỏ `email_codes`, `settings` vì không có khóa ngoại), các cột chính, 27 quan hệ (Hình 3.3) |
-| `erd/` | Ảnh PNG để chèn vào báo cáo, vẽ theo cách StarUML vẽ ER Diagram. `CSDL02 …` là ảnh chụp lược đồ bảng từ pgAdmin ngày 03/11/2026 (chụp tay, không được `render_erd.py` cập nhật; các bảng thêm sau ngày đó không có trong ảnh) |
-| `build_erd.py` | Danh sách bảng, cột (PK, FK, N = được rỗng, U = duy nhất), số lượng ở hai đầu quan hệ và vị trí; chạy lại để cập nhật tệp `.mdj` |
+| `HYMA-ERD.mdj` | Dự án StarUML 7 có 47 bảng và 58 khóa ngoại theo metadata từ `app/models`. CSDL01 gồm 14 bảng chính của luồng mua sắm và gợi ý (Hình 3.3). CSDL03–08 chia toàn bộ lược đồ thành sáu nhóm; mỗi bảng thuộc đúng một nhóm và mỗi khóa ngoại được vẽ đúng một lần, ở nhóm của bảng con |
+| `erd/` | Ảnh PNG của các sơ đồ ERD. `CSDL02 …` là ảnh tư liệu từ pgAdmin ngày 03/11/2026, nằm ngoài báo cáo |
+| `build_erd.py` | Đọc metadata SQLAlchemy để lấy bảng, khóa và tính số lượng ở hai đầu quan hệ. Script chọn các cột nghiệp vụ chính. Bố cục của từng sơ đồ được khai báo tay trong `DIAGRAMS`: bảng con đặt ở cột kề hoặc ngay trên/dưới bảng cha; script báo lỗi nếu không như vậy. Đường nối bắt đầu ở đúng dòng cột khóa ngoại, đi thẳng hoặc gấp một lần qua khe giữa hai cột, mỗi đường một làn riêng, thứ tự làn chọn để ít giao nhau nhất |
 | `render_erd.py` | Vẽ ảnh PNG trong `erd/` từ chính tệp `.mdj`, không cần StarUML |
 
-Quan hệ nét đứt là quan hệ không định danh (khóa ngoại không thuộc khóa chính); chỉ `products – product_embeddings` là nét liền. Cập nhật sau khi đổi schema: chạy `.venv\Scripts\python.exe docs/uml/build_erd.py`, rồi `.venv\Scripts\python.exe docs/uml/render_erd.py`.
+PK là khóa chính, FK là khóa ngoại, N cho phép giá trị rỗng, U là giá trị duy nhất. Nét liền biểu thị khóa ngoại thuộc khóa chính, như quan hệ giữa `products` và `product_embeddings`. Nét đứt biểu thị các quan hệ khác. Bảng của nhóm khác chỉ được vẽ làm ngữ cảnh, không kèm khóa ngoại của chúng. Khi đổi schema, chạy `.venv\Scripts\python.exe docs/uml/build_erd.py`, rồi `.venv\Scripts\python.exe docs/uml/render_erd.py`.
 
 ## Danh sách sơ đồ tuần tự
 

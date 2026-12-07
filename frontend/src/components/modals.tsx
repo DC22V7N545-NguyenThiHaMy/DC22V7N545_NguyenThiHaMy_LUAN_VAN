@@ -44,7 +44,6 @@ function SizeAdvisor() {
           <button type="button" className="text-button" onClick={() => saveMeasurements(null)}>Xóa số đo đã lưu</button>
         </div>
       )}
-      <p className="form-hint">Chỉ áp dụng cho quần áo. Số đo chỉ lưu trên trình duyệt này, không gửi lên máy chủ.</p>
     </form>
   );
 }
@@ -65,8 +64,6 @@ export function SizeGuide({ heading = true, advise = true }: { heading?: boolean
         </tbody>
       </table>
       {advise && <SizeAdvisor />}
-      <p className="form-hint">Giày và phụ kiện sử dụng kích thước hiển thị riêng trên từng sản phẩm; bảng trên dành cho trang phục, không phải bảng quy đổi giày.</p>
-      <div className="size-measuring-note"><Icon name="user" /> Đo ở tư thế tự nhiên, giữ thước vừa sát và không kéo quá chặt.</div>
     </div>
   );
 }
@@ -134,7 +131,7 @@ export function StyleQuiz({ onDone }: { onDone?: () => void } = {}) {
         ))}
       </div>
       <div className="quiz-actions">
-        {stepIndex ? <button className="text-button" data-quiz-back onClick={() => setStepIndex(i => i - 1)}>← Quay lại</button> : <span className="form-hint">Chỉ mất khoảng 30 giây</span>}
+        {stepIndex > 0 && <button className="text-button" data-quiz-back onClick={() => setStepIndex(i => i - 1)}>← Quay lại</button>}
         <button className="button primary round" data-quiz-next disabled={busy} onClick={() => (last ? void finish() : setStepIndex(i => i + 1))}>
           {last ? (onDone ? 'Xếp lại gợi ý' : 'Tìm thiết kế của tôi') : 'Tiếp tục'} <Icon name="arrow" />
         </button>
@@ -152,7 +149,6 @@ export function MuseExplainer() {
       <h2>Bốn cách chọn,<br />luôn ghi rõ cách nào.</h2>
       <p>Mỗi danh sách gợi ý ghi nó đến từ đâu, và mỗi thẻ ghi vì sao món đó xuất hiện.</p>
       {REC_GLOSSARY.map(g => <div key={g.key}><Icon name={g.icon} /><section><h3>{g.name}</h3><p>{g.customer}</p></section></div>)}
-      <small>Gợi ý đổi ở lần tải tiếp theo sau khi bạn xem, lưu hoặc mua khi đã đăng nhập; không cập nhật tức thì. “Không quan tâm” ẩn món đó khỏi gợi ý của bạn cho tới khi bạn hoàn tác, và không được dùng để huấn luyện mô hình. Điểm xếp hạng không phải xác suất bạn sẽ thích sản phẩm.</small>
     </div>
   );
 }

@@ -2,24 +2,27 @@ import { useState } from 'react';
 import { api } from '../../api';
 import { A, ErrorState, LoadError, SectionLoading } from '../../components/common';
 import { useApp } from '../../context';
-import { formatDate, formatDay, formatTime, money, num, orderCode, percent } from '../../format';
+import { formatDate, formatTime, money, num, orderCode, percent } from '../../format';
 import { useAsync } from '../../hooks/useAsync';
 import { Icon } from '../../icons';
 import type { Analytics, AuditEntry, Dashboard } from '../../types';
 import { OverviewBoard } from './adminCharts';
-import { AdminHead, BarChart, canDownload, ColumnChart, eventLabels, ProductCell, RunList, runLabels, statusLabels, Table, Tabs } from './adminUi';
+import { AdminHead, BarChart, canDownload, ColumnChart, eventLabels, holds, ProductCell, ReportButton, reportUrl, RunList, runLabels, sortCell, statusLabels, Table, Tabs } from './adminUi';
 import { shortName, signedPoints } from './Evaluation';
 import { useSection } from './hooks';
 
 /* Tổng quan: the dashboard and the shop analytics. */
 export function Dashboard() {
+  const { user } = useApp();
+  const [days, setDays] = useState(30);
+  const [salesDays, setSalesDays] = useState(30);
   const { data: d, error, reload } = useSection('', () => api<Dashboard>('/admin/dashboard'));
   if (error) return <ErrorState error={error} onRetry={reload} />;
   if (!d) return <SectionLoading />;
   const a = d.attention;
   // The work waiting, one line each: lines with work first, each linking to the list already filtered.
   const tasks: { count: number; title: string; action: string; href: string }[] = [
-    { count: a.to_ship, title: 'đơn chờ giao', action: 'Xử lý đơn hàng', href: '/quan-tri/don-hang?loc=cho-giao' },
+    { count: a.to_ship, title: 'đơn chờ xử lý', action: 'Xử lý đơn hàng', href: '/quan-tri/don-hang?loc=cho-giao' },
     { count: a.transfers, title: 'chuyển khoản chờ xác nhận', action: 'Xác nhận thanh toán', href: '/quan-tri/don-hang?loc=chuyen-khoan' },
     { count: a.low_stock_count, title: `thiết kế còn ≤ ${a.low_stock_limit} sản phẩm`, action: 'Cập nhật tồn kho', href: '/quan-tri/san-pham?loc=sap-het' },
     { count: a.size_out_count, title: 'thiết kế có size hết hàng', action: 'Nhập thêm size', href: '/quan-tri/san-pham?loc=het-size' },
@@ -28,11 +31,9 @@ export function Dashboard() {
   const due = tasks.filter(t => t.count);
   return (
     <>
-      <AdminHead title="Tổng quan" description="Việc cần xử lý, tình hình bán hàng và hệ gợi ý" />
+      <AdminHead title="Tổng quan" excel={{ days }} />
       <p className="admin-note admin-note-inline"><span className="status-pill">Dữ liệu thử nghiệm</span> {num(d.simulated_interactions)} tương tác được mô phỏng; đơn hàng và doanh thu là mô phỏng</p>
-      {/* Charts (plan 2026-12-03-admin-dashboard-charts): six figures with their trend, then revenue, activity, months,
-          categories, keywords, most viewed and recent orders; the work waiting and the recent activity follow, then the tabs. */}
-      <OverviewBoard />
+      <OverviewBoard days={days} onDaysChange={setDays} attention={a} />
       <div className="dashboard-side dashboard-side-row">
         <section className="admin-panel attention-panel" aria-labelledby="attention-title">
           <h2 id="attention-title">Cần xử lý <span className="attention-total">{due.length ? `${due.length} việc` : 'Không có việc chờ'}</span></h2>
@@ -55,6 +56,7 @@ export function Dashboard() {
           <div className="admin-panels">
             <article className="admin-panel">
               <h2>Sắp hết hàng</h2>
+              {holds(user, 'san-pham') && <ReportButton label="Xuất tồn kho Excel" url={reportUrl('stock')} />}
               {a.low_stock.length ? (
                 <ul className="stock-list">
                   {a.low_stock.map(p => (
@@ -79,9 +81,11 @@ export function Dashboard() {
         ) },
         { id: 'ban-hang', label: 'Bán hàng', content: () => (
           <>
-            <ShopAnalytics />
+            <ShopAnalytics days={salesDays} setDays={setSalesDays} />
             <article className="admin-panel"><h2>Sản phẩm được quan tâm nhất</h2>
-              <Table headers={['Sản phẩm', 'Điểm tương tác', 'Giá']} rows={d.popular.map(p => [<ProductCell thumbnail={p.thumbnail} name={p.name} />, num(p.interactions_score), money(p.price)])} />
+              <Table headers={['Sản phẩm', 'Điểm tương tác', 'Giá']} rows={d.popular.map(p => [
+                sortCell(p.name, <ProductCell thumbnail={p.thumbnail} name={p.name} />), sortCell(p.interactions_score, num(p.interactions_score)), sortCell(p.price, money(p.price)),
+              ])} />
             </article>
           </>
         ) },
@@ -91,7 +95,7 @@ export function Dashboard() {
               <RecommenderSummary r={d.recommender} />
               <article className="admin-panel">
                 <h2>Tương tác với sản phẩm</h2>
-                <BarChart items={d.events.map(e => ({ label: eventLabels[e.name] || e.name, value: e.count }))} format={num} />
+                <BarChart label="Tương tác với sản phẩm" items={d.events.map(e => ({ label: eventLabels[e.name] || e.name, value: e.count }))} format={num} />
                 <p style={{ marginTop: 16 }}>Tổng {num(d.interactions)} tương tác được ghi nhận.</p>
               </article>
             </div>
@@ -148,7 +152,7 @@ function RecommenderSummary({ r }: { r: Dashboard['recommender'] }) {
       <div className="ai-status-line"><span>Đặc trưng CLIP hợp lệ</span><b className={r.embeddings < r.products ? 'is-warn' : ''}>{r.embeddings} / {r.products}</b></div>
       <div className="ai-status-line"><span>Đánh giá gần nhất</span><b>{e ? `#${e.id} · ${formatDate(e.created_at)} · K = ${e.k}` : 'Chưa có'}</b></div>
       {e && <div className="ai-status-line"><span>NDCG cao nhất · Hybrid so với CF</span><b>{shortName(e.best)} · {e.hybrid_minus_cf === null ? '—' : signedPoints(e.hybrid_minus_cf)}</b></div>}
-      {e?.simulated && <p className="form-hint">Đánh giá trên dữ liệu mô phỏng ({num(e.users)} người dùng): chưa đủ bằng chứng cho khách thật.</p>}
+      {e?.simulated && <p className="form-hint">Đánh giá mô phỏng · {num(e.users)} người dùng</p>}
       <div className="ai-status-line"><span>Thử nghiệm A/B</span><b>{r.experiment.enabled ? (r.experiment.name || `${shortName(r.experiment.a)} và ${shortName(r.experiment.b)}`) : 'Không chạy'}</b></div>
       {r.failed_runs_today > 0 && <p className="form-error" role="alert">{r.failed_runs_today} tác vụ AI có lỗi hôm nay. Xem trang Mô hình gợi ý.</p>}
       <div className="ai-task-buttons"><A className="button outline small" href="/quan-tri/ai">Mô hình gợi ý</A><A className="button outline small" href="/quan-tri/danh-gia">Đánh giá</A></div>
@@ -162,9 +166,9 @@ const EXPORT_KINDS: [string, string][] = [['orders', 'Đơn hàng'], ['products'
 export const PAYMENT_SHORT: Record<string, string> = { cod: 'COD', vietqr: 'VietQR', payos: 'payOS' };
 
 /** Conversion funnel, order value, vouchers, payments and revenue that followed a recommendation click; plus Excel exports. */
-function ShopAnalytics() {
+function ShopAnalytics({ days, setDays }: { days: number; setDays: (days: number) => void }) {
   const { user } = useApp();
-  const [days, setDays] = useState(30);
+  const csvFiles = EXPORT_KINDS.filter(([kind]) => canDownload(user, kind));
   const { data: a, error, reload } = useAsync(() => api<Analytics>(`/admin/analytics?days=${days}`), [days]);
   if (error) return <LoadError what="thống kê bán hàng" error={error} onRetry={reload} />;
   if (!a) return <SectionLoading label="Đang tải thống kê…" />;
@@ -180,7 +184,7 @@ function ShopAnalytics() {
       <div className="admin-panels">
         <article className="admin-panel">
           <h2>Phễu chuyển đổi · {a.days} ngày</h2>
-          <BarChart items={a.funnel.map(s => ({ label: FUNNEL_LABELS[s.stage] || s.stage, value: s.users }))} format={v => `${num(v)} người (${percent(v / top)})`} />
+          <BarChart label="Phễu chuyển đổi" items={a.funnel.map(s => ({ label: FUNNEL_LABELS[s.stage] || s.stage, value: s.users }))} format={v => `${num(v)} người (${percent(v / top)})`} />
           <p style={{ marginTop: 16 }}>Số người dùng khác nhau ở từng bước; phần trăm so với bước xem sản phẩm.</p>
         </article>
         <article className="admin-panel">
@@ -194,27 +198,25 @@ function ShopAnalytics() {
           <div className="ai-status-line"><span>Doanh thu sau khi nhấp gợi ý (24 giờ)</span><b>{money(a.recommendation_revenue)} · {percent(a.recommendation_share)}</b></div>
           <div className="ai-status-line"><span>Thanh toán</span><b>{Object.entries(a.payments).map(([k, v]) => `${PAYMENT_SHORT[k] || k} ${v}`).join(' · ') || '—'}</b></div>
           <div className="ai-status-line"><span>Mã đã dùng</span><b>{Object.entries(a.vouchers).map(([k, v]) => `${k} × ${v}`).join(' · ') || '—'}</b></div>
-          {a.simulated && <p className="form-hint">Có đơn hàng từ tài khoản mô phỏng trong giai đoạn này.</p>}
+          {a.simulated && <p className="form-hint">Có đơn hàng mô phỏng</p>}
         </article>
       </div>
       <div className="admin-panels">
         <article className="admin-panel">
           <h2>Doanh thu theo ngày · {a.days} ngày</h2>
-          {a.revenue_by_day.length ? <ColumnChart label={`Doanh thu theo ngày, ${a.days} ngày`} items={a.revenue_by_day.slice(-31).map(d => ({ label: formatDay(d.date), value: d.total }))} format={money} /> : <p>Chưa có đơn hàng trong giai đoạn này.</p>}
+          {a.revenue_by_day.length ? <ColumnChart label={`Doanh thu theo ngày, ${a.days} ngày`} items={a.revenue_by_day.slice(-31).map(d => ({ day: d.date, value: d.total }))} format={money} /> : <p>Chưa có đơn hàng trong giai đoạn này.</p>}
         </article>
         <article className="admin-panel">
           <h2>Bán chạy nhất · {a.days} ngày</h2>
-          <Table headers={['Sản phẩm', 'Đã bán', 'Doanh thu']} rows={a.top_products.map(p => [p.name, num(p.quantity), money(p.revenue)])} />
+          <Table headers={['Sản phẩm', 'Đã bán', 'Doanh thu']} rows={a.top_products.map(p => [sortCell(p.name), sortCell(p.quantity, num(p.quantity)), sortCell(p.revenue, money(p.revenue))])} />
         </article>
       </div>
-      <article className="admin-panel">
-        <h2>Xuất báo cáo Excel</h2>
-        <p>Báo cáo .xlsx gồm 8 trang: tổng quan, doanh thu theo ngày, bán chạy, đơn hàng, sản phẩm, tương tác, kết quả đánh giá mô hình và sự kiện gợi ý. Có thể tải riêng từng bảng dạng CSV.</p>
+      {csvFiles.length > 0 && <article className="admin-panel">
+        <h2>Tải dữ liệu CSV</h2>
         <div className="export-buttons">
-          {canDownload(user, 'report.xlsx') && <a className="button primary small" href={`/api/admin/report.xlsx?days=${a.days}`} download><Icon name="upload" /> Báo cáo Excel ({a.days} ngày)</a>}
-          {EXPORT_KINDS.filter(([kind]) => canDownload(user, kind)).map(([kind, label]) => <a key={kind} className="button outline small" href={`/api/admin/export/${kind}`} download>{label} (CSV)</a>)}
+          {csvFiles.map(([kind, label]) => <a key={kind} className="button outline small" href={`/api/admin/export/${kind}`} download>{label} (CSV)</a>)}
         </div>
-      </article>
+      </article>}
     </>
   );
 }

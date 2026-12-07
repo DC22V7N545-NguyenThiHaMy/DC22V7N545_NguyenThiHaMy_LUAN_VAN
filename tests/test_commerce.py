@@ -1,7 +1,9 @@
 """Vouchers, shipping zones, VietQR / payOS, order timeline, cancellation, notifications, review photos, analytics and exports."""
 import io
 import zipfile
+from datetime import datetime, timedelta
 from urllib.parse import parse_qs, urlsplit
+from xml.etree import ElementTree
 from PIL import Image
 from sqlalchemy import select
 from app.config import ROOT, settings
@@ -31,7 +33,8 @@ def test_voucher_preview_and_checkout(user):
     assert order['total'] == preview['total'] and order['discount'] == preview['discount']
     placed = user.get('/api/orders').json()[0]
     assert placed['voucher_code'] == 'HYMA10' and placed['payment_method'] == 'cod'
-    assert [e['status'] for e in placed['events']] == ['Đã xác nhận']
+    assert placed['status'] == 'Chờ xác nhận'
+    assert [(e['status'], e['kind']) for e in placed['events']] == [('Chờ xác nhận', 'order')]
 
 def test_voucher_rules_and_usage_limit(admin):
     assert admin.post('/api/admin/vouchers', json={'code': 'BAD', 'kind': 'percent', 'value': 150}).status_code == 422
@@ -91,6 +94,7 @@ def test_vietqr_transfer_flow(client, monkeypatch):
     client.post('/api/auth/login', json={'email': 'admin@hyma.vn', 'password': 'Hyma@12345'})
     confirmed = client.patch(f'/api/admin/orders/{order["id"]}/payment', json={'paid': True}).json()
     assert confirmed['payment_status'] == 'Đã thanh toán' and confirmed['events'][-1]['status'] == 'Đã thanh toán'
+    assert confirmed['status'] == 'Chờ xác nhận' and confirmed['events'][-1]['kind'] == 'payment'
     twice = client.patch(f'/api/admin/orders/{order["id"]}/payment', json={'paid': True}).json()
     assert [e['status'] for e in twice['events']].count('Đã thanh toán') == 1
     # Un-confirming a paid order is still refused: only a repeat of the same confirmation is a no-op.
@@ -133,6 +137,12 @@ def test_payos_link_return_and_webhook(user, monkeypatch):
     # Webhook tests from payOS for unknown orders are acknowledged without changes.
     unknown = {**data, 'orderCode': 999999 * payos.ATTEMPT}
     assert user.post('/api/payments/payos/webhook', json={'code': '00', 'success': True, 'data': unknown, 'signature': payos.sign(unknown)}).status_code == 200
+    assert 'customer_email' not in placed and 'transaction_code' not in placed
+    assert user.post('/api/auth/login', json={'email': 'admin@hyma.vn', 'password': 'Hyma@12345'}).status_code == 200
+    detail = next(o for o in user.get('/api/admin/orders').json() if o['id'] == order['id'])
+    assert detail['customer_email'] == 'myy@hyma.vn'
+    assert detail['transaction_code'] == data['reference'] and detail['payment_link_code'] == str(payload['orderCode'])
+    assert all('color' in line and 'design_code' in line for line in detail['items'])
 
 def backdate(order_id, minutes):
     from datetime import timedelta
@@ -167,7 +177,7 @@ def test_unpaid_transfer_expires_and_returns_stock(client, monkeypatch):
     assert listed[expiring['id']]['pay_before'] and listed[reported['id']]['pay_before'] is None
     # Inside the grace period after the deadline the order still waits, but it can no longer be paid.
     backdate(expiring['id'], settings.payment_timeout_minutes + 1)
-    assert orders()[expiring['id']]['status'] == 'Đã xác nhận'
+    assert orders()[expiring['id']]['status'] == 'Chờ xác nhận'
     assert client.post(f'/api/orders/{expiring["id"]}/pay').status_code == 409
     for order in (expiring, reported):
         backdate(order['id'], 60)
@@ -176,7 +186,7 @@ def test_unpaid_transfer_expires_and_returns_stock(client, monkeypatch):
     assert expired['status'] == 'Đã hủy' and 'Quá hạn thanh toán' in expired['events'][-1]['note'] and expired['pay_before'] is None
     assert stock_and_uses(variants, 'CHAOBAN') == before
     # A transfer the shopper reported waits for the shop, however old it is.
-    assert listed[reported['id']]['status'] == 'Đã xác nhận'
+    assert listed[reported['id']]['status'] == 'Chờ xác nhận'
 
 def test_expiring_payos_order_is_checked_with_payos_first(user, monkeypatch):
     for key, value in [('payos_client_id', 'client'), ('payos_api_key', 'api'), ('payos_checksum_key', 'checksum')]:
@@ -204,7 +214,7 @@ def test_expiring_payos_order_is_checked_with_payos_first(user, monkeypatch):
     for order in orders:
         backdate(order['id'], 60)
     listed = {o['id']: o for o in user.get('/api/orders').json()}
-    assert listed[paid['id']]['status'] == 'Đã xác nhận' and listed[paid['id']]['payment_status'] == 'Đã thanh toán'
+    assert listed[paid['id']]['status'] == 'Chờ xác nhận' and listed[paid['id']]['payment_status'] == 'Đã thanh toán'
     assert listed[unpaid['id']]['status'] == 'Đã hủy'
     assert sent[-1][0].endswith(f'/{codes[unpaid["id"]]}/cancel')
 
@@ -274,11 +284,41 @@ def test_customer_cancels_and_gets_confirmation_email(client):
         assert db.scalar(select(Voucher.used_count).where(Voucher.code == 'HYMA10')) == used - 1
     assert product['id'] == order['id']
 
+def test_pending_order_count_ignores_seeded_orders_and_orders_without_items(admin):
+    from app.database import SessionLocal
+    from app.models import Order, OrderEvent, OrderItem, ProductVariant, User
+    from app.services.commerce import ORDER_PLACED_NOTE
+
+    count_url = '/api/admin/orders/pending-count'
+    before = admin.get(count_url).json()['count']
+    with SessionLocal() as db:
+        shopper = db.scalar(select(User).where(User.email == 'myy@hyma.vn'))
+        variant = db.scalar(select(ProductVariant).order_by(ProductVariant.id))
+        seeded, empty = [Order(user_id=shopper.id, status='Đã xác nhận', total_amount=total,
+                               **{k: ADDRESS[k] for k in ('full_name', 'phone', 'address')}) for total in (100_000, 0)]
+        seeded.items.append(OrderItem(product_variant_id=variant.id, quantity=1, unit_price=100_000))
+        empty.events.append(OrderEvent(status='Đã xác nhận', note=f'{ORDER_PLACED_NOTE}.'))
+        db.add_all([seeded, empty])
+        db.commit()
+        try:
+            assert admin.get(count_url).json() == {'count': before}
+        finally:
+            db.delete(seeded)
+            db.delete(empty)
+            db.commit()
+
+
 def test_status_change_adds_timeline_notification_and_email(client):
+    count_url = '/api/admin/orders/pending-count'
+    assert client.get(count_url).status_code == 401
+    assert client.post('/api/auth/login', json={'email': 'admin@hyma.vn', 'password': 'Hyma@12345'}).status_code == 200
+    pending_before = client.get(count_url).json()['count']
     client.post('/api/auth/login', json={'email': 'myy@hyma.vn', 'password': 'Hyma@12345'})
+    assert client.get(count_url).status_code == 403
     fill_cart(client, 1)
     order_id = client.post('/api/orders', json=ADDRESS).json()['id']
     client.post('/api/auth/login', json={'email': 'admin@hyma.vn', 'password': 'Hyma@12345'})
+    assert client.get(count_url).json() == {'count': pending_before + 1}
     from sqlalchemy import select
     from app.database import SessionLocal
     from app.models import User
@@ -289,7 +329,12 @@ def test_status_change_adds_timeline_notification_and_email(client):
     try:
         # Simulated (seed) accounts never receive e-mail; real accounts do.
         mailer.outbox.clear()
-        client.patch(f'/api/admin/orders/{order_id}', json={'status': 'Đang giao'})
+        endpoint = f'/api/admin/orders/{order_id}'
+        assert client.patch(endpoint, json={'status': 'Đang giao'}).status_code == 409
+        for step in ('Đã xác nhận', 'Đang chuẩn bị', 'Đang giao'):
+            advanced = client.patch(endpoint, json={'status': step})
+            assert advanced.status_code == 200 and advanced.json()['status'] == step
+        assert client.get(count_url).json() == {'count': pending_before}
         assert not mailer.outbox
         with SessionLocal() as db:
             db.scalar(select(User).where(User.email == 'myy@hyma.vn')).simulated = False
@@ -299,13 +344,33 @@ def test_status_change_adds_timeline_notification_and_email(client):
         with SessionLocal() as db:
             db.scalar(select(User).where(User.email == 'myy@hyma.vn')).simulated = was_simulated
             db.commit()
-    assert [e['status'] for e in updated['events']] == ['Đã xác nhận', 'Đang giao', 'Đã giao']
-    assert any('Đã giao' in m['subject'] and m['to'] == 'myy@hyma.vn' for m in mailer.outbox)
+    assert [e['status'] for e in updated['events']] == ['Chờ xác nhận', 'Đã xác nhận', 'Đang chuẩn bị', 'Đang giao', 'Đã giao']
+    assert any('Hoàn thành' in m['subject'] and m['to'] == 'myy@hyma.vn' for m in mailer.outbox)
     client.post('/api/auth/login', json={'email': 'myy@hyma.vn', 'password': 'Hyma@12345'})
     notes = client.get('/api/notifications').json()
     assert notes['unread'] >= 1 and notes['items'][0]['order_id'] == order_id
     assert client.post('/api/notifications/read').json()['unread'] == 0
     assert client.get('/api/notifications').json()['unread'] == 0
+
+
+def test_delivery_failure_is_separate_from_payment_and_refund(user):
+    fill_cart(user, 1)
+    placed = user.post('/api/orders', json=ADDRESS).json()
+    endpoint = f'/api/admin/orders/{placed["id"]}'
+    assert user.post('/api/auth/login', json={'email': 'admin@hyma.vn', 'password': 'Hyma@12345'}).status_code == 200
+    assert user.patch(endpoint, json={'status': 'Giao hàng thất bại'}).status_code == 409
+    for step in ('Đã xác nhận', 'Đang chuẩn bị'):
+        assert user.patch(endpoint, json={'status': step}).status_code == 200
+    assert user.patch(endpoint, json={'status': 'Đã hủy'}).status_code == 409
+    assert user.patch(endpoint, json={'status': 'Đang giao'}).status_code == 200
+    failed = user.patch(endpoint, json={'status': 'Giao hàng thất bại'}).json()
+    assert failed['status'] == 'Giao hàng thất bại' and failed['payment_status'] == 'Thanh toán khi nhận hàng'
+    assert not failed['cancellable'] and failed['events'][-1]['kind'] == 'order'
+    assert user.patch(endpoint, json={'status': 'Đã giao'}).status_code == 409
+    assert user.post('/api/auth/login', json={'email': 'myy@hyma.vn', 'password': 'Hyma@12345'}).status_code == 200
+    assert user.post(f'/api/orders/{placed["id"]}/cancel').status_code == 409
+    assert user.post(f'/api/orders/{placed["id"]}/returns', json={'kind': 'refund', 'reason': 'loi',
+        'items': [{'order_item_id': failed['items'][0]['id'], 'quantity': 1}]}).status_code == 409
 
 def test_price_drop_and_restock_notify_favourites(client):
     client.post('/api/auth/login', json={'email': 'myy@hyma.vn', 'password': 'Hyma@12345'})
@@ -339,6 +404,8 @@ def test_review_photo_upload(user):
     assert user.post('/api/products/4/reviews/photo', files={'file': ('anh.png', buffer.getvalue(), 'image/png')}).status_code == 404
 
 def test_analytics_and_csv_export(admin):
+    fill_cart(admin, 1)
+    assert admin.post('/api/orders', json=ADDRESS).status_code == 201
     data = admin.get('/api/admin/analytics').json()
     assert [s['stage'] for s in data['funnel']] == ['view', 'favorite', 'cart', 'purchase']
     assert data['orders'] >= 1 and data['average_order_value'] > 0
@@ -348,15 +415,61 @@ def test_analytics_and_csv_export(admin):
         assert response.content.startswith(b'\xef\xbb\xbf') and b';' in response.content.splitlines()[0]
     assert admin.get('/api/admin/export/secrets').status_code == 404
     assert {'revenue_by_day', 'top_products', 'shipping_total', 'cancel_rate'} <= set(data)
-    report = admin.get('/api/admin/report.xlsx', params={'days': 90})
+    report = admin.get('/api/admin/report.xlsx', params={'days': 30})
     assert report.status_code == 200 and report.headers['content-type'].startswith('application/vnd.openxmlformats')
+    ns = {'s': 'http://schemas.openxmlformats.org/spreadsheetml/2006/main'}
     with zipfile.ZipFile(io.BytesIO(report.content)) as archive:
-        names = archive.namelist()
-        assert '[Content_Types].xml' in names and 'xl/workbook.xml' in names and len([n for n in names if n.startswith('xl/worksheets/')]) == 8
-        workbook = archive.read('xl/workbook.xml').decode('utf-8')
-        assert 'Tổng quan' in workbook and 'Top sản phẩm' in workbook
-        orders_sheet = archive.read('xl/worksheets/sheet4.xml').decode('utf-8')
-        assert 'HYMA' in orders_sheet and '<v>' in orders_sheet  # numbers stay numeric
+        assert archive.testzip() is None
+        workbook = ElementTree.fromstring(archive.read('xl/workbook.xml'))
+        sheets = [node.get('name') for node in workbook.findall('s:sheets/s:sheet', ns)]
+        assert sheets[:8] == ['Tổng quan', 'Doanh thu theo ngày', 'Top sản phẩm', 'Đơn hàng', 'Sản phẩm',
+                              'Tương tác', 'Đánh giá mô hình', 'Sự kiện gợi ý']
+        assert {'Danh mục', 'Thương hiệu', 'Biến thể sản phẩm', 'Tồn kho', 'Người dùng', 'Nhà cung cấp',
+                'Phiếu nhập', 'Đổi trả và hoàn tiền', 'Mã giảm giá', 'Cài đặt'} <= set(sheets)
+        assert len(sheets) == len(set(sheets))
+        styles = ElementTree.fromstring(archive.read('xl/styles.xml'))
+        formats = {node.get('numFmtId'): node.get('formatCode') for node in styles.findall('s:numFmts/s:numFmt', ns)}
+        cell_styles = styles.findall('s:cellXfs/s:xf', ns)
+        fonts = styles.findall('s:fonts/s:font', ns)
+        borders = styles.findall('s:borders/s:border', ns)
+        worksheets = [ElementTree.fromstring(archive.read(f'xl/worksheets/sheet{i}.xml')) for i in range(1, len(sheets) + 1)]
+
+    def cell(sheet, ref):
+        return sheet.find(f's:sheetData/s:row/s:c[@r="{ref}"]', ns)
+
+    def value_and_format(sheet, ref):
+        node = cell(sheet, ref)
+        return float(node.findtext('s:v', namespaces=ns)), formats[cell_styles[int(node.get('s'))].get('numFmtId')]
+
+    summary, daily, _, orders, products, *_ = worksheets
+    assert cell(summary, 'B6').findtext('s:is/s:t', namespaces=ns) == '30 ngày gần nhất'
+    assert value_and_format(summary, 'B10') == (round(data['cancel_rate'], 4), '0.00%')
+    assert value_and_format(summary, 'B11') == (data['revenue'], '#,##0" ₫"')
+    assert sum(float(row.find('s:c[@r="B%s"]/s:v' % row.get('r'), ns).text)
+               for row in daily.findall('s:sheetData/s:row', ns) if int(row.get('r')) > 5) == data['revenue']
+    assert value_and_format(daily, 'A6')[1] == 'dd/mm/yyyy'
+    assert value_and_format(products, 'E6')[1] == '#,##0" ₫"'
+    csv_order = admin.get('/api/admin/export/orders').text.splitlines()[1].split(';')
+    serial, date_format = value_and_format(orders, 'B6')
+    assert date_format == 'dd/mm/yyyy hh:mm'
+    exported_time = datetime(1899, 12, 30) + timedelta(days=serial)
+    assert exported_time.replace(second=0, microsecond=0) == datetime.fromisoformat(csv_order[1]) + timedelta(hours=7)
+    assert cell(orders, 'A6').findtext('s:is/s:t', namespaces=ns) == csv_order[0]
+    assert orders.find('s:autoFilter', ns).get('ref').startswith('A5:L')
+    assert fonts and all(font.find('s:name', ns).get('val') == 'Times New Roman'
+                         and font.find('s:sz', ns).get('val') == '13' for font in fonts)
+    for name, sheet in zip(sheets, worksheets):
+        assert cell(sheet, 'A2').findtext('s:is/s:t', namespaces=ns) == name
+        assert sheet.find('s:sheetViews/s:sheetView', ns).get('showGridLines') == '0'
+        for row in sheet.findall('s:sheetData/s:row', ns):
+            if int(row.get('r')) < 5:
+                continue
+            for node in row.findall('s:c', ns):
+                border = borders[int(cell_styles[int(node.get('s'))].get('borderId'))]
+                assert all(border.find(f's:{edge}', ns).get('style') == 'thin'
+                           for edge in ('left', 'right', 'top', 'bottom'))
+        if name != 'Tổng quan':
+            assert sheet.find('s:sheetViews/s:sheetView/s:pane', ns).get('topLeftCell') == 'A6'
 
 def test_xlsx_writer_escapes_and_sanitises():
     from app.services.xlsx import workbook

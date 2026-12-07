@@ -1,10 +1,10 @@
 import { useState, type FormEvent } from 'react';
 import { api, errorMessage } from '../../api';
-import { ErrorState, SectionLoading } from '../../components/common';
+import { A, ErrorState, SectionLoading } from '../../components/common';
 import { useApp } from '../../context';
 import { formatDate, formatDay, formatTime, num } from '../../format';
 import type { Product } from '../../types';
-import { AdminHead, ProductCell, Table, Tabs } from './adminUi';
+import { AdminHead, ProductCell, ReportButton, reportUrl, sortCell, sortDateCell, Table, Tabs, useFilterTab } from './adminUi';
 import { useSection } from './hooks';
 import { DateRange } from './Stock';
 
@@ -58,7 +58,6 @@ function IssueForm({ product, onSaved }: { product: Product; onSaved: () => void
               <select id="issue-reason" name="reason" defaultValue="loi">{ISSUE_REASONS.map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select></div>
             <div className="field"><label htmlFor="issue-note">Ghi chú</label><input id="issue-note" name="note" maxLength={300} placeholder="Lỗi gì, gửi cho ai…" /></div>
           </div>
-          <p className="form-hint">Người lập phiếu được ghi theo tài khoản quản trị đang đăng nhập. Không xuất được nhiều hơn số đang còn.</p>
         </fieldset>
         <button className="button primary" type="submit" disabled={busy}>Lập phiếu xuất</button>
         <div className="form-error" role="alert">{error}</div>
@@ -67,7 +66,9 @@ function IssueForm({ product, onSaved }: { product: Product; onSaved: () => void
   );
 }
 
-function CountForm({ product, onSaved }: { product: Product; onSaved: () => void }) {
+const ADJUSTMENT_NOTE = 'Điều chỉnh kho: ';
+
+function CountForm({ product, onSaved, adjustment }: { product: Product; onSaved: () => void; adjustment: boolean }) {
   const { closeModal, toast } = useApp();
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -78,20 +79,23 @@ function CountForm({ product, onSaved }: { product: Product; onSaved: () => void
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (lines.some(l => Number.isNaN(l.counted) || l.counted < 0)) { setError('Điền số đếm được (từ 0) cho mọi size.'); return; }
+    const reason = String(new FormData(event.currentTarget).get('note') || '').trim();
+    if (adjustment && (!moved.length || !reason)) { setError('Thay đổi tồn của ít nhất một size và nhập lý do điều chỉnh.'); return; }
+    const note = adjustment ? ADJUSTMENT_NOTE + reason : reason;
     setError(''); setBusy(true);
     try {
-      const saved = await api<CountSlip & { stock: number }>(`/admin/products/${product.id}/stocktakes`, { method: 'POST', body: { note: new FormData(event.currentTarget).get('note') || '', items: lines } });
+      const saved = await api<CountSlip & { stock: number }>(`/admin/products/${product.id}/stocktakes`, { method: 'POST', body: { note, items: lines } });
       closeModal();
-      toast(moved.length ? `Đã kiểm kê (phiếu KK#${saved.id}): chỉnh ${moved.length} size, tồn kho còn ${num(saved.stock)}.` : `Đã kiểm kê (phiếu KK#${saved.id}): khớp tồn hệ thống.`);
+      toast(moved.length ? `Đã ${adjustment ? 'điều chỉnh kho' : 'kiểm kê'} (phiếu KK#${saved.id}): chỉnh ${moved.length} size, tồn kho còn ${num(saved.stock)}.` : `Đã kiểm kê (phiếu KK#${saved.id}): khớp tồn hệ thống.`);
       onSaved();
     } catch (err) { setError(errorMessage(err)); setBusy(false); }
   }
   return (
     <>
-      <h2>Kiểm kê</h2>
-      <p className="modal-note"><b>{product.name}</b> · nhập số đếm thực tế; tồn kho sẽ được đặt bằng số này</p>
+      <h2>{adjustment ? 'Điều chỉnh kho' : 'Kiểm kê'}</h2>
+      <p className="modal-note"><b>{product.name}</b> · {adjustment ? 'Nhập số tồn sau điều chỉnh cho size cần thay đổi.' : 'Nhập số đếm thực tế để cập nhật tồn kho.'}</p>
       <form id="admin-count-form" className="admin-form" data-id={product.id} onSubmit={submit}>
-        <fieldset className="form-section"><legend><b>01</b>Số đếm được theo size</legend>
+        <fieldset className="form-section"><legend><b>01</b>{adjustment ? 'Tồn sau điều chỉnh theo size' : 'Số đếm được theo size'}</legend>
           <div className="receipt-sizes">
             {lines.map(l => (
               <div className="field" key={l.size}>
@@ -103,9 +107,10 @@ function CountForm({ product, onSaved }: { product: Product; onSaved: () => void
             ))}
           </div>
         </fieldset>
-        <div className="field"><label htmlFor="count-note">Ghi chú</label><input id="count-note" name="note" maxLength={300} placeholder="Kiểm kê cuối tháng, kho Sài Gòn…" /></div>
-        <p className="form-hint">Có đơn mới đặt trong lúc đếm thì phiếu bị từ chối; khi đó tải lại và đếm lại size đó.</p>
-        <button className="button primary" type="submit" disabled={busy}>{moved.length ? `Lưu và chỉnh ${moved.length} size` : 'Lưu kiểm kê (khớp tồn)'}</button>
+        <div className="field"><label htmlFor="count-note">{adjustment ? 'Lý do điều chỉnh' : 'Ghi chú'}</label>
+          <input id="count-note" name="note" required={adjustment} maxLength={adjustment ? 300 - ADJUSTMENT_NOTE.length : 300}
+            placeholder={adjustment ? 'Ví dụ: hàng hỏng, thất thoát, nhập thiếu' : 'Kiểm kê cuối tháng…'} /></div>
+        <button className="button primary" type="submit" disabled={busy || adjustment && !moved.length}>{adjustment ? 'Lưu điều chỉnh' : moved.length ? `Lưu và chỉnh ${moved.length} size` : 'Lưu kiểm kê (khớp tồn)'}</button>
         <div className="form-error" role="alert">{error}</div>
       </form>
     </>
@@ -113,10 +118,10 @@ function CountForm({ product, onSaved }: { product: Product; onSaved: () => void
 }
 
 /** The designs on sale with their stock per size, each with the page's one action. */
-function ProductPicker({ products, action, label, open }: { products: Product[]; action: string; label: string; open: (p: Product) => void }) {
+export function ProductPicker({ products, action, label, open }: { products: Product[]; action: string; label: string; open: (p: Product) => void }) {
   return (
     <Table cards headers={['Sản phẩm', 'Tồn theo size', 'Tổng tồn', action]} searchLabel="Tên sản phẩm" search={products.map(p => p.name)} empty="Chưa có sản phẩm đang bán."
-      rows={products.map(p => [<ProductCell thumbnail={p.thumbnail} name={p.name} meta={p.category} />, sizesOf(p), num(p.stock),
+      rows={products.map(p => [sortCell(p.name, <ProductCell thumbnail={p.thumbnail} name={p.name} meta={p.category} />), sizesOf(p), sortCell(p.stock, num(p.stock)),
         <button type="button" className="button outline small" data-open-slip={p.id} aria-label={`${label}: ${p.name}`} onClick={() => open(p)}>{action}</button>])} />
   );
 }
@@ -134,18 +139,19 @@ export function IssuesSection() {
   const open = (p: Product) => showModal(<IssueForm product={p} onSaved={reload} />, true, 'Xuất kho');
   return (
     <>
-      <AdminHead title="Xuất kho" description="Ghi hàng ra khỏi kho ngoài đơn bán: hàng lỗi, hàng mẫu, quà tặng. Tồn kho giảm ngay và phiếu vào Lịch sử biến động." />
+      <AdminHead title="Xuất kho" excel={false} action={<A className="button outline small" href="/quan-tri/bien-dong-kho?loc=ban">Biến động theo đơn hàng</A>} />
       <Tabs label="Xuất kho" tabs={[
         { id: 'lap-phieu', label: 'Lập phiếu', content: () => <ProductPicker products={data.products} action="Xuất kho" label="Lập phiếu xuất" open={open} /> },
         { id: 'phieu-xuat', label: 'Phiếu đã lập', count: num(data.issues.length), content: () => (
           <>
+            <ReportButton url={reportUrl('issues', { start: data.start, end: data.end })} />
             <DateRange key={`${data.start}-${data.end}`} start={data.start} end={data.end} onChange={r => setQuery(`?start=${r.start}&end=${r.end}`)} />
             <p className="admin-note">{num(data.issues.length)} phiếu, {num(units)} sản phẩm xuất từ {formatDay(data.start)} đến {formatDay(data.end)}.</p>
             <Table cards headers={['Thời điểm', 'Sản phẩm', 'Size', 'Số lượng', 'Lý do', 'Người lập']} searchLabel="Sản phẩm, người lập, ghi chú"
               search={data.issues.map(i => `${i.product_name} ${i.by} ${i.note} PX#${i.id}`)} empty="Không có phiếu xuất nào trong khoảng ngày này."
-              rows={data.issues.map(i => [<When at={i.at} />, <ProductCell thumbnail={i.thumbnail} name={i.product_name} meta={`PX#${i.id}`} />,
-                i.items.map(x => `${x.size} ${num(x.quantity)}`).join(' · '), <b className="stock-change is-out">{signed(-i.quantity)}</b>,
-                <span>{i.reason_label}{i.note && <small className="cell-sub">{i.note}</small>}</span>, i.by || '—'])} />
+              rows={data.issues.map(i => [sortDateCell(i.at, <When at={i.at} />), sortCell(i.product_name, <ProductCell thumbnail={i.thumbnail} name={i.product_name} meta={`PX#${i.id}`} />),
+                i.items.map(x => `${x.size} ${num(x.quantity)}`).join(' · '), sortCell(-i.quantity, <b className="stock-change is-out">{signed(-i.quantity)}</b>),
+                sortCell(i.reason_label, <span>{i.reason_label}{i.note && <small className="cell-sub">{i.note}</small>}</span>), sortCell(i.by, i.by || '—')])} />
           </>) },
       ]} />
     </>
@@ -154,6 +160,8 @@ export function IssuesSection() {
 
 export function StocktakesSection() {
   const { showModal } = useApp();
+  const adjustment = useFilterTab('tat-ca') === 'dieu-chinh';
+  const title = adjustment ? 'Điều chỉnh kho' : 'Kiểm kê';
   const [query, setQuery] = useState('');
   const { data, error, reload } = useSection('kiem-ke', async () => {
     const [products, slips] = await Promise.all([api<Product[]>('/admin/products'), api<{ start: string; end: string; stocktakes: CountSlip[] }>('/admin/stocktakes' + query)]);
@@ -161,21 +169,23 @@ export function StocktakesSection() {
   }, [query]);
   if (error) return <ErrorState error={error} onRetry={reload} />;
   if (!data) return <SectionLoading />;
-  const open = (p: Product) => showModal(<CountForm product={p} onSaved={reload} />, true, 'Kiểm kê');
+  const slips = adjustment ? data.stocktakes.filter(s => s.note.startsWith(ADJUSTMENT_NOTE)) : data.stocktakes;
+  const open = (p: Product) => showModal(<CountForm product={p} onSaved={reload} adjustment={adjustment} />, true, title);
   return (
     <>
-      <AdminHead title="Kiểm kê" description="Đếm hàng thực tế từng size; tồn kho được đặt bằng số đếm và phần chênh lệch vào Lịch sử biến động." />
-      <Tabs label="Kiểm kê" tabs={[
-        { id: 'lap-phieu', label: 'Kiểm kê sản phẩm', content: () => <ProductPicker products={data.products} action="Kiểm kê" label="Kiểm kê" open={open} /> },
-        { id: 'phieu-kiem-ke', label: 'Phiếu đã lập', count: num(data.stocktakes.length), content: () => (
+      <AdminHead title={title} excel={false} />
+      <Tabs label={title} tabs={[
+        { id: 'lap-phieu', label: `${title} sản phẩm`, content: () => <ProductPicker products={data.products} action={title} label={title} open={open} /> },
+        { id: 'phieu-kiem-ke', label: 'Phiếu đã lập', count: num(slips.length), content: () => (
           <>
+            {!adjustment && <ReportButton url={reportUrl('stocktakes', { start: data.start, end: data.end })} />}
             <DateRange key={`${data.start}-${data.end}`} start={data.start} end={data.end} onChange={r => setQuery(`?start=${r.start}&end=${r.end}`)} />
-            <Table cards headers={['Thời điểm', 'Sản phẩm', 'Size đã đếm', 'Chênh lệch', 'Người lập']} searchLabel="Sản phẩm, người lập, ghi chú"
-              search={data.stocktakes.map(s => `${s.product_name} ${s.by} ${s.note} KK#${s.id}`)} empty="Không có phiếu kiểm kê nào trong khoảng ngày này."
-              rows={data.stocktakes.map(s => [<When at={s.at} />, <ProductCell thumbnail={s.thumbnail} name={s.product_name} meta={`KK#${s.id}`} />,
+            <Table cards headers={['Thời điểm', 'Sản phẩm', 'Tồn trước → sau theo size', 'Chênh lệch', 'Người lập']} searchLabel="Sản phẩm, người lập, ghi chú"
+              search={slips.map(s => `${s.product_name} ${s.by} ${s.note} KK#${s.id}`)} empty="Không có phiếu nào trong khoảng ngày này."
+              rows={slips.map(s => [sortDateCell(s.at, <When at={s.at} />), sortCell(s.product_name, <ProductCell thumbnail={s.thumbnail} name={s.product_name} meta={`KK#${s.id}`} />),
                 s.items.map(x => (x.difference ? `${x.size} ${num(x.expected)}→${num(x.counted)}` : `${x.size} khớp`)).join(' · '),
-                <b className={`stock-change ${s.difference > 0 ? 'is-in' : s.difference < 0 ? 'is-out' : ''}`}>{signed(s.difference)}</b>,
-                <span>{s.by || '—'}{s.note && <small className="cell-sub">{s.note}</small>}</span>])} />
+                sortCell(s.difference, <b className={`stock-change ${s.difference > 0 ? 'is-in' : s.difference < 0 ? 'is-out' : ''}`}>{signed(s.difference)}</b>),
+                sortCell(s.by, <span>{s.by || '—'}{s.note && <small className="cell-sub">{s.note}</small>}</span>)])} />
           </>) },
       ]} />
     </>

@@ -4,8 +4,9 @@ import { A, ErrorState, SectionLoading } from '../../components/common';
 import { useApp } from '../../context';
 import { useAsync } from '../../hooks/useAsync';
 import { formatDate, formatDay, formatTime, localDay, money, num, orderCode, PAYMENT_LABEL, percent } from '../../format';
-import type { AdminUser, AuditEntry, Order, Product } from '../../types';
-import { AdminHead, BarChart, ColumnChart, FilterTabs, IconAction, ProductCell, Table, useFilterTab } from './adminUi';
+import { ORDER_STATUSES, ORDER_TRANSITIONS, orderStatusLabel } from '../../orderStatuses';
+import type { AdminOrder, AdminUser, AuditEntry, Order, Product, ReturnRequest } from '../../types';
+import { AdminHead, BarChart, ColumnChart, FilterTabs, IconAction, PaymentTabs, PERMISSIONS, ProductCell, sortCell, sortDateCell, Table, useFilterTab } from './adminUi';
 import { AUDIT_AREAS } from './Dashboard';
 import { useSection } from './hooks';
 
@@ -24,9 +25,6 @@ const inDays = (value: string, start: string, end: string) => { const day = loca
 export const duration = (hours: number) => (hours < 1 ? `${Math.round(hours * 60)} phút` : hours < 48 ? `${num(hours)} giờ` : `${num(hours / 24)} ngày`);
 
 /* ---- 2. Báo cáo Đơn hàng ---- */
-export const ORDER_STATUSES = ['Đã xác nhận', 'Đang giao', 'Đã giao', 'Đã hủy'] as const;
-// "Đã xác nhận" is shown as "Đang xử lý", the name the order tabs and the sidebar use (05/12/2026).
-const STATUS_NAMES: Record<string, string> = { 'Đã xác nhận': 'Đang xử lý' };
 
 /** Orders placed in the chosen Việt Nam days: by status, by payment, cancel rate and the time to each step. */
 export function orderReport(orders: Order[], start: string, end: string) {
@@ -42,7 +40,8 @@ export function orderReport(orders: Order[], start: string, end: string) {
   return {
     placed: placed.length, cancelled, cancelRate: placed.length ? cancelled / placed.length : 0,
     delivered: placed.filter(o => o.status === 'Đã giao').length,
-    open: placed.filter(o => o.status === 'Đã xác nhận' || o.status === 'Đang giao').length,
+    averageValue: kept.length ? kept.reduce((sum, o) => sum + o.total, 0) / kept.length : null,
+    open: placed.filter(o => ORDER_TRANSITIONS[o.status]?.some(status => status !== 'Đã hủy')).length,
     byStatus: ORDER_STATUSES.map(status => ({ status, count: placed.filter(o => o.status === status).length })),
     byPayment: (Object.keys(PAYMENT_LABEL) as (keyof typeof PAYMENT_LABEL)[]).map(method => ({ method, count: placed.filter(o => (o.payment_method || 'cod') === method).length })),
     unitsPerOrder: kept.length ? units / kept.length : 0,
@@ -60,21 +59,23 @@ export function OrderReport({ start, end }: { start: string; end: string }) {
   return (
     <article className="admin-panel stats-block" data-stats="orders">
       <h2>Báo cáo đơn hàng</h2>
-      <p className="form-hint">Tính trên đơn đặt từ {formatDay(start)} đến {formatDay(end)} (giờ Việt Nam), trạng thái lấy theo hiện tại.</p>
+      <p className="form-hint">{formatDay(start)} – {formatDay(end)} (giờ Việt Nam)</p>
       <Metrics items={[
-        ['Đơn đã đặt', num(r.placed), `${num(r.delivered)} đã giao · ${num(r.open)} chưa xong`],
-        ['Tỉ lệ hủy', percent(r.cancelRate), `${num(r.cancelled)} đơn đã hủy`],
+        ['Đơn đã đặt', num(r.placed), `${num(r.open)} đang xử lý`],
+        ['Đơn thành công', num(r.delivered), 'Đơn đã giao'],
+        ['Đơn đã hủy', num(r.cancelled), `${percent(r.cancelRate)} số đơn trong kỳ`],
+        ['Giá trị đơn trung bình', r.averageValue == null ? '—' : money(Math.round(r.averageValue)), 'Theo đơn chưa hủy'],
         ['Sản phẩm mỗi đơn', num(r.unitsPerOrder), `Dùng mã giảm giá: ${percent(r.voucherShare)} số đơn`],
         ['Đặt đến lúc giao xong', time(r.toDeliver), r.toDeliver.orders ? `Trung bình ${num(r.toDeliver.orders)} đơn đã giao` : 'Chưa có đơn nào ghi mốc đã giao'],
       ]} />
       {r.placed ? (
         <div className="report-split">
-          <section><h3>Theo trạng thái</h3><BarChart format={num} items={r.byStatus.map(s => ({ label: STATUS_NAMES[s.status] ?? s.status, value: s.count }))} /></section>
-          <section><h3>Theo cách thanh toán</h3><BarChart format={num} items={r.byPayment.map(p => ({ label: PAYMENT_LABEL[p.method], value: p.count }))} /></section>
+          <section><h3>Theo trạng thái đơn</h3><BarChart label="Đơn hàng theo trạng thái" format={num} items={r.byStatus.map(s => ({ label: orderStatusLabel(s.status), value: s.count }))} /></section>
+          <section><h3>Theo cách thanh toán</h3><BarChart label="Đơn hàng theo cách thanh toán" format={num} items={r.byPayment.map(p => ({ label: PAYMENT_LABEL[p.method], value: p.count }))} /></section>
         </div>
       ) : <p>Không có đơn hàng nào trong khoảng ngày này.</p>}
       {r.toShip.orders > 0 && <p className="form-hint">Đặt đến lúc bàn giao vận chuyển: trung bình {time(r.toShip)} ({num(r.toShip.orders)} đơn).</p>}
-      <p className="form-hint">Thời gian chỉ tính đơn có ghi mốc trạng thái; đơn mô phỏng tạo sẵn không có các mốc này.</p>
+      <p className="form-hint">Đơn mô phỏng tạo sẵn: thiếu mốc trạng thái.</p>
     </article>
   );
 }
@@ -109,74 +110,110 @@ export function CustomerReport({ start, end }: { start: string; end: string }) {
   return (
     <article className="admin-panel stats-block" data-stats="customers">
       <h2>Báo cáo khách hàng</h2>
-      <p className="form-hint">Tài khoản khách (không tính quản trị viên). Số đơn và chi tiêu của mỗi khách tính mọi đơn chưa hủy từ trước đến nay; chỉ “Tài khoản mới” theo khoảng ngày đã chọn. Xem theo nhóm ở <A href="/quan-tri/nhom-khach">Phân nhóm khách hàng</A>.</p>
       <Metrics items={[
         ['Tài khoản khách', num(r.total), r.simulated ? `${num(r.total - r.simulated)} thật · ${num(r.simulated)} mô phỏng` : 'Đều là tài khoản thật'],
         ['Đã mua hàng', num(r.buyers), `${percent(r.buyerRate)} số tài khoản · chi ${money(r.spent)}`],
-        ['Mua lại', num(r.returning), `${percent(r.returnRate)} khách đã mua có từ 2 đơn`],
+        ['Mua lại', num(r.returning), `${percent(r.returnRate)} khách đã mua có từ 2 đơn từ trước đến nay`],
         ['Tài khoản mới', num(r.joined), `${formatDay(start)} – ${formatDay(end)}${r.joinedSimulated ? ` · ${num(r.joinedSimulated)} mô phỏng` : ''}`],
       ]} />
       <h3>Tài khoản mới theo ngày</h3>
-      {r.joinedByDay.length ? <ColumnChart label="Tài khoản mới theo ngày" items={r.joinedByDay.slice(-62).map(d => ({ label: formatDay(d.date), value: d.count }))} format={num} />
+      {r.joinedByDay.length ? <ColumnChart label="Tài khoản mới theo ngày" items={r.joinedByDay.slice(-62).map(d => ({ day: d.date, value: d.count }))} format={num} />
         : <p>Không có tài khoản mới trong khoảng ngày này.</p>}
       <h3>Khách chi tiêu nhiều nhất</h3>
+      <p className="form-hint">Chi tiêu tích lũy của các đơn chưa hủy.</p>
       <Table cards empty="Chưa có khách nào đặt hàng." headers={['Khách hàng', 'Chi tiêu', 'Đơn chưa hủy', 'Ngày tạo tài khoản', 'Loại']}
-        rows={r.top.map(u => [<span className="admin-product-name">{u.name}<small>{u.email}</small></span>, money(u.spent ?? 0), num(u.kept_orders ?? u.orders ?? 0), formatDate(u.created_at),
+        rows={r.top.map(u => [sortCell(u.name, <span className="admin-product-name">{u.name}<small>{u.email}</small></span>), sortCell(u.spent ?? 0, money(u.spent ?? 0)),
+          sortCell(u.kept_orders ?? u.orders ?? 0, num(u.kept_orders ?? u.orders ?? 0)), sortDateCell(u.created_at),
           u.simulated ? <span className="status-pill">Mô phỏng</span> : 'Thật'])} />
     </article>
   );
 }
 
 /* ---- 4. Giao dịch ---- */
-export type PayState = 'paid' | 'waiting' | 'cod' | 'void' | 'refund';
+export type PayState = 'paid' | 'waiting' | 'cod' | 'void' | 'refund' | 'failed';
+const paymentExpired = (o: Order) => o.events?.some(e => e.status === 'Đã hủy' && e.note.startsWith('Quá hạn thanh toán '));
 /** Where an order's money stands. COD counts as paid once delivered (the server sets it then). */
 export function payState(o: Order): PayState {
   const paid = o.payment_status === 'Đã thanh toán';
+  const cod = (o.payment_method || 'cod') === 'cod';
+  if (!paid && !cod && (paymentExpired(o) || o.events?.some(e => e.status === 'Thanh toán chưa thành công'))) return 'failed';
   if (o.status === 'Đã hủy') return paid ? 'refund' : 'void';
   if (paid) return 'paid';
-  return (o.payment_method || 'cod') === 'cod' ? 'cod' : 'waiting';
+  return cod ? 'cod' : 'waiting';
 }
-const PAY_STATES: Record<PayState, [label: string, tone: string]> = {
-  paid: ['Đã thu', 'completed'], waiting: ['Chờ thanh toán', 'warning'], cod: ['Thu khi giao', ''], void: ['Đã hủy, chưa thu', 'failed'], refund: ['Đơn hủy, đã thu tiền', 'failed'],
-};
-const PAY_TABS: { key: string; label: string; states: PayState[]; urgent?: boolean }[] = [
-  { key: 'tat-ca', label: 'Tất cả', states: ['paid', 'waiting', 'cod', 'void', 'refund'] },
-  { key: 'da-thu', label: 'Đã thu', states: ['paid'] },
-  { key: 'cho-thanh-toan', label: 'Chờ thanh toán', states: ['waiting'], urgent: true },
-  { key: 'thu-khi-giao', label: 'Thu khi giao', states: ['cod'] },
-  { key: 'da-huy', label: 'Đơn đã hủy', states: ['void', 'refund'] },
-];
+
+function PaymentMethods() {
+  const { data, error, reload } = useAsync(() => api<{ vietqr: boolean; payos: boolean }>('/auth/providers'), []);
+  if (error) return <ErrorState error={error} onRetry={reload} />;
+  if (!data) return <SectionLoading label="Đang tải phương thức thanh toán…" />;
+  return <Table cards headers={['Phương thức', 'Trạng thái', 'Xác nhận thanh toán']} rows={[
+    [PAYMENT_LABEL.cod, 'Đang dùng', 'Ghi nhận khi đơn giao thành công'],
+    [PAYMENT_LABEL.vietqr, data.vietqr ? 'Đã cấu hình' : 'Chưa cấu hình', 'Cửa hàng xác nhận khoản chuyển'],
+    [PAYMENT_LABEL.payos, data.payos ? 'Đã cấu hình' : 'Chưa cấu hình', 'Máy chủ đối chiếu kết quả từ payOS'],
+  ]} />;
+}
+
+const REFUND_PENDING = ['Chờ duyệt', 'Đã duyệt', 'Đã nhận hàng trả'];
+function PaymentRefunds({ cancelled }: { cancelled: AdminOrder[] }) {
+  const { data, error, reload } = useAsync(() => api<ReturnRequest[]>('/admin/returns'), []);
+  if (error) return <ErrorState error={error} onRetry={reload} />;
+  if (!data) return <SectionLoading label="Đang tải khoản hoàn tiền…" />;
+  const refunds = data.filter(r => r.kind === 'refund' && (REFUND_PENDING.includes(r.status) || r.status === 'Đã hoàn tiền'));
+  return <>
+    <p className="form-hint">Các khoản hoàn từ yêu cầu đổi trả được ghi nhận mô phỏng.</p>
+    <Table cards headers={['Mã đơn', 'Yêu cầu', 'Khách', 'Trạng thái hoàn', 'Số tiền']} empty="Chưa có khoản đang chờ hoàn hoặc đã hoàn."
+      rows={[
+        ...refunds.map(r => {
+          const state = r.status === 'Đã hoàn tiền' ? 'Đã hoàn tiền (mô phỏng)' : 'Đang xử lý hoàn tiền';
+          return [sortCell(r.order_id, '#' + orderCode(r.order_id)), sortCell(r.id, `#${r.id} · ${r.status}`), sortCell(r.customer),
+            sortCell(state, <span className={`status-pill ${r.status === 'Đã hoàn tiền' ? 'completed' : 'warning'}`}>{state}</span>), sortCell(r.refund_amount, money(r.refund_amount))];
+        }),
+        ...cancelled.map(o => [sortCell(o.id, '#' + orderCode(o.id)), sortCell('Đơn hủy đã nhận tiền'), sortCell(o.full_name),
+          sortCell('Cần hoàn tiền', <span className="status-pill warning">Cần hoàn tiền</span>), sortCell(o.total, money(o.total))]),
+      ]} />
+    <p className="admin-note"><A className="underlined" href="/quan-tri/doi-tra?loc=hoan-tien">Xử lý yêu cầu đổi trả</A> · <A className="underlined" href="/quan-tri/doi-soat?loc=hoan-tien">Đối soát khoản đã hoàn</A></p>
+  </>;
+}
 
 export function TransactionsSection() {
   const tab = useFilterTab('tat-ca');
-  const { data: all, error, reload } = useSection('giao-dich', () => api<Order[]>('/admin/orders'));
+  const { data: all, error, reload } = useSection('giao-dich', () => api<AdminOrder[]>('/admin/orders'));
   if (error) return <ErrorState error={error} onRetry={reload} />;
   if (!all) return <SectionLoading />;
-  const current = PAY_TABS.find(t => t.key === tab) || PAY_TABS[0];
-  const of = (...states: PayState[]) => all.filter(o => states.includes(payState(o)));
-  const sum = (orders: Order[]) => money(orders.reduce((s, o) => s + o.total, 0));
-  const shown = of(...current.states);
+  const of = (state: PayState) => all.filter(o => payState(o) === state);
   const refunds = of('refund');
-  return (
-    <>
-      <AdminHead title="Giao dịch" description="Tiền của từng đơn: đã thu, đang chờ khách thanh toán, thu khi giao (COD) và đơn đã hủy. Thanh toán trong đồ án là mô phỏng." />
-      <Metrics items={[
-        ['Đã thu', sum(of('paid')), `${num(of('paid').length)} đơn, gồm COD đã giao`],
-        ['Chờ thanh toán', sum(of('waiting')), `${num(of('waiting').length)} đơn VietQR / payOS`],
-        ['Thu khi giao', sum(of('cod')), `${num(of('cod').length)} đơn COD chưa giao xong`],
-        ['Đơn hủy đã thu tiền', num(refunds.length), refunds.length ? `${sum(refunds)} cần hoàn cho khách` : 'Không có khoản cần hoàn'],
-      ]} />
-      {refunds.length > 0 && <p className="admin-note">Có {num(refunds.length)} đơn đã hủy sau khi khách trả tiền. Hoàn tiền cho đơn hủy chưa có luồng riêng (Đổi trả &amp; hoàn tiền chỉ dành cho đơn đã giao), nên cửa hàng hoàn thủ công; danh sách nằm ở tab Cần xử lý của <A href="/quan-tri/doi-soat">Đối soát</A>.</p>}
-      <FilterTabs label="Lọc giao dịch" current={current.key} tabs={PAY_TABS.map(t => ({ key: t.key, label: t.label, urgent: t.urgent, count: of(...t.states).length }))} />
-      <Table cards key={current.key} headers={['Mã đơn', 'Ngày', 'Khách', 'Cách thanh toán', 'Trạng thái', 'Số tiền']} searchLabel="Mã đơn, khách, trạng thái"
-        search={shown.map(o => `${orderCode(o.id)} ${o.full_name} ${o.phone} ${o.payment_status ?? ''} ${PAYMENT_LABEL[o.payment_method || 'cod']}`)}
+  const lists = {
+    'tat-ca': all, 'da-thu': all.filter(o => o.payment_status === 'Đã thanh toán'), 'cho-thanh-toan': of('waiting'),
+    'that-bai': of('failed'), 'thu-khi-giao': of('cod'), 'da-huy': all.filter(o => o.status === 'Đã hủy'),
+  };
+  const current = tab === 'hoan-tien' || tab === 'phuong-thuc' || Object.hasOwn(lists, tab) ? tab : 'tat-ca';
+  const shown = Object.hasOwn(lists, current) ? lists[current as keyof typeof lists] : [];
+  const sum = (orders: Order[]) => money(orders.reduce((total, o) => total + o.total, 0));
+  return <>
+    <AdminHead title="Quản lý thanh toán" excel={current === 'phuong-thuc' ? false : { tab: current }} />
+    <PaymentTabs current={current} counts={Object.fromEntries(Object.entries(lists).map(([key, list]) => [key, list.length]))} />
+    {current === 'tat-ca' && <Metrics items={[
+      ['Đã thanh toán', sum(lists['da-thu']), `${num(lists['da-thu'].length)} đơn đã ghi nhận`],
+      ['Chờ thanh toán', sum(lists['cho-thanh-toan']), `${num(lists['cho-thanh-toan'].length)} đơn VietQR / payOS`],
+      ['Thu khi giao', sum(lists['thu-khi-giao']), `${num(lists['thu-khi-giao'].length)} đơn COD chưa thu`],
+      ['Đơn hủy đã nhận tiền', num(refunds.length), refunds.length ? `${sum(refunds)} cần hoàn cho khách` : 'Không có khoản cần hoàn'],
+    ]} />}
+    {current === 'phuong-thuc' ? <PaymentMethods /> : current === 'hoan-tien' ? <PaymentRefunds cancelled={refunds} /> :
+      <Table cards key={current} headers={['Mã giao dịch', 'Mã đơn', 'Ngày', 'Khách', 'Phương thức', 'Trạng thái thanh toán', 'Trạng thái đơn', 'Số tiền']}
+        empty="Không có giao dịch trong mục này." searchLabel="Mã giao dịch, mã đơn, khách, trạng thái"
+        search={shown.map(o => `${o.transaction_code ?? ''} ${o.payment_link_code ?? ''} ${orderCode(o.id)} ${o.full_name} ${o.phone} ${o.payment_status ?? ''} ${orderStatusLabel(o.status)} ${PAYMENT_LABEL[o.payment_method || 'cod']}`)}
         rows={shown.map(o => {
-          const [label, tone] = PAY_STATES[payState(o)];
-          return ['#' + orderCode(o.id), <span>{formatDate(o.created_at)}<small className="cell-sub">{formatTime(o.created_at)}</small></span>, o.full_name, PAYMENT_LABEL[o.payment_method || 'cod'],
-            <span className={`status-pill ${tone}`} title={o.payment_status}>{payState(o) === 'waiting' ? o.payment_status : label}</span>, money(o.total)];
-        })} />
-    </>
-  );
+          const failed = payState(o) === 'failed';
+          const payment = failed ? paymentExpired(o) ? 'Hết hạn thanh toán' : 'Thanh toán chưa thành công'
+            : o.payment_status || (o.payment_method && o.payment_method !== 'cod' ? 'Chờ thanh toán' : PAYMENT_LABEL.cod);
+          const tone = failed ? 'failed' : payment === 'Đã thanh toán' ? 'completed' : payment === PAYMENT_LABEL.cod ? '' : 'warning';
+          const reference = o.transaction_code || o.payment_link_code;
+          return [sortCell(reference, o.transaction_code || (o.payment_link_code ? <span className="return-cell">{o.payment_link_code}<small>Mã liên kết payOS</small></span> : '—')),
+            sortCell(o.id, '#' + orderCode(o.id)), sortDateCell(o.created_at, <span>{formatDate(o.created_at)}<small className="cell-sub">{formatTime(o.created_at)}</small></span>),
+            sortCell(o.full_name), sortCell(PAYMENT_LABEL[o.payment_method || 'cod']),
+            sortCell(payment, <span className={`status-pill ${tone}`}>{payment}</span>), sortCell(orderStatusLabel(o.status)), sortCell(o.total, money(o.total))];
+        })} />}
+  </>;
 }
 
 /* ---- 5. Biến thể sản phẩm ---- */
@@ -197,19 +234,50 @@ export function VariantsSection() {
   const stock = (n: number) => (n > SIZE_LOW ? num(n) : <span className={`stock-pill${n ? '' : ' is-out'}`}>{n ? `Còn ${n}` : 'Hết hàng'}</span>);
   return (
     <>
-      <AdminHead title="Biến thể sản phẩm" description={`Từng size của ${num(products.length)} thiết kế đang bán, với tồn kho riêng. Sửa size hoặc nhập thêm trong trang sửa sản phẩm; size đang ẩn không hiện ở đây.`} />
+      <AdminHead title="Biến thể sản phẩm" />
       <FilterTabs label="Lọc biến thể" current={tab} tabs={[{ key: 'tat-ca', label: 'Tất cả', count: all.length }, { key: 'het-hang', label: 'Hết hàng', count: out.length, urgent: true },
         { key: 'con-it', label: `Còn ít (≤ ${SIZE_LOW})`, count: low.length, urgent: true }]} />
       <Table cards key={tab} headers={['Sản phẩm', 'Màu', 'Size', 'Tồn kho', 'Sửa']} searchLabel="Tên, màu, size, danh mục"
         search={shown.map(r => `${r.product.name} ${r.variant.color || r.product.color} ${r.variant.size} ${r.product.category} ${r.product.brand}`)}
-        rows={shown.map(r => [<ProductCell thumbnail={r.product.thumbnail} name={r.product.name} meta={`${r.product.category} · ${r.product.brand}`} />,
-          r.variant.color || r.product.color, r.variant.size, stock(r.variant.stock),
+        rows={shown.map(r => [sortCell(r.product.name, <ProductCell thumbnail={r.product.thumbnail} name={r.product.name} meta={`${r.product.category} · ${r.product.brand}`} />),
+          sortCell(r.variant.color || r.product.color), sortCell(r.variant.size), sortCell(r.variant.stock, stock(r.variant.stock)),
           <IconAction kind="edit" label={`Sửa ${r.product.name}`} data-edit-variant={r.variant.id} onClick={() => go(`/quan-tri/san-pham/${r.product.id}/sua`)} />])} />
     </>
   );
 }
 
 /* ---- 1. Nhật ký hoạt động ---- */
+function describeRoleSnapshot(snapshot: AuditEntry['before']) {
+  if (!snapshot) return null;
+  const permissions = snapshot.permissions;
+  if (Array.isArray(permissions)) {
+    const groups = PERMISSIONS.filter(p => permissions.includes(p.key)).map(p => p.label);
+    return [typeof snapshot.name === 'string' ? snapshot.name : null, groups.join(', ') || 'Chưa cấp quyền'].filter(Boolean).join(' · ');
+  }
+  switch (snapshot.role) {
+    case 'admin': return 'Quản trị viên';
+    case 'staff': return typeof snapshot.staff_role === 'string' ? `Nhân viên · ${snapshot.staff_role}` : 'Nhân viên · Chưa gán vai trò';
+    case 'user': return 'Khách hàng';
+    default: return null;
+  }
+}
+
+function RoleAuditDetails({ entry }: { entry: AuditEntry }) {
+  if (entry.area !== 'user') return null;
+  const before = describeRoleSnapshot(entry.before);
+  const after = describeRoleSnapshot(entry.after);
+  if (!before && !after) return null;
+  return (
+    <details className="role-audit">
+      <summary>Chi tiết phân quyền</summary>
+      <dl>
+        <dt>Trước</dt><dd>{before ?? '—'}</dd>
+        <dt>Sau</dt><dd>{after ?? '—'}</dd>
+      </dl>
+    </details>
+  );
+}
+
 export function ActivityLogSection() {
   const tab = useFilterTab('tat-ca');
   const { data: log, error, reload } = useSection('nhat-ky', () => api<AuditEntry[]>('/admin/audit'));
@@ -221,12 +289,12 @@ export function ActivityLogSection() {
   const area = (key: string) => AUDIT_AREAS[key] ?? ['Khác', '/quan-tri'];
   return (
     <>
-      <AdminHead title="Nhật ký hoạt động" description="Thay đổi do quản trị viên thực hiện, mới nhất trước: cấu hình AI, sản phẩm, người dùng, mã giảm giá, đơn hàng đã xóa. Hệ thống giữ 200 thay đổi gần nhất." />
+      <AdminHead title="Nhật ký hoạt động" />
       <FilterTabs label="Lọc theo khu vực" current={tab} tabs={[{ key: 'tat-ca', label: 'Tất cả', count: log.length }, ...areas.map(a => ({ key: a, label: area(a)[0], count: log.filter(e => e.area === a).length }))]} />
       <Table cards key={tab} empty="Chưa có thay đổi nào được ghi lại." headers={['Thời điểm', 'Khu vực', 'Thay đổi', 'Người thực hiện']} searchLabel="Nội dung, người thực hiện"
         search={shown.map(e => `${e.summary} ${e.by} ${area(e.area)[0]}`)}
-        rows={shown.map(e => [<time dateTime={e.at}>{formatDate(e.at)}<small className="cell-sub">{formatTime(e.at)}</small></time>,
-          <A href={area(e.area)[1]}>{area(e.area)[0]}</A>, <span className="audit-summary">{e.summary}</span>, e.by])} />
+        rows={shown.map(e => [sortDateCell(e.at, <time dateTime={e.at}>{formatDate(e.at)}<small className="cell-sub">{formatTime(e.at)}</small></time>),
+          sortCell(area(e.area)[0], <A href={area(e.area)[1]}>{area(e.area)[0]}</A>), <><span className="audit-summary">{e.summary}</span><RoleAuditDetails entry={e} /></>, sortCell(e.by)])} />
     </>
   );
 }

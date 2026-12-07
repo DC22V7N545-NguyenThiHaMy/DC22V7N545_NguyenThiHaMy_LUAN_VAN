@@ -141,38 +141,39 @@ def stock_movements(db, since, until, limit=MOVEMENT_LIMIT):
 
     def code(order_id):
         return f'HYMA{order_id:05d}'
+    probe = None if limit is None else limit + 1
     rows = []
     receipts = db.execute(select(StockReceipt, StockReceiptItem).join(StockReceiptItem, StockReceiptItem.receipt_id == StockReceipt.id)
                           .where(StockReceipt.received_at >= since, StockReceipt.received_at < until)
-                          .order_by(StockReceipt.received_at.desc(), StockReceiptItem.id).limit(limit + 1))
+                          .order_by(StockReceipt.received_at.desc(), StockReceiptItem.id).limit(probe))
     for slip, line in receipts:
         rows.append({'at': slip.received_at, 'kind': 'receipt', 'change': line.quantity, 'size': line.size, 'product_id': slip.product_id,
                      'ref': f'Phiếu #{slip.id}', 'by': slip.created_by_name or '—', 'note': slip.note, 'simulated': slip.simulated})
     line_cols = (OrderItem.quantity, ProductVariant.size, ProductVariant.product_id)
     sold = db.execute(select(Order.id, Order.created_at, Order.full_name, *line_cols).join(OrderItem, OrderItem.order_id == Order.id)
                       .join(ProductVariant, ProductVariant.id == OrderItem.product_variant_id)
-                      .where(Order.created_at >= since, Order.created_at < until).order_by(Order.created_at.desc(), OrderItem.id).limit(limit + 1))
+                      .where(Order.created_at >= since, Order.created_at < until).order_by(Order.created_at.desc(), OrderItem.id).limit(probe))
     for order_id, at, name, quantity, size, product_id in sold:
         rows.append({'at': at, 'kind': 'sale', 'change': -quantity, 'size': size, 'product_id': product_id,
                      'ref': code(order_id), 'by': name, 'note': '', 'simulated': False})
     returned = db.execute(select(OrderEvent.order_id, OrderEvent.created_at, OrderEvent.note, *line_cols).join(OrderItem, OrderItem.order_id == OrderEvent.order_id)
                           .join(ProductVariant, ProductVariant.id == OrderItem.product_variant_id)
                           .where(OrderEvent.status == 'Đã hủy', OrderEvent.created_at >= since, OrderEvent.created_at < until)
-                          .order_by(OrderEvent.created_at.desc(), OrderItem.id).limit(limit + 1))
+                          .order_by(OrderEvent.created_at.desc(), OrderItem.id).limit(probe))
     for order_id, at, note, quantity, size, product_id in returned:
         rows.append({'at': at, 'kind': 'return', 'change': quantity, 'size': size, 'product_id': product_id,
                      'ref': code(order_id), 'by': '—', 'note': note, 'simulated': False})
     # Goods-out slips (−) and stock counts (±, only the sizes that did not match), plan 2026-12-05-admin-l1-stock-reviews.
     issues = db.execute(select(StockIssue, StockIssueItem).join(StockIssueItem, StockIssueItem.issue_id == StockIssue.id)
                         .where(StockIssue.issued_at >= since, StockIssue.issued_at < until)
-                        .order_by(StockIssue.issued_at.desc(), StockIssueItem.id).limit(limit + 1))
+                        .order_by(StockIssue.issued_at.desc(), StockIssueItem.id).limit(probe))
     for slip, line in issues:
         rows.append({'at': slip.issued_at, 'kind': 'issue', 'change': -line.quantity, 'size': line.size, 'product_id': slip.product_id,
                      'ref': f'PX#{slip.id}', 'by': slip.created_by_name or '—', 'note': ' · '.join(filter(None, [ISSUE_REASONS.get(slip.reason, slip.reason), slip.note])),
                      'simulated': False})
     counts = db.execute(select(Stocktake, StocktakeItem).join(StocktakeItem, StocktakeItem.stocktake_id == Stocktake.id)
                         .where(Stocktake.counted_at >= since, Stocktake.counted_at < until, StocktakeItem.counted != StocktakeItem.expected)
-                        .order_by(Stocktake.counted_at.desc(), StocktakeItem.id).limit(limit + 1))
+                        .order_by(Stocktake.counted_at.desc(), StocktakeItem.id).limit(probe))
     for slip, line in counts:
         rows.append({'at': slip.counted_at, 'kind': 'stocktake', 'change': line.counted - line.expected, 'size': line.size, 'product_id': slip.product_id,
                      'ref': f'KK#{slip.id}', 'by': slip.created_by_name or '—', 'note': slip.note, 'simulated': False})
@@ -182,7 +183,7 @@ def stock_movements(db, since, until, limit=MOVEMENT_LIMIT):
     for r in rows:
         name, thumb = products.get(r['product_id'], ('', ''))
         r.update(at=r['at'].isoformat(), product_name=name, thumbnail=thumb)
-    return rows[:limit], len(rows) > limit
+    return rows[:limit], limit is not None and len(rows) > limit
 
 
 # ---- Goods out and stock counts (plan 2026-12-05-admin-l1-stock-reviews, #19) ----

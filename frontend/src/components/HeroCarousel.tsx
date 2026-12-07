@@ -336,7 +336,6 @@ function CenterCarousel({ items }: { items: Product[] | null }) {
         </svg>
       </div>
       <div className="hc-bar">
-        <span className="hc-hint" aria-hidden="true"><span className="hc-hint-gesture"><Icon name="arrow" /><Icon name="hand" /><Icon name="arrow" /></span><span>Kéo để xoay vòng treo</span></span>
         <A className="hc-current" href={`/san-pham/${current.id}`} aria-live={paused ? 'polite' : 'off'}>
           <b>{current.name}</b><i aria-hidden="true" /><span>{money(priceNow(current))}</span>
         </A>

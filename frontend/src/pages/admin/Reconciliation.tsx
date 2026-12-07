@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { api } from '../../api';
 import { ErrorState, SectionLoading } from '../../components/common';
-import { formatDate, formatDay, formatTime, money, num, orderCode, PAYMENT_LABEL } from '../../format';
-import { AdminHead, FilterTabs, Table, useFilterTab } from './adminUi';
+import { useApp } from '../../context';
+import { formatDate, formatTime, money, num, orderCode, PAYMENT_LABEL } from '../../format';
+import { AdminHead, FilterTabs, holds, PaymentTabs, sortCell, sortDateCell, Table, useFilterTab } from './adminUi';
 import { useSection } from './hooks';
 import { DateRange } from './Stock';
 
@@ -34,6 +35,7 @@ function openParts(m: MethodRow) {
 }
 
 export function ReconciliationSection() {
+  const { user } = useApp();
   const [params, setParams] = useState('');
   const tab = useFilterTab('can-xu-ly');
   const { data: d, error, reload } = useSection('doi-soat', () => api<Reconciliation>('/admin/reconciliation' + params), [params]);
@@ -42,7 +44,8 @@ export function ReconciliationSection() {
   const t = d.totals;
   return (
     <>
-      <AdminHead title="Đối soát" description={`Đơn đặt từ ${formatDay(d.start)} đến ${formatDay(d.end)}: tiền phải thu theo từng cách thanh toán so với tiền đã ghi nhận, và các đơn cần xem lại`} />
+      <AdminHead title="Đối soát" excel={{ start: d.start, end: d.end, tab }} />
+      {holds(user, 'ban-hang') && <PaymentTabs current="doi-soat" />}
       <DateRange key={`${d.start}-${d.end}`} start={d.start} end={d.end} onChange={range => setParams(`?start=${range.start}&end=${range.end}`)} />
       <div className="admin-metrics report-metrics">
         <article className="metric-card"><span className="small-label">Phải thu</span><strong>{money(t.expected)}</strong><p>{num(t.orders)} đơn không bị hủy</p></article>
@@ -50,10 +53,12 @@ export function ReconciliationSection() {
         <article className="metric-card"><span className="small-label">Chưa ghi nhận</span><strong>{money(t.open)}</strong><p>Đang giao, chờ thanh toán hoặc chờ kiểm tra</p></article>
         <article className="metric-card"><span className="small-label">Hoàn tiền (mô phỏng)</span><strong>{money(t.refunded)}</strong><p>{num(d.refunds.length)} yêu cầu đổi trả đã hoàn</p></article>
       </div>
-      <p className="admin-note">Thanh toán trong đồ án là mô phỏng: trang này chỉ so dữ liệu trong hệ thống (trạng thái đơn và mốc thanh toán trên dòng thời gian), không gọi payOS hay ngân hàng. Tiền COD tính là đã thu khi đơn chuyển sang “Đã giao”.</p>
+      <p className="admin-note">Thanh toán mô phỏng trong đồ án.</p>
       <Table cards key="methods" headers={['Cách thanh toán', 'Số đơn', 'Phải thu', 'Đã ghi nhận', 'Chưa ghi nhận', 'Đơn hủy', 'Hoàn tiền']}
-        rows={d.methods.map(m => [<b>{m.label}</b>, num(m.orders), money(m.expected), <span className="return-cell"><b>{money(m.confirmed)}</b><small className="cell-sub">{num(m.confirmed_orders)} đơn</small></span>,
-          <span className="return-cell"><b>{money(m.open)}</b><small className="cell-sub">{openParts(m)}</small></span>, num(m.cancelled), m.refunded ? money(m.refunded) : '—'])} />
+        rows={d.methods.map(m => [sortCell(m.label, <b>{m.label}</b>), sortCell(m.orders, num(m.orders)), sortCell(m.expected, money(m.expected)),
+          sortCell(m.confirmed, <span className="return-cell"><b>{money(m.confirmed)}</b><small className="cell-sub">{num(m.confirmed_orders)} đơn</small></span>),
+          sortCell(m.open, <span className="return-cell"><b>{money(m.open)}</b><small className="cell-sub">{openParts(m)}</small></span>),
+          sortCell(m.cancelled, num(m.cancelled)), sortCell(m.refunded, m.refunded ? money(m.refunded) : '—')])} />
       <FilterTabs label="Chi tiết đối soát" current={tab} tabs={[
         { key: 'can-xu-ly', label: 'Cần xử lý', count: d.issues.length, urgent: true },
         { key: 'chung-tu', label: 'Chứng từ đã ghi nhận', count: d.payments.length },
@@ -62,16 +67,17 @@ export function ReconciliationSection() {
       {tab === 'chung-tu' ? (
         <Table cards key="payments" headers={['Đơn', 'Khách', 'Cách thanh toán', 'Số tiền', 'Chứng từ', 'Khớp']} empty="Chưa có khoản nào được ghi nhận trong khoảng ngày này."
           searchLabel="Mã đơn, khách, chứng từ" search={d.payments.map(p => `${orderCode(p.order_id)} ${p.customer} ${p.email} ${p.reference}`)}
-          rows={d.payments.map(p => [<Code r={p} />, <Customer r={p} />, PAYMENT_LABEL[p.method] ?? p.method, money(p.total),
+          rows={d.payments.map(p => [sortCell(p.order_id, <Code r={p} />), sortCell(p.customer, <Customer r={p} />), sortCell(PAYMENT_LABEL[p.method] ?? p.method), sortCell(p.total, money(p.total)),
             <span className="return-cell"><span>{p.reference}</span><small className="cell-sub">{p.by}{p.at ? ` · ${formatDate(p.at)} ${formatTime(p.at)}` : ''}</small></span>,
             <span className={`status-pill ${p.matched ? 'completed' : 'failed'}`}>{p.matched ? 'Khớp' : 'Lệch: đơn đã hủy'}</span>])} />
       ) : tab === 'hoan-tien' ? (
         <Table cards key="refunds" headers={['Đơn', 'Khách', 'Yêu cầu', 'Số tiền hoàn', 'Ngày hoàn']} empty="Không có khoản hoàn tiền nào cho các đơn trong khoảng ngày này."
-          rows={d.refunds.map(r => [<Code r={r} />, <Customer r={r} />, `Đổi trả #${r.request_id}`, <span className="return-cell"><b>{money(r.amount)}</b><small className="cell-sub">mô phỏng</small></span>, formatDate(r.at)])} />
+          rows={d.refunds.map(r => [sortCell(r.order_id, <Code r={r} />), sortCell(r.customer, <Customer r={r} />), sortCell(r.request_id, `Đổi trả #${r.request_id}`),
+            sortCell(r.amount, <span className="return-cell"><b>{money(r.amount)}</b><small className="cell-sub">mô phỏng</small></span>), sortDateCell(r.at)])} />
       ) : (
         <Table cards key="issues" headers={['Đơn', 'Khách', 'Cách thanh toán', 'Số tiền', 'Vấn đề', 'Trạng thái đơn']} empty="Không có đơn nào cần xử lý trong khoảng ngày này."
           searchLabel="Mã đơn, khách" search={d.issues.map(i => `${orderCode(i.order_id)} ${i.customer} ${i.email}`)}
-          rows={d.issues.map(i => [<Code r={i} />, <Customer r={i} />, PAYMENT_LABEL[i.method] ?? i.method, money(i.total),
+          rows={d.issues.map(i => [sortCell(i.order_id, <Code r={i} />), sortCell(i.customer, <Customer r={i} />), sortCell(PAYMENT_LABEL[i.method] ?? i.method), sortCell(i.total, money(i.total)),
             <span className="return-cell"><span className={`status-pill ${ISSUE_LABEL[i.kind][1]}`}>{ISSUE_LABEL[i.kind][0]}</span><small className="cell-sub">{i.reason}</small></span>,
             <span className="return-cell"><span>{i.status}</span><small className="cell-sub">{i.payment_status}</small></span>])} />
       )}

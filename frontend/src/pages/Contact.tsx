@@ -34,7 +34,7 @@ function ContactForm() {
     return (
       <div className="contact-sent" role="status">
         <p className="voucher-ok"><Icon name="check" /> Đã gửi tới quản trị viên của HỲ.MA</p>
-        <p>Tin nhắn nằm trong mục Thông báo của quản trị viên. Đây là website đồ án nên chưa có cam kết thời gian phản hồi.</p>
+        <p>Website đồ án</p>
         <button type="button" className="button outline small" onClick={() => setState('idle')}>Gửi tin nhắn khác</button>
       </div>
     );
@@ -50,7 +50,7 @@ function ContactForm() {
       <div className="contact-trap" aria-hidden="true"><label htmlFor="contact-website">Website</label><input id="contact-website" name="website" tabIndex={-1} autoComplete="off" /></div>
       {error && <p className="form-error" role="alert">{error}</p>}
       <button type="submit" className="button primary" disabled={state === 'sending'} aria-busy={state === 'sending' || undefined}>{state === 'sending' ? 'Đang gửi…' : 'Gửi tin nhắn'}</button>
-      <p className="form-hint">Thông tin chỉ dùng để trả lời bạn. Xem <A href="/thong-tin/bao-mat" className="underlined">Quyền riêng tư</A>.</p>
+      <p className="form-hint"><A href="/thong-tin/bao-mat" className="underlined">Quyền riêng tư</A></p>
     </form>
   );
 }
@@ -90,34 +90,34 @@ export function ContactPage() {
   return (
     <div className="contact-page container">
       <div className="page-crumb"><Breadcrumb label="Liên hệ" /></div>
-      <header className="contact-head">
-        <div className="contact-head-copy">
-          <span className="small-label">Liên hệ</span>
-          <h1 className="page-mono-title"><MonoTitle title="Luôn ở đây cùng bạn" /></h1>
-          <p>Cần tư vấn size, hỏi về đơn hàng hay chỉ muốn góp ý? Gửi tin nhắn cho HỲ.MA, hoặc xem nhanh các câu trả lời bên dưới.</p>
-        </div>
-        <div className="contact-photo"><Img src="/static/images/editorial-contact.jpg" alt="Người mẫu ngồi ghế mây trên cát, nắng chiếu bóng lá cọ lên tường" sizes="(max-width: 900px) 100vw, 50vw" /></div>
-      </header>
-
       <div className="contact-grid">
-        <aside className="contact-channels" aria-label="Thông tin liên hệ">
-          {channels(store).map(([icon, title, lines]) => (
-            <div key={title} className="contact-channel">
-              <span className="contact-icon" aria-hidden="true"><Icon name={icon} /></span>
-              <div><b>{title}</b>{lines.map(line => <span key={line}>{line}</span>)}</div>
-            </div>
-          ))}
-          <p className="contact-illustrative">Địa chỉ, số điện thoại và email mang tính minh họa (website đồ án). Tin nhắn gửi qua biểu mẫu thì đến thật tới quản trị viên.</p>
-        </aside>
-        <section className="contact-form-card" aria-labelledby="contact-form-title">
-          <h2 id="contact-form-title">Gửi tin nhắn</h2>
-          <ContactForm />
-        </section>
+        <div>
+          <header className="contact-head">
+            <span className="small-label">Liên hệ</span>
+            <h1 className="page-mono-title"><MonoTitle title="Luôn ở đây cùng bạn" /></h1>
+          </header>
+          <aside className="contact-channels" aria-label="Thông tin liên hệ">
+            {channels(store).map(([icon, title, lines]) => (
+              <div key={title} className="contact-channel">
+                <span className="contact-icon" aria-hidden="true"><Icon name={icon} /></span>
+                <div><b>{title}</b>{lines.map(line => <span key={line}>{line}</span>)}</div>
+              </div>
+            ))}
+            <p className="contact-illustrative">Địa chỉ, số điện thoại và email mang tính minh họa (website đồ án). Tin nhắn gửi qua biểu mẫu thì đến thật tới quản trị viên.</p>
+          </aside>
+        </div>
+        <div className="contact-head-side">
+          <div className="contact-photo"><Img src="/static/images/editorial-contact.jpg" alt="Người mẫu ngồi ghế mây trên cát, nắng chiếu bóng lá cọ lên tường" sizes="(max-width: 900px) 100vw, 50vw" /></div>
+          <section className="contact-form-card" aria-labelledby="contact-form-title">
+            <h2 id="contact-form-title">Gửi tin nhắn</h2>
+            <ContactForm />
+          </section>
+        </div>
       </div>
 
       <section className="contact-help" aria-labelledby="contact-help-title">
         <span className="small-label">Hỗ trợ</span>
-        <h2 id="contact-help-title">Tự tra cứu nhanh</h2>
+        <h2 id="contact-help-title" className="editorial-section-title">Tự tra cứu <em>nhanh</em></h2>
         <div className="contact-help-grid">
           {HELP.map(([href, title, text]) => <A key={href} href={href}><b>{title}</b><span>{text}</span><Icon name="arrow" /></A>)}
         </div>
@@ -126,8 +126,7 @@ export function ContactPage() {
       <section className="contact-faq" id="cau-hoi" aria-labelledby="contact-faq-title">
         <div className="contact-faq-head">
           <span className="small-label">Giải đáp</span>
-          <h2 id="contact-faq-title">Câu hỏi thường gặp</h2>
-          <p>Những điều khách hay hỏi nhất về kích thước, gợi ý và đơn hàng.</p>
+          <h2 id="contact-faq-title" className="editorial-section-title">Câu <em>hỏi</em> thường gặp</h2>
           <a href="#contact-form-title" className="underlined" onClick={event => { event.preventDefault(); document.getElementById('contact-form-title')?.scrollIntoView({ behavior: motionAllowed() ? 'smooth' : 'auto', block: 'center' }); }}>Chưa thấy câu trả lời? Gửi tin nhắn <Icon name="arrow-up" /></a>
         </div>
         <div className="faq-list">

@@ -26,12 +26,12 @@ export interface Preferences { gender?: string; style?: string; color?: string; 
 
 export interface User {
   id: number; full_name: string; email: string; username: string | null; phone: string | null; avatar: string | null;
-  role: 'admin' | 'staff' | 'user' | 'customer'; google_linked: boolean; facebook_linked: boolean; has_password: boolean; preferences: Preferences;
-  /** Admin permissions (plan 2026-12-05-admin-l5-roles): all for an admin, the staff role's for staff, none for a shopper. */
-  permissions?: string[]; staff_role?: string | null;
+  role: 'admin' | 'user'; google_linked: boolean; facebook_linked: boolean; has_password: boolean; preferences: Preferences;
 }
 
 /** A voucher as a shopper sees it (plan 2026-12-03-account-small-apis): `remaining` is null when uses are unlimited. */
+/** One signed-in device of this account (GET /api/auth/sessions); `id` names the session but cannot sign in. */
+export interface SignedInDevice { id: string; device: string; created_at: string | null; last_seen_at: string | null; current: boolean }
 export interface WalletVoucher { code: string; description: string; kind: 'percent' | 'fixed' | 'shipping'; value: number; min_order: number; max_discount: number | null; expires_at: string | null; remaining: number | null }
 export interface VoucherWallet { available: WalletVoucher[]; used: (WalletVoucher & { order_id: number; used_at: string })[]; expired: WalletVoucher[] }
 export interface ReviewToWrite { product_id: number; name: string; thumbnail: string; order_id: number; delivered_at: string | null }
@@ -48,10 +48,19 @@ export interface AdminCollection { id: number; slug: string; name: string; descr
 /** A collection on show in the shop: without a cover of its own, `cover_image` is its first design's photo. */
 export interface CollectionCard { slug: string; name: string; description: string; cover_image: string; count: number }
 export interface CollectionDetail extends Omit<CollectionCard, 'count'> { items: Product[] }
-export interface Providers { google: boolean; facebook: boolean; email_delivery: boolean; vietqr?: boolean; payos?: boolean }
+export interface Providers {
+  google: boolean; facebook: boolean; email_delivery: boolean; vietqr?: boolean; payos?: boolean;
+  assistant_llm?: boolean; assistant_provider?: 'gemini' | 'nvidia' | null;
+}
 
 export interface ProductPage { items: Product[]; total: number; page: number; pages: number }
-export interface Review { id: number; name: string; rating: number; comment: string; created_at: string; simulated?: boolean; image?: string | null; mine?: boolean }
+export interface Review { id: number; name: string; rating: number; comment: string; created_at: string; simulated?: boolean; image?: string | null; mine?: boolean; verified_purchase?: boolean }
+export interface OwnProductReview { rating: number; comment: string; image: string | null; status: string }
+export interface ProductReviews {
+  items: Review[];
+  summary: { total: number; average: number | null; counts: number[]; photos: number; simulated: number };
+  own: OwnProductReview | null;
+}
 export interface Recommendations { items: Product[]; method: string; status: string; clip_ready: boolean; alpha: number; effective_alpha: number; message: string; experiment_group?: 'A' | 'B' | null }
 export interface Similar { items: Product[]; status: string; message: string }
 export interface RecHistory { items: (Product & { method: string; recommended_at: string })[] }
@@ -67,7 +76,7 @@ export interface Look { id: number; number: number; title: string; audience: str
 export interface LookPage { looks: Look[]; message: string }
 
 export interface OrderItem { id?: number; product_id?: number; name: string; thumbnail: string; size: string; quantity: number; unit_price: number }
-export interface OrderEvent { status: string; note: string; created_at: string }
+export interface OrderEvent { status: string; note: string; created_at: string; kind?: 'order' | 'payment' | 'return' | null }
 export interface Order {
   id: number; total: number; status: string; full_name: string; phone: string; address: string; created_at: string; items: OrderItem[];
   discount?: number; shipping?: number; voucher_code?: string | null; payment_method?: 'cod' | 'vietqr' | 'payos'; payment_status?: string;
@@ -77,6 +86,13 @@ export interface Order {
   /** Delivered orders (plan 2026-12-03-account-addresses-returns-points): until when a return can be asked (null: not now),
    *  whether one is open, and the pieces of each line (by order item id) still returnable. */
   return_until?: string | null; return_open?: boolean; returnable?: Record<string, number>; sizes?: Record<string, { size: string; in_stock: boolean }[]>;
+}
+export interface AdminOrder extends Order {
+  items: (OrderItem & { color?: string; design_code?: string | null })[];
+  customer_email?: string | null;
+  transaction_code?: string;
+  payment_link_code?: string | null;
+  return_requests?: { id: number; status: ReturnStatus }[];
 }
 export type ReturnStatus = 'Chờ duyệt' | 'Đã duyệt' | 'Đã nhận hàng trả' | 'Đã hoàn tiền' | 'Đã đổi hàng' | 'Từ chối' | 'Đã rút';
 export interface ReturnLine { order_item_id: number; name: string; thumbnail: string; size: string; new_size: string | null; quantity: number; unit_price: number }
@@ -222,17 +238,22 @@ export interface Overview {
   monthly_revenue: { month: string; total: number }[];
   revenue_by_category: { name: string; total: number }[];
   best_seller: { id: number; name: string; thumbnail: string; price: number; sold: number; revenue: number; stock: number } | null;
+  business?: {
+    net_revenue: Pick<OverviewFigure, 'value' | 'previous'>;
+    orders: Pick<OverviewFigure, 'value' | 'previous'>;
+    new_customers: Pick<OverviewFigure, 'value' | 'previous'>;
+    monthly_net_revenue: Overview['monthly_revenue'];
+    order_statuses: { status: string; count: number }[];
+    best_sellers: { id: number; name: string; sold: number }[];
+  };
   most_viewed: { id: number; name: string; thumbnail: string; views: number }[];
   searches: { top: { query: string; count: number; zero_share: number }[]; searches: number; zero_results: number; simulated: boolean };
   recent_orders: { id: number; full_name: string; total: number; status: string; created_at: string; items: string[] }[];
 }
 export interface NewsletterSubscriber { id: number; email: string; user_id: number | null; created_at: string }
-export interface AdminUser { id: number; name: string; email: string; username: string | null; phone: string | null; email_verified: boolean; google_linked: boolean; facebook_linked: boolean; role: string; simulated: boolean; created_at: string; orders?: number;
+export interface AdminUser { id: number; name: string; email: string; username: string | null; phone: string | null; email_verified: boolean; google_linked: boolean; facebook_linked: boolean; role: User['role']; simulated: boolean; created_at: string; orders?: number;
   /** Orders not cancelled, their money and the last of them (customer groups, plan 2026-12-05-admin-backlog-m). */
-  kept_orders?: number; spent?: number; last_order_at?: string | null;
-  /** Staff accounts: their staff role (plan 2026-12-05-admin-l5-roles). */
-  staff_role_id?: number | null; staff_role?: string | null }
-export interface StaffRole { id: number; name: string; permissions: string[]; members: number; created_at: string }
+  kept_orders?: number; spent?: number; last_order_at?: string | null }
 export interface AdminEvent { id: number; user: string; product: string; type: string; weight: number; simulated: boolean; created_at: string }
 export interface ModelConfig {
   engine: string; gamma: number; markov_weight: number; text_weight: number; image_weight: number; cold_ramp: boolean; mmr_lambda: number;
@@ -256,7 +277,9 @@ export interface DatasetInfo {
 /** One answer of the shop assistant (POST /api/assistant, plan 2026-12-02-shop-assistant-chatbot). */
 export interface AssistantReply {
   reply: string; products: Product[]; links: { label: string; href: string }[]; chips: string[];
-  intent: string; source: 'rules';
+  intent: string; source: 'rules' | 'gemini' | 'nvidia';
+  conversation_id?: string; conversation_reset?: boolean;
+  actions?: { type: 'choose_size'; product_id: number; size: string | null }[];
 }
 // Address book (plan 2026-12-03-account-addresses-returns-points, part A).
 export interface Address { id: number; full_name: string; phone: string; province: string; address: string; is_default: boolean; created_at: string; updated_at: string }

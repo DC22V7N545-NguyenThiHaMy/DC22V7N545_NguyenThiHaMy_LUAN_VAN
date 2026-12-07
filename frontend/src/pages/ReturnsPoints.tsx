@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { api, errorMessage } from '../api';
 import { Img } from '../components/Img';
-import { A, Breadcrumb, EmptyState, ErrorState, PageLoading } from '../components/common';
+import { A, Breadcrumb, LoadError, MonoTitle, SectionLoading } from '../components/common';
 import { useApp } from '../context';
 import { formatDate, money, num, orderCode } from '../format';
 import { useAsync } from '../hooks/useAsync';
@@ -19,7 +19,7 @@ import { AuthPanel } from './Auth';
 const MAX_PHOTO_BYTES = 5 * 1024 * 1024;
 
 
-/** Ask for an exchange or a return from a delivered order (opened from the order card on /don-hang). */
+/** Ask for an exchange or a return from a delivered order. */
 export function ReturnForm({ order, onDone }: { order: Order; onDone: () => void }) {
   const { closeModal, toast } = useApp();
   const open = order.items.filter(i => i.id && (order.returnable?.[String(i.id)] ?? 0) > 0);
@@ -127,14 +127,22 @@ function ReturnProgress({ request }: { request: ReturnRequest }) {
 }
 
 export function ReturnsPage() {
-  const { user, toast } = useApp();
+  const { user, toast, showModal } = useApp();
   const { data, error, reload } = useAsync(() => (user ? api<ReturnRequest[]>('/returns') : Promise.resolve([] as ReturnRequest[])), [user?.id]);
-  usePageReady(!user || !!data, '/doi-tra', 'Đổi trả & hoàn tiền');
+  const { data: orders, error: ordersError, reload: reloadOrders } = useAsync(() => user ? api<Order[]>('/orders') : Promise.resolve([]), [user?.id]);
+  usePageReady(true, '/doi-tra', 'Đổi trả & hoàn tiền');
   const [busy, setBusy] = useState(0);
+  const [orderId, setOrderId] = useState(0);
+  const eligible = orders?.filter(o => o.return_until) ?? [];
+  const selected = eligible.find(o => o.id === orderId) ?? eligible[0];
+  function reloadReturns() {
+    reload();
+    reloadOrders();
+  }
   async function withdraw(r: ReturnRequest) {
     if (!window.confirm(`Rút yêu cầu #${r.id}? Bạn vẫn có thể gửi lại trong hạn đổi trả.`)) return;
     setBusy(r.id);
-    try { await api(`/returns/${r.id}/cancel`, { method: 'POST' }); toast('Đã rút yêu cầu.'); reload(); }
+    try { await api(`/returns/${r.id}/cancel`, { method: 'POST' }); toast('Đã rút yêu cầu.'); reloadReturns(); }
     catch (err) { toast(`Chưa rút được: ${errorMessage(err)}`, true); }
     finally { setBusy(0); }
   }
@@ -149,8 +157,6 @@ export function ReturnsPage() {
     finally { setBusy(0); }
   }
   if (!user) return <AuthPanel />;
-  if (error) return <ErrorState error={error} onRetry={reload} />;
-  if (!data) return <PageLoading label="Đang tải yêu cầu đổi trả…" />;
   return (
     <section className="container page-space">
       <Breadcrumb label="Đổi trả & hoàn tiền" />
@@ -158,11 +164,23 @@ export function ReturnsPage() {
         <AccountSidebar />
         <div>
           <div className="page-intro">
-            <span className="small-label">Sau khi nhận hàng</span>
-            <h1>Đổi trả & hoàn tiền</h1>
-            <p>Đổi size hoặc trả hàng trong 30 ngày kể từ khi nhận. Gửi yêu cầu từ đơn đã giao ở trang <A href="/don-hang" className="underlined">Đơn hàng của tôi</A>. Vận chuyển trả hàng và hoàn tiền là mô phỏng, không có tiền thật được chuyển.</p>
+            <h1 className="page-mono-title"><MonoTitle title="Đổi trả & hoàn tiền" /></h1>
+            <p>Đổi size hoặc trả hàng trong 30 ngày kể từ khi nhận. Vận chuyển trả hàng và hoàn tiền là mô phỏng.</p>
           </div>
-          {data.length ? data.map(r => (
+          <section className="account-card account-return-start" aria-labelledby="return-start-title">
+            <h2 id="return-start-title">Gửi yêu cầu đổi trả</h2>
+            {ordersError ? <LoadError what="đơn có thể đổi trả" error={ordersError} onRetry={reloadOrders} /> : !orders ? <SectionLoading label="Đang tìm đơn có thể đổi trả…" /> : selected ? (
+              <div className="order-picker">
+                <div className="field"><label htmlFor="return-order">Chọn đơn cần đổi trả</label>
+                  <select id="return-order" value={selected.id} onChange={event => setOrderId(Number(event.target.value))}>
+                    {eligible.map(o => <option key={o.id} value={o.id}>#{orderCode(o.id)} · hạn {formatDate(o.return_until!)}</option>)}
+                  </select>
+                </div>
+                <button type="button" className="button primary small" onClick={() => showModal(<ReturnForm order={selected} onDone={reloadReturns} />, false, 'Yêu cầu đổi trả')}>Tạo yêu cầu</button>
+              </div>
+            ) : <p className="address-empty">Hiện chưa có đơn đủ điều kiện đổi trả. <A className="underlined" href="/don-hang">Xem đơn hàng</A></p>}
+          </section>
+          {error ? <LoadError what="yêu cầu đổi trả" error={error} onRetry={reload} /> : !data ? <SectionLoading label="Đang tải yêu cầu đổi trả…" /> : data.length ? data.map(r => (
             <article key={r.id} id={`doi-tra-${r.id}`} className="order-card return-card" data-return={r.id}>
               <div className="order-card-head">
                 <div><b>Yêu cầu #{r.id} · {r.kind_label}</b><br /><span className="form-hint">Đơn <A href={`/don-hang#don-${r.order_id}`} className="underlined">#{orderCode(r.order_id)}</A> · gửi {formatDate(r.created_at)}</span></div>
@@ -187,7 +205,7 @@ export function ReturnsPage() {
                 </div>
               )}
             </article>
-          )) : <EmptyState title="Chưa có yêu cầu đổi trả" description="Khi cần đổi size hay trả hàng, mở đơn đã giao và bấm “Yêu cầu đổi trả”." button="Xem đơn hàng" href="/don-hang" icon="return" />}
+          )) : <p className="address-empty">Yêu cầu đã gửi và tiến độ xử lý sẽ xuất hiện tại đây.</p>}
         </div>
       </div>
     </section>
@@ -199,11 +217,8 @@ const ENTRY_KIND: Record<string, string> = { order: 'Đơn đã giao', return: '
 export function PointsPage() {
   const { user } = useApp();
   const { data, error, reload } = useAsync(() => (user ? api<PointsSummary>('/points') : Promise.resolve(null)), [user?.id]);
-  usePageReady(!user || !!data, '/diem-thuong', 'Điểm thưởng');
+  usePageReady(true, '/diem-thuong', 'Điểm thưởng');
   if (!user) return <AuthPanel />;
-  if (error) return <ErrorState error={error} onRetry={reload} />;
-  if (!data) return <PageLoading label="Đang tải điểm thưởng…" />;
-  const goal = data.next ? data.earned + data.next.need : data.earned;
   return (
     <section className="container page-space">
       <Breadcrumb label="Điểm thưởng" />
@@ -211,40 +226,48 @@ export function PointsPage() {
         <AccountSidebar />
         <div>
           <div className="page-intro">
-            <span className="small-label">Thành viên HỲ.MA</span>
-            <h1>Điểm thưởng</h1>
-            <p>Mỗi {money(data.rate)} của đơn đã giao được 1 điểm; phần hoàn tiền khi trả hàng được trừ lại. Điểm hiện để tích lũy và xếp hạng thành viên, chưa dùng để thanh toán.</p>
+            <h1 className="page-mono-title"><MonoTitle title="Điểm thưởng" /></h1>
+            {data && <p>Mỗi {money(data.rate)} của đơn đã giao được 1 điểm. Điểm tích lũy dùng để xếp hạng thành viên và được điều chỉnh khi hoàn tiền.</p>}
           </div>
-          <div className="points-card" data-points-balance={data.balance}>
-            <div className="points-balance"><small>Số dư</small><b>{num(data.balance)}</b><span>điểm</span></div>
-            <div className="points-tier">
-              <span className={`tier-badge tier-${data.tier.key}`}><Icon name="award" /> {data.tier.label}</span>
-              {data.next ? (
-                <>
-                  <div className="points-meter" role="progressbar" aria-label={`Tiến tới hạng ${data.next.label}`} aria-valuemin={0} aria-valuemax={goal} aria-valuenow={data.earned}>
-                    <span style={{ width: `${goal ? Math.min(100, (data.earned / goal) * 100) : 0}%` }} />
-                  </div>
-                  <small>Thêm {num(data.next.need)} điểm từ đơn hàng để lên hạng {data.next.label}.</small>
-                </>
-              ) : <small>Bạn đang ở hạng cao nhất.</small>}
-              <small>Điểm tích lũy từ đơn hàng: {num(data.earned)}</small>
-            </div>
-          </div>
-          <section className="account-card points-history" aria-labelledby="points-history-title">
-            <h2 id="points-history-title">Lịch sử điểm</h2>
-            {data.entries.length ? (
-              <ul>
-                {data.entries.map(e => (
-                  <li key={e.id} data-point-entry={e.kind}>
-                    <span><b>{e.reason || ENTRY_KIND[e.kind]}</b><small>{formatDate(e.created_at)} · {ENTRY_KIND[e.kind]}{e.order_id ? <> · <A href={`/don-hang#don-${e.order_id}`} className="underlined">#{orderCode(e.order_id)}</A></> : null}</small></span>
-                    <b className={e.change > 0 ? 'points-plus' : 'points-minus'}>{e.change > 0 ? '+' : '−'}{num(Math.abs(e.change))}</b>
-                  </li>
-                ))}
-              </ul>
-            ) : <p className="address-empty">Chưa có điểm nào. Điểm được cộng khi đơn hàng của bạn giao thành công. <A href="/san-pham" className="underlined">Khám phá thiết kế</A></p>}
-          </section>
+          {error ? <LoadError what="điểm thưởng" error={error} onRetry={reload} /> : !data ? <SectionLoading label="Đang tải điểm thưởng…" /> : <PointsDetails data={data} />}
         </div>
       </div>
     </section>
+  );
+}
+
+function PointsDetails({ data }: { data: PointsSummary }) {
+  const goal = data.next ? data.earned + data.next.need : data.earned;
+  return (
+    <>
+      <div className="points-card" data-points-balance={data.balance}>
+        <div className="points-balance"><small>Số dư</small><b>{num(data.balance)}</b><span>điểm</span></div>
+        <div className="points-tier">
+          <span className={`tier-badge tier-${data.tier.key}`}><Icon name="award" /> {data.tier.label}</span>
+          {data.next ? (
+            <>
+              <div className="points-meter" role="progressbar" aria-label={`Tiến tới hạng ${data.next.label}`} aria-valuemin={0} aria-valuemax={goal} aria-valuenow={data.earned}>
+                <span style={{ width: `${goal ? Math.min(100, (data.earned / goal) * 100) : 0}%` }} />
+              </div>
+              <small>Thêm {num(data.next.need)} điểm từ đơn hàng để lên hạng {data.next.label}.</small>
+            </>
+          ) : <small>Bạn đang ở hạng cao nhất.</small>}
+          <small>Điểm tích lũy từ đơn hàng: {num(data.earned)}</small>
+        </div>
+      </div>
+      <section className="account-card points-history" aria-labelledby="points-history-title">
+        <h2 id="points-history-title">Lịch sử điểm</h2>
+        {data.entries.length ? (
+          <ul>
+            {data.entries.map(e => (
+              <li key={e.id} data-point-entry={e.kind}>
+                <span><b>{e.reason || ENTRY_KIND[e.kind]}</b><small>{formatDate(e.created_at)} · {ENTRY_KIND[e.kind]}{e.order_id ? <> · <A href={`/don-hang#don-${e.order_id}`} className="underlined">#{orderCode(e.order_id)}</A></> : null}</small></span>
+                <b className={e.change > 0 ? 'points-plus' : 'points-minus'}>{e.change > 0 ? '+' : '−'}{num(Math.abs(e.change))}</b>
+              </li>
+            ))}
+          </ul>
+        ) : <p className="address-empty">Chưa có điểm nào. Điểm được cộng khi đơn hàng của bạn giao thành công. <A href="/san-pham" className="underlined">Khám phá thiết kế</A></p>}
+      </section>
+    </>
   );
 }

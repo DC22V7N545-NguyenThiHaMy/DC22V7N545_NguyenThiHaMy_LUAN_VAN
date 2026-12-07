@@ -115,7 +115,6 @@ export function CartDrawer() {
             </ul>
             <footer className="cart-drawer-foot">
               <div className="cart-drawer-total"><span>Tạm tính</span><b>{money(cart.total)}</b></div>
-              <p className="cart-drawer-note">Phí vận chuyển và mã giảm giá được tính ở bước thanh toán.</p>
               <A className="button primary cart-drawer-checkout" href="/thanh-toan">Thanh toán <Icon name="arrow" /></A>
               <A className="button outline cart-drawer-view" href="/gio-hang">Xem giỏ hàng</A>
             </footer>

@@ -24,5 +24,5 @@ def segments_of(kept_orders, spent, last_order_at, at):
 def audience(db, key):
     """Ids of the shopper accounts (simulated ones too, owner 05/12/2026; never admins or staff) in group `key`, or all of them for 'all'."""
     totals, at = order_totals(db), now()
-    ids = db.scalars(select(User.id).where(User.role == 'user').order_by(User.id))
+    ids = db.scalars(select(User.id).where(User.role != 'admin').order_by(User.id))
     return [uid for uid in ids if key == 'all' or key in segments_of(*totals.get(uid, (0, 0, None)), at)]

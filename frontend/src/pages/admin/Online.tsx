@@ -6,7 +6,7 @@ import { decimal, formatDate, num } from '../../format';
 import { useAsync } from '../../hooks/useAsync';
 import { Icon } from '../../icons';
 import type { AuditEntry, OnlineMetrics } from '../../types';
-import { AdminHead, BarChart, methodLabels, Table, Tabs } from './adminUi';
+import { AdminHead, BarChart, methodLabels, sortCell, Table, Tabs } from './adminUi';
 import { useSection } from './hooks';
 
 /* Online / A-B: live recommendation metrics and experiments. */
@@ -113,7 +113,7 @@ export function OnlineSection() {
   const test = arms?.test;
   return (
     <>
-      <AdminHead title="Thử nghiệm A/B" description={`So sánh hai cách gợi ý trên người dùng, từ lượt hiển thị và lượt nhấp trong ${m.days} ngày gần nhất`} />
+      <AdminHead title="Thử nghiệm A/B" />
       <ExperimentVerdict m={m} />
       <div className="admin-note">
         Mỗi thẻ gợi ý được tính 1 lượt hiển thị khi ≥ 50% thẻ xuất hiện trên màn hình (mỗi lượt xem trang), 1 lượt nhấp khi người dùng bấm vào thẻ.
@@ -127,20 +127,20 @@ export function OnlineSection() {
             <>
               {/* The two groups side by side (owner, 02/12/2026: "biểu đồ so sánh các biến thể"); group A, the control, stays grey. */}
               <div className="ab-charts ab-variants">
-                <div><h3>CTR · lượt nhấp / lượt hiển thị</h3><BarChart percent precision={2} items={(['A', 'B'] as const).map(g => ({ label: `${g} · ${ONLINE_METHODS[arms[g].method] || arms[g].method}`, value: arms[g].ctr, note: `${num(arms[g].clicks)} / ${num(arms[g].impressions)}` }))} /></div>
-                <div><h3>Chuyển đổi sau nhấp (24 giờ)</h3><BarChart percent precision={2} items={(['A', 'B'] as const).map(g => ({ label: `${g} · ${ONLINE_METHODS[arms[g].method] || arms[g].method}`, value: arms[g].conversion_rate, note: `${num(arms[g].conversions)} lượt` }))} /></div>
+                <div><h3>CTR · lượt nhấp / lượt hiển thị</h3><BarChart label="CTR theo nhóm A/B" percent precision={2} items={(['A', 'B'] as const).map(g => ({ label: `${g} · ${ONLINE_METHODS[arms[g].method] || arms[g].method}`, value: arms[g].ctr, note: `${num(arms[g].clicks)} / ${num(arms[g].impressions)}` }))} /></div>
+                <div><h3>Chuyển đổi sau nhấp (24 giờ)</h3><BarChart label="Chuyển đổi theo nhóm A/B" percent precision={2} items={(['A', 'B'] as const).map(g => ({ label: `${g} · ${ONLINE_METHODS[arms[g].method] || arms[g].method}`, value: arms[g].conversion_rate, note: `${num(arms[g].conversions)} lượt` }))} /></div>
               </div>
               <Table cards headers={['Nhóm', 'Phương pháp', 'Số trình duyệt', 'Số tài khoản', 'Hiển thị', 'Nhấp', 'CTR', 'Giỏ hoặc mua', 'Mua', 'Không quan tâm']} rows={(['A', 'B'] as const).map(g => [
-                g === 'A' ? 'A · đối chứng' : 'B · thử', ONLINE_METHODS[arms[g].method] || arms[g].method, num(arms[g].visitors), num(arms[g].users ?? 0), num(arms[g].impressions), num(arms[g].clicks), pct(arms[g].ctr),
-                `${num(arms[g].conversions)} (${pct(arms[g].conversion_rate)})`, num(arms[g].purchases ?? 0), num(arms[g].dismissals ?? 0),
+                sortCell(g, g === 'A' ? 'A · đối chứng' : 'B · thử'), sortCell(ONLINE_METHODS[arms[g].method] || arms[g].method),
+                sortCell(arms[g].visitors, num(arms[g].visitors)), sortCell(arms[g].users ?? 0, num(arms[g].users ?? 0)), sortCell(arms[g].impressions, num(arms[g].impressions)),
+                sortCell(arms[g].clicks, num(arms[g].clicks)), sortCell(arms[g].ctr, pct(arms[g].ctr)), sortCell(arms[g].conversions, `${num(arms[g].conversions)} (${pct(arms[g].conversion_rate)})`),
+                sortCell(arms[g].purchases ?? 0, num(arms[g].purchases ?? 0)), sortCell(arms[g].dismissals ?? 0, num(arms[g].dismissals ?? 0)),
               ])} />
-              <p className="form-hint">Số trình duyệt = số mã trình duyệt khác nhau (gồm khách); số tài khoản = số người đã đăng nhập khác nhau. Hiển thị và nhấp là tổng số lượt.</p>
               <p className="ab-test-result">
                 {test
                   ? <>Kiểm định z hai tỉ lệ cho CTR: z = {decimal(test.z)}, p = {decimal(test.p_value)}. {test.p_value < 0.05 ? 'Khác biệt có ý nghĩa thống kê ở mức 5%.' : 'Chưa đủ bằng chứng để kết luận nhóm nào tốt hơn (p ≥ 0,05).'}</>
                   : 'Cần có lượt hiển thị ở cả hai nhóm để kiểm định.'}
               </p>
-              <p className="form-hint">Kiểm định coi mỗi lượt hiển thị là độc lập; lượt của cùng một người có tương quan nên p-value chỉ mang tính tham khảo khi ít người dùng.</p>
             </>
           ) : <p>Chưa bật thí nghiệm nào. Bật thí nghiệm để so sánh hai phương pháp trên người dùng thật.</p>}
         </article>
@@ -158,7 +158,7 @@ export function OnlineSection() {
             <label>Nhóm B<select name="b" defaultValue={m.experiment.b}>{AB_ARMS.map(k => <option key={k} value={k}>{methodLabels[k]}</option>)}</select></label>
             <button className="button primary small" type="submit" disabled={busy}>Lưu cấu hình <Icon name="check" /></button>
           </form>
-          {m.experiment.started_at && <p className="form-hint">Lượt hiện tại bắt đầu {formatDate(m.experiment.started_at)}{m.experiment.stopped_at ? `, dừng ${formatDate(m.experiment.stopped_at)}` : m.experiment.enabled ? ', đang chạy' : ''}. Nhóm A là đối chứng (control), nhóm B là phương án thử (treatment).</p>}
+          {m.experiment.started_at && <p className="form-hint">Bắt đầu {formatDate(m.experiment.started_at)}{m.experiment.stopped_at ? ` · Dừng ${formatDate(m.experiment.stopped_at)}` : m.experiment.enabled ? ' · Đang chạy' : ''}</p>}
           {m.design && (
             <dl className="experiment-design">
               {([['Đơn vị chia nhóm', m.design.unit], ['Tỉ lệ chia', m.design.split], ['Vị trí', m.design.slot], ['Chỉ số chính', m.design.primary_metric], ['Chỉ số bảo vệ', m.design.guardrails], ['Tiêu chí dừng', m.design.stopping]] as const).map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
@@ -179,14 +179,16 @@ export function OnlineSection() {
           return (
             <>
               {!m.slots.some(enough) && (
-                <p className="ab-note" role="note"><b>Chưa đủ dữ liệu để so sánh.</b> Mỗi vị trí cần ít nhất {MIN_VISITORS} người xem và {MIN_IMPRESSIONS} lượt hiển thị trước khi đọc CTR hay chuyển đổi; các con số dưới đây chỉ để theo dõi.</p>
+                <p className="ab-note" role="note"><b>Chưa đủ dữ liệu để so sánh.</b></p>
               )}
               <div className="ab-charts">
-                <div><h3>CTR · lượt nhấp / lượt hiển thị</h3><BarChart items={m.slots.map(s => ({ label: label(s), value: s.ctr, note: sample(s), muted: !enough(s) }))} percent precision={2} /></div>
-                <div><h3>Chuyển đổi sau nhấp (24 giờ)</h3><BarChart items={m.slots.map(s => ({ label: label(s), value: s.conversion_rate, note: `${num(s.conversions)} / ${num(s.clicks)} lượt nhấp`, muted: !enough(s) }))} percent precision={2} /></div>
+                <div><h3>CTR · lượt nhấp / lượt hiển thị</h3><BarChart label="CTR theo vị trí gợi ý" items={m.slots.map(s => ({ label: label(s), value: s.ctr, note: sample(s), muted: !enough(s) }))} percent precision={2} /></div>
+                <div><h3>Chuyển đổi sau nhấp (24 giờ)</h3><BarChart label="Chuyển đổi theo vị trí gợi ý" items={m.slots.map(s => ({ label: label(s), value: s.conversion_rate, note: `${num(s.conversions)} / ${num(s.clicks)} lượt nhấp`, muted: !enough(s) }))} percent precision={2} /></div>
               </div>
               <Table cards headers={['Vị trí', 'Phương pháp', 'Người xem', 'Hiển thị', 'Nhấp', 'CTR', 'Chuyển đổi', 'Cỡ mẫu']} rows={m.slots.map(s => [
-                SLOT_LABELS[s.slot] || s.slot, ONLINE_METHODS[s.method] || s.method, num(s.visitors), num(s.impressions), num(s.clicks), pct(s.ctr), `${num(s.conversions)} (${pct(s.conversion_rate)})`,
+                sortCell(SLOT_LABELS[s.slot] || s.slot), sortCell(ONLINE_METHODS[s.method] || s.method),
+                sortCell(s.visitors, num(s.visitors)), sortCell(s.impressions, num(s.impressions)), sortCell(s.clicks, num(s.clicks)),
+                sortCell(s.ctr, pct(s.ctr)), sortCell(s.conversions, `${num(s.conversions)} (${pct(s.conversion_rate)})`),
                 enough(s) ? <span className="status-pill completed">Đủ</span> : <span className="status-pill">Chưa đủ</span>,
               ])} />
             </>

@@ -77,6 +77,11 @@ def test_overview_shape_and_periods(admin):
         assert data['kpis']['views']['value'] == sum(d['views'] for d in data['daily'])
         assert len(data['monthly_revenue']) == 6 and data['monthly_revenue'][-1]['month'] == data['to'][:7]
         assert len(data['revenue_by_category']) <= 6
+        business = data['business']
+        assert business['orders']['value'] == sum(row['count'] for row in business['order_statuses'])
+        assert [row['month'] for row in business['monthly_net_revenue']] == [row['month'] for row in data['monthly_revenue']]
+        sold = [row['sold'] for row in business['best_sellers']]
+        assert len(sold) <= 4 and sold == sorted(sold, reverse=True)
         assert {'top', 'searches', 'zero_results', 'simulated'} <= set(data['searches'])
         assert len(data['most_viewed']) <= 8 and len(data['recent_orders']) <= 6
     assert admin.get('/api/admin/overview', params={'days': 14}).status_code == 422
@@ -111,6 +116,41 @@ def test_overview_is_admin_only(client, user):
     assert user.get('/api/admin/overview').status_code == 403
     user.post('/api/auth/logout')
     assert client.get('/api/admin/overview').status_code in (401, 403)
+
+
+def test_business_summary_nets_only_completed_refunds_and_counts_cancelled_orders(admin):
+    from app.models import Order, OrderItem, ProductVariant, ReturnRequest, User
+    params = {'days': 7}
+    before = admin.get('/api/admin/overview', params=params).json()['business']
+    with SessionLocal() as db:
+        shopper = db.scalar(select(User).where(User.email == 'myy@hyma.vn'))
+        variant = db.scalars(select(ProductVariant).order_by(ProductVariant.id)).first()
+        fields = dict(user_id=shopper.id, total_amount=530_000, shipping_fee=30_000, discount_amount=100_000,
+                      full_name='Khách thử', phone='0900000000', address='Cần Thơ')
+        kept = Order(status='Đã giao', **fields)
+        cancelled = Order(status='Đã hủy', **fields)
+        for order in (kept, cancelled):
+            order.items.append(OrderItem(product_variant_id=variant.id, quantity=3, unit_price=200_000))
+        db.add_all([kept, cancelled]); db.flush()
+        db.add_all([ReturnRequest(order_id=kept.id, user_id=shopper.id, kind='refund', reason='size', status=status, refund_amount=amount)
+                    for status, amount in [('Đã hoàn tiền', 90_000), ('Đã hoàn tiền', 50_000), ('Chờ duyệt', 70_000)]])
+        db.commit()
+        order_ids = [kept.id, cancelled.id]
+    try:
+        after = admin.get('/api/admin/overview', params=params).json()['business']
+        assert after['orders']['value'] - before['orders']['value'] == 2
+        old_status = {row['status']: row['count'] for row in before['order_statuses']}
+        new_status = {row['status']: row['count'] for row in after['order_statuses']}
+        assert new_status['Đã giao'] == old_status.get('Đã giao', 0) + 1
+        assert new_status['Đã hủy'] == old_status.get('Đã hủy', 0) + 1
+        assert after['net_revenue']['value'] - before['net_revenue']['value'] == 360_000
+        assert after['monthly_net_revenue'][-1]['total'] - before['monthly_net_revenue'][-1]['total'] == 360_000
+    finally:
+        with SessionLocal() as db:
+            db.execute(delete(ReturnRequest).where(ReturnRequest.order_id.in_(order_ids)))
+            for order_id in order_ids:
+                db.delete(db.get(Order, order_id))
+            db.commit()
 
 
 def test_search_logs_table_is_added_to_an_existing_database(tmp_path):

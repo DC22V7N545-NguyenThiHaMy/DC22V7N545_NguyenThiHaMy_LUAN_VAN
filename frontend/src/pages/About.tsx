@@ -23,12 +23,7 @@ const MOOD: [src: string, alt: string, style: string][] = [
   ['/static/images/editorial-mood-runway.jpg', 'Áo khoác da bóng, chân váy ren và áo khoác đỏ rượu trên sàn diễn', 'Cổ điển'],
 ];
 
-/** How the recommendations work, in the shopper's words (the thesis: collaborative filtering + CLIP + Hybrid). */
-const STEPS: [title: string, text: string][] = [
-  ['Bạn khám phá', 'Mỗi lượt xem, yêu thích, thêm vào giỏ hay mua giúp HỲ.MA hiểu gu của bạn hơn.'],
-  ['HỲ.MA tìm điểm chung', 'Lọc cộng tác tìm những người có gu giống bạn; CLIP đọc hình ảnh để tìm các thiết kế trông tương đồng.'],
-  ['Gợi ý dành riêng', 'Hybrid kết hợp hai nguồn, xếp hạng lại và ghi kèm lý do cho từng món trong trang Dành riêng cho bạn.'],
-];
+const STEPS = ['Bạn khám phá', 'HỲ.MA tìm điểm chung', 'Gợi ý dành riêng'];
 
 export function AboutPage() {
   const { categories } = useApp();
@@ -62,14 +57,13 @@ export function AboutPage() {
         <div className="container">
           {stats.map(([value, label]) => <div key={label}><b>{value}</b><span>{label}</span></div>)}
         </div>
-        <p className="container about-stats-note">Số thiết kế và danh mục lấy trực tiếp từ cửa hàng; đổi trả theo chính sách Giao hàng &amp; đổi trả.</p>
       </section>
 
       <section className="about-story container">
         <div className="about-story-photo"><Img src="/static/images/editorial-about-story.jpg" alt="Người mẫu váy đen thắt đai dựa tường đá cổ trong nắng chiều" sizes="(max-width: 900px) 100vw, 40vw" /></div>
         <div className="about-story-copy">
           <span className="small-label">Câu chuyện</span>
-          <h2>Mặc điều bạn yêu, yêu điều bạn mặc</h2>
+          <h2 className="editorial-section-title">Mặc điều bạn <em>yêu</em>, yêu điều bạn mặc</h2>
           <p>HỲ.MA ra đời từ một câu hỏi đơn giản: vì sao mua sắm trực tuyến lại khó tìm đúng món hợp với mình đến vậy? Hàng nghìn sản phẩm, nhưng ít khi có một nơi hiểu bạn thích gì.</p>
           <p>Chúng mình chọn làm ít nhưng kỹ: một tủ đồ nữ gọn gàng theo từng nhóm áo, quần, đầm váy và phụ kiện; nhiều kiểu dáng có sẵn vài màu để bạn chọn; mỗi bộ phối ở mục Phối đồ có thể mua trọn trong một lần.</p>
           <p>Phần còn lại là công nghệ: gợi ý cá nhân hóa và tìm kiếm bằng hình ảnh, để bạn đi từ cảm hứng đến món đồ chỉ trong vài lần chạm.</p>
@@ -79,8 +73,8 @@ export function AboutPage() {
       <section className="about-mood container" aria-labelledby="about-mood-title">
         <div className="about-mood-head">
           <span className="small-label">Tinh thần HỲ.MA</span>
-          <h2 id="about-mood-title">Ba cách mặc, một tinh thần</h2>
-          <p>Ảnh minh họa tinh thần thương hiệu, không phải sản phẩm đang bán. Bấm vào từng ảnh để xem các thiết kế cùng phong cách.</p>
+          <h2 id="about-mood-title" className="editorial-section-title">Ba <em>cách</em> mặc, một tinh thần</h2>
+          <p>Ảnh minh họa</p>
         </div>
         <div className="about-mood-grid">
           {MOOD.map(([src, alt, style]) => (
@@ -94,7 +88,7 @@ export function AboutPage() {
 
       <section className="about-values container" aria-labelledby="about-values-title">
         <span className="small-label">Điều HỲ.MA tin</span>
-        <h2 id="about-values-title">Bốn điều chúng mình giữ</h2>
+        <h2 id="about-values-title" className="editorial-section-title">Bốn <em>điều</em> chúng mình giữ</h2>
         <ol>
           {VALUES.map(([title, text], i) => <li key={title}><span className="about-index">{String(i + 1).padStart(2, '0')}</span><h3>{title}</h3><p>{text}</p></li>)}
         </ol>
@@ -104,11 +98,10 @@ export function AboutPage() {
         <div className="container">
           <div className="about-ai-head">
             <span className="small-label">HỲ.MA AI</span>
-            <h2 id="about-ai-title">Gợi ý hiểu gu của bạn</h2>
-            <p>Hệ gợi ý của HỲ.MA kết hợp hành vi mua sắm và hình ảnh sản phẩm. Khi bạn chưa có lịch sử, HỲ.MA nói rõ điều đó và bắt đầu từ sở thích bạn chọn.</p>
+            <h2 id="about-ai-title" className="editorial-section-title">Gợi ý <em>hiểu</em> gu của bạn</h2>
           </div>
           <ol className="about-steps">
-            {STEPS.map(([title, text], i) => <li key={title}><span className="about-index">{String(i + 1).padStart(2, '0')}</span><h3>{title}</h3><p>{text}</p></li>)}
+            {STEPS.map((title, i) => <li key={title}><span className="about-index">{String(i + 1).padStart(2, '0')}</span><h3>{title}</h3></li>)}
           </ol>
           <div className="about-actions">
             <A href="/danh-rieng-cho-ban" className="button primary">Xem gợi ý dành cho bạn <Icon name="arrow" /></A>
@@ -120,7 +113,7 @@ export function AboutPage() {
       <section className="about-stores container" aria-labelledby="about-stores-title">
         <div>
           <span className="small-label">Ghé thăm HỲ.MA</span>
-          <h2 id="about-stores-title">Hệ thống cửa hàng</h2>
+          <h2 id="about-stores-title" className="editorial-section-title">Hệ thống <em>cửa</em> hàng</h2>
           <p>Ghé thử trực tiếp và nhận tư vấn phối đồ tại cửa hàng gần bạn.</p>
           <A href="/lien-he" className="underlined">Liên hệ & giờ mở cửa <Icon name="arrow" /></A>
         </div>

@@ -6,7 +6,7 @@ import { useAsync } from '../../hooks/useAsync';
 import { usePageReady } from '../../hooks/usePageReady';
 import { REC_GLOSSARY } from '../../recGlossary';
 import type { Confidence, EvalResult, GlobalSplit, Leakage, Methodology, ShortHistory } from '../../types';
-import { AdminHead, downloadFile, Fold, methodLabels, Table, Tabs, type TabDef } from './adminUi';
+import { AdminHead, downloadFile, Fold, methodLabels, sortCell, Table, Tabs, type TabDef } from './adminUi';
 
 const STATUS: Record<string, [string, string]> = { ok: ['Đạt', 'completed'], warn: ['Cần chú ý', 'running'], error: ['Lỗi', 'failed'], info: ['Thông tin', ''] };
 const ORDER = ['collaborative', 'als', 'ease', 'rp3beta', 'clip', 'hybrid', 'popular'];
@@ -20,10 +20,10 @@ export function ByKTable({ r, only }: { r: EvalResult; only?: string[] }) {
   const rows = r.results.filter(v => v.by_k && (!only || only.includes(v.model_name)));
   if (!rows.length) return <p className="form-hint">Lần chạy này được tạo trước khi có bảng nhiều K. Chạy lại đánh giá để có số liệu.</p>;
   const best = (key: 'ndcg_at_k' | 'hit_rate_at_k', k: string) => Math.max(...rows.map(v => v.by_k![k][key]));
-  const cell = (value: number, top: number) => <span className={value === top ? 'eval-best' : undefined}>{pct(value)}{value === top && <span className="visually-hidden"> (cao nhất)</span>}</span>;
+  const cell = (value: number, top: number) => sortCell(value, <span className={value === top ? 'eval-best' : undefined}>{pct(value)}{value === top && <span className="visually-hidden"> (cao nhất)</span>}</span>);
   return (
     <Table headers={['Phương pháp', ...KS.map(k => `NDCG@${k}`), ...KS.map(k => `Hit Rate@${k}`)]} rows={rows.map(v => [
-      label(v.model_name),
+      sortCell(label(v.model_name)),
       ...KS.map(k => cell(v.by_k![k].ndcg_at_k, best('ndcg_at_k', k))),
       ...KS.map(k => cell(v.by_k![k].hit_rate_at_k, best('hit_rate_at_k', k))),
     ])} />
@@ -48,7 +48,7 @@ function PairTable({ c }: { c: Confidence }) {
     <div className="method-text-table">
       {/* The pair is named in the first column, so the verdict is short; only a clear difference gets colour, as text, not a pill. */}
       <Table cards headers={['So sánh', 'Chênh lệch NDCG (điểm %)', 'Khoảng tin cậy 95%', 'Người dùng: hơn / kém / bằng', 'Kết luận']} rows={c.pairs.map(p => [
-        `${short(p.a)} − ${short(p.b)}`, signed(p.diff), `${signed(p.ci[0])} đến ${signed(p.ci[1])}`, `${p.wins} / ${p.losses} / ${p.ties}`,
+        sortCell(`${short(p.a)} − ${short(p.b)}`), sortCell(p.diff, signed(p.diff)), `${signed(p.ci[0])} đến ${signed(p.ci[1])}`, `${p.wins} / ${p.losses} / ${p.ties}`,
         p.significant ? <span className={`pair-verdict ${p.diff > 0 ? 'is-up' : 'is-down'}`}>{p.diff > 0 ? 'Cao hơn rõ ràng' : 'Thấp hơn rõ ràng'}</span> : 'Chưa phân biệt được',
       ])} />
     </div>
@@ -69,7 +69,9 @@ export function GlobalSplitPanel({ r }: { r: EvalResult }) {
   return (
     <>
       <p>{g.note} Mốc: {formatDate(g.cutoff)} · {g.users} người dùng · {g.train_interactions} tương tác train.</p>
-      <Table headers={['Phương pháp', `NDCG@${g.k}`, `Hit Rate@${g.k}`]} rows={methods.map(m => [label(m), pct(g.methods[m].ndcg_at_k), pct(g.methods[m].hit_rate_at_k)])} />
+      <Table headers={['Phương pháp', `NDCG@${g.k}`, `Hit Rate@${g.k}`]} rows={methods.map(m => [
+        sortCell(label(m)), sortCell(g.methods[m].ndcg_at_k, pct(g.methods[m].ndcg_at_k)), sortCell(g.methods[m].hit_rate_at_k, pct(g.methods[m].hit_rate_at_k)),
+      ])} />
       <h3 className="method-subhead">So sánh theo cặp trên cách tách này</h3>
       <PairTable c={g.confidence} />
       <p><b>Đọc kết quả:</b> {flipped.length ? `Chiều chênh lệch đổi ở: ${flipped.map(pairName).join(', ')}. ` : 'Chiều của mọi chênh lệch giữ nguyên so với lần chạy chính. '}
@@ -87,7 +89,8 @@ export function ConfidencePanel({ r }: { r: EvalResult }) {
     <>
       <p>{c.method}</p>
       <Table headers={['Phương pháp', `NDCG@${c.k}`, 'Khoảng tin cậy 95%', `Hit Rate@${c.k}`, 'Khoảng tin cậy 95%']} rows={rows.map(({ m, row }) => [
-        label(m), pct(row.ndcg_at_k), interval(c.per_method[m].ndcg_at_k), pct(row.hit_rate_at_k), interval(c.per_method[m].hit_rate_at_k),
+        sortCell(label(m)), sortCell(row.ndcg_at_k, pct(row.ndcg_at_k)), interval(c.per_method[m].ndcg_at_k),
+        sortCell(row.hit_rate_at_k, pct(row.hit_rate_at_k)), interval(c.per_method[m].hit_rate_at_k),
       ])} />
       <h3 className="method-subhead">So sánh theo cặp (cùng người dùng)</h3>
       <PairTable c={c} />
@@ -126,9 +129,9 @@ export function ShortHistoryTable({ sh }: { sh: ShortHistory }) {
       <p className="form-hint">NDCG@{sh.k} của từng phương pháp khi chỉ giữ n món gần nhất của mỗi người</p>
       <Table headers={['Lịch sử giữ lại', 'Người dùng', ...methods.map(m => label(m).replace(/ \(.*\)$/, ''))]} rows={sh.rows.map(row => {
         const top = Math.max(...methods.map(m => row.methods[m]?.ndcg_at_k ?? -1));
-        return [`${row.n} món gần nhất`, row.users, ...methods.map(m => {
+        return [sortCell(row.n, `${row.n} món gần nhất`), sortCell(row.users), ...methods.map(m => {
           const value = row.methods[m]?.ndcg_at_k;
-          return value === undefined ? '—' : <span className={value === top ? 'eval-best' : undefined}>{pct(value)}{value === top && <span className="visually-hidden"> (cao nhất)</span>}</span>;
+          return sortCell(value, value === undefined ? '—' : <span className={value === top ? 'eval-best' : undefined}>{pct(value)}{value === top && <span className="visually-hidden"> (cao nhất)</span>}</span>);
         })];
       })} />
       {readings.length > 0 && <p><b>Đọc kết quả:</b> {readings.join('; ')}.</p>}
@@ -186,7 +189,7 @@ const OWN_CONTENT: Record<string, (d: Methodology) => ReactNode> = {
       <article className="admin-panel">
         <h2>Định nghĩa thống nhất</h2>
         <p>Cửa hàng, trang quản trị, nhật ký và bản xuất đều dùng đúng các định nghĩa này. Tìm bằng ảnh là truy hồi theo nội dung bằng CLIP, không gọi là Hybrid.</p>
-        <div className="method-text-table is-prose"><Table cards headers={['Khái niệm', 'Đầu vào', 'Đầu ra / ý nghĩa', 'Hiển thị ở']} rows={REC_GLOSSARY.map(g => [<b>{g.name}</b>, g.input, g.output, g.where])} /></div>
+        <div className="method-text-table is-prose"><Table cards headers={['Khái niệm', 'Đầu vào', 'Đầu ra / ý nghĩa', 'Hiển thị ở']} rows={REC_GLOSSARY.map(g => [sortCell(g.name, <b>{g.name}</b>), g.input, g.output, g.where])} /></div>
       </article>
       <article className="admin-panel">
         <h2>Pipeline offline</h2>
@@ -219,7 +222,7 @@ const OWN_CONTENT: Record<string, (d: Methodology) => ReactNode> = {
       <article className="admin-panel">
         <h2>Mã lý do gợi ý</h2>
         <p>Mỗi sản phẩm trong API gợi ý mang <code>reason_code</code> đặt theo tín hiệu thực sự xếp hạng nó. Khách chỉ thấy câu lý do; không thấy điểm thô, người dùng khác hay việc người khác đã mua gì.</p>
-        <div className="method-text-table is-prose"><Table cards headers={['Mã', 'Tên hiển thị', 'Khi nào', 'Xuất hiện ở']} rows={Object.entries(d.reasons).map(([code, v]) => [<code>{code}</code>, v.label, v.rule, v.where])} /></div>
+        <div className="method-text-table is-prose"><Table cards headers={['Mã', 'Tên hiển thị', 'Khi nào', 'Xuất hiện ở']} rows={Object.entries(d.reasons).map(([code, v]) => [sortCell(code, <code>{code}</code>), sortCell(v.label), v.rule, v.where])} /></div>
       </article>
       <article className="admin-panel">
         <h2>Hạn chế cần nêu</h2>
@@ -276,7 +279,7 @@ export function MethodologySection() {
   const e = data.evaluation;
   return (
     <>
-      <AdminHead title="Phương pháp & bằng chứng" description="Hệ gợi ý đúng như đang chạy, mọi giá trị đọc từ dữ liệu, cấu hình và code hiện tại (không nhập tay), để trích dẫn trong luận văn"
+      <AdminHead title="Phương pháp & bằng chứng"
         action={<div className="admin-head-actions">
           <button className="button outline small" onClick={() => downloadFile(`hyma-phuong-phap-${s.version}.md`, methodologyMarkdown(data), 'text/markdown')}>Tải Markdown</button>
           <button className="button outline small" onClick={() => downloadFile(`hyma-phuong-phap-${s.version}.json`, JSON.stringify({ glossary: REC_GLOSSARY, ...data }, null, 2), 'application/json')}>Tải JSON</button>

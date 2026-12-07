@@ -30,6 +30,7 @@ Kế hoạch triển khai trước khi code. Đây là **quy ước của dự �
 
 | Plan | Status |
 | --- | --- |
+| [2026-12-06-assistant-conversation.md](2026-12-06-assistant-conversation.md) | done |
 | [2026-10-25-auth-redesign.md](2026-10-25-auth-redesign.md) | done |
 | [2026-10-26-modernization.md](2026-10-26-modernization.md) | done |
 | [2026-11-02-postgresql-migration.md](2026-11-02-postgresql-migration.md) | done (pytest PG chờ đổi chủ schema `hyma_test`) |
@@ -54,4 +55,8 @@ Kế hoạch triển khai trước khi code. Đây là **quy ước của dự �
 | [2026-12-05-admin-l5-roles.md](2026-12-05-admin-l5-roles.md) | done |
 | [2026-12-05-admin-settings-reconciliation.md](2026-12-05-admin-settings-reconciliation.md) | done |
 | [2026-12-05-admin-l6-suppliers-menu-pages.md](2026-12-05-admin-l6-suppliers-menu-pages.md) | done |
-| [2026-12-05-change-email.md](2026-12-05-change-email.md) | draft (chờ duyệt) |
+| [2026-12-05-change-email.md](2026-12-05-change-email.md) | done |
+| [2026-12-05-session-list.md](2026-12-05-session-list.md) | done |
+| [2026-12-05-assistant-claude-api.md](2026-12-05-assistant-claude-api.md) | done (chưa thử với khóa thật) |
+| [2026-12-05-multi-process.md](2026-12-05-multi-process.md) | draft (chỉ đánh giá) |
+| [2026-12-07-two-roles-compact.md](2026-12-07-two-roles-compact.md) | draft (chờ chốt D1–D7) |

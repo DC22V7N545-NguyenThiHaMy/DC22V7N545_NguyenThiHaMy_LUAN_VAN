@@ -87,12 +87,19 @@ def use_case(view):
     return (f'<ellipse cx="{cx + 4}" cy="{cy + 4}" rx="{w / 2}" ry="{h / 2}" fill="{SHADOW}"/>'
             f'<ellipse cx="{cx}" cy="{cy}" rx="{w / 2}" ry="{h / 2}" fill="#ffffff" stroke="#000"/>' + text_block(wrap(view['_name'], w * 0.72), cx, cy))
 
-def edge(view, views):
+def edge_points(view, views):
     tail, head = views[view['tail']['$ref']], views[view['head']['$ref']]
-    start, end = clip(tail, centre(head)), clip(head, centre(tail))
+    turns = [tuple(map(float, pair.split(':'))) for pair in view['points'].split(';')[1:-1]]
+    return [clip(tail, turns[0] if turns else centre(head)), *turns,
+            clip(head, turns[-1] if turns else centre(tail))]
+
+def edge(view, views):
+    points = edge_points(view, views)
+    start, end = points[0], points[-1]
     kind = view['_type']
     if kind == 'UMLAssociationView':
-        return f'<line x1="{start[0]:.1f}" y1="{start[1]:.1f}" x2="{end[0]:.1f}" y2="{end[1]:.1f}" stroke="#000"/>'
+        coords = ' '.join(f'{x:.1f},{y:.1f}' for x, y in points)
+        return f'<polyline points="{coords}" fill="none" stroke="#000"/>'
     if kind == 'UMLGeneralizationView':
         return f'<line x1="{start[0]:.1f}" y1="{start[1]:.1f}" x2="{end[0]:.1f}" y2="{end[1]:.1f}" stroke="#000" marker-end="url(#triangle)"/>'
     # «include» / «extend»: dotted line, open arrow at the target, the stereotype on the middle of its own line with a white
@@ -107,14 +114,15 @@ problems = []
 def crossings(view, views, diagram):
     """Use cases (other than its two ends) that a relationship line passes through, sampled along the line."""
     tail, head = views[view['tail']['$ref']], views[view['head']['$ref']]
-    start, end = clip(tail, centre(head)), clip(head, centre(tail))
+    points = edge_points(view, views)
     hit = []
     for other in diagram['ownedViews']:
         if other['_type'] != 'UMLUseCaseView' or other is tail or other is head:
             continue
         cx, cy = centre(other)
         a, b = other['width'] / 2, other['height'] / 2
-        if any(((start[0] + (end[0] - start[0]) * i / 200 - cx) / a) ** 2 + ((start[1] + (end[1] - start[1]) * i / 200 - cy) / b) ** 2 < 1 for i in range(201)):
+        if any(((start[0] + (end[0] - start[0]) * i / 200 - cx) / a) ** 2 + ((start[1] + (end[1] - start[1]) * i / 200 - cy) / b) ** 2 < 1
+               for start, end in zip(points, points[1:]) for i in range(201)):
             hit.append(other['_name'])
     return hit
 

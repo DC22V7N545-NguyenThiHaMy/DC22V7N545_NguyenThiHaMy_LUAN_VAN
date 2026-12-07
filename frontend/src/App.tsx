@@ -9,7 +9,7 @@ import { PageLoading } from './components/common';
 
 // Only the home page is in the first bundle; every other page is its own chunk, fetched when it is opened (and the
 // likely next ones are fetched in the background once the first page is idle, see warmPages). The admin is a third of
-// the code and only staff open it.
+// the code and only administrators open it.
 const named = <K extends string>(load: () => Promise<Record<K, React.ComponentType>>, name: K) => lazy(() => load().then(m => ({ default: m[name] })));
 const loadAccount = () => import('./pages/Account');
 const loadCart = () => import('./pages/Cart');

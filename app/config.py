@@ -48,6 +48,11 @@ class Settings(BaseSettings):
     payment_timeout_minutes: int = 30
     # AI endpoints that run CLIP on the CPU (image and text search): requests per minute per client address.
     ai_rate_limit_per_minute: int = 30
+    # NVIDIA takes precedence when a key is set; Gemini is optional when NVIDIA is unconfigured.
+    nvidia_api_key: str = ''
+    nvidia_model: str = 'nvidia/ising-calibration-1.5-31b'
+    gemini_api_key: str = ''
+    gemini_model: str = 'gemini-3.5-flash-lite'
 
     @property
     def cors_origin_list(self):

@@ -2,11 +2,9 @@
 
 Run from the repository root:  .venv\\Scripts\\python.exe docs/uml/build_architecture.py
 KT01 is a UML component diagram (Hình 3.1), KT02 a UML deployment diagram (Hình 3.2). Positions are given by hand so no
-line crosses another; render_architecture.py draws the PNGs from this file.
-Checked against the code on 12/11/2026: app/main.py (four routers auth/api/admin/storefront, lifespan threads for the CLIP
-warm-up and the unpaid-order sweep, CSRF/security middleware, /static mount, react.html), app/routes/admin.py (ModelRun
-thread + _job_lock), app/routes/api.py (also queries models directly), app/services (18 modules incl. mailer, payos, vietqr,
-OAuth), app/ai/image_search.py and semantic_search.py (CLIP inside a request), start.ps1 (port 8010), .env.example (5432/hyma).
+line crosses another. The PNGs are exported by StarUML (README); render_architecture.py is only a preview.
+Sources: app/main.py, app/routes, app/services/auth.py, app/services/permissions.py, app/services/assistant*.py,
+start.ps1 and .env.example. PostgreSQL hosts the local hyma database.
 """
 import json
 import math
@@ -14,12 +12,13 @@ from pathlib import Path
 
 from PIL import ImageFont
 
-from build_usecase import STYLE, classifier_view, edge_label, general_edge, new_id, ref
+from build_usecase import STYLE, classifier_view, edge_label, general_edge, label_polar, new_id, ref
 
 OUT = Path(__file__).with_name('HYMA-Architecture.mdj')
 BOLD = ImageFont.truetype('C:/Windows/Fonts/arialbd.ttf', 13)
+REGULAR = ImageFont.truetype('C:/Windows/Fonts/arial.ttf', 13)  # edge labels
 LINE_H = 15
-TEXT_PAD, NODE_PAD = 46, 44  # text keeps clear of the icon in the top-right corner (and of a node's 3D side)
+TEXT_PAD, NODE_PAD = 24, 44  # name width StarUML leaves beside the component icon (measured: 17–30 px), and beside a node's 3D side
 
 def wrap(text, limit):
     lines, current = [], ''
@@ -34,7 +33,8 @@ def wrap(text, limit):
 
 def height(kind, name, width):
     lines = len(wrap(name, width - (NODE_PAD if kind == 'UMLNodeView' else TEXT_PAD)))
-    return {'UMLComponentView': 22, 'UMLArtifactView': 20}.get(kind, 24) + lines * LINE_H
+    # StarUML never draws a component lower than 45 px or an artifact lower than 38 px (read from its SVG export).
+    return max({'UMLComponentView': 45, 'UMLArtifactView': 38}.get(kind, 0), {'UMLComponentView': 22, 'UMLArtifactView': 20}.get(kind, 24) + lines * LINE_H)
 
 class Diagram:
     def __init__(self, builder, kind, name):
@@ -75,14 +75,17 @@ class Diagram:
                 view[field] = ref(part)
         view['lineStyle'] = 0
         view['showVisibility'] = False  # otherwise StarUML writes the label as "+HTTP" (public visibility mark)
-        view['points'] = ';'.join(f'{x:.0f}:{y:.0f}' for x, y in points)
+        points = [(round(x), round(y)) for x, y in points]
+        view['points'] = ';'.join(f'{x}:{y}' for x, y in points)
         if name:
-            # Where the label sits: given (centre x, baseline y), else the middle of the longest segment.
-            lx, ly = label or max(((a[0] + b[0]) / 2, (a[1] + b[1]) / 2 - 6) for a, b in zip(points, points[1:]))
-            width = BOLD.getlength(name)
+            # StarUML ignores a stored label position: it puts the label's centre at (alpha, distance) from the middle of
+            # the edge (EdgeParasiticView.arrange). Solve for those two so the label lands at `label`, its centre.
+            alpha, distance = label_polar(points, label)
+            width = REGULAR.getlength(name)
             name_label = next(item for item in view['subViews'] if item['_id'] == view['nameLabel']['$ref'])
-            name_label.update(text=name, left=round(lx - width / 2), top=round(ly - 11), width=round(width), height=13)
+            name_label.update(text=name, alpha=alpha, distance=distance, left=round(label[0] - width / 2), top=round(label[1] - 7), width=round(width), height=13)
         self.diagram['ownedViews'].append(view)
+        return view
 
 class Builder:
     def __init__(self):
@@ -115,61 +118,74 @@ def mid_y(view):
     return view['top'] + view['height'] / 2
 
 def components(builder):
-    """KT01 — Hình 3.1: every arrow is a «use» dependency (dashed, open head) from the part that calls to the part it calls."""
+    """KT01 — Hình 3.1: every arrow is a «use» dependency (dashed, open head) from the part that calls to the part it calls.
+    main.py runs the lifespan (starts the two background threads) and the origin-check middleware; routes start the AI jobs
+    (admin.py, run_task); the shopping assistant is a service (app/services/assistant*.py) and calls the LLM from there."""
     d = Diagram(builder, 'UMLComponentDiagram', 'KT01 Sơ đồ thành phần của hệ thống HỲ.MA')
     C = 'UMLComponentView'
-    A, B, K = 110, 330, 550  # column centres: services / repositories / ai
-    ui = d.box('ui', C, 'Giao diện React', 230, 20, 260)
-    d.box('files', C, 'Tệp tĩnh', 565, 20, 170)
-    app_top = bottom(ui) + 40
-    app = d.box('app', C, 'Ứng dụng FastAPI', 330, app_top, 670, h=100)  # height fixed below
-    mw = d.box('mw', C, 'main.py', 330, app_top + 44, 440, inside='app')
-    routes = d.box('routes', C, 'Lớp định tuyến (routes)',
-                   330, bottom(mw) + 40, 620, inside='app')
-    row3 = bottom(routes) + 40
-    sweep = d.box('sweep', C, 'Luồng hủy đơn', 140, row3, 140, inside='app')
-    jobs = d.box('jobs', C, 'Luồng tác vụ AI', K, row3, 190, inside='app')
-    row4 = max(bottom(sweep), bottom(jobs)) + 40
-    services = d.box('services', C, 'Nghiệp vụ (services)', A, row4, 190, inside='app')
-    repos = d.box('repos', C, 'Truy vấn danh mục (repositories)', B, row4, 190, inside='app')
-    ai = d.box('ai', C, 'Mô-đun gợi ý (ai)', K, row4, 190, inside='app')
+    S, B, K = 170, 450, 730  # column centres: services / repositories / ai
+    ui = d.box('ui', C, 'Giao diện React', 300, 20, 260)
+    files = d.box('files', C, 'Tệp tĩnh (app/static)', 730, 20, 220)
+    app_top = bottom(ui) + 50
+    app = d.box('app', C, 'Ứng dụng FastAPI', 450, app_top, 860, h=100)  # height fixed below
+    mw = d.box('mw', C, 'main.py · khởi động và middleware kiểm tra nguồn gốc', 450, app_top + 44, 500, inside='app')
+    row2 = bottom(mw) + 46
+    sweep = d.box('sweep', C, 'Luồng hủy đơn quá hạn', 105, row2, 130, inside='app')
+    routes = d.box('routes', C, 'Routes (auth, api, admin, storefront) · cookie hyma_session · current_user / staff_user · quyền theo route',
+                   450, row2, 480, inside='app')
+    warm = d.box('warm', C, 'Luồng nạp sẵn CLIP', 805, row2, 110, inside='app')
+    h2 = max(sweep['height'], routes['height'], warm['height'])
+    for view in (sweep, routes, warm):
+        view['height'] = h2
+    jobs = d.box('jobs', C, 'Luồng tác vụ AI', 600, bottom(routes) + 40, 130, inside='app')
+    row4 = bottom(jobs) + 40
+    services = d.box('services', C, 'Nghiệp vụ (services), gồm trợ lý mua sắm', S, row4, 180, inside='app')
+    repos = d.box('repos', C, 'Truy vấn danh mục (repositories)', B, row4, 220, inside='app')
+    ai = d.box('ai', C, 'Mô-đun gợi ý (ai)', K, row4, 260, inside='app')
     h4 = max(services['height'], repos['height'], ai['height'])
     for view in (services, repos, ai):
         view['height'] = h4
-    models = d.box('models', C, 'Mô hình dữ liệu (models)', B, row4 + h4 + 50, 260, inside='app')
-    app['height'] = bottom(models) + 25 - app['top']
-    row6 = bottom(app) + 45
-    ext = d.box('ext', C, 'Dịch vụ bên ngoài', A, row6, 190)
-    db = d.box('db', 'UMLArtifactView', 'PostgreSQL 17', B, row6, 220)
-    npz = d.box('npz', 'UMLArtifactView', 'Tệp vector CLIP', 575, row6, 190)
+    models = d.box('models', C, 'Mô hình dữ liệu (models)', B, row4 + h4 + 56, 380, inside='app')
+    app['height'] = bottom(models) + 26 - app['top']
+    row6 = bottom(app) + 56
+    ext = d.box('ext', C, 'Dịch vụ bên ngoài (SMTP, OAuth, payOS, LLM)', S, row6, 260)
+    db = d.box('db', 'UMLArtifactView', 'PostgreSQL 17 · CSDL hyma', B, row6, 220)
+    npz = d.box('npz', 'UMLArtifactView', 'Tệp vector CLIP (.npz)', K, row6, 220)
 
-    d.edge('ui', 'mw', [(140, bottom(ui)), (140, mw['top'])], 'HTTP', label=(146 + BOLD.getlength('HTTP') / 2, bottom(ui) + 18))
-    d.edge('mw', 'files', [(right(mw), mid_y(mw)), (600, mid_y(mw)), (600, bottom(d.views['files']))], 'phục vụ', label=(606 + BOLD.getlength('phục vụ') / 2, bottom(d.views['files']) + 18))
-    d.edge('mw', 'routes', [(330, bottom(mw)), (330, routes['top'])])
-    d.edge('routes', 'services', [(60, bottom(routes)), (60, services['top'])])
-    d.edge('routes', 'repos', [(330, bottom(routes)), (330, repos['top'])])
-    d.edge('routes', 'jobs', [(K, bottom(routes)), (K, jobs['top'])], 'khởi chạy', label=(K + 6 + BOLD.getlength('khởi chạy') / 2, bottom(routes) + 18))
-    d.edge('routes', 'models', [(220, bottom(routes)), (220, models['top'])], 'truy vấn', label=(226 + BOLD.getlength('truy vấn') / 2, models['top'] - 14))
-    d.edge('sweep', 'services', [(140, bottom(sweep)), (140, services['top'])])
-    d.edge('jobs', 'ai', [(K, bottom(jobs)), (K, ai['top'])])
-    d.edge('services', 'models', [(170, bottom(services)), (170, mid_y(models)), (models['left'], mid_y(models))])
+    mid = mid_y(mw)
+    d.edge('ui', 'mw', [(300, bottom(ui)), (300, mw['top'])], 'HTTP', label=(300 + 8 + REGULAR.getlength('HTTP') / 2, bottom(ui) + 22))
+    d.edge('mw', 'files', [(680, mw['top']), (680, bottom(files))], 'phục vụ', label=(680 + 8 + REGULAR.getlength('phục vụ') / 2, bottom(files) + 22))
+    d.edge('mw', 'routes', [(450, bottom(mw)), (450, routes['top'])])
+    d.edge('mw', 'sweep', [(mw['left'], mid), (105, mid), (105, sweep['top'])], 'khởi chạy', label=((mw['left'] + 105) / 2 + 4, mid - 11))
+    d.edge('mw', 'warm', [(right(mw), mid), (805, mid), (805, warm['top'])], 'khởi chạy', label=((right(mw) + 805) / 2 - 4, mid - 11))
+    d.edge('routes', 'services', [(250, bottom(routes)), (250, services['top'])])
+    d.edge('sweep', 'services', [(105, bottom(sweep)), (105, services['top'])])
+    d.edge('routes', 'models', [(320, bottom(routes)), (320, models['top'])], 'truy vấn',
+           label=(320 - 8 - REGULAR.getlength('truy vấn') / 2, (bottom(services) + models['top']) / 2))
+    d.edge('routes', 'repos', [(450, bottom(routes)), (450, repos['top'])])
+    d.edge('routes', 'jobs', [(620, bottom(routes)), (620, jobs['top'])], 'khởi chạy', label=(620 - 8 - REGULAR.getlength('khởi chạy') / 2, bottom(routes) + 20))
+    d.edge('jobs', 'ai', [(620, bottom(jobs)), (620, ai['top'])])
+    d.edge('routes', 'ai', [(675, bottom(routes)), (675, ai['top'])])
+    d.edge('warm', 'ai', [(805, bottom(warm)), (805, ai['top'])])
+    d.edge('services', 'models', [(230, bottom(services)), (230, mid_y(models)), (models['left'], mid_y(models))])
     d.edge('repos', 'models', [(B, bottom(repos)), (B, models['top'])])
-    d.edge('ai', 'models', [(500, bottom(ai)), (500, mid_y(models)), (right(models), mid_y(models))])
-    d.edge('services', 'ext', [(A - 50, bottom(services)), (A - 50, ext['top'])], '', label=None)
-    d.edge('models', 'db', [(B, bottom(models)), (B, db['top'])], 'SQLAlchemy', label=(B + 6 + BOLD.getlength('SQLAlchemy') / 2, db['top'] - 14))
-    d.edge('ai', 'npz', [(600, bottom(ai)), (600, npz['top'])], 'đọc/ghi', label=(606 + BOLD.getlength('đọc/ghi') / 2, npz['top'] - 14))
+    d.edge('ai', 'models', [(670, bottom(ai)), (670, mid_y(models)), (right(models), mid_y(models))])
+    d.edge('services', 'ext', [(100, bottom(services)), (100, ext['top'])])
+    d.edge('models', 'db', [(B, bottom(models)), (B, db['top'])], 'SQLAlchemy', label=(B + 8 + REGULAR.getlength('SQLAlchemy') / 2, bottom(app) + 28))
+    d.edge('ai', 'npz', [(800, bottom(ai)), (800, npz['top'])], 'đọc/ghi', label=(800 + 8 + REGULAR.getlength('đọc/ghi') / 2, bottom(app) + 28))
 
 def deployment(builder):
-    """KT02 — Hình 3.2: nodes (3D boxes) hold what runs in them; dashed arrows show what a node uses, solid lines are network links."""
+    """KT02 — Hình 3.2: nodes (3D boxes) hold what runs in them; dashed arrows show what a node uses, solid lines are network links.
+    One Uvicorn process runs the FastAPI application and its three background threads (main.py lifespan, admin.py run_task)."""
     d = Diagram(builder, 'UMLDeploymentDiagram', 'KT02 Sơ đồ triển khai cục bộ của HỲ.MA')
     N, C, F = 'UMLNodeView', 'UMLComponentView', 'UMLArtifactView'
     U, R = 175, 545  # centres of the process column and the file column
     machine = d.box('machine', N, 'Máy Windows chạy cục bộ', 345, 20, 650, h=100)
 
-    def node(key, name, cx, top, width, inner_key, inner_kind, inner_name, inner_width):
+    def node(key, name, cx, top, width, inner_key, inner_kind, inner_name, inner_width, inside='machine'):
         """A node with one part inside, placed under the node's (possibly two-line) name."""
         title = len(wrap(name, width - NODE_PAD))
-        view = d.box(key, N, name, cx, top, width, h=100, inside='machine')
+        view = d.box(key, N, name, cx, top, width, h=100, inside=inside)
         inner = d.box(inner_key, inner_kind, inner_name, cx - 5, top + 10 + 12 + title * LINE_H + 6, inner_width, inside=key)
         view['height'] = bottom(inner) + 16 - top
         return view
@@ -180,37 +196,37 @@ def deployment(builder):
     top = bottom(vite) + 50
     uvicorn = d.box('uvicorn', N, 'Uvicorn (cổng 8010)', U, top, 250, h=100, inside='machine')
     y = top + 10 + 12 + LINE_H + 8
-    parts = [('app', 'Ứng dụng FastAPI'),
-             ('jobs', 'Luồng tác vụ AI'),
-             ('sweep', 'Luồng hủy đơn quá hạn'),
-             ('warm', 'Luồng nạp sẵn CLIP')]
-    for key, name in parts:
+    for key, name in (('app', 'Ứng dụng FastAPI'), ('jobs', 'Luồng tác vụ AI'), ('sweep', 'Luồng hủy đơn quá hạn'), ('warm', 'Luồng nạp sẵn CLIP')):
         view = d.box(key, C, name, U - 5, y, 214, inside='uvicorn')
         y = bottom(view) + 12
-    files, fy = [], top + 30
+    files, fy = [], top + 26
     for key, name in (('dist', 'Bản build React'), ('static', 'Tệp tĩnh và ảnh tải lên'),
-                      ('npz', 'Tệp vector CLIP'), ('hf', 'Mô hình CLIP ViT-B/32')):
+                      ('npz', 'Tệp vector CLIP (.npz)'), ('hf', 'Mô hình CLIP ViT-B/32')):
         view = d.box(key, F, name, R, fy, 200, inside='machine')
         files.append((key, view))
-        fy = bottom(view) + 26
-    exit_y = max(y + 4, bottom(files[-1][1]) + 30)
-    uvicorn['height'] = exit_y + 26 - top
+        fy = bottom(view) + 22
+    exit_y = max(y + 14, fy + 6)  # the line to the external services leaves below the last file
+    uvicorn['height'] = exit_y + 24 - top
     pg = node('pg', 'PostgreSQL 17', U, bottom(uvicorn) + 56, 230, 'hyma', F, 'CSDL hyma', 170)
     machine['height'] = bottom(pg) + 24 - machine['top']
-    external = d.box('external', N, 'Dịch vụ bên ngoài', R, bottom(machine) + 44, 230)
-    external['height'] += 12
+    external = d.box('external', N, 'Dịch vụ bên ngoài', R, bottom(machine) + 50, 270, h=100)
+    ey = external['top'] + 10 + 12 + LINE_H + 6
+    for key, name in (('smtp', 'Máy chủ SMTP'), ('oauth', 'Google / Facebook OAuth'), ('payos', 'payOS'), ('llm', 'LLM (Gemini hoặc NVIDIA)')):
+        view = d.box(key, C, name, R - 5, ey, 220, inside='external')
+        ey = bottom(view) + 10
+    external['height'] = ey + 6 - external['top']
 
     ux = right(uvicorn)
     d.edge('browser', 'uvicorn', [(U - 5, bottom(browser)), (U - 5, uvicorn['top'] + 10)], 'HTTP', kind='UMLCommunicationPath',
-           label=(U + 1 + BOLD.getlength('HTTP') / 2, bottom(browser) + 30))
-    d.edge('src', 'dist', [(R - 5, bottom(vite)), (R - 5, d.views['dist']['top'])], 'build', label=(R + 1 + BOLD.getlength('build') / 2, bottom(vite) + 30))
+           label=(U + 3 + REGULAR.getlength('HTTP') / 2, bottom(browser) + 25))
+    d.edge('src', 'dist', [(R - 5, bottom(vite)), (R - 5, d.views['dist']['top'])], 'build', label=(R + 3 + REGULAR.getlength('build') / 2, bottom(vite) + 25))
     for key, view in files:
         name = {'dist': 'phục vụ', 'static': 'phục vụ', 'npz': 'đọc/ghi', 'hf': 'nạp'}[key]
-        d.edge('uvicorn', key, [(ux, mid_y(view)), (view['left'], mid_y(view))], name, label=((ux + view['left']) / 2, mid_y(view) - 5))
+        d.edge('uvicorn', key, [(ux, mid_y(view)), (view['left'], mid_y(view))], name, label=((ux + view['left']) / 2, mid_y(view) - 11))
     d.edge('uvicorn', 'pg', [(U - 5, bottom(uvicorn)), (U - 5, pg['top'] + 10)], 'TCP 5432', kind='UMLCommunicationPath',
-           label=(U + 1 + BOLD.getlength('TCP 5432') / 2, bottom(uvicorn) + 32))
-    d.edge('uvicorn', 'external', [(ux, exit_y), (R, exit_y), (R, external['top'] + 10)], 'HTTPS', kind='UMLCommunicationPath',
-           label=(R - 6 - BOLD.getlength('HTTPS') / 2, bottom(machine) + 24))
+           label=(U + 3 + REGULAR.getlength('TCP 5432') / 2, bottom(uvicorn) + 28))
+    d.edge('uvicorn', 'external', [(ux, exit_y), (R + 60, exit_y), (R + 60, external['top'] + 10)], 'HTTPS, SMTP', kind='UMLCommunicationPath',
+           label=(R + 60 + 8 + REGULAR.getlength('HTTPS, SMTP') / 2, bottom(machine) + 25))
 
 def build():
     builder = Builder()

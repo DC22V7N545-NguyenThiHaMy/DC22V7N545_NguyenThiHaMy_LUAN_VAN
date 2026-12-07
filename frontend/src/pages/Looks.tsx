@@ -240,7 +240,7 @@ export default function Looks() {
               ))}
             </ol>
             <div className="lb-total"><span>Trọn bộ phối</span><b>{money(look.total)}</b></div>
-            <button type="button" className="lb-buy" disabled={!ready || busy} aria-busy={busy || undefined} onClick={() => void addLook()}>
+            <button type="button" className="lb-buy add-to-cart" disabled={!ready || busy} aria-busy={busy || undefined} onClick={() => void addLook()}>
               {busy ? 'ĐANG THÊM…' : look.items.length === 1 ? (ready ? 'THÊM VÀO GIỎ' : 'CHỌN SIZE') : ready ? `THÊM CẢ ${look.items.length} MÓN VÀO GIỎ` : `CHỌN SIZE CHO CẢ ${look.items.length} MÓN`}
             </button>
           </aside>

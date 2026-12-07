@@ -15,16 +15,20 @@ def test_lower_layers_never_import_routes():
     assert offenders == [], 'Lớp dưới import ngược lên routes: ' + ', '.join(offenders)
 
 
-def test_every_admin_route_declares_a_permission():
-    """Plan 2026-12-05-admin-l5-roles: each /api/admin route says which sidebar group (permission) may use it, so a new
-    endpoint cannot be forgotten. Without one, staff would be refused at run time (default deny); this test fails first."""
+def test_every_admin_route_requires_an_administrator_and_declares_its_group():
+    """Cover the admin router and any admin endpoints in the public routers."""
     from fastapi.routing import APIRoute
     from app.routes import admin, api, auth, storefront
+    from app.services.auth import admin_user
     from app.services.permissions import KEYS, declared
     # The routers themselves: FastAPI 0.159 wraps included routers, so app.routes does not list their routes.
     routes = [r for router in (admin.router, api.router, auth.router, storefront.router) for r in router.routes
               if isinstance(r, APIRoute) and r.path.startswith('/api/admin')]
     assert len(routes) > 90
+    def dependencies(node):
+        return {node.call}.union(*(dependencies(child) for child in node.dependencies))
+
+    assert all(admin_user in dependencies(r.dependant) for r in routes)
     missing = [f'{sorted(r.methods)} {r.path}' for r in routes if not declared(r)]
     assert not missing, missing
     assert all(set(declared(r)) <= set(KEYS) for r in routes)

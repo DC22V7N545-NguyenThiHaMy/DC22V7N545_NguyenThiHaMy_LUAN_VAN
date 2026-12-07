@@ -5,7 +5,7 @@ import { useApp } from '../../context';
 import { formatDate, num, percent } from '../../format';
 import { Icon } from '../../icons';
 import type { DatasetInfo, ImportReport } from '../../types';
-import { AdminHead, Table } from './adminUi';
+import { AdminHead, sortCell, Table } from './adminUi';
 import { useSection } from './hooks';
 import { Tabs } from './adminUi';
 
@@ -16,7 +16,7 @@ export function DatasetSection() {
   if (!d) return <SectionLoading />;
   return (
     <>
-      <AdminHead title="Dữ liệu" description="Nguồn dữ liệu, tình trạng ảnh và cách nhập sản phẩm từ file CSV" />
+      <AdminHead title="Dữ liệu" />
       <div className="admin-metrics">
         {([['Sản phẩm', d.products], ['Ảnh hợp lệ', d.valid_images], ['Tài khoản mô phỏng', d.simulated_users], ['Tương tác mô phỏng', d.simulated_interactions]] as [string, number][]).map(([label, value]) => (
           <article className="metric-card" key={label}><span className="small-label">{label}</span><strong>{num(value)}</strong></article>
@@ -31,21 +31,18 @@ export function DatasetSection() {
           {([['image', 'Ảnh gốc'], ['description', 'Mô tả'], ['material', 'Chất liệu'], ['clip_text', 'Văn bản riêng cho CLIP'], ['variants_in_stock', 'Không còn size nào trong kho']] as const).map(([key, label]) => (
             <div className="ai-status-line" key={key}><span>{label}</span><b className={d.quality.missing[key] ? 'is-warn' : ''}>{num(d.quality.missing[key])} / {num(d.products)}</b></div>
           ))}
-          <p className="form-hint">Thiếu “Văn bản riêng cho CLIP” không phải lỗi: CLIP dùng tên, mô tả, màu, chất liệu và phong cách thay thế.</p>
         </article>
         <article className="admin-panel"><h2>Độ mới dữ liệu</h2>
           {([['Sản phẩm thêm gần nhất', d.quality.latest_product], ['Tương tác gần nhất', d.quality.latest_interaction], ['Tương tác thật gần nhất', d.quality.latest_real_interaction], ['Đặc trưng CLIP cập nhật', d.quality.latest_embedding]] as const).map(([label, value]) => (
             <div className="ai-status-line" key={label}><span>{label}</span><b>{value ? formatDate(value) : 'Chưa có'}</b></div>
           ))}
           <div className="ai-status-line"><span>Phiên bản lược đồ dữ liệu</span><b>{d.quality.schema_version || '—'}</b></div>
-          <p className="form-hint">Dữ liệu mô phỏng và dữ liệu thật được tách bằng cột <code>simulated</code>; mọi số liệu mô phỏng có nhãn riêng.</p>
         </article>
       </div>
       <article className="admin-panel">
         <h2>Nguồn dữ liệu</h2>
         <p>{d.source}</p>
-        {/* The counts already sit in the cards at the top; only what they do not say stays here. */}
-        <p className="dataset-note">Ảnh và metadata nguồn được lưu trong manifest; giá, thông tin mua hàng và lịch sử seed là minh họa.</p>
+        <p className="dataset-note">Giá, giao dịch và lịch sử mua hàng mô phỏng.</p>
       </article>
           </>
         ) },
@@ -95,7 +92,7 @@ export function CsvImport({ onAdded }: { onAdded?: () => void } = {}) {
     <article className="admin-panel csv-import">
       <h2>Nhập sản phẩm từ CSV</h2>
       <p>Bước 1 kiểm tra từng dòng và không ghi gì. Bước 2 chỉ thêm các dòng mới hợp lệ; tên đã có được bỏ qua, không bao giờ ghi đè. Tối đa 2 MB, 1.000 dòng, mã hóa UTF-8.</p>
-      <p className="form-hint">Cột bắt buộc: <code>name, description, price, thumbnail, category, brand</code>. Ảnh dạng <code>/static/images/ten-file.jpg</code> và file phải có sẵn trên máy chủ. Tùy chọn: <code>gender, color, material, style, season, clip_text, stock, original_price, sizes</code> (size cách nhau bằng <code>|</code>, ví dụ <code>S|M|L</code>; <code>season</code> là Xuân, Hạ, Thu, Đông hoặc Quanh năm, để trống thì đoán theo tên và chất liệu). Danh mục hoặc thương hiệu chưa có sẽ được tạo mới.</p>
+      <p className="form-hint">Cột bắt buộc: <code>name, description, price, thumbnail, category, brand</code>. Size phân cách bằng <code>|</code>, ví dụ <code>S|M|L</code>.</p>
       <div className="csv-import-row">
         {/* The browser's own file button speaks the browser's language ("Choose file"); this one is in Vietnamese and still a real input. */}
         <label className="button outline small file-pick">
@@ -111,7 +108,7 @@ export function CsvImport({ onAdded }: { onAdded?: () => void } = {}) {
         <>
           <p className="csv-summary">{report.added !== undefined ? `Đã thêm ${report.added} · ` : `${report.new} dòng sẽ thêm · `}{report.duplicates} trùng tên (bỏ qua) · {report.errors} lỗi</p>
           <Table headers={['Dòng', 'Tên', 'Kết quả', 'Chi tiết']} rows={report.rows.map(r => [
-            r.line, r.name || '—', <span className={`status-pill ${IMPORT_STATUS[r.status][1]}`}>{IMPORT_STATUS[r.status][0]}</span>, [...r.errors, ...r.notes].join(' ') || '—',
+            sortCell(r.line), sortCell(r.name, r.name || '—'), sortCell(IMPORT_STATUS[r.status][0], <span className={`status-pill ${IMPORT_STATUS[r.status][1]}`}>{IMPORT_STATUS[r.status][0]}</span>), [...r.errors, ...r.notes].join(' ') || '—',
           ])} />
         </>
       )}

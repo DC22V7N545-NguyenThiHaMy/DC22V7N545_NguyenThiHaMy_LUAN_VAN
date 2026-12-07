@@ -38,7 +38,6 @@ function JournalList() {
       <div className="page-intro">
         <span className="small-label">Những câu chuyện về phong cách · nội dung biên tập</span>
         <h1 className="page-mono-title"><MonoTitle title="Chuyện mặc, chuyện mình" /></h1>
-        <p>Bài viết do ban biên tập HỲ.MA chọn, giống nhau với mọi người và không phải kết quả gợi ý AI.</p>
       </div>
       {topics.length > 1 && (
         <nav className="status-tabs journal-topics" aria-label="Chủ đề">
@@ -62,7 +61,7 @@ function JournalList() {
           </A>
         ))}
       </div>
-      {!topic && <p className="journal-mood-note">Ảnh khoảnh khắc là ảnh minh họa phong cách do HỲ.MA chọn, không phải sản phẩm đang bán. Bấm vào một khoảnh khắc để xem các thiết kế cùng tinh thần.</p>}
+      {!topic && <p className="journal-mood-note">Ảnh minh họa</p>}
     </section>
   );
 }
@@ -89,7 +88,7 @@ function ArticleProducts({ href }: { href: string }) {
   if (!data?.items.length) return null;
   return (
     <section className="article-products">
-      <SectionHeading kicker="Thiết kế trong bài" title={<>Mặc thử <em>tinh thần này</em></>} href={href} label="Xem cả bộ sưu tập" basis="Theo bộ sưu tập bài viết liên kết · không phải gợi ý AI" />
+      <SectionHeading kicker="Thiết kế trong bài" title={<>Mặc thử <em>tinh thần này</em></>} href={href} label="Xem cả bộ sưu tập" />
       <ProductGrid items={data.items} className="four-column" onQuick={openQuick} />
     </section>
   );
@@ -233,7 +232,6 @@ function SizePolicy() {
         <thead><tr><th>Kích thước</th><th>Vòng ngực (inch)</th><th>Vòng eo (inch)</th></tr></thead>
         <tbody>{[['S', '82–86', '64–68'], ['M', '86–90', '68–72'], ['L', '90–94', '72–76'], ['XL', '94–98', '76–80']].map(([size, chest, waist]) => <tr key={size}><th scope="row">{size}</th><td>{inches(chest)}</td><td>{inches(waist)}</td></tr>)}</tbody>
       </table></div>
-      <p className="form-hint">Quy đổi 1 inch = 2,54 cm, làm tròn một chữ số. Bảng số đo là tham khảo cho catalog mẫu; chưa có nguồn công bố sai số.</p>
     </>
   );
 }

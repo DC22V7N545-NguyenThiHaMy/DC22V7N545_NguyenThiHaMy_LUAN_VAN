@@ -1,7 +1,9 @@
 import re
 from datetime import date, datetime, timedelta, timezone
 from typing import Annotated, Literal
+from uuid import UUID
 from pydantic import BaseModel, Field, StrictBool, field_validator, model_validator
+from app.order_status import OrderState
 
 # A picture already on the server: shipped with the shop (/static/images) or uploaded by the admin (/static/uploads).
 ImagePath = Annotated[str, Field(pattern=r'^/static/(images|uploads)/[a-zA-Z0-9_-]+\.(jpg|jpeg|png|webp)$')]
@@ -48,9 +50,8 @@ class AdminUserUpdate(EmailIn):
     full_name: str = Field(min_length=2, max_length=100)
     username: str | None = Field(default=None, max_length=30)
     phone: str | None = Field(default=None, max_length=20)
-    # staff: an employee with a staff role (plan 2026-12-05-admin-l5-roles); the role is ignored for the other two.
-    role: Literal['user', 'staff', 'admin'] = 'user'
-    staff_role_id: int | None = None
+    role: Literal['user', 'admin'] = 'user'
+    staff_role_id: None = None
     password: str | None = Field(default=None, max_length=128)
 
     @field_validator('full_name')
@@ -247,6 +248,24 @@ class ProductIn(BaseModel):
             raise ValueError('Giá gốc phải lớn hơn giá bán (để trống nếu sản phẩm không giảm giá)')
         return self
 
+class ChangeEmailStart(BaseModel):
+    new_email: str = Field(max_length=200)
+    password: str = Field(min_length=1, max_length=128)
+
+    @field_validator('new_email')
+    @classmethod
+    def email_valid(cls, value):
+        return clean_email(value)
+
+class ChangeEmailConfirm(BaseModel):
+    new_email: str = Field(max_length=200)
+    code: str = Field(pattern=r'^\d{6}$')
+
+    @field_validator('new_email')
+    @classmethod
+    def email_valid(cls, value):
+        return clean_email(value)
+
 class ChangePassword(BaseModel):
     current_password: str = Field(min_length=1, max_length=128)
     new_password: str = Field(min_length=8, max_length=128)
@@ -323,6 +342,7 @@ class AssistantIn(BaseModel):
     viewed lately (hyma_recent), only used to suggest something to a guest; a signed-in shopper is read from the session."""
     message: str = Field(min_length=1, max_length=500)
     viewed: list[Annotated[int, Field(ge=1)]] = Field(default_factory=list, max_length=10)
+    conversation_id: UUID | None = None
 
     @field_validator('message')
     @classmethod
@@ -345,7 +365,7 @@ class Experiment(BaseModel):
         return self
 
 class OrderStatus(BaseModel):
-    status: Literal['Đã xác nhận', 'Đang giao', 'Đã giao', 'Đã hủy']
+    status: OrderState
 
 
 class ReceiptItemIn(BaseModel):
@@ -603,17 +623,6 @@ class CampaignIn(BaseModel):
     @classmethod
     def code(cls, value):
         return value.strip().upper() or None if value is not None else None
-# ---- Admin backlog, round L part 5 (plan 2026-12-05-admin-l5-roles) ----
-class StaffRoleIn(BaseModel):
-    name: str = Field(min_length=2, max_length=80)
-    permissions: list[str] = Field(max_length=20)
-
-    @field_validator('name')
-    @classmethod
-    def one_line(cls, value):
-        value = ' '.join(value.split())
-        if len(value) < 2: raise ValueError('Tên vai trò cần ít nhất 2 ký tự')
-        return value
 # ---- Returns and reward points (plan 2026-12-03-account-addresses-returns-points, parts B and C) ----
 class ReturnLineIn(BaseModel):
     order_item_id: int = Field(ge=1)

@@ -2,20 +2,12 @@ import { useId, useState, type ReactNode } from 'react';
 import { Area, AreaChart, Bar, BarChart as RBarChart, CartesianGrid, Cell, Line, LineChart, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { api } from '../../api';
 import { A, LoadError, SectionLoading } from '../../components/common';
-import { Img } from '../../components/Img';
 import { formatDate, formatDay, money, num, orderCode, percent } from '../../format';
 import { useAsync } from '../../hooks/useAsync';
 import { Icon } from '../../icons';
-import type { Overview, OverviewFigure } from '../../types';
-import { BarChart, ProductCell, Table } from './adminUi';
-
-/*
- * The overview charts of /quan-tri (plan 2026-12-03-admin-dashboard-charts; owner, 03/12/2026: the chart kinds of sample 1,
- * the lime and ink of sample 2). One accent: lime marks the figure that matters (best day, this month, the hovered point)
- * and fills the revenue area; everything else is ink and greys. Colours come from CSS classes (end of editorial.css,
- * "Admin overview charts"), since an SVG fill attribute cannot read a CSS variable. No chart has two value axes: revenue
- * and orders share one area chart only through its tooltip, and views and buyers are two stacked small charts.
- */
+import { orderStatusLabel } from '../../orderStatuses';
+import type { Dashboard, Overview, OverviewFigure } from '../../types';
+import { BarChart, ChartBarGradient, ChartView, ProductCell, sortCell, Table } from './adminUi';
 
 const PERIODS = [7, 30, 90] as const;
 const compactNumber = new Intl.NumberFormat('vi-VN', { notation: 'compact', maximumFractionDigits: 1 });
@@ -24,67 +16,54 @@ const shortDay = (iso: string) => formatDay(iso).slice(0, 5);  // "03/12"
 const monthLabel = (ym: string) => `T${Number(ym.slice(5))}/${ym.slice(2, 4)}`;  // "T12/26"
 const monthTick = (ym: string) => `T${Number(ym.slice(5))}`;  // axis: "T12" (the year is in the label above and the summary)
 
-/** "+12,4%" against the period before, or "—" when there is nothing to compare with. A rate compares in points. */
-function change(figure: OverviewFigure, points = false): { text: string; tone?: 'up' | 'down'; alone?: boolean } {
+type PeriodFigure = Pick<OverviewFigure, 'value' | 'previous'>;
+const NO_FIGURE: PeriodFigure = { value: null, previous: null };
+
+/** Compare with the preceding period of the same length. Rates change in percentage points. */
+function change(figure: PeriodFigure, points = false): { text: string; tone?: 'up' | 'down' } {
   const { value, previous } = figure;
-  if (value === null || previous === null) return { text: '—' };
+  if (value === null || previous === null) return { text: 'Chưa có số so sánh' };
   if (points) {
     const diff = (value - previous) * 100;
-    return { text: `${diff >= 0 ? '+' : '−'}${Math.abs(diff).toFixed(1).replace('.', ',')} điểm`, tone: diff > 0 ? 'up' : diff < 0 ? 'down' : undefined };
+    return { text: `${diff >= 0 ? '+' : '−'}${Math.abs(diff).toFixed(1).replace('.', ',')} điểm %`, tone: diff > 0 ? 'up' : diff < 0 ? 'down' : undefined };
   }
-  if (!previous) return value ? { text: 'kỳ trước chưa có', alone: true } : { text: '—' };
-  const ratio = (value - previous) / previous;
+  if (!previous) return { text: value ? 'Kỳ trước chưa có số liệu' : 'Không đổi' };
+  const ratio = (value - previous) / Math.abs(previous);
   return { text: `${ratio >= 0 ? '+' : '−'}${percent(Math.abs(ratio))}`, tone: ratio > 0 ? 'up' : ratio < 0 ? 'down' : undefined };
 }
 
-/** A small line of the daily values under a figure, no axes; the last day is marked. Decorative: the figure says it. */
-function Sparkline({ series }: { series: number[] }) {
-  const data = series.map((value, i) => ({ i, value }));
+function KpiTile({ icon, label, value, note, tone, description }: { icon: string; label: string; value: string; note: string; tone?: 'up' | 'down'; description?: string }) {
   return (
-    <div className="kpi-spark is-recharts" aria-hidden="true">
-      <ResponsiveContainer width="100%" height="100%">
-        <LineChart data={data} margin={{ top: 4, right: 4, bottom: 4, left: 4 }}>
-          <YAxis hide domain={['dataMin', 'dataMax']} />
-          <Line type="monotone" dataKey="value" className="kpi-spark-line" stroke="currentColor" dot={false} isAnimationActive={false} strokeWidth={2}
-            activeDot={false} />
-          <Line type="monotone" dataKey={(row: { i: number; value: number }) => (row.i === data.length - 1 ? row.value : null)} className="kpi-spark-end"
-            dot={{ r: 3, className: 'kpi-spark-dot' }} isAnimationActive={false} stroke="none" />
-        </LineChart>
-      </ResponsiveContainer>
-    </div>
-  );
-}
-
-function KpiTile({ icon, label, figure, format, note, points = false }: { icon: string; label: string; figure: OverviewFigure; format: (value: number) => string; note: string; points?: boolean }) {
-  const delta = change(figure, points);
-  return (
-    <div className="kpi-tile">
+    <div className="kpi-tile" title={description}>
       <span className="kpi-icon" aria-hidden="true"><Icon name={icon} /></span>
       <span className="kpi-label">{label}</span>
-      <b className="kpi-value">{figure.value === null ? '—' : format(figure.value)}</b>
-      <small className={`kpi-delta${delta.tone ? ` is-${delta.tone}` : ''}`}>
-        {delta.tone && <Icon name="arrow-up" />}<span>{delta.text}</span>{!delta.alone && <> <span className="kpi-note">{note}</span></>}
-      </small>
-      <Sparkline series={figure.series} />
+      <b className="kpi-value">{value}</b>
+      <small className={`kpi-delta${tone ? ` is-${tone}` : ''}`}><span>{note}</span></small>
     </div>
   );
 }
 
-function Panel({ title, meta, className = '', children }: { title: string; meta?: ReactNode; className?: string; children: ReactNode }) {
+function PeriodKpi({ icon, label, figure, format, description, points }: { icon: string; label: string; figure: PeriodFigure; format: (value: number) => string; description: string; points?: boolean }) {
+  const delta = change(figure, points);
+  return <KpiTile icon={icon} label={label} value={figure.value === null ? '—' : format(figure.value)} note={delta.text} tone={delta.tone} description={description} />;
+}
+
+function Panel({ title, meta, children }: { title: string; meta?: ReactNode; children: ReactNode }) {
   return (
-    <article className={`admin-panel overview-panel ${className}`.trim()}>
+    <article className="admin-panel overview-panel">
       <header className="overview-panel-head"><h2>{title}</h2>{meta && <span className="overview-panel-meta">{meta}</span>}</header>
       {children}
     </article>
   );
 }
 
-/** Revenue per day as a lime area; the tooltip adds the orders of that day. */
+/** The daily revenue area fades below the line; the tooltip also shows orders. */
 function RevenueTrend({ data }: { data: Overview['daily'] }) {
   const gradient = useId().replace(/:/g, '');
   const total = data.reduce((sum, d) => sum + d.revenue, 0);
   const best = data.reduce((a, b) => (b.revenue > a.revenue ? b : a), data[0]);
   return (
+    <ChartView label="Doanh thu theo ngày" headers={['Ngày', 'Doanh thu', 'Đơn hàng']} rows={data.map(d => [formatDay(d.date), money(d.revenue), num(d.orders)])}>
     <figure className="overview-figure">
       <div className="overview-plot is-recharts is-tall" role="img" aria-label={`Doanh thu theo ngày: tổng ${money(total)}, cao nhất ${formatDay(best.date)} với ${money(best.revenue)}`}>
         <ResponsiveContainer width="100%" height="100%">
@@ -107,28 +86,20 @@ function RevenueTrend({ data }: { data: Overview['daily'] }) {
           </AreaChart>
         </ResponsiveContainer>
       </div>
-      <DayTable rows={data.map(d => [d.date, money(d.revenue), num(d.orders)])} headers={['Doanh thu', 'Đơn hàng']} />
     </figure>
+    </ChartView>
   );
 }
 
-function DayTable({ rows, headers }: { rows: string[][]; headers: string[] }) {
-  return (
-    <details className="column-chart-table">
-      <summary>Xem từng ngày</summary>
-      <table><thead><tr><th scope="col">Ngày</th>{headers.map(h => <th key={h} scope="col" className="num">{h}</th>)}</tr></thead>
-        <tbody>{rows.map(([day, ...cells]) => <tr key={day}><th scope="row">{formatDay(day)}</th>{cells.map((c, i) => <td key={i} className="num">{c}</td>)}</tr>)}</tbody></table>
-    </details>
-  );
-}
-
-/** Views as columns (the best day in lime) above the buyers as a line: two small charts on one time axis, each its own scale. */
+/** Views and buyers share the time axis, each with its own scale. */
 function DailyActivity({ data }: { data: Overview['daily'] }) {
+  const gradient = useId();
   const [hover, setHover] = useState<number | null>(null);
   const bestViews = Math.max(...data.map(d => d.views));
   const shown = hover === null ? null : data[hover];
   const track = (state: { activeTooltipIndex?: number | string | null } | undefined) => setHover(state?.activeTooltipIndex == null ? null : Number(state.activeTooltipIndex));
   return (
+    <ChartView label="Tương tác theo ngày" headers={['Ngày', 'Lượt xem', 'Người mua']} rows={data.map(d => [formatDay(d.date), num(d.views), num(d.buyers)])}>
     <figure className="overview-figure">
       <div className="overview-legend" aria-live="polite">
         <span><i className="legend-bar" />Lượt xem <b>{num(shown ? shown.views : data.reduce((s, d) => s + d.views, 0))}</b></span>
@@ -138,11 +109,12 @@ function DailyActivity({ data }: { data: Overview['daily'] }) {
       <div className="overview-plot is-recharts is-split-top" role="img" aria-label={`Lượt xem theo ngày, cao nhất ${num(bestViews)} lượt`}>
         <ResponsiveContainer width="100%" height="100%">
           <RBarChart data={data} margin={{ top: 4, right: 4, bottom: 0, left: 0 }} barCategoryGap="20%" syncId="activity" onMouseMove={track} onMouseLeave={() => setHover(null)}>
+            <defs><ChartBarGradient id={gradient} /></defs>
             <CartesianGrid vertical={false} className="overview-grid" />
             <XAxis dataKey="date" hide />
             <YAxis tickFormatter={compact} tickLine={false} axisLine={false} width={40} tickCount={3} />
             <Tooltip cursor={false} content={() => null} />
-            <Bar dataKey="views" isAnimationActive={false} maxBarSize={16} radius={[3, 3, 0, 0]}>
+            <Bar dataKey="views" fill={`url(#${gradient})`} isAnimationActive={false} maxBarSize={16} radius={[3, 3, 0, 0]}>
               {data.map((d, i) => <Cell key={d.date} className={`activity-bar${d.views === bestViews && bestViews > 0 ? ' is-best' : ''}${hover === i ? ' is-hover' : ''}`} />)}
             </Bar>
           </RBarChart>
@@ -159,77 +131,126 @@ function DailyActivity({ data }: { data: Overview['daily'] }) {
           </LineChart>
         </ResponsiveContainer>
       </div>
-      <DayTable rows={data.map(d => [d.date, num(d.views), num(d.buyers)])} headers={['Lượt xem', 'Người mua']} />
     </figure>
+    </ChartView>
   );
 }
 
-/** Six months of revenue; the running month in lime. */
 function MonthlyRevenue({ data }: { data: Overview['monthly_revenue'] }) {
-  const [hover, setHover] = useState<number | null>(null);
-  const shown = data[hover ?? data.length - 1];
   return (
+    <ChartView label="Doanh thu 6 tháng" headers={['Tháng', 'Doanh thu']} rows={data.map(m => [monthLabel(m.month), money(m.total)])}>
     <figure className="overview-figure">
-      <div className="overview-legend" aria-live="polite"><span>{monthLabel(shown.month)}{hover === null ? ' (đang chạy)' : ''}</span><b>{money(shown.total)}</b></div>
-      <div className="overview-plot is-recharts" role="img" aria-label={`Doanh thu 6 tháng: ${data.map(m => `${monthLabel(m.month)} ${money(m.total)}`).join(', ')}`}>
+      <div className="overview-plot business-trend is-recharts" role="img" aria-label={`Doanh thu 6 tháng: ${data.map(m => `${monthLabel(m.month)} ${money(m.total)}`).join(', ')}`}>
         <ResponsiveContainer width="100%" height="100%">
-          <RBarChart data={data} margin={{ top: 4, right: 4, bottom: 0, left: 0 }} barCategoryGap="28%"
-            onMouseMove={state => setHover(state?.activeTooltipIndex == null ? null : Number(state.activeTooltipIndex))} onMouseLeave={() => setHover(null)}>
-            <CartesianGrid vertical={false} className="overview-grid" />
-            <XAxis dataKey="month" tickFormatter={monthTick} tickLine={false} axisLine={false} tickMargin={8} interval={0} />
-            <YAxis tickFormatter={compact} tickLine={false} axisLine={false} width={44} tickCount={4} />
-            <Tooltip cursor={false} content={() => null} />
-            <Bar dataKey="total" isAnimationActive={false} maxBarSize={28} radius={[4, 4, 0, 0]}>
-              {data.map((m, i) => <Cell key={m.month} className={`month-bar${i === data.length - 1 ? ' is-best' : ''}${hover === i ? ' is-hover' : ''}`} />)}
-            </Bar>
+          <LineChart data={data} margin={{ top: 12, right: 18, bottom: 2, left: 0 }}>
+            <CartesianGrid vertical={false} className="overview-grid" strokeDasharray="4 4" />
+            <XAxis dataKey="month" tickFormatter={monthTick} tickLine={false} axisLine={false} tickMargin={10} interval={0} />
+            <YAxis tickFormatter={compact} tickLine={false} axisLine={false} width={54} tickCount={5} />
+            <Tooltip isAnimationActive={false} cursor={{ className: 'overview-cursor' }} content={({ active, payload }) => {
+              const row = active ? payload?.[0]?.payload as Overview['monthly_revenue'][number] | undefined : undefined;
+              return row ? <div className="overview-tip"><span>{monthLabel(row.month)}</span><b>{money(row.total)}</b></div> : null;
+            }} />
+            <Line dataKey="total" className="business-trend-line" stroke="currentColor" strokeWidth={2} isAnimationActive={false}
+              dot={{ r: 4, className: 'business-trend-dot' }} activeDot={{ r: 6, className: 'business-trend-dot' }} />
+          </LineChart>
+        </ResponsiveContainer>
+      </div>
+    </figure>
+    </ChartView>
+  );
+}
+
+const ORDER_STATUS_GROUPS = [
+  { tone: 'completed', label: 'Hoàn thành', statuses: ['Đã giao'] },
+  { tone: 'moving', label: 'Đang giao', statuses: ['Đang giao'] },
+  { tone: 'processing', label: 'Đang xử lý', statuses: ['Đã xác nhận', 'Đang chuẩn bị'] },
+  { tone: 'waiting', label: 'Chờ xác nhận', statuses: ['Chờ xác nhận'] },
+  { tone: 'cancelled', label: 'Đã hủy', statuses: ['Đã hủy'] },
+  { tone: 'failed-delivery', label: 'Giao hàng thất bại', statuses: ['Giao hàng thất bại'] },
+];
+type Business = NonNullable<Overview['business']>;
+
+function OrderStatusRing({ data }: { data: Business['order_statuses'] }) {
+  const total = data.reduce((sum, row) => sum + row.count, 0);
+  const statuses = new Map(data.map(row => [row.status, row.count]));
+  const legend = ORDER_STATUS_GROUPS.map(({ tone, label, statuses: group }) => ({
+    tone, label, count: group.reduce((sum, status) => sum + (statuses.get(status) ?? 0), 0),
+  }));
+  const other = total - legend.reduce((sum, row) => sum + row.count, 0);
+  if (other > 0) legend.push({ tone: 'other', label: 'Khác', count: other });
+  const displayed = legend.filter(row => row.tone !== 'failed-delivery' || row.count > 0);
+  const slices = displayed.filter(row => row.count > 0);
+  const description = total ? `Trạng thái đơn hàng: ${displayed.map(row => `${row.label} ${num(row.count)} đơn`).join(', ')}` : 'Chưa có đơn hàng trong kỳ này';
+  return (
+    <ChartView label="Trạng thái đơn hàng" headers={['Trạng thái', 'Số đơn', 'Tỷ lệ']} rows={displayed.map(row => [row.label, num(row.count), total ? percent(row.count / total) : '—'])}>
+    <figure className="overview-figure ring-figure business-status">
+      <div className={`ring-plot ${total ? 'is-recharts' : 'is-empty'}`} role={total ? 'img' : undefined} aria-label={total ? description : undefined}>
+        {total > 0 && <ResponsiveContainer width="100%" aspect={1}>
+          <PieChart>
+            <Pie data={slices} dataKey="count" nameKey="label" innerRadius="50%" outerRadius="96%" startAngle={90} endAngle={-270} isAnimationActive={false}>
+              {slices.map(row => <Cell key={row.tone} className={`ring-slice is-${row.tone}`} />)}
+            </Pie>
+            <Tooltip isAnimationActive={false} content={({ active, payload }) => {
+              const row = active ? payload?.[0]?.payload as (typeof slices)[number] | undefined : undefined;
+              return row ? <div className="overview-tip"><span>{row.label}</span><b>{num(row.count)} đơn</b><small>{percent(row.count / total)}</small></div> : null;
+            }} />
+          </PieChart>
+        </ResponsiveContainer>}
+        <span className="ring-total" aria-hidden={total > 0 || undefined}><b>{num(total)}</b><small>đơn hàng</small></span>
+      </div>
+      {!total && <figcaption className="overview-empty">{description}.</figcaption>}
+      <ul className="ring-legend">
+        {displayed.map(row => <li key={row.tone}><i className={`ring-key is-${row.tone}`} aria-hidden="true" /><span>{row.label}</span><b>{num(row.count)}</b></li>)}
+      </ul>
+    </figure>
+    </ChartView>
+  );
+}
+
+function CategoryRevenue({ data }: { data: Overview['revenue_by_category'] }) {
+  const gradient = useId();
+  const shortLabel = (name: string) => name.length > 10 ? `${name.slice(0, 9).trimEnd()}…` : name;
+  return (
+    <ChartView label="Doanh thu theo danh mục" headers={['Danh mục', 'Doanh thu']} rows={data.map(row => [row.name, money(row.total)])}>
+    {data.length ? <figure className="overview-figure">
+      <div className="overview-plot business-categories is-recharts" role="img" aria-label={`Doanh thu theo danh mục: ${data.map(row => `${row.name} ${money(row.total)}`).join(', ')}`}>
+        <ResponsiveContainer width="100%" height="100%">
+          <RBarChart data={data} margin={{ top: 12, right: 6, bottom: 6, left: 0 }} barCategoryGap="22%">
+            <defs><ChartBarGradient id={gradient} /></defs>
+            <CartesianGrid vertical={false} className="overview-grid" strokeDasharray="4 4" />
+            <XAxis dataKey="name" tickFormatter={shortLabel} tickLine={false} axisLine={false} tickMargin={10} interval="preserveStartEnd" minTickGap={6} />
+            <YAxis tickFormatter={compact} tickLine={false} axisLine={false} width={54} tickCount={5} />
+            <Tooltip isAnimationActive={false} cursor={{ fill: 'var(--adm-hover)' }} content={({ active, payload }) => {
+              const row = active ? payload?.[0]?.payload as Overview['revenue_by_category'][number] | undefined : undefined;
+              return row ? <div className="overview-tip"><span>{row.name}</span><b>{money(row.total)}</b></div> : null;
+            }} />
+            <Bar dataKey="total" fill={`url(#${gradient})`} radius={[6, 6, 0, 0]} maxBarSize={58} isAnimationActive={false} />
           </RBarChart>
         </ResponsiveContainer>
       </div>
-    </figure>
+      <figcaption className="form-hint">Thành tiền sản phẩm trước voucher và hoàn tiền.</figcaption>
+    </figure> : <p className="overview-empty">Chưa có doanh thu trong kỳ này.</p>}
+    </ChartView>
   );
 }
 
-/** Revenue share by category: a ring with the total in the middle, the largest category darkest, "Khác" grey; the list
- *  beside it names every slice with its share, so no slice is told by colour alone. */
-function CategoryRing({ data }: { data: Overview['revenue_by_category'] }) {
-  const total = data.reduce((sum, c) => sum + c.total, 0);
-  if (!total) return <p className="overview-empty">Chưa có doanh thu trong kỳ này.</p>;
-  let rank = 0;
-  const slices = data.map(c => ({ ...c, tone: c.name === 'Khác' ? 'other' : `s${rank++}` }));
-  return (
-    <figure className="overview-figure ring-figure">
-      <div className="ring-plot is-recharts" role="img" aria-label={`Doanh thu theo danh mục: ${slices.map(c => `${c.name} ${percent(c.total / total, 0)}`).join(', ')}`}>
-        <ResponsiveContainer width="100%" height="100%">
-          <PieChart>
-            <Pie data={slices} dataKey="total" nameKey="name" innerRadius="64%" outerRadius="96%" paddingAngle={1} startAngle={90} endAngle={-270} isAnimationActive={false} stroke="none">
-              {slices.map(c => <Cell key={c.name} className={`ring-slice is-${c.tone}`} />)}
-            </Pie>
-          </PieChart>
-        </ResponsiveContainer>
-        <span className="ring-total"><small>Tổng</small><b>{compact(total)}</b></span>
-      </div>
-      <ul className="ring-legend">
-        {slices.map(c => <li key={c.name}><i className={`ring-key is-${c.tone}`} /><span>{c.name}</span><b>{percent(c.total / total, 0)}</b></li>)}
-      </ul>
-    </figure>
-  );
-}
-
-function BestSeller({ product, days }: { product: Overview['best_seller']; days: number }) {
-  if (!product) return <p className="overview-empty">Chưa có đơn hàng trong {days} ngày qua.</p>;
-  return (
-    <div className="best-seller">
-      <div className="best-seller-photo"><Img src={product.thumbnail} alt={product.name} sizes="320px" /></div>
-      <div className="best-seller-row"><b>{product.name}</b><b>{money(product.price)}</b></div>
-      <div className="best-seller-row"><span>Đã bán {num(product.sold)} · {money(product.revenue)}</span><span>Còn {num(product.stock)}</span></div>
-    </div>
-  );
+function BestSellers({ items }: { items: Business['best_sellers'] }) {
+  if (!items.length) return <p className="overview-empty">Chưa có sản phẩm bán trong kỳ này.</p>;
+  const highest = items[0].sold;
+  return <ChartView label="Sản phẩm bán chạy" headers={['Sản phẩm', 'Đã bán']} rows={items.map(p => [p.name, num(p.sold)])}>
+  <ol className="business-sellers">{items.map(product => (
+    <li key={product.id}>
+      <div><span>{product.name}</span><b>{num(product.sold)} đã bán</b></div>
+      <span className="bar-track" aria-hidden="true"><span style={{ width: `${100 * product.sold / highest}%` }} /></span>
+    </li>
+  ))}</ol></ChartView>;
 }
 
 function MostViewed({ items }: { items: Overview['most_viewed'] }) {
   if (!items.length) return <p className="overview-empty">Chưa có lượt xem trong kỳ này.</p>;
   const max = items[0].views || 1;
   return (
+    <ChartView label="Sản phẩm được xem nhiều" headers={['Sản phẩm', 'Lượt xem']} rows={items.map(p => [p.name, num(p.views)])}>
     <ol className="viewed-list">
       {items.map((p, i) => (
         <li key={p.id} className={i === 0 ? 'is-top' : undefined}>
@@ -239,73 +260,95 @@ function MostViewed({ items }: { items: Overview['most_viewed'] }) {
         </li>
       ))}
     </ol>
+    </ChartView>
   );
 }
 
 function TopSearches({ data }: { data: Overview['searches'] }) {
-  if (!data.top.length) return <p className="overview-empty">Chưa có lượt tìm nào trong kỳ này. Từ khóa được ghi khi khách tìm ở trang Sản phẩm.</p>;
+  if (!data.top.length) return <p className="overview-empty">Chưa có lượt tìm nào trong kỳ này.</p>;
   return (
     <>
-      <BarChart items={data.top.map(t => ({ label: t.query, value: t.count, note: t.zero_share > 0 ? `${percent(t.zero_share, 0)} không có kết quả` : undefined }))} format={num} />
+      <BarChart label="Từ khóa tìm kiếm nhiều" items={data.top.map(t => ({ label: t.query, value: t.count, note: t.zero_share > 0 ? `${percent(t.zero_share, 0)} không có kết quả` : undefined }))} format={num} />
       <p className="form-hint overview-foot">{num(data.searches)} lượt tìm, {num(data.zero_results)} lượt không ra kết quả.</p>
     </>
   );
 }
 
-const STATUS_PILL: Record<string, string> = { 'Đã giao': 'completed', 'Đang giao': 'moving', 'Đã xác nhận': 'warning', 'Đã hủy': 'failed' };
+const STATUS_PILL: Record<string, string> = { 'Đã giao': 'completed', 'Đang giao': 'moving', 'Chờ xác nhận': 'warning', 'Đã xác nhận': 'warning', 'Đang chuẩn bị': 'warning', 'Giao hàng thất bại': 'failed', 'Đã hủy': 'failed' };
 
 function RecentOrders({ orders }: { orders: Overview['recent_orders'] }) {
   return (
     <Table headers={['Mã đơn', 'Sản phẩm', 'Tổng tiền', 'Trạng thái']} empty="Chưa có đơn hàng"
       rows={orders.map(o => [
-        <><A href="/quan-tri/don-hang">#{orderCode(o.id)}</A><span className="order-when">{formatDate(o.created_at)}</span></>,
-        o.items.length ? `${o.items[0]}${o.items.length > 1 ? ` +${o.items.length - 1}` : ''}` : '—', money(o.total),
-        <span className={`status-pill ${STATUS_PILL[o.status] ?? ''}`.trim()}>{o.status}</span>,
+        sortCell(o.id, <><A href="/quan-tri/don-hang">#{orderCode(o.id)}</A><span className="order-when">{formatDate(o.created_at)}</span></>),
+        sortCell(o.items[0], o.items.length ? `${o.items[0]}${o.items.length > 1 ? ` +${o.items.length - 1}` : ''}` : '—'), sortCell(o.total, money(o.total)),
+        sortCell(orderStatusLabel(o.status), <span className={`status-pill ${STATUS_PILL[o.status] ?? ''}`.trim()}>{orderStatusLabel(o.status)}</span>),
       ])} />
   );
 }
 
-/** The whole chart block of the overview, with its period switch (7 / 30 / 90 days, 30 by default). */
-export function OverviewBoard() {
-  const [days, setDays] = useState<(typeof PERIODS)[number]>(30);
+export function OverviewBoard({ days, onDaysChange, attention }: { days: number; onDaysChange: (days: number) => void; attention: Dashboard['attention'] }) {
   const { data: o, error, reload } = useAsync(() => api<Overview>(`/admin/overview?days=${days}`), [days]);
-  const switcher = (
-    <div className="period-switch" role="group" aria-label="Khoảng thời gian">
-      {PERIODS.map(d => <button key={d} type="button" aria-pressed={d === days} onClick={() => setDays(d)}>{d} ngày</button>)}
-    </div>
-  );
-  if (error) return <LoadError what="biểu đồ tổng quan" error={error} onRetry={reload} />;
-  if (!o) return <><div className="overview-toolbar">{switcher}</div><SectionLoading label="Đang tải biểu đồ…" /></>;
-  const k = o.kpis;
-  const vs = `so với ${o.days} ngày trước`;
+  const [detailsOpen, setDetailsOpen] = useState(false);
+  const b = o?.business;
   return (
-    <section className="overview-board" aria-label="Biểu đồ tổng quan">
-      <div className="overview-toolbar">
-        <p>{formatDay(o.from)} – {formatDay(o.to)}{o.simulated && <span className="status-pill">Có dữ liệu mô phỏng</span>}</p>
-        {switcher}
+    <section className="overview-board" aria-labelledby="business-title">
+      <div className="admin-panel business-overview">
+        <header className="business-head">
+          <h2 id="business-title">Tổng quan kinh doanh</h2>
+          <select aria-label="Khoảng thời gian tổng quan" value={days} onChange={event => onDaysChange(Number(event.target.value))}>
+            {PERIODS.map(d => <option key={d} value={d}>{d} ngày gần nhất</option>)}
+          </select>
+        </header>
+        {error ? <LoadError what="số liệu tổng quan" error={error} onRetry={reload} /> : !o || o.days !== days ? <SectionLoading label="Đang tải tổng quan…" /> : (
+          <>
+            <div className="kpi-tiles" aria-label={`${formatDay(o.from)} – ${formatDay(o.to)}`}>
+              <PeriodKpi icon="wallet" label="Doanh thu thuần" figure={b?.net_revenue ?? NO_FIGURE} format={money} description="So với kỳ trước cùng độ dài. Tính theo ngày đặt đơn chưa hủy, sau giảm giá và các khoản đã hoàn, trừ phí vận chuyển." />
+              <PeriodKpi icon="bag" label="Tổng đơn hàng" figure={b?.orders ?? NO_FIGURE} format={num} description="Gồm các đơn đã hủy. So với kỳ trước cùng độ dài." />
+              <PeriodKpi icon="users" label="Khách hàng mới" figure={b?.new_customers ?? o.kpis.new_users} format={num} description="So với kỳ trước cùng độ dài." />
+              <PeriodKpi icon="trend" label="Tỷ lệ chuyển đổi" figure={o.kpis.conversion} format={value => percent(value, 2)} description="Tỷ lệ khách đã đăng nhập xem sản phẩm và có lượt mua trong cùng kỳ. Chênh lệch so với kỳ trước tính bằng điểm phần trăm." points />
+              <KpiTile icon="clock" label="Đơn chờ xử lý" value={num(attention.to_ship)} note={attention.to_ship ? 'Cần xử lý' : 'Không có đơn chờ'} description="Đơn từ Checkout đang chờ xác nhận, đã xác nhận hoặc đang chuẩn bị." />
+              <KpiTile icon="box" label="Sản phẩm sắp hết" value={num(attention.low_stock_count)} note={attention.low_stock_count ? 'Cần kiểm tra' : 'Không có sản phẩm sắp hết'} description={`Thiết kế đang bán còn tối đa ${attention.low_stock_limit} sản phẩm.`} />
+            </div>
+            <div className="business-chart-pair is-primary">
+              <section className="business-chart" aria-labelledby="business-order-title">
+                <h3 id="business-order-title">Trạng thái đơn hàng</h3>
+                {b ? <OrderStatusRing data={b.order_statuses} /> : <p className="overview-empty">Chưa tải được phân bố trạng thái.</p>}
+              </section>
+              <section className="business-chart" aria-labelledby="business-revenue-title">
+                <h3 id="business-revenue-title">Doanh thu 6 tháng</h3>
+                <MonthlyRevenue data={b?.monthly_net_revenue ?? o.monthly_revenue} />
+              </section>
+            </div>
+            <div className="business-chart-pair">
+              <section className="business-chart" aria-labelledby="business-category-title">
+                <h3 id="business-category-title">Doanh thu theo danh mục</h3>
+                <CategoryRevenue data={o.revenue_by_category} />
+              </section>
+              <section className="business-chart business-ranking" aria-labelledby="business-ranking-title">
+                <h3 id="business-ranking-title">Sản phẩm bán chạy</h3>
+                <BestSellers items={b?.best_sellers ?? (o.best_seller ? [o.best_seller] : [])} />
+              </section>
+            </div>
+            <p className="form-hint business-note">{b ? 'Doanh thu thuần tính theo ngày đặt đơn, sau giảm giá và hoàn tiền, trừ phí vận chuyển.' : 'Doanh thu theo tháng lấy từ tổng tiền các đơn chưa hủy.'}{o.simulated && ' Kỳ này có dữ liệu mô phỏng.'}</p>
+          </>
+        )}
       </div>
-      <div className="kpi-tiles">
-        <KpiTile icon="wallet" label="Doanh thu" figure={k.revenue} format={money} note={vs} />
-        <KpiTile icon="bag" label="Đơn hàng" figure={k.orders} format={num} note={vs} />
-        <KpiTile icon="user-plus" label="Khách mới" figure={k.new_users} format={num} note={vs} />
-        <KpiTile icon="eye" label="Lượt xem sản phẩm" figure={k.views} format={num} note="khách đã đăng nhập" />
-        <KpiTile icon="trend" label="Xem → mua" figure={k.conversion} format={v => percent(v)} note={vs} points />
-        <KpiTile icon="sparkles" label="Doanh thu từ gợi ý AI" figure={k.recommendation_revenue} format={money} note="mua trong 24 giờ sau khi nhấp" />
-      </div>
-      <div className="overview-grid-main">
-        <Panel title="Doanh thu theo ngày" meta={`${money(k.revenue.value ?? 0)} · ${num(k.orders.value ?? 0)} đơn`} className="is-wide"><RevenueTrend data={o.daily} /></Panel>
-        <Panel title="Bán chạy nhất" meta={`${o.days} ngày`}><BestSeller product={o.best_seller} days={o.days} /></Panel>
-      </div>
-      <div className="overview-grid-four">
-        <Panel title="Tương tác theo ngày"><DailyActivity data={o.daily} /></Panel>
-        <Panel title="Doanh thu theo tháng"><MonthlyRevenue data={o.monthly_revenue} /></Panel>
-        <Panel title="Doanh thu theo danh mục"><CategoryRing data={o.revenue_by_category} /></Panel>
-        <Panel title="Từ khóa tìm kiếm nhiều" meta={o.searches.simulated ? 'Có lượt mô phỏng' : undefined}><TopSearches data={o.searches} /></Panel>
-      </div>
-      <div className="overview-grid-pair">
-        <Panel title="Sản phẩm được xem nhiều"><MostViewed items={o.most_viewed} /></Panel>
-        <Panel title="Đơn hàng gần đây" meta={<A href="/quan-tri/don-hang">Tất cả đơn</A>}><RecentOrders orders={o.recent_orders} /></Panel>
-      </div>
+      {o && o.days === days && !error && <details className="admin-panel business-insights" onToggle={event => setDetailsOpen(event.currentTarget.open)}>
+        <summary>Phân tích chi tiết <Icon name="chevron-down" /></summary>
+        {detailsOpen && <>
+          <div className="business-chart-pair">
+            <Panel title="Doanh thu theo ngày"><RevenueTrend data={o.daily} /></Panel>
+            <Panel title="Tương tác theo ngày"><DailyActivity data={o.daily} /></Panel>
+            <Panel title="Doanh thu từ gợi ý AI"><b>{money(o.kpis.recommendation_revenue.value)}</b><p className="form-hint">Đơn mua trong 24 giờ sau khi nhấp vào gợi ý.</p></Panel>
+            <Panel title="Từ khóa tìm kiếm nhiều" meta={o.searches.simulated ? 'Có lượt mô phỏng' : undefined}><TopSearches data={o.searches} /></Panel>
+          </div>
+          <div className="overview-grid-pair">
+            <Panel title="Sản phẩm được xem nhiều"><MostViewed items={o.most_viewed} /></Panel>
+            <Panel title="Đơn hàng gần đây" meta={<A href="/quan-tri/don-hang">Tất cả đơn</A>}><RecentOrders orders={o.recent_orders} /></Panel>
+          </div>
+        </>}
+      </details>}
     </section>
   );
 }

@@ -1,6 +1,6 @@
 import {
-  Archive, ArrowLeftRight, ArrowDown, ArrowRight, ArrowUp, ArrowUpRight, Bell, BookText, Box, Camera, ChartColumn, Check, ChevronDown, CircleAlert, Clock, Database, Download, Eye, EyeOff, Flame, FunnelX, Hand, Headset, Heart, Layers, LayoutGrid, LogOut, Mail, MapPin, Maximize2, Menu, MessageSquareText, Minimize2, Moon, Package, PackagePlus, Pause, Pencil, Play, Plus, RotateCcw, Ruler, Search, Send, Settings, ShieldCheck, ShoppingBag, ShoppingCart, SlidersHorizontal, Sun, Tag, Ticket, Trash2, TrendingUp, Truck, Undo2, Upload, User, UserPlus, Wallet, ZoomIn,
-  Award, Brain, LayoutTemplate, Megaphone, Shirt, Users, X, type LucideIcon,
+  Archive, ArrowLeftRight, ArrowDown, ArrowRight, ArrowUp, ArrowUpRight, Bell, BookText, Box, Camera, ChartColumn, Check, ChevronDown, CircleAlert, Clock, Database, Download, Eye, EyeOff, Flame, FunnelX, Hand, Headset, Heart, Layers, LayoutGrid, LogOut, Mail, MapPin, Maximize2, Menu, MessageSquareText, Minimize2, Minus, Moon, Package, PackagePlus, Pause, Pencil, Play, Plus, RotateCcw, Ruler, Search, Send, Settings, ShieldCheck, ShoppingBag, ShoppingCart, SlidersHorizontal, Sun, Tag, Ticket, Trash2, TrendingUp, Truck, Undo2, Upload, User, UserPlus, Wallet, ZoomIn,
+  Award, Brain, CornerDownRight, ExternalLink, FolderClosed, LayoutTemplate, Megaphone, Monitor, Printer, Shirt, Smartphone, Store, Users, X, type LucideIcon,
 } from 'lucide-react';
 
 /* The icon set is Lucide (plan 2026-12-02-frontend-libraries): the names the pages use stay the same and map to Lucide
@@ -9,15 +9,17 @@ import {
    width / height / stroke-width attributes. The hang tag (Tag) is still the mark for personal picks and AI. */
 const LUCIDE: Record<string, LucideIcon> = {
   search: Search, 'zoom-in': ZoomIn, user: User, heart: Heart, bag: ShoppingBag, cart: ShoppingCart, arrow: ArrowRight,
-  'arrow-up': ArrowUp, 'arrow-down': ArrowDown, 'chevron-down': ChevronDown, 'arrow-diagonal': ArrowUpRight, close: X, edit: Pencil, restore: RotateCcw,
+  'arrow-up': ArrowUp, 'arrow-down': ArrowDown, 'chevron-down': ChevronDown, 'arrow-diagonal': ArrowUpRight, 'external-link': ExternalLink, close: X, edit: Pencil, restore: RotateCcw,
   archive: Archive, 'filter-off': FunnelX, check: Check, receive: PackagePlus, trend: TrendingUp, menu: Menu, camera: Camera,
   truck: Truck, return: Undo2, trash: Trash2, ruler: Ruler, book: BookText, shield: ShieldCheck, sparkles: Tag, eye: Eye,
   'eye-off': EyeOff, filter: SlidersHorizontal, plus: Plus, logout: LogOut, grid: LayoutGrid, chart: ChartColumn, box: Package,
   settings: Settings, database: Database, upload: Upload, clock: Clock, hand: Hand, pin: MapPin, mail: Mail, sun: Sun, moon: Moon,
   bell: Bell, alert: CircleAlert, chat: MessageSquareText, send: Send, compare: ArrowLeftRight, ticket: Ticket, headset: Headset,
-  flame: Flame, cube: Box, award: Award,
+  flame: Flame, cube: Box, award: Award, store: Store, folder: FolderClosed, 'corner-down-right': CornerDownRight,
   // Admin sidebar groups (owner's nine groups, 05/12/2026).
-  shirt: Shirt, users: Users, megaphone: Megaphone, brain: Brain, layout: LayoutTemplate, layers: Layers, play: Play, pause: Pause, wallet: Wallet, 'user-plus': UserPlus, expand: Maximize2, shrink: Minimize2, download: Download,
+  shirt: Shirt, users: Users, megaphone: Megaphone, brain: Brain, layout: LayoutTemplate, layers: Layers, play: Play, pause: Pause, wallet: Wallet, 'user-plus': UserPlus, expand: Maximize2, shrink: Minimize2, minus: Minus, download: Download,
+  // Account › signed-in devices (plan 2026-12-05-session-list).
+  phone: Smartphone, monitor: Monitor, print: Printer,
 };
 
 const BRAND_PATHS: Record<string, string> = {

@@ -1,5 +1,23 @@
 import { describe, expect, it } from 'vitest';
-import { categoryTree } from '../format';
+import { catalogCategoryColumns, categoryTree } from '../format';
+
+it('uses the storefront group order without creating or changing any category records', () => {
+  const list = [
+    { id: 1, name: 'Đầm dạo phố', parent_id: null },
+    { id: 2, name: 'Áo khoác', parent_id: null },
+    { id: 3, name: 'Set đồ & Áo dài', parent_id: null },
+    { id: 4, name: 'Quần jeans', parent_id: null },
+    { id: 5, name: 'Túi', parent_id: null },
+    { id: 6, name: 'Giày', parent_id: null },
+    { id: 7, name: 'Áo sơ mi & Blouse', parent_id: null },
+    { id: 8, name: 'Chân váy', parent_id: null },
+  ];
+  const columns = catalogCategoryColumns(list);
+  expect(columns.map(c => [c.title, c.items.map(item => item.id)])).toEqual([
+    ['Áo', [7, 2]], ['Quần', [4]], ['Đầm & váy', [1, 8, 3]], ['Giày, túi & phụ kiện', [6, 5]],
+  ]);
+  expect(columns.flatMap(c => c.items).every(item => list.includes(item) && item.parent_id === null)).toBe(true);
+});
 
 describe('categoryTree', () => {
   it('puts each child right after its parent, two levels, keeping the order', () => {

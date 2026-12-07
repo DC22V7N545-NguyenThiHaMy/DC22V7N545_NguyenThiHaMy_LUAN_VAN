@@ -18,8 +18,8 @@ const NOTICE_GROUPS: { title: string; note: string; items: [key: keyof NoticeSet
     ['back_in_stock', 'Báo khi có hàng trở lại', 'Thiết kế đang hết hàng được nhập thêm.'],
     ['favorite_email', 'Gửi kèm email', 'Áp dụng cho cả hai loại trên.']] },
   { title: 'Đánh giá', note: '', items: [['review_result', 'Báo người viết khi đánh giá được duyệt hoặc từ chối', 'Chỉ trong ứng dụng.']] },
-  { title: 'Liên hệ', note: 'Tin nhắn từ trang Liên hệ luôn tới nhân viên có quyền Khách hàng trong ứng dụng.', items: [
-    ['contact_email', 'Gửi kèm email cho nhân viên', 'Bản email của từng tin nhắn liên hệ.']] },
+  { title: 'Liên hệ', note: 'Tin nhắn từ trang Liên hệ được gửi tới quản trị viên trong ứng dụng.', items: [
+    ['contact_email', 'Gửi kèm email cho quản trị viên', 'Bản email của từng tin nhắn liên hệ.']] },
 ];
 
 function NoticePanel() {
@@ -36,7 +36,7 @@ function NoticePanel() {
   }
   return (
     <article className="admin-panel" id="thong-bao"><h2>Thông báo</h2>
-      <p className="form-hint">Các thông báo cửa hàng tự gửi cho khách và nhân viên. Tắt một mục thì từ lúc lưu không còn gửi; thông báo đã gửi giữ nguyên. Khách mô phỏng không bao giờ nhận email.</p>
+      <p className="form-hint">Khách mô phỏng không nhận email.</p>
       {error ? <ErrorState error={error} onRetry={reload} /> : !data ? <SectionLoading /> : (
         <form className="admin-form notice-settings" key={JSON.stringify(data)} onSubmit={event => { event.preventDefault(); void save(event.currentTarget); }}>
           {NOTICE_GROUPS.map(group => (
@@ -59,7 +59,6 @@ function NoticePanel() {
 function IntegrationsPanel({ items }: { items: SettingsOverview['integrations'] }) {
   return (
     <article className="admin-panel settings-wide" id="tich-hop"><h2>Tích hợp <small className="settings-count">{items.filter(i => i.configured).length} / {items.length} đang dùng được</small></h2>
-      <p className="form-hint">Chỉ đọc. Khóa và mật khẩu đặt trong file .env trên máy chủ rồi khởi động lại; trang này chỉ ghi tên khóa cần có, không bao giờ hiện giá trị. Không có nút thử kết nối vì thử sẽ gửi email hoặc gọi cổng thanh toán thật.</p>
       <ul className="integration-list">
         {items.map(i => (
           <li key={i.key} data-integration={i.key}>
@@ -86,7 +85,7 @@ export function SettingsSection() {
   const services = [s.operations.vietqr, s.operations.payos, s.operations.email, s.operations.google_login, s.operations.facebook_login];
   return (
     <>
-      <AdminHead title="Cài đặt" description="Thông tin cửa hàng, thông báo và SEO sửa được ngay ở đây; phần còn lại là tình trạng cấu hình đọc từ file .env trên máy chủ, khóa và mật khẩu không bao giờ được gửi tới trình duyệt" />
+      <AdminHead title="Cài đặt" />
       {/* Groups by what the owner checks first (owner, 02/12/2026: "Phân nhóm cấu hình rõ ràng"): selling and delivery,
           payments and sign-in services, security, AI, appearance. */}
       <div className="admin-panels settings-panels">
@@ -114,7 +113,6 @@ export function SettingsSection() {
           <div className="ai-status-line"><span>Tìm kiếm ngữ nghĩa, tìm bằng ảnh</span><b>{`${s.security.ai_rate_limit_per_minute} lần/phút`}</b></div>
           <div className="ai-status-line"><span>Ảnh tải lên tối đa</span><b>{s.security.max_upload_mb} MB</b></div>
           <div className="ai-status-line"><span>Nguồn CORS được phép</span><b>{s.security.cors_origins ? `${num(s.security.cors_origins)} nguồn` : 'Không (chỉ cùng website)'}</b></div>
-          {!s.security.cookie_secure && <p className="form-hint">Bật COOKIE_SECURE khi triển khai qua HTTPS.</p>}
         </article>
         <article className="admin-panel"><h2>Gợi ý AI</h2>
           <div className="ai-status-line"><span>Mô hình CLIP</span><b>{s.ai.clip_model}</b></div>

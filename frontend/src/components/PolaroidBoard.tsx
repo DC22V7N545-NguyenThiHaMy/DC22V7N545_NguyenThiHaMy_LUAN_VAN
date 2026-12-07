@@ -32,6 +32,15 @@ const COPY: Record<string, Copy> = {
   'accessory': { kinds: n => `${n.total} món`, pick: 'chọn một món', noun: 'túi và phụ kiện' },
 };
 export const hasPolaroidBoard = (group: string) => group in COPY;
+/** Two clothing categories open on the same table instead of their clothesline (owner, 06/12/2026: "Đầm dự tiệc" and
+ *  "Set đồ & Áo dài" like "Tất cả áo"). Keyed by the category's name, so its id does not matter. The count is of designs. */
+const CATEGORY_COPY: Record<string, Copy> = {
+  'Đầm dự tiệc': { kinds: n => `${n.total} mẫu
+đầm tiệc`, pick: 'chọn một chiếc', noun: 'đầm dự tiệc' },
+  'Set đồ & Áo dài': { kinds: n => `${n.total} bộ set
+& áo dài`, pick: 'chọn một bộ', noun: 'set đồ và áo dài' },
+};
+export const hasCategoryBoard = (name: string) => name in CATEGORY_COPY;
 
 const WIDE_SLOTS: Slot[] = [
   { x: 3.5, y: 26, w: 9, r: -4, shape: 'square', pic: 'second' },
@@ -79,18 +88,20 @@ function deal(items: Product[], count: number, round: number) {
   return pool.slice(0, count);
 }
 
-export function PolaroidBoard({ group }: { group: string }) {
+/** A group page (`group`, e.g. "top,outer") or one category (`category`, see CATEGORY_COPY). */
+export function PolaroidBoard({ group = '', category }: { group?: string; category?: { id: number; name: string } }) {
   const { categories } = useApp();
   const phone = usePhone();
   const [round, setRound] = useState(0);
-  const { data } = useAsync(() => api<ProductPage>(`/products?group=${encodeURIComponent(group)}&sort=newest&limit=24`), [group]);
+  const filter = category ? `category=${category.id}` : `group=${encodeURIComponent(group)}`;
+  const { data } = useAsync(() => api<ProductPage>(`/products?${filter}&sort=newest&limit=24`), [filter]);
   const slots = phone ? PHONE_SLOTS : WIDE_SLOTS;
   const words = phone ? PHONE_WORDS : WIDE_WORDS;
   // Dealt again only when the data, the shuffle button or the screen width changes, so re-renders keep the same photos.
   const hand = useMemo(() => (data ? deal(data.items, slots.length, round) : []), [data, round, slots.length]);
   if (!data || data.items.length < slots.length) return null;
 
-  const copy = COPY[group];
+  const copy = category ? CATEGORY_COPY[category.name] : COPY[group];
   const kinds = new Set(group.split(','));
   const numbers: Numbers = { total: data.total, kinds: categories.filter(c => kinds.has(categoryGroup(c.name) ?? '') && c.count !== 0).length };
   const toGrid = () => document.getElementById('catalog-results')?.scrollIntoView({ behavior: motionAllowed() ? 'smooth' : 'auto', block: 'start' });

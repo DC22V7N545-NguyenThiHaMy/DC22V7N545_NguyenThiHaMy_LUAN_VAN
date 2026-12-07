@@ -6,3 +6,39 @@
 :root[data-theme="dark"]{--c0:#141312;--c1:#e8e7e6;--c2:#a6a6a6;--c3:#3c3c3c;--c4:#363636;--c5:#1c1b1a;--c6:#484848;--c7:#3a3a3a;--c8:#a7a7a7;--c9:#575757;--c10:#4e4e4e;--c11:#1c1b1a70;--c12:#1c1b1a8a;--c13:#a7a7a7;--c14:#a8a8a8;--c15:#141312d9;--c16:#141312ed;--c17:#a6a6a6;--c18:#575757;--c19:#383838;--c20:#333333;--c21:#a8a8a8;--c22:#424242;--c23:#a6a6a6;--c24:#303030;--c25:#c59e9b;--c26:#444444;--c27:#474747;--c28:#383838;--c29:#575757;--c30:#323232;--c31:#3d3d3d;--c32:#141312e8;--c33:#333333;--c34:#4a4a4a;--c35:#3e3e3e;--c36:#3c3c3c;--c37:#2e2e2e;--c38:#2c2c2c;--c39:#383838;--c40:#424242;--c41:#474747;--c42:#343434;--c43:#acacac;--c44:#353535;--c45:#292929;--c46:#9c9c9c;--c47:#323232;--c48:#565656;--c49:#3a3a3a;--c50:#d8d8d6;--c51:#303030;--c52:#3a3a3af2;--c53:#3a3a3ae6;--c54:#3a3a3a14;--c55:#4e4e4e;--c56:#56565670;--c57:#1c1b1a80;--c58:#4a4a4a;--c59:#1c1b1a7a;--c60:#404040;--c61:#565656;--c62:#a5a5a5;--c63:#565656;--c64:#141312e6;--c65:#353535;--c66:#565656;--c67:#dddbdb;--c68:#a6a6a6;--c69:#515151;--c70:#474747;--c71:#d9d7d7;--c72:#303030;--c73:#141312dc;--c74:#a8a8a8;--c75:#dad9d8;--c76:#dcdcda;--c77:#3f3f3f;--c78:#2e2e2e;--c79:#505050;--c80:#a4a4a4;--c81:#2e2e2e;--c82:#454545;--c83:#2b2b2b;--c84:#a5a5a5;--c85:#3a3a3af5;--c86:#3a3a3ae3;--c87:#3a3a3a35;--c88:#14131240;--c89:#141312f5;--c90:#d4d4d2;--c91:#45454570;--c92:#5252529e;--c93:#dbdad9;--c94:#4e4e4e;--c95:#3a3a3a88;--c96:#dfdfde;--c97:#565656;--c98:#d6d5d3;--c99:#454545;--c100:#a5a5a5;--c101:#4d4d4d;--c102:#575757;--c103:#36363670;--c104:#2a2a2a;--c105:#dad9d7;--c106:#424242a6;--c107:#1c1b1a33;--c108:#565656;--c109:#555555;--c110:#56565650;--c111:#56565610;--c112:#5656569e;--c113:#e1e1e0;--c114:#4c4c4c;--c115:#5656565c;--c116:#4f4f4f1f;--c117:#5656564d;--c118:#5454542b;--c119:#535353;--c120:#565656;--c121:#363636;--c122:#4a4a4a;--c123:#dad9d8;--c124:#4e4e4e;--c125:#414141;--c126:#dbdbd9;--c127:#444444;--c128:#565656;--c129:#404040;--c130:#a4a4a4;--c131:#d9d8d6;--c132:#565656;--c133:#d6d5d4;--c134:#505050;--c135:#56565640;--c136:#5656560a;--c137:#5656564d;--c138:#56565659;--c139:#56565655;--c140:#a6a6a6;--c141:#5454544d;--c142:#37373720;--c143:#373737;--bg:#141312;--white:#1c1b1a;--beige:#1e1e1e;--paper:#1e1e1e;--soft:#1a1918;--sage:#242424;--line:#303030;--ink:#e8e7e6;--muted:#a6a6a6;--accent-text:#e1e1e0;--ink-bg:#303030;--bg-rgb:20 19 18;--shimmer-rgb:70 66 60;--accent:#5f5f5f;--accent-dark:#4a4a4a;}
 :root[data-theme="light"]{color-scheme:light}
 :root[data-theme="dark"]{color-scheme:dark}
+
+/* Shared close controls. */
+:root {
+  --hyma-close-bg: rgb(255 255 255 / .92);
+  --hyma-close-ink: #111111;
+  --hyma-close-shadow: 0 2px 8px rgb(0 0 0 / .12);
+}
+:root[data-theme="dark"] {
+  --hyma-close-bg: #2a2a2a;
+  --hyma-close-ink: #ededed;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --hyma-close-bg: #2a2a2a;
+    --hyma-close-ink: #ededed;
+  }
+}
+
+/* Keep the account panel's warm palette across skins. */
+:root {
+  --auth-canvas: #ffffff;
+  --auth-tab: color(srgb .917647 .905882 .886275); /* #eae7e2 */
+  --auth-frame: color(srgb .898039 .882353 .862745); /* #e5e1dc */
+}
+:root[data-theme="dark"] {
+  --auth-canvas: #151413;
+  --auth-tab: #272727;
+  --auth-frame: #3f3f3f;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --auth-canvas: #151413;
+    --auth-tab: #272727;
+    --auth-frame: #3f3f3f;
+  }
+}

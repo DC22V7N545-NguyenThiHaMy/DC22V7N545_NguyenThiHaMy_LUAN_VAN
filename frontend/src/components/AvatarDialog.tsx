@@ -67,8 +67,7 @@ function Cropper({ photo, busy, onSave, onPickAgain }: { photo: Photo; busy: boo
 
   return (
     <>
-      <p className="modal-note avatar-dialog-note" id="avatar-crop-hint">Kéo ảnh để đặt vào khung tròn<span className="avatar-keys-hint">, hoặc dùng các phím mũi tên</span>.</p>
-      <div className="avatar-stage" ref={stage} tabIndex={0} role="group" aria-label="Vùng cắt ảnh" aria-describedby="avatar-crop-hint"
+      <div className="avatar-stage" ref={stage} tabIndex={0} role="group" aria-label="Vùng cắt ảnh"
         onPointerDown={startDrag} onPointerMove={moveDrag} onPointerUp={endDrag} onPointerCancel={endDrag} onKeyDown={moveByKey}>
         <img src={photo.url} alt="" draggable={false} style={{ left: percent(offset.x), top: percent(offset.y), width: percent(photo.width * scale), height: percent(photo.height * scale) }} />
       </div>
@@ -136,7 +135,6 @@ export function AvatarDialog() {
       ) : (
         <>
           <div className="avatar avatar-preview" aria-hidden="true">{user.avatar ? <img src={user.avatar} alt="" /> : user.full_name[0]}</div>
-          <p className="modal-note avatar-dialog-note">Chọn ảnh JPG, PNG hoặc WebP, rồi chỉnh lại cho vừa khung tròn.</p>
           <div className="avatar-dialog-actions">
             <button className="button primary" type="button" disabled={busy} onClick={() => input.current?.click()}><Icon name="upload" /> {user.avatar ? 'Chọn ảnh khác' : 'Chọn ảnh'}</button>
             {user.avatar && <button className="button outline" type="button" disabled={busy} onClick={remove}>Xóa ảnh</button>}

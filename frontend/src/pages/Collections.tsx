@@ -22,7 +22,6 @@ function CollectionList() {
       <div className="page-intro">
         <span className="small-label">Do HỲ.MA tuyển chọn</span>
         <h1 className="page-mono-title"><MonoTitle title="Bộ sưu tập" /></h1>
-        <p>Những nhóm thiết kế được chọn và sắp theo một câu chuyện, mỗi bộ một trang riêng.</p>
       </div>
       {data.length ? (
         <div className="collection-grid">

@@ -7,7 +7,7 @@ import { useAsync } from '../../hooks/useAsync';
 import { usePending } from '../../hooks/usePending';
 import { Icon } from '../../icons';
 import type { AIStatus, AuditEntry, ModelConfig, ModelRun } from '../../types';
-import { AdminHead, IconAction, methodLabels, Table } from './adminUi';
+import { AdminHead, IconAction, methodLabels, sortCell, sortDateCell, Table } from './adminUi';
 import { useRunPolling, useSection } from './hooks';
 import { Tabs } from './adminUi';
 
@@ -77,7 +77,7 @@ export function AiSection() {
 
   return (
     <>
-      <AdminHead title="Mô hình gợi ý" description="Lõi gợi ý gồm bốn phần: đặc trưng CLIP, lọc cộng tác (CF), cách Hybrid kết hợp hai nguồn và lịch sử tác vụ; phần mở rộng ở mục Nâng cao cuối trang" />
+      <AdminHead title="Mô hình gợi ý" />
       {/* Status, configuration and run history in tabs (owner, 02/12/2026: "Trạng thái mô hình, cấu hình, lịch sử chạy"). */}
       <Tabs label="Mô hình gợi ý" tabs={[
         { id: 'trang-thai', label: 'Trạng thái', content: () => (
@@ -104,8 +104,6 @@ export function AiSection() {
           <div className="ai-status-line"><span>Độ thưa ma trận</span><b>{percent(cf.sparsity)}</b></div>
           <div className="ai-status-line"><span>Mô hình trong bộ nhớ</span><b className={cf.cached ? '' : 'is-warn'}>{cf.cached ? `Khớp dữ liệu hiện tại (${cf.cached_models} mô hình)` : 'Sẽ fit lại ở lần gợi ý tiếp theo'}</b></div>
           <div className="ai-status-line"><span>Bản chụp ma trận gần nhất</span><b>{cf.last_rebuild ? `#${cf.last_rebuild.id} · ${formatDate(cf.last_rebuild.at)}` : 'Chưa có'}</b></div>
-          {/* One row per kind, as on Tương tác (it was one squeezed line). */}
-          <p className="form-hint">Trọng số mỗi loại tương tác</p>
           {Object.entries(cf.weights).map(([k, v]) => <div className="ai-status-line" key={k}><span>{STAGE_NAMES[k] || k}</span><b>{v}</b></div>)}
           <p>Không có ngưỡng tối thiểu; tương tác trùng trong cùng ngày tính một lần. Gợi ý trực tiếp tự fit lại CF khi tương tác thay đổi. Nút dưới chỉ lưu một bản chụp ma trận tương đồng ra <code>data/embeddings/cf.npz</code> để kiểm tra; nó không đổi gợi ý đang chạy.</p>
           <div className="ai-task-buttons"><button className="button outline small" data-ai-task="rebuild-cf" disabled={busy === 'rebuild-cf'}
@@ -128,7 +126,6 @@ export function AiSection() {
           <form id="ai-settings-form" onSubmit={saveAlpha}>
             <label className="form-hint" htmlFor="alpha">Tỉ trọng hành vi α (đang dùng: {dec(a.alpha)})</label>
             <div className="range-field"><input type="range" id="alpha" name="alpha" min={0} max={1} step={0.05} value={alpha} onChange={event => setAlpha(+event.target.value)} /><output id="alpha-value">{dec(alpha, 2)}</output></div>
-            <p className="form-hint">Kéo thanh chỉ xem trước; hệ thống chỉ đổi khi bấm Lưu, và mỗi lần lưu được ghi vào nhật ký bên dưới.</p>
             <div className="ai-task-buttons"><button type="submit" className="button primary small" disabled={alpha === a.alpha || pending('alpha')} aria-busy={pending('alpha') || undefined}>{pending('alpha') ? 'Đang lưu…' : <>Lưu {greek('α')} <Icon name="check" /></>}</button>
               {alpha !== a.alpha && <button type="button" className="underlined" onClick={() => setAlpha(a.alpha)}>Bỏ thay đổi</button>}</div>
             <div className="form-error" role={formError ? 'alert' : undefined}>{formError}</div>
@@ -159,7 +156,6 @@ export function AiSection() {
         { id: 'lich-su', label: 'Lịch sử chạy', count: runs.length, content: () => (
         <article className="admin-panel ai-zone">
           <h2><span className="zone-index">4</span> Tác vụ & lịch sử</h2>
-          <p className="form-hint">Mỗi lần chỉ chạy một tác vụ AI; tác vụ mới bị từ chối khi đang có tác vụ chạy.</p>
           {/* Four columns, not six: who ran it sits under the task and the duration under the start, so the table fits this
               half-width panel and the note (an error can be a sentence) wraps instead of hiding off to the side. */}
           <div className="ai-runs">
@@ -167,9 +163,9 @@ export function AiSection() {
               const by = (log || []).find(e => e.area === 'job' && e.run_id === r.id)?.by;
               const took = seconds(r);
               return [
-                <span className="run-cell">{`${TASK_NAMES[r.kind] || r.kind} · #${r.id}`}{by && <small>{by}</small>}</span>,
+                sortCell(TASK_NAMES[r.kind] || r.kind, <span className="run-cell">{`${TASK_NAMES[r.kind] || r.kind} · #${r.id}`}{by && <small>{by}</small>}</span>),
                 <span className={`status-pill ${r.status}`}>{r.status === 'completed' ? 'Hoàn tất' : r.status === 'running' ? 'Đang chạy' : 'Có lỗi'}</span>,
-                <span className="run-cell">{formatDate(r.created_at)}{took !== null && <small>{took.toFixed(1)} giây</small>}</span>,
+                sortDateCell(r.created_at, <span className="run-cell">{formatDate(r.created_at)}{took !== null && <small>{took.toFixed(1)} giây</small>}</span>),
                 <span className={r.status === 'failed' ? 'run-error' : undefined}>{r.message}</span>,
               ];
             })} />

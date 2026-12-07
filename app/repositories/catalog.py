@@ -1,5 +1,5 @@
 import re
-from sqlalchemy import select, func
+from sqlalchemy import and_, select, func
 from app.models import Category, Order, OrderItem, Product, ProductVariant, Review, now
 
 # Sizes in wearing order whatever order they were added in (25/11/2026: shoes changed to 35–39 showed 39 first):
@@ -41,6 +41,19 @@ def serialize_product(product, db=None):
 
 def active_products(db):
     return list(db.scalars(select(Product).where(Product.active.is_(True)).order_by(Product.id)))
+
+def shopping_filters(statement, price, *, min_price=None, max_price=None, size='', in_stock=False):
+    """Apply the price range and purchasable-variant requirements shared by catalog and chat."""
+    if min_price is not None:
+        statement = statement.where(price >= min_price)
+    if max_price is not None:
+        statement = statement.where(price <= max_price)
+    if size or in_stock:
+        available = and_(ProductVariant.hidden.is_(False), ProductVariant.stock > 0)
+        if size:
+            available = and_(available, func.lower(ProductVariant.size) == size.lower())
+        statement = statement.where(Product.variants.any(available))
+    return statement
 
 def category_ids_with_children(db, category_id):
     """The category and its children (two levels only, plan 2026-12-05-admin-l2-categories-collections): filtering by a

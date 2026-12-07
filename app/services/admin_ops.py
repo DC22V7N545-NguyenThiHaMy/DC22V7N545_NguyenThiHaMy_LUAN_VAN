@@ -5,12 +5,14 @@ only while nothing refers to it (orders, interactions, reviews, recommendation l
 orders are never deleted. Callers commit; each function raises HTTPException with a Vietnamese message when it refuses.
 """
 from fastapi import HTTPException
-from sqlalchemy import case, delete, func, select, update
+from sqlalchemy import and_, case, delete, func, select, update
 
 from app.config import ROOT
-from app.models import (Address, Cart, CartItem, CollectionProduct, EmailCode, Favorite, Interaction, Notification, Order, OrderItem,
+from app.models import (Address, Cart, CartItem, CollectionProduct, EmailCode, Favorite, Interaction, Notification, Order, OrderEvent, OrderItem,
                         PointEntry, ProductEmbedding, ProductImage, ProductVariant, RecEvent, RecommendationLog, Review, ReviewReport, SaleProgramProduct, Session, StockIssue, StockReceipt, Stocktake,
                         StockReceiptItem, StockIssueItem, StocktakeItem, User)
+from app.order_status import ORDER_CANCELLABLE, ORDERS_TO_SHIP
+from app.services.commerce import ORDER_PLACED_NOTE
 
 
 def delete_cancelled_order(db, order):
@@ -23,8 +25,8 @@ def delete_cancelled_order(db, order):
 
 
 def admin_ids():
-    """Admins and staff: their views of a design are not shoppers' (plan 2026-12-05-admin-l5-roles)."""
-    return select(User.id).where(User.role.in_(('admin', 'staff')))
+    """Exclude current administrators from shopper interaction totals."""
+    return select(User.id).where(User.role == 'admin')
 
 
 def product_usage(db, product_id):
@@ -143,6 +145,12 @@ def order_totals(db):
 
 def user_order_count(db, user_id):
     return db.scalar(select(func.count(Order.id)).where(Order.user_id == user_id)) or 0
+
+
+def pending_order_count(db):
+    """Only orders with items placed through checkout, even when using a demo account."""
+    placed_at_checkout = Order.events.any(and_(OrderEvent.status.in_(ORDER_CANCELLABLE), OrderEvent.note.startswith(ORDER_PLACED_NOTE)))
+    return db.scalar(select(func.count(Order.id)).where(Order.status.in_(ORDERS_TO_SHIP), Order.items.any(), placed_at_checkout)) or 0
 
 
 def delete_user(db, actor, user):

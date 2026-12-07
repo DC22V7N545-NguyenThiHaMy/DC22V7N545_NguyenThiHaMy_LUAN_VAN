@@ -6,11 +6,11 @@ import { Img } from '../../components/Img';
 import { useApp } from '../../context';
 import { useAsync } from '../../hooks/useAsync';
 import { refreshStoreInfo } from '../../storeInfo';
-import { formatDate, formatDay, formatTime, money, num } from '../../format';
+import { formatDate, formatTime, money, num } from '../../format';
 import type { AdminUser, AuditEntry, Product } from '../../types';
-import { AdminHead, FilterTabs, IconAction, ProductCell, Table, useFilterTab } from './adminUi';
+import { AdminHead, FilterTabs, IconAction, ProductCell, sortCell, sortDateCell, Table, useFilterTab } from './adminUi';
 import { useSection } from './hooks';
-import { SEGMENT_KEYS, SEGMENTS, segmentsOf, VIP_SPEND, DORMANT_DAYS, type SegmentKey } from './segments';
+import { SEGMENT_KEYS, SEGMENTS, segmentsOf, type SegmentKey } from './segments';
 import { DateRange } from './Stock';
 
 /* The admin backlog's round M (plan 2026-12-05-admin-backlog-m): stock movements (#6), every review (#7), customer groups
@@ -41,7 +41,7 @@ export function StockMovementsSection() {
   const net = m.rows.reduce((s, r) => s + r.change, 0);
   return (
     <>
-      <AdminHead title="Lịch sử biến động kho" description={`Từ ${formatDay(m.start)} đến ${formatDay(m.end)}: phiếu nhập, đơn bán, hàng trả lại khi đơn bị hủy, phiếu xuất và kiểm kê, mới nhất trước`} />
+      <AdminHead title="Lịch sử biến động kho" excel={{ start: m.start, end: m.end }} />
       <DateRange key={`${m.start}-${m.end}`} start={m.start} end={m.end} onChange={range => setParams(`?start=${range.start}&end=${range.end}`)} />
       <Metrics items={[
         ['Nhập vào', signed(total('receipt')), `${num(m.rows.filter(r => r.kind === 'receipt').length)} dòng phiếu nhập`],
@@ -49,15 +49,15 @@ export function StockMovementsSection() {
         ['Xuất kho', signed(total('issue')), 'Hàng lỗi, mẫu, quà tặng'],
         ['Thay đổi ròng', signed(net), `Gồm trả kho khi hủy (${signed(total('return'))}) và kiểm kê (${signed(total('stocktake'))})`],
       ]} />
-      <p className="admin-note">Sửa số tồn trực tiếp trong form sản phẩm (từ 05/12/2026) được ghi thành một phiếu kiểm kê có ghi chú “Sửa tồn trực tiếp trong form sản phẩm”; các lần sửa trước đó không có ở đây. Đơn mô phỏng tạo sẵn không có mốc hủy, nên phần trả kho của chúng không hiện.</p>
-      {m.truncated && <p className="admin-note">Khoảng này có hơn {num(m.limit)} dòng; chỉ hiện {num(m.limit)} dòng mới nhất. Chọn khoảng ngày ngắn hơn để xem đủ.</p>}
+      <p className="admin-note">Đơn mô phỏng tạo sẵn: thiếu mốc hủy.</p>
+      {m.truncated && <p className="admin-note">Hiển thị {num(m.limit)} dòng mới nhất.</p>}
       <FilterTabs label="Lọc theo loại" current={tab} tabs={[{ key: 'tat-ca', label: 'Tất cả', count: m.rows.length },
         ...(Object.keys(MOVE_KINDS) as Movement['kind'][]).map(k => ({ key: MOVE_KINDS[k][1], label: MOVE_KINDS[k][0], count: m.rows.filter(r => r.kind === k).length }))]} />
       <Table cards key={tab} empty="Không có biến động nào trong khoảng ngày này." headers={['Thời điểm', 'Sản phẩm', 'Thay đổi', 'Loại', 'Chứng từ', 'Người thực hiện']}
         searchLabel="Sản phẩm, size, mã đơn, người" search={rows.map(r => `${r.product_name} ${r.size} ${r.ref} ${r.by}`)}
-        rows={rows.map(r => [<When at={r.at} />, <ProductCell thumbnail={r.thumbnail} name={r.product_name} meta={`Size ${r.size}`} />,
-          <b className={r.change > 0 ? 'stock-change is-in' : 'stock-change is-out'}>{signed(r.change)}</b>,
-          <span className={`status-pill ${r.kind === 'receipt' ? 'completed' : r.kind === 'return' ? 'warning' : ''}`}>{MOVE_KINDS[r.kind][0]}</span>,
+        rows={rows.map(r => [sortDateCell(r.at, <When at={r.at} />), sortCell(r.product_name, <ProductCell thumbnail={r.thumbnail} name={r.product_name} meta={`Size ${r.size}`} />),
+          sortCell(r.change, <b className={r.change > 0 ? 'stock-change is-in' : 'stock-change is-out'}>{signed(r.change)}</b>),
+          sortCell(MOVE_KINDS[r.kind][0], <span className={`status-pill ${r.kind === 'receipt' ? 'completed' : r.kind === 'return' ? 'warning' : ''}`}>{MOVE_KINDS[r.kind][0]}</span>),
           <span>{r.ref}{r.simulated && <small className="cell-sub">Mô phỏng</small>}</span>,
           <span>{r.by}{r.note && <small className="cell-sub">{r.note}</small>}</span>])} />
     </>
@@ -68,21 +68,22 @@ export function StockMovementsSection() {
 type ReviewStatus = 'published' | 'pending' | 'rejected';
 interface AdminReview { id: number; product_id: number; product_name: string; thumbnail: string; user: string; email: string; rating: number; comment: string; image: string | null; simulated: boolean; created_at: string; status: ReviewStatus; reports: number }
 interface ReviewReport { id: number; review_id: number; reason: string; reason_label: string; note: string; by: string; created_at: string }
-const REVIEW_STATUS: Record<ReviewStatus, [label: string, pill: string]> = { published: ['Đã đăng', 'completed'], pending: ['Chờ duyệt', 'warning'], rejected: ['Đã từ chối', 'failed'] };
+const REVIEW_STATUS: Record<ReviewStatus, [label: string, pill: string]> = { published: ['Đã công khai', 'completed'], pending: ['Chờ duyệt', 'warning'], rejected: ['Bị ẩn', 'failed'] };
 const REVIEW_TABS: { key: string; label: string; test: (r: AdminReview) => boolean; urgent?: boolean }[] = [
-  { key: 'tat-ca', label: 'Tất cả', test: () => true },
+  { key: 'tat-ca', label: 'Tất cả đánh giá', test: () => true },
   { key: 'cho-duyet', label: 'Chờ duyệt', test: r => r.status === 'pending', urgent: true },
-  { key: 'bi-bao-cao', label: 'Bị báo cáo', test: r => r.reports > 0, urgent: true },
+  { key: 'da-cong-khai', label: 'Đã công khai', test: r => r.status === 'published' },
+  { key: 'tu-choi', label: 'Bị ẩn', test: r => r.status === 'rejected' },
+  { key: 'co-anh', label: 'Có hình ảnh', test: r => !!r.image },
+  { key: 'bi-bao-cao', label: 'Báo cáo vi phạm', test: r => r.reports > 0, urgent: true },
   { key: 'diem-thap', label: '1–2 sao', test: r => r.rating <= 2 },
-  { key: 'co-anh', label: 'Có ảnh', test: r => !!r.image },
   { key: 'that', label: 'Khách thật', test: r => !r.simulated },
   { key: 'mo-phong', label: 'Mô phỏng', test: r => r.simulated },
-  { key: 'tu-choi', label: 'Đã từ chối', test: r => r.status === 'rejected' },
 ];
 
 export function ReviewsSection() {
   const { showModal, closeModal, toast } = useApp();
-  const tab = useFilterTab('tat-ca');
+  const tab = useFilterTab('tong-quan');
   const [busy, setBusy] = useState(0);
   const { data, error, reload } = useSection('danh-gia-khach', async () => {
     const [all, reports, moderation] = await Promise.all([api<AdminReview[]>('/admin/reviews'), api<ReviewReport[]>('/admin/review-reports'), api<{ on: boolean }>('/admin/review-moderation')]);
@@ -91,8 +92,8 @@ export function ReviewsSection() {
   if (error) return <ErrorState error={error} onRetry={reload} />;
   if (!data) return <SectionLoading />;
   const { all, reports, moderation } = data;
-  const current = REVIEW_TABS.find(t => t.key === tab) || REVIEW_TABS[0];
-  const shown = all.filter(current.test);
+  const current = REVIEW_TABS.find(t => t.key === tab);
+  const shown = current ? all.filter(current.test) : [];
   const published = all.filter(r => r.status === 'published');
   const average = published.length ? published.reduce((s, r) => s + r.rating, 0) / published.length : 0;
   const reasonsOf = (id: number) => reports.filter(x => x.review_id === id);
@@ -127,31 +128,36 @@ export function ReviewsSection() {
   );
   return (
     <>
-      <AdminHead title="Tất cả đánh giá" description="Đánh giá của khách cho từng thiết kế, mới nhất trước. Duyệt, ẩn hoặc xóa đánh giá; báo cáo vi phạm của khách hiện ngay dưới đánh giá."
+      <AdminHead title="Quản lý đánh giá sản phẩm" excel={{ tab: current?.key ?? 'tong-quan' }}
         action={<button type="button" className={`button small ${moderation ? 'primary' : 'outline'}`} aria-pressed={moderation} data-toggle-moderation onClick={toggle}>{moderation ? 'Duyệt trước khi đăng: Bật' : 'Duyệt trước khi đăng: Tắt'}</button>} />
-      <Metrics items={[
-        ['Đang hiện', num(published.length), `${num(published.filter(r => !r.simulated).length)} thật · ${num(published.filter(r => r.simulated).length)} mô phỏng`],
+      <FilterTabs label="Quản lý đánh giá sản phẩm" current={current?.key ?? 'tong-quan'} tabs={[
+        { key: 'tong-quan', label: 'Tổng quan' },
+        ...REVIEW_TABS.map(t => ({ key: t.key, label: t.label, urgent: t.urgent, count: all.filter(t.test).length })),
+      ]} />
+      {!current ? <Metrics items={[
+        ['Tổng lượt đánh giá', num(all.length), `${num(published.length)} đánh giá đang hiển thị trên website`],
         ['Điểm trung bình', published.length ? `${num(average)}★` : '—', 'Trên 5 sao, chỉ đánh giá đang hiện'],
         ['Chờ duyệt', num(all.filter(r => r.status === 'pending').length), moderation ? 'Đánh giá mới chờ bạn duyệt' : 'Đang tắt duyệt: đánh giá mới hiện ngay'],
         ['Bị báo cáo', num(all.filter(r => r.reports > 0).length), `${num(reports.length)} báo cáo chưa xử lý`],
-      ]} />
-      <FilterTabs label="Lọc đánh giá" current={current.key} tabs={REVIEW_TABS.map(t => ({ key: t.key, label: t.label, urgent: t.urgent, count: all.filter(t.test).length }))} />
+      ]} /> : <>
+      {current.key === 'diem-thap' && <p className="form-hint">Kiểm tra nội dung dựa trên chính sách đánh giá. Số sao chỉ dùng để lọc.</p>}
       <Table cards key={current.key} empty={current.key === 'cho-duyet' ? 'Không có đánh giá nào chờ duyệt.' : current.key === 'bi-bao-cao' ? 'Không có báo cáo nào chưa xử lý.' : 'Chưa có đánh giá nào.'}
         headers={['Sản phẩm', 'Khách', 'Điểm', 'Nội dung', 'Trạng thái', 'Thao tác']}
         searchLabel="Sản phẩm, khách, nội dung" search={shown.map(r => `${r.product_name} ${r.user} ${r.email} ${r.comment}`)}
-        rows={shown.map(r => [<ProductCell thumbnail={r.thumbnail} name={r.product_name} />,
-          <span className="admin-product-name">{r.user}<small>{r.simulated ? 'Mô phỏng' : r.email}</small></span>,
-          <span className="review-stars" aria-label={`${r.rating} trên 5 sao`}>{'★'.repeat(r.rating)}<span aria-hidden="true">{'★'.repeat(5 - r.rating)}</span></span>,
+        rows={shown.map(r => [sortCell(r.product_name, <ProductCell thumbnail={r.thumbnail} name={r.product_name} />),
+          sortCell(r.user, <span className="admin-product-name">{r.user}<small>{r.simulated ? 'Mô phỏng' : r.email}</small></span>),
+          sortCell(r.rating, <span className="review-stars" aria-label={`${r.rating} trên 5 sao`}>{'★'.repeat(r.rating)}<span aria-hidden="true">{'★'.repeat(5 - r.rating)}</span></span>),
           <span className="review-cell">{r.comment}{r.image && <a href={r.image} target="_blank" rel="noreferrer" className="review-photo"><Img src={r.image} alt="Ảnh khách gửi" sizes="56px" /></a>}
             {reasonsOf(r.id).length > 0 && <ul className="review-reports" aria-label="Báo cáo của khách">{reasonsOf(r.id).map(x => <li key={x.id}><b>{x.reason_label}</b> · {x.by}{x.note && `: ${x.note}`}</li>)}</ul>}</span>,
-          <span><span className={`status-pill ${REVIEW_STATUS[r.status][1]}`}>{REVIEW_STATUS[r.status][0]}</span><small className="cell-sub">{formatDate(r.created_at)}</small></span>,
+          sortCell(REVIEW_STATUS[r.status][0], <span><span className={`status-pill ${REVIEW_STATUS[r.status][1]}`}>{REVIEW_STATUS[r.status][0]}</span><small className="cell-sub">{formatDate(r.created_at)}</small></span>),
           actions(r)])} />
+      </>}
     </>
   );
 }
 
 /* ---- #11 Phân nhóm khách hàng ---- */
-// Shoppers only: staff accounts do not buy (plan 2026-12-05-admin-l5-roles).
+// The user list exposes older non-admin accounts as customers.
 const shoppersOf = (users: AdminUser[]) => users.filter(u => u.role === 'user');
 const groupsOf = (u: AdminUser) => segmentsOf(u.kept_orders ?? 0, u.spent ?? 0, u.last_order_at ?? null);
 export const audienceCounts = (users: AdminUser[]) => {
@@ -171,15 +177,15 @@ export function SegmentsSection() {
   const shown = tab === 'tat-ca' ? shoppers : shoppers.filter(u => groupsOf(u).includes(tab as SegmentKey));
   return (
     <>
-      <AdminHead title="Phân nhóm khách hàng" description={`Nhóm tính từ đơn chưa hủy: Chưa mua, Mới mua (1 đơn), Thân thiết (từ 2 đơn); thêm VIP khi chi từ ${money(VIP_SPEND)} và Lâu không quay lại khi lần mua cuối quá ${DORMANT_DAYS} ngày`}
+      <AdminHead title="Phân nhóm khách hàng"
         action={tab !== 'tat-ca' && counts[tab as SegmentKey] ? <A className="button primary small" href={`/quan-tri/thong-bao?nhom=${tab}`}>Gửi thông báo cho nhóm này</A> : undefined} />
       <Metrics items={SEGMENT_KEYS.slice(0, 4).map(k => [SEGMENTS[k], num(counts[k]), `${num(shoppers.length ? counts[k] / shoppers.length * 100 : 0)}% số khách`] as [string, ReactNode, string])} />
       <FilterTabs label="Lọc theo nhóm" current={tab} tabs={[{ key: 'tat-ca', label: 'Tất cả', count: shoppers.length }, ...SEGMENT_KEYS.map(k => ({ key: k, label: SEGMENTS[k], count: counts[k] }))]} />
       <Table cards key={tab} empty="Nhóm này chưa có khách nào." headers={['Khách hàng', 'Nhóm', 'Đơn chưa hủy', 'Chi tiêu', 'Mua gần nhất', 'Loại']}
         searchLabel="Tên, email" search={shown.map(u => `${u.name} ${u.email}`)}
-        rows={shown.map(u => [<span className="admin-product-name">{u.name}<small>{u.email}</small></span>,
+        rows={shown.map(u => [sortCell(u.name, <span className="admin-product-name">{u.name}<small>{u.email}</small></span>),
           <span className="segment-pills">{groupsOf(u).map(k => <span key={k} className={`status-pill ${k === 'vip' ? 'completed' : k === 'lau-khong-quay-lai' ? 'warning' : ''}`}>{SEGMENTS[k]}</span>)}</span>,
-          num(u.kept_orders ?? 0), money(u.spent ?? 0), u.last_order_at ? formatDate(u.last_order_at) : '—', u.simulated ? 'Mô phỏng' : 'Thật'])} />
+          sortCell(u.kept_orders ?? 0, num(u.kept_orders ?? 0)), sortCell(u.spent ?? 0, money(u.spent ?? 0)), sortDateCell(u.last_order_at), sortCell(u.simulated ? 'Mô phỏng' : 'Thật')])} />
     </>
   );
 }
@@ -214,7 +220,7 @@ export function NoticesSection() {
   };
   return (
     <>
-      <AdminHead title="Thông báo" description="Gửi một thông báo tới mọi khách hoặc một nhóm khách. Thông báo hiện ở chuông và trang Thông báo của khách, không gửi email." />
+      <AdminHead title="Thông báo" />
       <div className="notice-compose">
         <form className="admin-panel admin-form" onSubmit={event => void send(event)}>
           <h2>Soạn thông báo</h2>
@@ -230,7 +236,7 @@ export function NoticesSection() {
               <option value="">Không gắn</option>{products?.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
             </select></div>
           <button type="submit" className="button primary wide" disabled={busy || !counts[audience] || title.trim().length < 3} aria-busy={busy || undefined}>{busy ? 'Đang gửi…' : `Gửi tới ${num(counts[audience])} tài khoản`}</button>
-          <p className="form-hint">Tài khoản mô phỏng cũng nhận (chủ dự án chọn 05/12/2026); quản trị viên không nhận.</p>
+          <p className="form-hint">Gửi cả tài khoản mô phỏng.</p>
         </form>
         <aside className="admin-panel notice-preview" aria-label="Xem trước">
           <h2>Khách sẽ thấy</h2>
@@ -245,7 +251,8 @@ export function NoticesSection() {
         <Table empty="Chưa gửi thông báo nào." headers={['Thời điểm', 'Tiêu đề', 'Gửi tới', 'Số tài khoản', 'Người gửi']}
           rows={(log ?? []).map(e => {
             const after = (e.after ?? {}) as { title?: string; audience?: 'all' | SegmentKey; recipients?: number };
-            return [<When at={e.at} />, after.title ?? e.summary, after.audience && after.audience !== 'all' ? SEGMENTS[after.audience] : 'Mọi khách', num(after.recipients ?? 0), e.by];
+            return [sortDateCell(e.at, <When at={e.at} />), sortCell(after.title ?? e.summary), sortCell(after.audience && after.audience !== 'all' ? SEGMENTS[after.audience] : 'Mọi khách'),
+              sortCell(after.recipients ?? 0, num(after.recipients ?? 0)), sortCell(e.by)];
           })} />
       </article>
     </>
@@ -289,7 +296,7 @@ export function MediaSection() {
     </>, true);
   return (
     <>
-      <AdminHead title="Thư viện media" description="Ảnh đã tải lên máy chủ (sản phẩm, ảnh khách gửi kèm đánh giá, ảnh đại diện) và nơi mỗi ảnh đang được dùng. Chỉ xóa được ảnh chưa dùng; ảnh có sẵn của cửa hàng không nằm ở đây." />
+      <AdminHead title="Thư viện media" />
       <Metrics items={[
         ['Ảnh', num(all.length), kb(all.reduce((s, m) => s + m.size, 0))],
         ['Đang dùng', num(all.length - unused.length), 'Sản phẩm, đánh giá, ảnh đại diện'],
@@ -341,7 +348,6 @@ export function StoreSettingsPanels() {
   return (
     <>
       <article className="admin-panel" id="cua-hang"><h2>Cửa hàng</h2>
-        <p className="form-hint">Hiện ở chân trang và trang Liên hệ. Hotline của từng cửa hàng ghi kèm tên thành phố.</p>
         {store ? (
           <form className="admin-form" onSubmit={event => { event.preventDefault(); const email = String(new FormData(event.currentTarget).get('email'));
             void save('store', '/admin/store', { stores: places, email }, () => { setRows(null); reloadStore(); refreshStoreInfo(); }); }}>
@@ -363,7 +369,6 @@ export function StoreSettingsPanels() {
         ) : <SectionLoading />}
       </article>
       <article className="admin-panel" id="seo"><h2>SEO</h2>
-        <p className="form-hint">Tiêu đề và mô tả trong HTML đầu tiên của mọi trang (công cụ tìm kiếm và bản xem trước khi chia sẻ đọc phần này). Tiêu đề từng trang vẫn đổi theo trang khi đã mở.</p>
         {seo ? (
           <form className="admin-form" key={seo.title + seo.description} onSubmit={event => { event.preventDefault(); const form = new FormData(event.currentTarget);
             void save('seo', '/admin/seo', { title: form.get('title'), description: form.get('description') }, reloadSeo); }}>

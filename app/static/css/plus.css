@@ -404,11 +404,6 @@
 @media (prefers-reduced-motion: reduce) { :root body.studio :is(.hc-card, .hc-card img) { transition: none; } }
 
 :root body.studio .hc-bar { position: relative; display: grid; justify-items: center; gap: 12px; margin-top: 6px; min-height: 140px; }
-:root body.studio .hc-hint { display: grid; justify-items: center; gap: 8px; font: 500 12px/1 var(--sans); letter-spacing: .22em; text-transform: uppercase; color: var(--hyma-muted); }
-:root body.studio .hc-hint-gesture { display: inline-flex; align-items: center; gap: 10px; color: var(--hyma-text); }
-:root body.studio .hc-hint-gesture svg { width: 18px; height: 18px; }
-:root body.studio .hc-hint-gesture svg:nth-child(2) { width: 24px; height: 24px; }
-:root body.studio .hc-hint-gesture svg:first-child { rotate: 180deg; }
 :root body.studio .hc-current { display: inline-flex; align-items: center; gap: 18px; color: var(--hyma-text); }
 :root body.studio .hc-current b { font: 600 clamp(18px, 1.5vw, 22px)/1.2 var(--sans); }
 :root body.studio .hc-current i { width: 1px; height: 26px; background: var(--hyma-border); }
@@ -442,7 +437,6 @@
   :root body.studio .hyma-hero-copy h1 { font-size: clamp(44px, 12vw, 56px); }
   :root body.studio .hyma-hero-actions .button { flex: 1 1 auto; justify-content: center; }
   :root body.studio .hyma-hero-benefits li { padding: 0 10px; font-size: 12px; }
-  :root body.studio .hc-hint { letter-spacing: .14em; font-size: 11px; }
   :root body.studio .hc-current { gap: 12px; }
 }
 
@@ -617,7 +611,6 @@ body.studio #main:has(> .ribbon-backdrop) :is(.small-label, .detail-rating, .aut
 :root body.studio .footer-social-links a:hover { background: var(--hyma-champagne); border-color: var(--hyma-champagne); color: var(--plum); }
 :root body.studio .footer-social-links a:focus-visible { outline: 2px solid var(--hyma-champagne); outline-offset: 2px; }
 :root body.studio .footer-social-links svg { width: 19px; height: 19px; }
-:root body.studio .footer-social small { display: block; max-width: 340px; font-size: 12px; line-height: 1.6; color: var(--on-plum-soft); }
 @media (max-width: 700px) {
   :root body.studio .footer-connect { grid-template-columns: 1fr; gap: 26px; }
   :root body.studio .footer-newsletter-form .button { padding: 0 18px; }
@@ -722,7 +715,6 @@ body.drawer-open { overflow: hidden; }
 :root body .cart-drawer-foot { padding: 16px 22px calc(18px + env(safe-area-inset-bottom)); border-top: 1px solid var(--line); display: grid; gap: 10px; }
 :root body .cart-drawer-total { display: flex; justify-content: space-between; align-items: baseline; font-size: 15px; }
 :root body .cart-drawer-total b { font-size: 18px; }
-:root body .cart-drawer-note { margin: 0; font-size: 12px; color: var(--muted); }
 :root body .cart-drawer-foot .button { width: 100%; justify-content: center; }
 :root body .cart-drawer-empty { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 32px 28px; text-align: center; }
 :root body .cart-drawer-empty > svg { width: 38px; height: 38px; color: var(--muted); }
@@ -1356,7 +1348,7 @@ body.drawer-open { overflow: hidden; }
   background: var(--hyma-bg, #ffffff); color: var(--hyma-text, #111111); cursor: pointer; transition: background .2s ease, color .2s ease; }
 :root:root body.studio .clothes-line-arrow svg { width: 22px; height: 22px; rotate: -90deg; stroke-width: 1.6; }
 :root:root body.studio .clothes-line-arrow:first-child svg { rotate: 90deg; }
-:root:root body.studio .clothes-line-arrow:hover { background: #111111; color: #ffffff; }
+:root:root body.studio .clothes-line-arrow:hover { background: var(--hy-hover-bg, #111111); color: var(--hy-hover-ink, #ffffff); }
 @media (max-width: 700px) {
   :root:root body.studio .clothes-line { --line-h: 330px; --wire-h: 56px; }
   :root:root body.studio .clothes-line-garment { height: calc(var(--line-h) * .46); }
@@ -1633,9 +1625,18 @@ body.drawer-open { overflow: hidden; }
 /* The piece card (owner's reference, 23/11/2026): tall, from near the top to just above the pieces bar; the photo fills
    the grey area above the text, whole and centred, never over the text. */
 :root:root body.studio .lb-piece-card { padding: 1px; /* a 1px white edge around the grey photo (owner, 23/11/2026: 6px, 3px, then "1px thôi") */ border: 1px solid rgba(0, 0, 0, .06); box-shadow: 0 2px 4px rgba(0, 0, 0, .04), 0 24px 48px -24px rgba(0, 0, 0, .35); top: 20px; left: 18px; display: flex; flex-direction: column; width: min(575px, 32vw); height: calc(100% - 20px - var(--lb-bar) - 18px); overflow: hidden; }
-:root:root:root body.studio .lb-piece-close { position: absolute; top: 14px; right: 14px; z-index: 2; display: grid; place-items: center; width: 34px; height: 34px; padding: 0; border: 0; border-radius: 50%; background: rgba(255, 255, 255, .92); color: var(--lb-ink); box-shadow: 0 2px 8px rgba(0, 0, 0, .12); cursor: pointer; }
-:root:root body.studio .lb-piece-close:hover { color: var(--lb-ink); }
-:root:root body.studio .lb-piece-close svg { width: 14px; height: 14px; }
+:root:root:root body.studio .lb-piece-close { position: absolute; top: 14px; right: 14px; z-index: 2; }
+/* Close and remove icons share the same disc and focus ring. */
+:root:root:root:root:root body :is(.modal-close, .cart-drawer-close, .icon-btn[data-action="close-search"], .filter-drawer-head [data-studio-action="close-filters"], .gallery-lightbox-close, .compare-actions .icon-btn, .assistant-hint-close, .lb-piece-close) {
+  display: grid; place-items: center; width: 34px; height: 34px; flex: none; padding: 0; border: 0; border-radius: 50%;
+  background: var(--hyma-close-bg); color: var(--hyma-close-ink); box-shadow: var(--hyma-close-shadow);
+  cursor: pointer; transition: transform .25s ease; }
+:root:root:root:root:root body :is(.modal-close, .cart-drawer-close, .icon-btn[data-action="close-search"], .filter-drawer-head [data-studio-action="close-filters"], .gallery-lightbox-close, .compare-actions .icon-btn, .assistant-hint-close, .lb-piece-close) svg { width: 14px; height: 14px; color: currentColor; }
+:root:root:root:root:root body :is(.modal-close, .cart-drawer-close, .icon-btn[data-action="close-search"], .filter-drawer-head [data-studio-action="close-filters"], .gallery-lightbox-close, .compare-actions .icon-btn, .assistant-hint-close, .lb-piece-close):focus-visible { outline: 2px solid var(--hyma-close-ink); outline-offset: 2px; }
+@media (hover: hover) and (pointer: fine) {
+  :root:root:root:root:root body :is(.modal-close, .cart-drawer-close, .icon-btn[data-action="close-search"], .filter-drawer-head [data-studio-action="close-filters"], .gallery-lightbox-close, .compare-actions .icon-btn, .assistant-hint-close, .lb-piece-close):hover { background: var(--hyma-close-bg); color: var(--hyma-close-ink); transform: rotate(90deg); }
+}
+:root:root:root:root:root body .assistant-hint .assistant-hint-close { width: 28px; height: 28px; }
 /* The piece's picture straight on the card's grey: the photo fills the whole grey area instead of sitting in a second frame. */
 :root:root body.studio .lb-piece-photo { position: relative; flex: 1 1 auto; min-height: 240px; overflow: hidden; border-radius: 2px; background: #ededeb; }
 :root:root:root body.studio .lb-piece-photo.is-photo picture { position: absolute; inset: 0; display: block; }
@@ -1810,8 +1811,7 @@ body.drawer-open { overflow: hidden; }
 :root:root body.studio .gallery-lightbox-dots { position: absolute; left: 50%; bottom: 42px; display: flex; gap: 9px; translate: -50% 0; }
 :root:root:root body.studio .gallery-lightbox-dots button { width: 5px; height: 5px; padding: 0; border: 0; border-radius: 50%; background: #9a9a9a; cursor: pointer; transition: width .2s ease, height .2s ease, background .2s ease; }
 :root:root:root body.studio .gallery-lightbox-dots button.is-current { width: 9px; height: 9px; background: #111111; }
-:root:root:root body.studio .gallery-lightbox-close { position: absolute; top: 18px; right: 20px; z-index: 3; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 0; background: none; color: #111111; cursor: pointer; }
-:root:root body.studio .gallery-lightbox-close svg { width: 24px; height: 24px; stroke-width: 1.6; }
+:root:root:root body.studio .gallery-lightbox-close { position: absolute; top: 18px; right: 20px; z-index: 3; }
 :root:root:root body.studio .gallery-lightbox-arrow { position: absolute; top: 50%; z-index: 3; display: grid; place-items: center; width: 50px; height: 50px; padding: 0; translate: 0 -50%; border: 0; border-radius: 50%;
   background: #ffffff; color: #111111; box-shadow: 0 2px 10px rgba(0, 0, 0, .08); cursor: pointer; transition: box-shadow .2s ease, scale .2s ease; }
 :root:root body.studio .gallery-lightbox-arrow.is-prev { left: 36px; color: #8a8a8a; }
@@ -2052,11 +2052,6 @@ html body.studio .home-film-kicker { font-family: 'Instrument Serif', 'Times New
   :root:root:root body.studio .lookbook.is-open .lb-facts { gap: 3px; margin: 12px 0 10px; }
   :root:root:root body.studio .lookbook.is-open .lb-note { font-size: 13px; line-height: 1.45; }
 }
-/* The piece card's × sits on the white button over the always-light photo, so it stays dark in the dark theme too
-   (29/11/2026: it took the lookbook's ink, which turns light there, and nearly vanished). */
-:root:root:root:root body.studio .lb-piece-close, :root:root:root:root body.studio .lb-piece-close:hover { color: #111111; }
-:root:root:root:root body.studio .lb-piece-close:focus-visible { outline: 2px solid #111111; outline-offset: 2px; }
-
 /* ---- "Dành riêng cho bạn": the hero's mood photos as an editor's contact sheet (owner, 29/11/2026: "có chút riêng, có
    chút sáng tạo", new pictures). A strip of film on the dark band: the circled frame is in colour, the others black and
    white until pointed at; a red pencil loop draws itself round the chosen one, with "rất <tên>." written beside it. */
@@ -2121,8 +2116,8 @@ html body.studio .home-film-kicker { font-family: 'Instrument Serif', 'Times New
    starburst sticker and a big figure on the left; the demo voucher codes as grey rows with a black edge, a black pill and
    "Để sau" on the right. The green (owner, 29/11/2026: "màu xanh như ảnh") and lime are the running strip's own (editorial.css), pinned in each skin's last layer. */
 :root:root:root:root body .modal:has(> .gift) { max-width: 880px; padding: 0; overflow: auto; border-radius: 0; background: #ffffff; }
-:root:root:root:root body .modal:has(> .gift) > .modal-close { top: 14px; right: 14px; width: 40px; height: 40px; background: #ffffff; color: #111111; border: 1px solid #e3e3e3; box-shadow: 0 4px 14px rgb(0 0 0 / .12); }
-.gift { --gift-green: #8dc63f; --gift-lime: #b8f23a; display: grid; grid-template-columns: 40% 60%; min-height: 520px; background: #ffffff; color: #111111; text-align: left; }
+:root:root:root:root body .modal:has(> .gift) > .modal-close { top: 14px; right: 14px; }
+.gift { --gift-green: #141414; --gift-lime: #141414; display: grid; grid-template-columns: 40% 60%; min-height: 520px; background: #ffffff; color: #111111; text-align: left; }
 .gift-panel { position: relative; display: flex; flex-direction: column; justify-content: flex-end; padding: 30px 28px; background: var(--gift-green); color: #111111; overflow: hidden; }
 .gift-panel::before { content: ''; position: absolute; inset: 0; pointer-events: none; opacity: .18;
   background: repeating-linear-gradient(-45deg, #111111 0 1px, transparent 1px 14px); -webkit-mask-image: linear-gradient(180deg, #000 0%, transparent 55%); mask-image: linear-gradient(180deg, #000 0%, transparent 55%); }
@@ -2144,7 +2139,7 @@ html body.studio .home-film-kicker { font-family: 'Instrument Serif', 'Times New
   border: 0; border-left: 3px solid #111111; border-radius: 0; text-align: left; font: inherit; cursor: pointer; transition: background .2s, transform .2s; }
 .gift-list button:hover { background: #e9e9e9; transform: translateX(3px); }
 .gift-list button:focus-visible { outline: 2px solid #111111; outline-offset: 2px; }
-.gift-auto { cursor: default; border-left-color: var(--gift-green); background: #f2f8e8; }
+.gift-auto { cursor: default; border-left-color: var(--gift-green); background: #f3f3f3; }
 .gift-code { font-size: 13px; font-weight: 800; letter-spacing: .06em; }
 .gift-offer { display: grid; gap: 2px; min-width: 0; line-height: 1.35; }
 .gift-offer > b { font-size: 12.5px; font-weight: 600; }
@@ -2187,7 +2182,7 @@ html body.studio .home-film-kicker { font-family: 'Instrument Serif', 'Times New
    with its channel number; on hover the screen "turns on": black rises from the bottom, faint scan lines, the title goes
    white, the channel number lime and a red "ON AIR" light blinks. The lime and red are pinned in each skin's last layer. */
 :root:root:root body.studio .home-film-links { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 32px; max-width: 520px; }
-.film-channel { --fc-ink: var(--hyma-text, #111111); --fc-paper: var(--bg, #ffffff); --fc-lime: #b8f23a; --fc-red: #ff3b30;
+.film-channel { --fc-ink: var(--hyma-text, #111111); --fc-paper: var(--bg, #ffffff); --fc-lime: #141414; --fc-red: #ff3b30;
   position: relative; isolation: isolate; display: grid; gap: 10px; padding: 14px 16px 16px; border: 1px solid var(--fc-ink); color: var(--fc-ink); text-decoration: none; overflow: hidden;
   transition: color .35s ease, transform .35s ease; }
 .film-channel::before { content: ''; position: absolute; inset: 0; z-index: -2; background: var(--fc-ink); transform: scaleY(0); transform-origin: bottom; transition: transform .45s cubic-bezier(.7, 0, .2, 1); }

@@ -1,0 +1,85 @@
+/* Shared by the admin tables in the React app. */
+body.route-admin .admin-table :is(th, td).admin-table-index {
+  width: 1%;
+  min-width: 0;
+  text-align: center;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+body.route-admin .admin-table .admin-table-sort {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  min-height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 3px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+body.route-admin .admin-table .admin-table-sort:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+body.route-admin .admin-table-sort-arrows { display: grid; flex: none; gap: 2px; }
+body.route-admin .admin-table-sort-arrows::before,
+body.route-admin .admin-table-sort-arrows::after {
+  content: '';
+  border-inline: 4px solid transparent;
+  opacity: .48;
+}
+body.route-admin .admin-table-sort-arrows::before { border-bottom: 6px solid currentColor; }
+body.route-admin .admin-table-sort-arrows::after { border-top: 6px solid currentColor; }
+body.route-admin .admin-table-sort:hover .admin-table-sort-arrows::before,
+body.route-admin .admin-table-sort:hover .admin-table-sort-arrows::after { opacity: .8; }
+body.route-admin th[aria-sort="ascending"] .admin-table-sort-arrows::before,
+body.route-admin th[aria-sort="descending"] .admin-table-sort-arrows::after { opacity: 1; }
+body.route-admin th[aria-sort="ascending"] .admin-table-sort-arrows::after,
+body.route-admin th[aria-sort="descending"] .admin-table-sort-arrows::before { opacity: .24; }
+
+.admin-table-card-label,
+.admin-table-sort-mobile { display: none; }
+@media (max-width: 700px) {
+  body.route-admin .admin-table-sort-mobile {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 10px;
+    color: var(--adm-ink, var(--hyma-text));
+    font-size: 13px;
+  }
+  body.route-admin .admin-table-sort-mobile select {
+    max-width: 100%;
+    min-width: 0;
+    min-height: 36px;
+    padding: 5px 8px;
+    border: 1px solid var(--adm-line, var(--hyma-border));
+    border-radius: 4px;
+    background: var(--adm-paper, var(--hyma-surface));
+    color: inherit;
+    font: inherit;
+  }
+  body.route-admin .admin-table.is-cards .admin-table-sort { display: none; }
+  body.route-admin .admin-table.is-cards .admin-table-card-label { display: inline; }
+  body.route-admin .admin-table.is-cards tbody tr { grid-template-columns: max-content minmax(0, 1fr); }
+  body.route-admin .admin-table.is-cards tbody td { grid-column: 1 / -1; }
+  body.route-admin .admin-table.is-cards tbody td.admin-table-index {
+    grid-column: 1;
+    width: auto;
+    justify-content: center;
+    padding: 0 5px;
+    color: var(--adm-hint, var(--hyma-muted));
+    font-weight: 500;
+  }
+  body.route-admin .admin-table.is-cards tbody td.admin-table-primary {
+    grid-column: 2;
+    min-width: 0;
+    justify-content: flex-start;
+    padding-bottom: 4px;
+    text-align: left;
+    font-weight: 600;
+  }
+  body.route-admin .admin-table.is-cards tbody td.admin-table-primary::before { content: none; }
+}

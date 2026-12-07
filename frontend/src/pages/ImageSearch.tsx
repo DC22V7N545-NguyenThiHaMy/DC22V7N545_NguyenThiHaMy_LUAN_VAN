@@ -16,7 +16,6 @@ const NO_FILTERS: Filters = { gender: '', category: '', color: '', style: '', ma
 const PRICES = ['700000', '1000000', '1500000', '2500000'];
 type Output = { preview: string; status: 'loading' } | { preview: string; status: 'done'; result: SearchResult } | { preview: string; status: 'error'; message: string };
 
-const modelLabel = (model?: string) => (!model || model === 'openai/clip-vit-base-patch32' ? 'CLIP ViT-B/32' : model.split('/').at(-1));
 
 /** Street and studio photos to try the search without a photo of one's own (they come from the catalogue's own shoots). */
 // Style photos, not catalog thumbnails (owner, 02/12/2026): a product's own photo only finds that product again, these
@@ -155,7 +154,6 @@ export default function ImageSearch() {
       <div className="page-intro">
         <span className="small-label">Tìm bằng hình ảnh</span>
         <h1 className="page-mono-title"><MonoTitle title="Cảm hứng đến từ một tấm ảnh" /></h1>
-        <p>Tải một ảnh bạn thích; CLIP so ảnh đó với hình ảnh từng thiết kế và trả về những món có dáng, màu, chất liệu gần nhất</p>
       </div>
       <ClipSteps picked={!!picked} output={output} />
       {(picked || output) && <FilterBar filters={filters} onChange={changeFilters} />}
@@ -164,7 +162,7 @@ export default function ImageSearch() {
       {output ? null : picked ? (
         <div className="upload-area upload-confirm">
           <img src={picked.preview} alt="Ảnh bạn vừa chọn" className="image-preview" />
-          <p>Ảnh <b>{picked.file.name}</b> vẫn ở trên máy bạn. Bấm tìm để gửi ảnh tới HỲ.MA; ảnh chỉ được xử lý trong bộ nhớ và không được lưu.</p>
+          <p>{picked.file.name}</p>
           <div className="upload-actions">
             <button type="button" className="button primary" onClick={() => void submit(picked.file)}><Icon name="search" /> Tìm thiết kế tương tự</button>
             <button type="button" className="button outline small" onClick={() => fileInput.current?.click()}>Đổi ảnh</button>
@@ -177,9 +175,7 @@ export default function ImageSearch() {
           onDrop={event => { onDrag(false)(event); pick(event.dataTransfer.files[0]); }}>
           <Icon name="camera" />
           <h2>Cho chúng mình xem cảm hứng của bạn</h2>
-          <p>Kéo thả ảnh vào đây hoặc nhấn để chọn ảnh. Bạn sẽ xem lại ảnh trước khi tìm.</p>
           <span className="button outline small"><Icon name="upload" /> Chọn hình ảnh</span>
-          <span className="form-hint">JPG, PNG, WebP · Tối đa {MAX_MB} MB · 25 megapixel</span>
         </label>
       )}
       {touch && !picked && <label className="button outline camera-button" htmlFor="image-camera"><Icon name="camera" /> Chụp ảnh bằng camera</label>}
@@ -187,7 +183,6 @@ export default function ImageSearch() {
       {!output && !picked && (
         <section className="image-samples" aria-labelledby="samples-title">
           <h2 id="samples-title">Chưa có ảnh trong tay? Thử một ảnh mẫu</h2>
-          <p>Ảnh mẫu là ảnh của HỲ.MA; bấm vào một ảnh để tìm ngay</p>
           <ul>
             {SAMPLES.map(([name, label]) => (
               <li key={name}><button type="button" onClick={() => void trySample(name)}><Img src={`/static/images/${name}.jpg`} alt="" width={160} height={200} sizes="(max-width: 600px) 50vw, 200px" /><span>{label}</span></button></li>
@@ -211,8 +206,8 @@ export default function ImageSearch() {
               <div className="upload-actions"><button type="button" className="button outline small" onClick={() => fileInput.current?.click()}>Tìm bằng ảnh khác</button><button type="button" className="underlined" onClick={clear}>Xóa ảnh</button></div>
             </div>
             <div className="image-search-results">
-              {output.status === 'loading' && <><p className="recommendation-note clip-working" role="status"><span className="clip-bar" aria-hidden="true" /> CLIP đang mã hóa ảnh thành vector đặc trưng và so khớp (cosine) với vector của từng thiết kế…</p><Skeletons n={4} /></>}
-              {output.status === 'done' && <><p className="recommendation-note">{output.result.items.length} thiết kế tương đồng hình ảnh · tìm theo nội dung bằng {modelLabel(output.result.model)}, không dùng lịch sử của bạn</p>{output.result.notes?.map(note => <p key={note} className="form-hint image-search-note" role="note"><Icon name="camera" /> {note}</p>)}<ProductGrid items={output.result.items} score source="clipImage" onQuick={openQuick} /></>}
+              {output.status === 'loading' && <><p className="recommendation-note clip-working" role="status"><span className="clip-bar" aria-hidden="true" /> Đang tìm ảnh tương tự…</p><Skeletons n={4} /></>}
+              {output.status === 'done' && <><p className="recommendation-note" role="status">{output.result.items.length} thiết kế tương đồng</p><ProductGrid items={output.result.items} score source="clipImage" onQuick={openQuick} /></>}
               {output.status === 'error' && (
                 <div className="rec-error" role="alert"><p><b>Chưa tìm được.</b> {output.message}</p><button type="button" className="button primary small" onClick={() => void submit(picked?.file, output.preview)}>Thử lại</button></div>
               )}

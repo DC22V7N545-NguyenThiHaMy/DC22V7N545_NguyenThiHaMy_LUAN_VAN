@@ -2,11 +2,11 @@ import { useState, type FormEvent } from 'react';
 import { api, errorMessage } from '../../api';
 import { ErrorState, SectionLoading } from '../../components/common';
 import { useApp } from '../../context';
-import { formatDate, money, num, orderCode } from '../../format';
+import { formatDate, num, orderCode } from '../../format';
 import { useAsync } from '../../hooks/useAsync';
 import { Icon } from '../../icons';
 import type { Member, MemberList, PointsSummary } from '../../types';
-import { AdminHead, FilterTabs, IconAction, Table, useFilterTab } from './adminUi';
+import { AdminHead, FilterTabs, IconAction, sortCell, sortDateCell, Table, useFilterTab } from './adminUi';
 import { useSection } from './hooks';
 
 /* Thành viên (admin backlog #10, plan 2026-12-03-account-addresses-returns-points part C): every shopper's reward points
@@ -63,7 +63,7 @@ function AdjustPoints({ member, onSaved }: { member: Member; onSaved: () => void
   return (
     <form className="admin-form member-adjust" id="member-adjust-form" onSubmit={submit}>
       <h2>Điều chỉnh điểm · {member.name}</h2>
-      <p className="form-hint">Số dư hiện tại {num(member.balance)} điểm. Điểm điều chỉnh tay không đổi hạng thành viên (hạng tính theo điểm từ đơn hàng) và không làm số dư âm.</p>
+      <p className="form-hint">Số dư: {num(member.balance)} điểm</p>
       <div className="admin-segmented" role="group" aria-label="Cộng hay trừ">
         <button type="button" aria-pressed={sign === 1} onClick={() => setSign(1)}>Cộng điểm</button>
         <button type="button" aria-pressed={sign === -1} onClick={() => setSign(-1)}>Trừ điểm</button>
@@ -89,18 +89,17 @@ export function MembersSection() {
   ];
   const current = tabs.find(t => t.key === tab) ?? tabs[0];
   const rows = data.members.filter(current.test);
-  const ladder = data.tiers.map(t => `${t.label} từ ${num(t.from)}`).join(' · ');
   return (
     <>
-      <AdminHead title="Thành viên" description={`Điểm thưởng và hạng của khách. 1 điểm cho mỗi ${money(data.rate)} của đơn đã giao, trừ lại khi hoàn tiền. Hạng theo điểm tích lũy từ đơn: ${ladder} điểm; chỉ để hiển thị, không kèm ưu đãi.`} />
+      <AdminHead title="Thành viên" />
       <FilterTabs label="Lọc theo hạng" current={current.key} tabs={tabs.map(t => ({ key: t.key, label: t.label, count: data.members.filter(t.test).length }))} />
       <Table cards key={current.key} headers={['Khách', 'Hạng', 'Tích lũy từ đơn', 'Số dư', 'Thay đổi gần nhất', 'Thao tác']} searchLabel="Tìm theo tên hoặc email"
         search={rows.map(m => `${m.name} ${m.email}`)} empty="Không có khách nào ở mục này."
         rows={rows.map(m => [
-          <span className="return-cell"><b>{m.name}</b><small className="cell-sub">{m.email}{m.simulated ? ' · mô phỏng' : ''}</small></span>,
+          sortCell(m.name, <span className="return-cell"><b>{m.name}</b><small className="cell-sub">{m.email}{m.simulated ? ' · mô phỏng' : ''}</small></span>),
           <span className={`tier-badge tier-${m.tier.key}`}>{m.tier.label}</span>,
-          num(m.earned), <b>{num(m.balance)}</b>,
-          m.last_change_at ? formatDate(m.last_change_at) : '—',
+          sortCell(m.earned, num(m.earned)), sortCell(m.balance, <b>{num(m.balance)}</b>),
+          sortDateCell(m.last_change_at),
           <>
             <IconAction kind="view" label={`Lịch sử điểm của ${m.email}`} data-member-history={m.id} onClick={() => showModal(<PointHistory member={m} />, false, 'Lịch sử điểm')} />
             <IconAction kind="edit" label={`Điều chỉnh điểm của ${m.email}`} data-member-adjust={m.id} onClick={() => showModal(<AdjustPoints member={m} onSaved={reload} />, true, 'Điều chỉnh điểm')} />

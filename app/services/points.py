@@ -68,7 +68,7 @@ def take_back_for_return(db, request):
 
 def adjust(db, actor, user, change, reason):
     """A change by hand. The balance cannot go below zero."""
-    if user.role != 'user': raise HTTPException(409, 'Chỉ tài khoản khách hàng có điểm thưởng.')
+    if user.role == 'admin': raise HTTPException(409, 'Chỉ tài khoản khách hàng có điểm thưởng.')
     if balance(db, user.id) + change < 0: raise HTTPException(409, f'Không thể trừ quá số dư hiện có ({balance(db, user.id)} điểm).')
     entry = PointEntry(user_id=user.id, change=change, reason=reason, created_by_name=actor.full_name, simulated=bool(user.simulated))
     db.add(entry)
@@ -93,7 +93,7 @@ def members(db):
     total = func.coalesce(func.sum(PointEntry.change), 0)
     from_orders = func.coalesce(func.sum(case((PointEntry.source.is_not(None), PointEntry.change), else_=0)), 0)
     rows = db.execute(select(User.id, User.full_name, User.email, User.simulated, User.created_at, total, from_orders, func.max(PointEntry.created_at))
-                      .outerjoin(PointEntry, PointEntry.user_id == User.id).where(User.role == 'user')
+                      .outerjoin(PointEntry, PointEntry.user_id == User.id).where(User.role != 'admin')
                       .group_by(User.id, User.full_name, User.email, User.simulated, User.created_at).order_by(total.desc(), User.id)).all()
     return [{'id': uid, 'name': name, 'email': email, 'simulated': simulated, 'joined_at': joined.isoformat(), 'balance': int(points),
              'earned': int(won), 'tier': tier_of(int(won)), 'last_change_at': last.isoformat() if last else None}

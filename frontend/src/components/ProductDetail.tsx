@@ -76,11 +76,14 @@ function GalleryLightbox({ views, start, name, onClose }: { views: GalleryView[]
   );
 }
 
-export function ProductDetailView({ p, modal = false }: { p: Product; modal?: boolean }) {
+export function ProductDetailView({ p, modal = false, preferredSize }: { p: Product; modal?: boolean; preferredSize?: string | null }) {
   const { favorites, toggleFavorite, requireLogin, setCart, toast, closeModal, showModal, go, openCart } = useApp();
   const comparing = useCompare();
   const available = p.variants.filter(v => v.stock > 0);
-  const [variantId, setVariantId] = useState<number | null>(available[0]?.id ?? null);
+  const [variantId, setVariantId] = useState<number | null>(() => {
+    if (preferredSize === undefined) return available[0]?.id ?? null;
+    return available.find(v => v.size.toLowerCase() === preferredSize?.toLowerCase())?.id ?? null;
+  });
   const [quantity, setQuantity] = useState(1);
   const [busy, setBusy] = useState(false);
   const variant = p.variants.find(v => v.id === variantId);
@@ -93,6 +96,7 @@ export function ProductDetailView({ p, modal = false }: { p: Product; modal?: bo
   const advice = lettered && measurements ? adviseSize(measurements) : null;
   const advised = advice?.size ? p.variants.find(v => v.size === advice.size) : undefined;
   const care = careFor(p.material);
+  const colors = p.colors?.length ? p.colors : [{ id: p.id, color: p.color, name: p.name }];
 
   async function addToCart(buyNow = false) {
     if (!requireLogin()) return;
@@ -150,10 +154,14 @@ export function ProductDetailView({ p, modal = false }: { p: Product; modal?: bo
               underlined, thin rules between. "Đã bán" counts pieces in orders that were not cancelled. */}
           <div className="detail-rating">
             <span className="detail-rating-cell">
-              {p.rating ? <><b className="detail-rating-num">{p.rating.toFixed(1)}</b><span className="review-stars" aria-label={`${p.rating} trên 5 sao`}>{'★'.repeat(stars)}{'☆'.repeat(5 - stars)}</span></> : <span className="detail-rating-none">Chưa có đánh giá</span>}
+              {p.rating ? <><b className="detail-rating-num">{p.rating.toFixed(1)}</b><span className="review-stars" aria-label={`${p.rating} trên 5 sao`}>{'★'.repeat(stars)}{'☆'.repeat(5 - stars)}</span></>
+                : modal ? <span className="detail-rating-none">Chưa có đánh giá</span>
+                : <a className="detail-rating-none detail-rating-link" href="#danh-gia-san-pham">Chưa có đánh giá</a>}
             </span>
             {/* The count only when there are reviews: "Chưa có đánh giá | 0 Đánh giá" said the same thing twice (unslop, 01/12/2026). */}
-            {p.review_count ? <span className="detail-rating-cell"><b className="detail-rating-num">{p.review_count}</b> Đánh giá</span> : null}
+            {p.review_count ? (modal
+              ? <span className="detail-rating-cell"><b className="detail-rating-num">{p.review_count}</b> Đánh giá</span>
+              : <a className="detail-rating-cell detail-rating-link" href="#danh-gia-san-pham"><b className="detail-rating-num">{p.review_count}</b> Đánh giá</a>) : null}
             <span className="detail-rating-cell">Đã bán <b>{p.sold ?? 0}</b></span>
           </div>
           {/* The sample-review label sits on its own small line under the row (it wrapped awkwardly inside it). */}
@@ -169,34 +177,33 @@ export function ProductDetailView({ p, modal = false }: { p: Product; modal?: bo
             </p>
           )}
           {modal && <p className="detail-description">{p.description}</p>}
-          {/* Colour and style as option boxes (owner's screenshot, 24/11/2026, with square corners): the design's own value
-              in a black-framed box. */}
           <div className="detail-option-row">
-          <div className="detail-option">
-            <span className="detail-option-label">Màu sắc{p.colors && p.colors.length > 1 ? <small className="detail-option-count"> {p.colors.length} màu</small> : null}</span>
-            {/* The other colours of the design (owner, 25/11/2026): each colour is its own product, linked by a design code. */}
-            <div className="detail-chips" role={p.colors && p.colors.length > 1 ? 'list' : undefined}>
-              {(p.colors && p.colors.length > 1 ? p.colors : [{ id: p.id, color: p.color, name: p.name, thumbnail: p.thumbnail }]).map(c => c.id === p.id
-                ? <span key={c.id} className="detail-chip is-active" aria-current={p.colors && p.colors.length > 1 ? 'true' : undefined}><span style={{ background: colorHex[c.color] || '#b4a589' }} className="swatch" />{c.color}</span>
-                : <A key={c.id} href={`/san-pham/${c.id}`} className="detail-chip detail-chip-link" aria-label={`Xem màu ${c.color}: ${c.name}`}><span style={{ background: colorHex[c.color] || '#b4a589' }} className="swatch" />{c.color}</A>)}
+            <div className="detail-option">
+              <span className="detail-option-label detail-color-label">Màu sắc: {p.color}</span>
+              <div className="detail-color-list" role="group" aria-label="Màu sắc">
+                {colors.map(c => {
+                  const swatch = <span className="detail-color-swatch" aria-hidden="true" style={{ background: colorHex[c.color] || '#b4a589' }} />;
+                  return c.id === p.id
+                    ? <span key={c.id} className="detail-color-choice" aria-current="true" title={c.color}>
+                        {swatch}<span className="visually-hidden">{c.color}</span>
+                      </span>
+                    : <A key={c.id} href={`/san-pham/${c.id}`} className="detail-color-choice" title={c.color} aria-label={`Xem màu ${c.color}: ${c.name}`}>{swatch}</A>;
+                })}
+              </div>
+            </div>
+            <div className="detail-option">
+              <span className="detail-option-label">Phong cách</span>
+              <div className="detail-chips"><span className="detail-chip is-active">{p.style}</span></div>
             </div>
           </div>
-          <div className="detail-option">
-            {/* The style in a box like the colour, as before the unslop pass (owner, 03/12/2026: the plain text "chìm quá"). */}
-            <span className="detail-option-label">Phong cách</span>
-            <div className="detail-chips"><span className="detail-chip is-active">{p.style}</span></div>
-          </div>
-          </div>
-          {/* Size picker as in the owner's screenshot (24/11/2026): "Kích thước" with a small BẢNG SIZE link (the size guide,
-              as before), then one row of joined square cells, the chosen one black. */}
           <div className="detail-label detail-size-label">
             <span>Kích thước</span>
             <A href="/thong-tin/kich-thuoc" className="text-button" data-size-guide onClick={event => { event.preventDefault(); showModal(<SizeGuide advise={lettered} />, true, 'Hướng dẫn chọn kích thước'); }}>
               <Icon name="ruler" /> {lettered ? 'Hướng dẫn & gợi ý size' : 'Hướng dẫn chọn size'}</A>
           </div>
-          <div className="size-list detail-size-list">
+          <div className="size-list detail-size-list" role="group" aria-label="Kích thước">
             {p.variants.map(v => (
-              <button key={v.id} className={`size-button ${v.id === variantId ? 'active' : ''}`} data-variant={v.id} disabled={v.stock === 0}
+              <button key={v.id} className={`size-button ${v.id === variantId ? 'active' : ''}`} data-variant={v.id} disabled={v.stock === 0} aria-pressed={v.id === variantId}
                 aria-label={v.stock ? `Size ${v.size}, còn ${v.stock}` : `Size ${v.size}, hết hàng`} onClick={() => { setVariantId(v.id); setQuantity(1); }}>{v.size}</button>
             ))}
           </div>
@@ -228,10 +235,10 @@ export function ProductDetailView({ p, modal = false }: { p: Product; modal?: bo
                 onOverMax={max => toast(`Bạn có thể chọn tối đa ${max} sản phẩm.`, true)} />
               <button data-detail-quantity="1" aria-label="Tăng số lượng chọn mua" disabled={quantity >= maxQuantity} onClick={() => setQuantity(q => Math.min(maxQuantity, q + 1))}>+</button>
             </div>
-            <button className="button primary detail-add-cart" data-add-cart={p.id} disabled={!available.length || busy} onClick={() => void addToCart()}><Icon name="bag" /> Thêm vào giỏ</button>
+            <button className="button primary detail-add-cart add-to-cart" data-add-cart={p.id} disabled={!variantId || busy} onClick={() => void addToCart()}><Icon name="bag" /> Thêm vào giỏ</button>
           </div>
           <div className="detail-actions">
-            {!modal && <button className="button outline detail-buy-now" disabled={!available.length || busy} onClick={() => void addToCart(true)}>Mua ngay</button>}
+            {!modal && <button className="button outline detail-buy-now buy-now" disabled={!available.length || busy} onClick={() => void addToCart(true)}>Mua ngay</button>}
             <button className={`icon-btn ${favorites.has(p.id) ? 'saved' : ''}`} data-favorite={p.id} aria-label={favorites.has(p.id) ? 'Bỏ yêu thích' : 'Yêu thích sản phẩm'} aria-pressed={favorites.has(p.id)} onClick={() => void toggleFavorite(p.id)}><Icon name="heart" /></button>
             <button className={`icon-btn compare-toggle ${comparing.includes(p.id) ? 'saved' : ''}`} aria-pressed={comparing.includes(p.id)}
               aria-label={comparing.includes(p.id) ? 'Bỏ khỏi so sánh' : 'Thêm vào so sánh'} title="So sánh"
@@ -273,7 +280,7 @@ export function ProductDetailView({ p, modal = false }: { p: Product; modal?: bo
                     <div><dt>Phong cách</dt><dd>{p.style}</dd></div>
                     <div><dt>Mã thiết kế</dt><dd>{sku}</dd></div>
                   </dl>
-                  <p className="form-hint">Giá và thông tin chất liệu trong catalog mẫu dùng cho trải nghiệm đồ án; xem mô tả nguồn của từng sản phẩm.</p>
+                  <p className="form-hint">Catalog đồ án</p>
                 </div>
               </details>
               <details>
@@ -283,7 +290,6 @@ export function ProductDetailView({ p, modal = false }: { p: Product; modal?: bo
               <details>
                 <summary>Giao hàng & đổi trả <Icon name="chevron-down" /></summary>
                 <div className="accordion-content">
-                  <p>Miễn phí giao hàng cho đơn từ 999.000đ; đơn nhỏ hơn có phí theo khu vực, từ 20.000đ (TP.HCM) đến 40.000đ (miền Bắc). Chính sách tham khảo của dự án: đổi trả trong 30 ngày khi còn nguyên tem và chưa sử dụng.</p>
                   {/* Owner's screenshot (24/11/2026): one line naming the two policies (it replaced "Xem thông tin chi tiết →"),
                       in the same grey as the text above, the two links dark red. */}
                   <p className="detail-policy-links">Xem chi tiết tại <A href="/thong-tin/giao-hang#doi-tra">chính sách đổi trả</A> và <A href="/thong-tin/giao-hang#giao-nhan">chính sách giao nhận</A>.</p>
@@ -300,7 +306,6 @@ export function ProductDetailView({ p, modal = false }: { p: Product; modal?: bo
                     <div><dt>Ủi</dt><dd>{care.iron}</dd></div>
                     <div><dt>Lưu ý</dt><dd>{care.note}</dd></div>
                   </dl>
-                  <p className="form-hint">Hướng dẫn tham khảo cho {care.label} (chất liệu: {p.material}). Ưu tiên nhãn chăm sóc trên sản phẩm thực tế.</p>
                   <A href="/cam-hung/cham-soc-trang-phuc" className="underlined">Đọc cẩm nang chăm sóc →</A>
                 </div>
               </details>
@@ -311,7 +316,7 @@ export function ProductDetailView({ p, modal = false }: { p: Product; modal?: bo
       {!modal && (
         <div className="mobile-buy-bar">
           <div><span>{p.name}</span><b>{money(priceNow(p))}</b></div>
-          <button className="button primary" data-add-cart={p.id} disabled={!p.stock || busy} onClick={() => void addToCart()}><Icon name="bag" /> Thêm vào giỏ</button>
+          <button className="button primary add-to-cart" data-add-cart={p.id} disabled={!p.stock || busy} onClick={() => void addToCart()}><Icon name="bag" /> Thêm vào giỏ</button>
         </div>
       )}
     </>
@@ -321,10 +326,10 @@ export function ProductDetailView({ p, modal = false }: { p: Product; modal?: bo
 /** Opens the quick-view dialog for a product id. */
 export function useQuickView() {
   const { showModal, toast } = useApp();
-  return async (id: number) => {
+  return async (id: number, preferredSize?: string | null) => {
     try {
       const p = await api<Product>('/products/' + id);
-      showModal(<ProductDetailView key={p.id} p={p} modal />);
+      showModal(<ProductDetailView key={p.id} p={p} modal preferredSize={preferredSize} />);
     } catch (err) {
       toast(errorMessage(err), true);
     }

@@ -11,9 +11,9 @@ from sqlalchemy.orm import Session
 from app.config import settings
 from app.database import get_db
 from app.models import User, Session as AuthSession, now
-from app.schemas import Register, Login, VerifyEmail, ResendCode, EmailIn, ResetPassword, ChangePassword
+from app.schemas import Register, Login, VerifyEmail, ResendCode, EmailIn, ResetPassword, ChangePassword, ChangeEmailStart, ChangeEmailConfirm
 from app.services import facebook_oauth, google_oauth, mailer
-from app.services.auth import current_user, optional_user, start_session, hasher, verify_password, public_user, throttle, revoke_sessions
+from app.services.auth import current_user, optional_user, start_session, hasher, verify_password, public_user, throttle, revoke_sessions, device_label, session_key
 from app.services.verification import issue_code, check_code
 
 log = logging.getLogger(__name__)
@@ -26,9 +26,10 @@ def unverified_error(email):
 
 @router.get('/providers')
 def providers():
-    from app.services import payos, vietqr
+    from app.services import assistant_llm, payos, vietqr
+    provider = assistant_llm.provider()
     return {'google': google_oauth.configured(), 'facebook': facebook_oauth.configured(), 'email_delivery': mailer.configured(),
-            'vietqr': vietqr.configured(), 'payos': payos.configured()}
+            'vietqr': vietqr.configured(), 'payos': payos.configured(), 'assistant_llm': provider is not None, 'assistant_provider': provider}
 
 @router.post('/register', status_code=202)
 def register(payload: Register, request: Request, db: Session = Depends(get_db)):
@@ -63,7 +64,7 @@ def login(payload: Login, response: Response, request: Request, db: Session = De
         raise HTTPException(401, 'Email, tên đăng nhập hoặc mật khẩu chưa chính xác.')
     if not user.email_verified:
         raise unverified_error(user.email)
-    start_session(db, user, response)
+    start_session(db, user, response, request)
     return public_user(user)
 
 @router.post('/verify-email')
@@ -77,7 +78,7 @@ def verify_email(payload: VerifyEmail, response: Response, request: Request, db:
     check_code(db, payload.email, 'verify', payload.code)
     user.email_verified = True
     db.commit()
-    start_session(db, user, response)
+    start_session(db, user, response, request)
     return public_user(user)
 
 @router.post('/resend-code')
@@ -105,7 +106,7 @@ def reset_password(payload: ResetPassword, response: Response, request: Request,
     user.email_verified = True
     revoke_sessions(db, user.id)
     db.commit()
-    start_session(db, user, response)
+    start_session(db, user, response, request)
     return public_user(user)
 
 @router.post('/change-password')
@@ -120,7 +121,7 @@ def change_password(payload: ChangePassword, response: Response, request: Reques
     account.password_hash = hasher.hash(payload.new_password)
     revoke_sessions(db, account.id)
     db.commit()
-    start_session(db, account, response)
+    start_session(db, account, response, request)
     return {'ok': True, 'message': 'Đã đổi mật khẩu. Các phiên đăng nhập khác đã được đăng xuất.'}
 
 @router.post('/logout-others')
@@ -135,6 +136,84 @@ def logout_others(request: Request, user=Depends(current_user), db: Session = De
     db.execute(delete(AuthSession).where(others))
     db.commit()
     return {'ok': True, 'signed_out': signed_out}
+
+def _live_sessions(db, user):
+    return db.scalars(select(AuthSession).where(AuthSession.user_id == user.id, AuthSession.expires_at > now())).all()
+
+@router.get('/sessions')
+def sessions(request: Request, user=Depends(current_user), db: Session = Depends(get_db)):
+    """This account's live sign-ins, this device first, then the most recently used (plan 2026-12-05-session-list)."""
+    this_session = hashlib.sha256(request.cookies['hyma_session'].encode()).hexdigest()
+    rows = [{'id': session_key(s.token_hash), 'device': device_label(s.user_agent), 'created_at': s.created_at.isoformat() if s.created_at else None,
+             'last_seen_at': s.last_seen_at.isoformat() if s.last_seen_at else None, 'current': s.token_hash == this_session} for s in _live_sessions(db, user)]
+    current_first = [r for r in rows if r['current']]
+    others = sorted((r for r in rows if not r['current']), key=lambda r: r['last_seen_at'] or '', reverse=True)
+    return current_first + others
+
+@router.delete('/sessions/{key}')
+def end_session(key: str, request: Request, user=Depends(current_user), db: Session = Depends(get_db)):
+    """Sign out one other device of this account; the id is the list's, never the cookie or its stored hash."""
+    throttle(request)
+    this_session = hashlib.sha256(request.cookies['hyma_session'].encode()).hexdigest()
+    target = next((s for s in _live_sessions(db, user) if hmac.compare_digest(session_key(s.token_hash), key)), None)
+    if not target:
+        raise HTTPException(404, 'Không tìm thấy phiên đăng nhập này. Có thể thiết bị đó đã đăng xuất.')
+    if target.token_hash == this_session:
+        raise HTTPException(400, 'Đây là thiết bị bạn đang dùng. Hãy dùng nút Đăng xuất ở menu tài khoản.')
+    db.delete(target)
+    db.commit()
+    return {'ok': True}
+
+def _new_email_purpose(user):
+    # The code is tied to the account asking, so another signed-in account cannot use it (email_codes.purpose: 20 chars).
+    return f'new-email:{user.id}'
+
+def _masked(email):
+    name, _, domain = email.partition('@')
+    return f'{name[:2]}{"*" * max(1, len(name) - 2)}@{domain}'
+
+@router.post('/change-email/start')
+def change_email_start(payload: ChangeEmailStart, request: Request, user=Depends(current_user), db: Session = Depends(get_db)):
+    """Step 1 of changing the sign-in email (plan 2026-12-05-change-email): the password proves the owner, a code goes to
+    the new address. Whether that address already has an account is told only at step 2, to whoever reads its inbox."""
+    throttle(request)
+    if not user.password_hash:
+        raise HTTPException(400, 'Tài khoản đăng nhập bằng Google hoặc Facebook chưa có mật khẩu. Hãy đặt mật khẩu qua “Quên mật khẩu” ở trang đăng nhập rồi đổi email.')
+    if not verify_password(payload.password, user.password_hash):
+        raise HTTPException(400, 'Mật khẩu hiện tại chưa đúng.')
+    if payload.new_email == user.email:
+        raise HTTPException(422, 'Email mới cần khác email đang dùng.')
+    resend_after = issue_code(db, payload.new_email, _new_email_purpose(user))
+    return {'ok': True, 'email': payload.new_email, 'resend_after': resend_after,
+            'message': 'Đã gửi mã xác nhận tới email mới. Vui lòng kiểm tra hộp thư (cả mục Spam).'}
+
+@router.post('/change-email/confirm')
+def change_email_confirm(payload: ChangeEmailConfirm, response: Response, request: Request, user=Depends(current_user), db: Session = Depends(get_db)):
+    """Step 2: the code from the new inbox. The email changes, every other session is signed out and the old address is told."""
+    throttle(request)
+    check_code(db, payload.new_email, _new_email_purpose(user), payload.code)
+    if db.scalar(select(User.id).where(User.email == payload.new_email, User.id != user.id)):
+        db.commit()  # the code is spent either way
+        raise HTTPException(409, 'Email này đã được một tài khoản khác sử dụng.')
+    account = db.get(User, user.id)
+    old_email = account.email
+    account.email = payload.new_email
+    account.email_verified = True  # receiving the code proves the new inbox
+    revoke_sessions(db, account.id)
+    try:
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(409, 'Email này đã được một tài khoản khác sử dụng.')
+    start_session(db, account, response, request)
+    log.info('User %s changed the sign-in email', account.id)
+    try:
+        mailer.send_mail(old_email, 'Email đăng nhập HỲ.MA đã được đổi',
+                         f'Email đăng nhập tài khoản HỲ.MA của bạn vừa được đổi sang {_masked(account.email)}.\n\n'
+                         'Nếu bạn không thực hiện thay đổi này, hãy liên hệ HỲ.MA ngay qua trang Liên hệ để được hỗ trợ lấy lại tài khoản.')
+    except Exception:
+        log.exception('Telling the old address about an email change failed')  # the change itself stands
+    return public_user(account)
 
 @router.post('/logout')
 def logout(request: Request, response: Response, db: Session = Depends(get_db)):
@@ -172,7 +251,7 @@ def google_callback(request: Request, code: str = '', state: str = '', error: st
         response = RedirectResponse(f'/tai-khoan?google={result}', 302)
         response.delete_cookie(STATE_COOKIE, path='/api/auth/google')
         if user:
-            start_session(db, user, response)
+            start_session(db, user, response, request)
         return response
     expected = request.cookies.get(STATE_COOKIE, '')
     if error:
@@ -215,7 +294,7 @@ def facebook_callback(request: Request, code: str = '', state: str = '', error: 
         response = RedirectResponse(f'/tai-khoan?facebook={result}', 302)
         response.delete_cookie(STATE_COOKIE, path='/api/auth/facebook')
         if user:
-            start_session(db, user, response)
+            start_session(db, user, response, request)
         return response
     expected = request.cookies.get(STATE_COOKIE, '')
     if error:

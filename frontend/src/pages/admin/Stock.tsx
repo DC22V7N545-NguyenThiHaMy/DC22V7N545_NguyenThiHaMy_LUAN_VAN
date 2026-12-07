@@ -7,7 +7,7 @@ import { formatDate, money, num } from '../../format';
 import { useAsync } from '../../hooks/useAsync';
 import { Icon } from '../../icons';
 import type { Product } from '../../types';
-import { ProductCell, Table } from './adminUi';
+import { ProductCell, ReportButton, reportUrl, sortCell, sortDateCell, Table } from './adminUi';
 import type { Supplier } from './Suppliers';
 
 /* Goods-in slips (plan 2026-12-01-stock-receipts-and-sales-stats): what came in, when, who entered it, at what cost
@@ -78,7 +78,6 @@ export function ReceiptForm({ product, onSaved }: { product: Product; onSaved: (
             <div className="field"><label htmlFor="receipt-cost">Giá nhập mỗi sản phẩm (đ)</label><input id="receipt-cost" name="cost_price" type="number" min={0} max={100000000} defaultValue={last?.cost_price ?? ''} placeholder="Không bắt buộc" /></div>
             <div className="field"><label htmlFor="receipt-sale">Giá bán (đ)</label><input id="receipt-sale" name="sale_price" type="number" min={1} max={100000000} required defaultValue={product.price} /></div>
           </div>
-          <p className="form-hint">Đổi giá bán ở đây sẽ đổi giá trên cửa hàng; khách đã lưu thiết kế được báo khi giá giảm.</p>
           <div className="field-row">
             <div className="field"><label htmlFor="receipt-date">Ngày nhập</label><input id="receipt-date" name="received_at" type="date" max={today()} defaultValue={today()} required /></div>
             <div className="field"><label htmlFor="receipt-supplier">Nhà cung cấp</label>
@@ -88,7 +87,6 @@ export function ReceiptForm({ product, onSaved }: { product: Product; onSaved: (
               </select></div>
           </div>
           <div className="field"><label htmlFor="receipt-note">Ghi chú</label><input id="receipt-note" name="note" maxLength={300} placeholder="Số hóa đơn, tình trạng hàng…" /></div>
-          <p className="form-hint">Người nhập được ghi theo tài khoản quản trị đang đăng nhập.</p>
         </fieldset>
         <div className="form-error">{error}</div>
         <div className="form-actions"><button type="submit" className="button primary wide" disabled={busy}>Lưu phiếu nhập <Icon name="check" /></button></div>
@@ -138,6 +136,7 @@ export function ReceiptsList() {
   if (!data) return <SectionLoading label="Đang tải phiếu nhập…" />;
   return (
     <>
+      <ReportButton url={reportUrl('receipts', { start: data.start, end: data.end, supplier_id: supplier })} />
       <DateRange start={data.start} end={data.end} onChange={(r, form) => { setRange(r); setSupplier(String(form.get('supplier_id') ?? '')); }}>
         <label>Nhà cung cấp<select name="supplier_id" defaultValue={supplier} key={suppliers ? 'loaded' : 'loading'} data-receipt-supplier-filter>
           <option value="">Tất cả</option>
@@ -147,8 +146,9 @@ export function ReceiptsList() {
       <p className="admin-note">{supplier && suppliers ? `${suppliers.find(s => String(s.id) === supplier)?.name ?? 'Nhà cung cấp đã chọn'}: ` : ''}{num(data.count)} phiếu, {num(data.units)} sản phẩm nhập từ {formatDate(data.start)} đến {formatDate(data.end)}{data.count > data.receipts.length ? ` (hiện ${num(data.receipts.length)} phiếu mới nhất)` : ''}. Phiếu “Tồn đầu kỳ” là tồn kho có sẵn khi bắt đầu ghi phiếu, giá nhập ước tính 50% giá bán (mô phỏng).</p>
       <Table cards headers={['Sản phẩm', 'Ngày nhập', 'Nhà cung cấp', 'Người nhập', 'Size', 'Số lượng', 'Giá nhập', 'Giá bán', 'Ghi chú']} searchLabel="Sản phẩm, nhà cung cấp, người nhập, ghi chú"
         search={data.receipts.map(r => `${r.product_name} ${r.supplier} ${r.by} ${r.note}`)} empty="Không có phiếu nhập nào trong khoảng ngày này."
-        rows={data.receipts.map(r => [<ProductCell thumbnail={r.thumbnail} name={r.product_name} />, formatDate(r.received_at), r.supplier || '—', r.by || '—', sizesText(r), num(r.quantity),
-          r.cost_price === null ? '—' : money(r.cost_price), money(r.sale_price), noteCell(r)])} />
+        rows={data.receipts.map(r => [sortCell(r.product_name, <ProductCell thumbnail={r.thumbnail} name={r.product_name} />), sortDateCell(r.received_at),
+          sortCell(r.supplier, r.supplier || '—'), sortCell(r.by, r.by || '—'), sizesText(r), sortCell(r.quantity, num(r.quantity)),
+          sortCell(r.cost_price, r.cost_price === null ? '—' : money(r.cost_price)), sortCell(r.sale_price, money(r.sale_price)), noteCell(r)])} />
     </>
   );
 }

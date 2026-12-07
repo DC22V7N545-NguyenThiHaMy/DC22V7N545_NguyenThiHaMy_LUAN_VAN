@@ -74,7 +74,7 @@ body.studio .detail-copy h1 { font-size: clamp(38px, 4.4vw, 64px); line-height: 
 .ring-footer a { color: var(--ink); font-weight: 600; text-decoration: none; }
 
 /* Paper panels: carts, orders, summaries and account blocks sit on the page like cards of heavy paper. */
-body.studio :is(.order-summary, .order-card, .account-side, .cart-item, .review-section, .semantic-meaning, .outfit-piece, .compare-scroll, .empty-state) {
+body.studio :is(.order-summary, .order-card, .account-side, .cart-item, .review-section, .outfit-piece, .compare-scroll, .empty-state) {
   border-radius: var(--studio-radius); box-shadow: var(--studio-shadow); }
 body.studio :is(.order-summary, .account-side) { background: var(--white); }
 /* The profile form has no surface of its own, so it must not clip: rounded and overflow-hidden, it cut into the corner of the button sitting on its edge. */
@@ -98,7 +98,6 @@ body.studio .header-avatar { display: block; width: 26px; height: 26px; border-r
 /* Avatar dialog: the preview and the crop stage are the centre of it, the actions sit underneath. */
 body.studio .avatar-dialog { display: grid; justify-items: center; gap: 14px; text-align: center; }
 body.studio .avatar-dialog h2 { margin: 0; }
-body.studio .avatar-dialog-note { margin: 0; max-width: 34ch; font-size: 13px; }
 body.studio .avatar-dialog .form-error:empty { display: none; }
 body.studio .avatar-preview { width: 140px; height: 140px; margin: 0; background: var(--c35); font-size: 56px; }
 body.studio .avatar-dialog-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 4px; }
@@ -110,7 +109,6 @@ body.studio .avatar-stage img { position: absolute; max-width: none; pointer-eve
 body.studio .avatar-stage::after { content: ''; position: absolute; inset: 0; border-radius: 50%; box-shadow: 0 0 0 200px rgb(30 20 13 / 0.55), inset 0 0 0 1px rgb(255 255 255 / 0.7); pointer-events: none; }
 body.studio .avatar-zoom { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 12px; width: min(260px, 100%); font-size: 13px; color: var(--muted); }
 body.studio .avatar-zoom input { width: 100%; accent-color: var(--brand); }
-@media (pointer: coarse) { body.studio .avatar-keys-hint { display: none; } }
 @media (max-width: 600px) { .modal-overlay:has(.avatar-dialog) { padding: 12px; } .modal:has(.avatar-dialog) { padding: 28px 16px 20px; } }
 body.studio .account-tag h3 { margin: 0; color: #f5f0e8; font-size: 15px; font-weight: 600; line-height: 1.35; overflow-wrap: anywhere; }
 body.studio .account-tag p { margin: 0; color: #e8d5bf; font-size: 13px; line-height: 1.45; }
@@ -390,7 +388,6 @@ body.studio .review-section .review-item:last-of-type { margin-bottom: 14px; }
 :root body.studio .showcase-preview .ghost-photo { aspect-ratio: 3 / 4; border-radius: 10px; background: color-mix(in oklab, var(--ink) 6%, var(--white)); display: grid; place-items: center; color: var(--ink); font-size: 12px; }
 :root body.studio .showcase-preview .ghost-line { display: block; height: 8px; border-radius: 99px; background: color-mix(in oklab, var(--ink) 9%, transparent); }
 :root body.studio .showcase-preview .ghost-best { background: color-mix(in oklab, var(--brand) 55%, transparent); }
-:root body.studio .showcase-preview figcaption { font-size: 12px; color: var(--muted); margin-top: 10px; }
 @media (max-width: 800px) { :root body.studio .showcase-empty { grid-template-columns: minmax(0, 1fr); } }
 
 /* "Start here" picks under an empty state, or under a compare table that still has room. */
@@ -488,7 +485,7 @@ body.studio .review-section .review-item:last-of-type { margin-bottom: 14px; }
 :root body.studio main :is(.accordion-content, .article-body, .info-page, .faq-item) :is(p, li) { font-size: 15px; line-height: 1.7; }
 :root body.studio main :is(.outfit-notes li, .showcase-steps li, dd) { font-size: 14px; line-height: 1.55; }
 /* Hints and metadata under a line of text: secondary, still readable. */
-:root body.studio main :is(.form-hint, .voucher-hint, .product-reason, .detail-stock, .recommendation-note, .cart-shipping-note, .order-summary > p, .catalog-toolbar > p, .product-because p) { font-size: 13.5px; line-height: 1.55; }
+:root body.studio main :is(.form-hint, .product-reason, .detail-stock, .recommendation-note, .cart-shipping-note, .order-summary > p, .catalog-toolbar > p, .product-because p) { font-size: 13.5px; line-height: 1.55; }
 :root body.studio main :is(figcaption, time, .outfit-total small, .because-parts small, .review-item .demo-review-tag, .detail-rating, .quantity-hint, .image-zoom-hint) { font-size: 12.5px; }
 
 /* Interface text: buttons, form labels and controls, filters, tabs, summaries. Inputs are 16px so phones do not zoom in. */
@@ -553,7 +550,6 @@ body.studio .review-section .review-item:last-of-type { margin-bottom: 14px; }
 :root body.studio .rec-history summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 20px; cursor: pointer; list-style: none; }
 :root body.studio .rec-history summary::-webkit-details-marker { display: none; }
 :root body.studio .rec-history summary b { display: block; font-size: 15px; }
-:root body.studio .rec-history summary small { display: block; font-size: 13.5px; color: var(--muted); }
 :root body.studio .rec-history summary svg { width: 18px; height: 18px; transform: rotate(90deg); transition: transform 0.2s; }
 :root body.studio .rec-history[open] summary svg { transform: rotate(-90deg); }
 :root body.studio .rec-history summary:focus-visible { outline: 2px solid var(--accent-text); outline-offset: -2px; border-radius: 16px; }
@@ -639,7 +635,6 @@ html { scroll-padding-top: 120px; }
 :root body.studio .rec-tablist button span { min-width: 22px; padding: 0 6px; border-radius: var(--hyma-radius-pill); background: color-mix(in oklab, var(--hyma-text) 7%, transparent); font-size: 12px; text-align: center; }
 :root body.studio .rec-tablist button.active { background: var(--hyma-primary); border-color: var(--hyma-primary); color: var(--hyma-on-primary); }
 :root body.studio .rec-tablist button.active span { background: rgb(0 0 0 / 0.24); }
-:root body.studio .rec-tab-note { margin: 0 0 var(--hyma-space-4); font-size: 14px; color: var(--hyma-muted); }
 
 /* For you: short head, status, method tabs and filters, then the grid; the ring sits in a plum band below it. */
 :root body.studio .foryou-head { padding-bottom: var(--hyma-space-4); }
@@ -764,8 +759,6 @@ html { scroll-padding-top: 120px; }
 }
 
 /* Image search: a note when the photo is too small for CLIP's 224 px input. */
-:root body.studio .image-search-note { display: flex; gap: 8px; align-items: center; margin: 0 0 12px; color: var(--hyma-text); }
-:root body.studio .image-search-note svg { width: 18px; height: 18px; color: var(--hyma-primary); }
 
 /* Taste quiz: colour swatch in front of the colour name. */
 .quiz-option .quiz-swatch { display: inline-block; width: 12px; height: 12px; margin-right: 7px; border-radius: 50%; border: 1px solid var(--hyma-border); vertical-align: -1px; }

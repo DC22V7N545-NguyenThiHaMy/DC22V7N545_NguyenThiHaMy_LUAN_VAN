@@ -2,7 +2,7 @@ import { Fragment, useEffect, useLayoutEffect, useRef, useState, type CSSPropert
 import { useLocation } from 'react-router';
 import { api, errorMessage } from '../api';
 import { useApp } from '../context';
-import { calmRoute, type CategoryGroup, categoryGroup, money, priceNow, seasonLabel, SEASONS, STYLES } from '../format';
+import { calmRoute, catalogCategoryColumns, money, priceNow, seasonLabel, SEASONS, STYLES } from '../format';
 import { Icon } from '../icons';
 import type { CollectionCard, ProductPage } from '../types';
 import { useAsync } from '../hooks/useAsync';
@@ -55,16 +55,8 @@ const DISCOVER: [string, string, string?][] = [
   ['/tim-bang-anh', 'Tìm bằng hình ảnh', 'CLIP'],
   ['/so-sanh', 'So sánh thiết kế'],
 ];
-// "Sản phẩm" mega menu (owner, 25/11/2026: columns with a heading and arrow, two picture cards, a style band at the
-// bottom). Categories fall into a column by name (categoryGroup), so a new category lands in the right one by itself.
-// Each clothing column opens with its "Tất cả …" page (owner, 25/11/2026: "Áo", "Quần" without "nữ").
-const MEGA_GROUPS: [title: string, groups: CategoryGroup[], href: string, all?: string][] = [
-  ['Áo', ['top', 'outer'], '/san-pham?group=top,outer', 'Tất cả áo'],
-  ['Quần', ['bottom'], '/san-pham?group=bottom', 'Tất cả quần'],
-  ['Đầm & váy', ['dress', 'skirt', 'set'], '/san-pham?group=dress,skirt,set', 'Tất cả đầm & váy'],
-  ['Giày, túi & phụ kiện', ['shoes', 'accessory'], `/san-pham?gender=${encodeURIComponent('Phụ kiện')}`],
-];
-type MegaId = '' | 'products' | 'collection';
+type MegaId = 'products' | 'collection';
+type HeaderMenu = MegaId | 'account';
 type MegaCard = [href: string, img: string, kicker: string, title: string];
 // The two cards of the "Sản phẩm" panel and the simple links after "Bộ sưu tập" are edited in Quản trị › Nội dung website ›
 // Menu since 05/12/2026 (plan 2026-12-05-admin-l6-suppliers-menu-pages); the two mega panels stay as built.
@@ -118,8 +110,8 @@ function activeNav(pathname: string, params: URLSearchParams) {
   return 'products';
 }
 
-function Header({ scrolled }: { scrolled: boolean }) {
-  const { cart, favorites, go, user, openCart } = useApp();
+function Header({ scrolled, admin }: { scrolled: boolean; admin: boolean }) {
+  const { cart, favorites, go, user, openCart, signOut, signingOut } = useApp();
   const location = useLocation();
   // The bag opens the cart drawer over the page; on the cart and checkout pages it is a plain link to the cart.
   const openBag = (event: ReactMouseEvent<HTMLAnchorElement>) => {
@@ -147,19 +139,38 @@ function Header({ scrolled }: { scrolled: boolean }) {
   }, [user?.id, location.pathname]); // eslint-disable-line react-hooks/exhaustive-deps
   const [searchOpen, setSearchOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
-  // "Sản phẩm" and "Bộ sưu tập" mega menus, one open at a time: open on hover with a real mouse (short delays so passing
-  // over does nothing), and on click / Enter / Space for everyone; Escape closes and returns focus to the button.
-  const [mega, setMega] = useState<MegaId>('');
-  const megaTimer = useRef(0);
+  const [openMenu, setOpenMenu] = useState<HeaderMenu | ''>('');
+  const accountOpen = openMenu === 'account';
+  const accountMenu = useRef<HTMLDivElement>(null);
+  const accountToggle = useRef<HTMLButtonElement>(null);
+  // These menus open one at a time, with the same mouse delays and click behaviour.
+  const menuHoverTimer = useRef(0);
   const megaButtons = useRef<Partial<Record<MegaId, HTMLButtonElement | null>>>({});
-  const hoverMega = (id: MegaId, open: boolean) => (event: ReactPointerEvent) => {
+  const showMenu = (id: HeaderMenu) => {
+    if (id === 'account') {
+      setSearchOpen(false);
+      setMenuOpen(false);
+    }
+    setOpenMenu(id);
+  };
+  const toggleMenu = (id: HeaderMenu) => {
+    window.clearTimeout(menuHoverTimer.current);
+    if (openMenu === id) setOpenMenu('');
+    else showMenu(id);
+  };
+  const hoverMenu = (id: HeaderMenu, open: boolean) => (event: ReactPointerEvent) => {
     if (event.pointerType !== 'mouse') return;
-    window.clearTimeout(megaTimer.current);
-    megaTimer.current = window.setTimeout(() => setMega(current => (open ? id : current === id ? '' : current)), open ? 90 : 160);
+    window.clearTimeout(menuHoverTimer.current);
+    menuHoverTimer.current = window.setTimeout(() => {
+      if (open) showMenu(id);
+      else if (id !== 'account' || !accountMenu.current?.querySelector(':focus-visible')) {
+        setOpenMenu(current => (current === id ? '' : current));
+      }
+    }, open ? 90 : 160);
   };
   const megaButton = (id: MegaId, label: string, active: boolean) => (
-    <button ref={el => { megaButtons.current[id] = el; }} type="button" className={`nav-mega-button ${active ? 'active' : ''}`.trim()} aria-expanded={mega === id}
-      aria-controls={`mega-${id}`} onClick={() => { window.clearTimeout(megaTimer.current); setMega(current => (current === id ? '' : id)); }}>
+    <button ref={el => { megaButtons.current[id] = el; }} type="button" className={`nav-mega-button ${active ? 'active' : ''}`.trim()} aria-expanded={openMenu === id}
+      aria-controls={`mega-${id}`} onClick={() => toggleMenu(id)}>
       {label} <Icon name="chevron-down" />
     </button>
   );
@@ -167,10 +178,7 @@ function Header({ scrolled }: { scrolled: boolean }) {
   const { categories } = useApp();
   // Only categories with designs on sale (count from /api/categories); one the owner just created stays hidden until it is filled.
   const shopCategories = categories.filter(c => c.count !== 0);
-  const megaColumns = MEGA_GROUPS.map(([title, groups, href, all]) => ({ title, href, all, items: shopCategories.filter(c => groups.includes(categoryGroup(c.name) as CategoryGroup))
-      // Tops before jackets, trousers before skirts before dresses before sets; within one kind, the owner's order (id).
-      .sort((a, b) => groups.indexOf(categoryGroup(a.name) as CategoryGroup) - groups.indexOf(categoryGroup(b.name) as CategoryGroup)) }))
-    .filter(col => col.items.length);
+  const megaColumns = catalogCategoryColumns(shopCategories);
   // The owner's collections on show (plan 2026-12-05-admin-l2-categories-collections): a column of up to four in the
   // "Bộ sưu tập" menu, only when there is one; the menu is otherwise as the owner chose it. A failed load shows none.
   const { data: shownCollections } = useAsync(() => api<CollectionCard[]>('/collections').catch(() => [] as CollectionCard[]), []);
@@ -203,19 +211,37 @@ function Header({ scrolled }: { scrolled: boolean }) {
     return () => window.removeEventListener('resize', check);
   }, [crowdedBelow, menu, user]);
 
-  // Panels close whenever the route changes, like the old go().
-  useEffect(() => { setSearchOpen(false); setMenuOpen(false); setMega(''); }, [location.pathname, location.search]);
+  // Close the panels on navigation, including when the user selects the current page again.
+  useEffect(() => {
+    setSearchOpen(false);
+    setMenuOpen(false);
+    setOpenMenu('');
+    return () => window.clearTimeout(menuHoverTimer.current);
+  }, [location.key, location.pathname, location.search]);
   useEffect(() => { if (searchOpen) input.current?.focus(); }, [searchOpen]);
+  useEffect(() => {
+    if (!accountOpen) return;
+    const onPointerDown = (event: PointerEvent) => {
+      if (event.target instanceof Node && !accountMenu.current?.contains(event.target)) {
+        setOpenMenu(current => (current === 'account' ? '' : current));
+      }
+    };
+    document.addEventListener('pointerdown', onPointerDown);
+    return () => document.removeEventListener('pointerdown', onPointerDown);
+  }, [accountOpen]);
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (event.key !== 'Escape') return;
+      window.clearTimeout(menuHoverTimer.current);
       setSearchOpen(false);
       setMenuOpen(false);
-      setMega(current => { if (current) megaButtons.current[current]?.focus(); return ''; });
+      setOpenMenu('');
+      if (openMenu === 'account') accountToggle.current?.focus();
+      else if (openMenu) megaButtons.current[openMenu]?.focus();
     };
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
-  }, []);
+  }, [openMenu]);
 
   // Debounced suggestions; a late answer for an older keystroke is dropped.
   useEffect(() => {
@@ -246,15 +272,50 @@ function Header({ scrolled }: { scrolled: boolean }) {
   );
 
   const initial = (user?.full_name || user?.email || '').trim().charAt(0).toUpperCase();
+  const accountName = user?.full_name || user?.email;
+  const isAdmin = user?.role === 'admin';
+  const roleLabel = isAdmin ? 'Quản trị viên' : 'Khách hàng';
+  const notifications = user && (
+    <A className="icon-btn bell-nav" href="/thong-bao" aria-label={unread ? `Thông báo, ${unread} chưa đọc` : 'Thông báo'} title="Thông báo">
+      <Icon name="bell" />{unread > 0 && <span className="cart-count bell-count">{unread > 9 ? '9+' : unread}</span>}
+    </A>
+  );
+  const account = user ? (
+    <div className="header-account-menu" ref={accountMenu} onPointerEnter={hoverMenu('account', true)} onPointerLeave={hoverMenu('account', false)} onBlur={event => {
+      if (!event.currentTarget.contains(event.relatedTarget)) setOpenMenu(current => (current === 'account' ? '' : current));
+    }}>
+      <button type="button" className="header-account-toggle" ref={accountToggle} aria-label={`Menu tài khoản của ${accountName}`} aria-expanded={accountOpen} aria-controls="header-account-panel" onClick={() => toggleMenu('account')}>
+        <span className="header-account" aria-hidden="true">
+          {user.avatar ? <img className="header-avatar" src={user.avatar} alt="" width={36} height={36} /> : <span className="header-initial">{initial || <Icon name="user" />}</span>}
+        </span>
+        <span className="header-account-label"><strong>{accountName}</strong><small>{roleLabel}</small></span>
+        <Icon name="chevron-down" className="header-account-chevron" />
+      </button>
+      <div className="header-account-panel" id="header-account-panel" hidden={!accountOpen}>
+        <div className="header-account-summary">
+          <strong>{isAdmin ? roleLabel : accountName}</strong>
+          <small>{isAdmin ? 'HỲ.MA' : roleLabel}</small>
+        </div>
+        <A href="/tai-khoan" aria-current={location.pathname === '/tai-khoan' ? 'page' : undefined}><Icon name="user" /> Thông tin tài khoản</A>
+        {!admin && isAdmin && <A href="/quan-tri"><Icon name="grid" /> Quản trị website</A>}
+        <hr className="header-account-divider" />
+        <button type="button" className="header-account-logout" aria-disabled={signingOut} onClick={() => { if (!signingOut) void signOut(); }}>
+          <Icon name="logout" /> {signingOut ? 'Đang đăng xuất…' : 'Đăng xuất'}
+        </button>
+      </div>
+    </div>
+  ) : <A className="header-account" href="/tai-khoan" aria-label="Đăng nhập hoặc đăng ký tài khoản" title="Tài khoản"><Icon name="user" /></A>;
+  const wordmark = <A href="/" className="wordmark" aria-label="HỲ.MA — Trang chủ"><span className="logo-thin">HỲ.</span><span className="logo-bold">MA</span></A>;
   return (
     <header className={['header', scrolled && 'header-scrolled', crowdedBelow > 0 && 'nav-crowded'].filter(Boolean).join(' ')}>
       <div className="header-inner" ref={headerInner}>
-        <A href="/" className="wordmark" aria-label="HỲ.MA — Trang chủ"><span className="logo-thin">HỲ.</span><span className="logo-bold">MA</span></A>
+        {admin && isAdmin ? <div className="admin-brand">{wordmark}<small>{roleLabel}</small></div> : wordmark}
+        {admin && isAdmin && <div id="admin-breadcrumb-slot" className="admin-breadcrumb-slot" />}
         <nav className="desktop-nav" aria-label="Menu chính">
           {link('home', '/', 'Trang chủ')}
-          <div className="nav-mega" onPointerEnter={hoverMega('products', true)} onPointerLeave={hoverMega('products', false)}>
+          <div className="nav-mega" onPointerEnter={hoverMenu('products', true)} onPointerLeave={hoverMenu('products', false)}>
             {megaButton('products', 'Sản phẩm', nav === 'products')}
-            <div className="mega-panel mega-board" id="mega-products" hidden={mega !== 'products'}>
+            <div className="mega-panel mega-board" id="mega-products" hidden={openMenu !== 'products'}>
               <div className="mega-board-columns" style={{ '--mb-cols': megaColumns.length + 1 } as CSSProperties}>
                 <div className="mega-column">
                   <A href={`/san-pham?gender=${encodeURIComponent('Nữ')}`} className="mega-head">Tất cả đồ nữ <Icon name="arrow" /></A>
@@ -277,9 +338,9 @@ function Header({ scrolled }: { scrolled: boolean }) {
               </div>
             </div>
           </div>
-          <div className="nav-mega" onPointerEnter={hoverMega('collection', true)} onPointerLeave={hoverMega('collection', false)}>
+          <div className="nav-mega" onPointerEnter={hoverMenu('collection', true)} onPointerLeave={hoverMenu('collection', false)}>
             {megaButton('collection', 'Bộ sưu tập', nav === 'new')}
-            <div className="mega-panel mega-board" id="mega-collection" hidden={mega !== 'collection'}>
+            <div className="mega-panel mega-board" id="mega-collection" hidden={openMenu !== 'collection'}>
               <div className="mega-board-columns" style={{ '--mb-cols': collectionLinks.length ? 4 : 3 } as CSSProperties}>
                 {collectionLinks.length > 0 && (
                   <div className="mega-column" data-mega-collections>
@@ -311,17 +372,16 @@ function Header({ scrolled }: { scrolled: boolean }) {
         </nav>
         <div className="header-actions">
           <button className="icon-btn" data-action="search" aria-label="Tìm kiếm" title="Tìm kiếm" onClick={() => setSearchOpen(open => !open)}><Icon name="search" /></button>
-          <button className="icon-btn theme-toggle" data-action="theme" aria-label={theme === 'dark' ? 'Chuyển sang giao diện sáng' : 'Chuyển sang giao diện tối'} title={theme === 'dark' ? 'Giao diện sáng' : 'Giao diện tối'} aria-pressed={theme === 'dark'} onClick={toggle}><Icon name={theme === 'dark' ? 'sun' : 'moon'} /></button>
-          {user && (
-            <A className="icon-btn bell-nav" href="/thong-bao" aria-label={unread ? `Thông báo, ${unread} chưa đọc` : 'Thông báo'} title="Thông báo">
-              <Icon name="bell" />{unread > 0 && <span className="cart-count bell-count">{unread > 9 ? '9+' : unread}</span>}
+          {admin && (
+            <A href="/" className="header-storefront" aria-label="Xem Website" title="Xem Website">
+              <Icon name="store" /><span>Xem Website</span><Icon name="external-link" className="header-storefront-external" />
             </A>
           )}
+          <button className="icon-btn theme-toggle" data-action="theme" aria-label={theme === 'dark' ? 'Chuyển sang giao diện sáng' : 'Chuyển sang giao diện tối'} title={theme === 'dark' ? 'Giao diện sáng' : 'Giao diện tối'} aria-pressed={theme === 'dark'} onClick={toggle}><Icon name={theme === 'dark' ? 'sun' : 'moon'} /></button>
+          {notifications}
           <A className="icon-btn favorite-nav" href="/yeu-thich" aria-label={favorites.size ? `Yêu thích, ${favorites.size} thiết kế` : 'Yêu thích'} title="Yêu thích"><Icon name="heart" />{favorites.size > 0 && <span className="cart-count favorite-count" id="favorite-count">{favorites.size > 99 ? '99+' : favorites.size}</span>}</A>
           <A className="icon-btn bag-nav" href="/gio-hang" onClick={openBag} aria-haspopup="dialog" aria-label={cart.count ? `Giỏ hàng, ${cart.count} món` : 'Giỏ hàng'} title="Giỏ hàng"><Icon name="bag" /><span className="cart-count" id="cart-count" key={cart.count}>{cart.count}</span></A>
-          <A className="header-account" href="/tai-khoan" aria-label={user ? `Tài khoản của ${user.full_name}` : 'Đăng nhập hoặc đăng ký tài khoản'} title="Tài khoản">
-            {user?.avatar ? <img className="header-avatar" src={user.avatar} alt="" width={36} height={36} /> : user ? <span className="header-initial" aria-hidden="true">{initial || <Icon name="user" />}</span> : <Icon name="user" />}
-          </A>
+          {account}
           <button className="icon-btn mobile-menu-button" data-action="mobile-menu" aria-label="Mở menu" onClick={() => setMenuOpen(open => !open)}><Icon name="menu" /></button>
         </div>
       </div>
@@ -498,7 +558,6 @@ function Footer() {
                   <a key={icon} href={href} target="_blank" rel="noopener noreferrer" aria-label={`${label} (liên kết minh họa, mở trong thẻ mới)`} title={label}><Icon name={icon} /></a>
                 ))}
               </div>
-              <small>Liên kết mạng xã hội mang tính minh họa; HỲ.MA chưa có trang chính thức.</small>
             </div>
           </div>
         </div>
@@ -567,7 +626,7 @@ export function Layout({ children }: { children: ReactNode }) {
       <div className="navigation-progress" aria-hidden="true" />
       <a className="skip-link" href="#main">Chuyển đến nội dung</a>
       <Announcement />
-      <Header scrolled={scrollY > 25} />
+      <Header scrolled={scrollY > 25} admin={admin} />
       {bootError ? (
         <main id="main" tabIndex={-1}>
           <section className="container page-space">

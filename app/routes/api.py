@@ -1,6 +1,9 @@
 import io
 import json
-from fastapi import APIRouter, Depends, HTTPException, UploadFile, File, Form, Query, Request
+from hashlib import sha256
+from secrets import token_urlsafe
+from uuid import UUID
+from fastapi import APIRouter, Depends, HTTPException, UploadFile, File, Form, Query, Request, Response
 from PIL import Image, ImageOps, UnidentifiedImageError
 from sqlalchemy import Float, case, cast, false, select, func, update
 from sqlalchemy.orm import Session
@@ -8,13 +11,13 @@ from app.database import get_db
 from app.models import (Product, ProductVariant, Category, Brand,
                         Review, Interaction, Favorite, Cart, CartItem, Order, OrderItem)
 from app.schemas import AddressIn, AssistantIn, CartAdd, Checkout, ContactIn, InteractionIn, NewsletterIn, Profile, Quantity, RecEventBatch, ReturnIn, ReviewIn, ReviewReportIn, SearchLogIn
-from app.services.auth import ai_throttle, assistant_throttle, current_user, optional_user, public_user, search_log_throttle
-from app.services.permissions import allow, holders, staff_user
+from app.services.auth import admin_user, ai_throttle, assistant_throttle, current_user, optional_user, public_user, search_log_throttle
+from app.services.permissions import allow
 from app.services.interactions import automated, record
 from app.services.search import match as search_match
 from app.services.commerce import GATEWAYS, settle_payment
-from app.services.pricing import effective_prices, running as running_sales
-from app.repositories.catalog import CATEGORY_GROUPS, category_group, category_ids_with_children, serialize_product, active_products
+from app.services.pricing import effective_price_expression, effective_prices, running as running_sales
+from app.repositories.catalog import CATEGORY_GROUPS, category_group, category_ids_with_children, serialize_product, active_products, shopping_filters
 from app.config import ROOT, settings
 
 router = APIRouter(prefix='/api')
@@ -101,9 +104,11 @@ def brands(db: Session = Depends(get_db)):
 @router.get('/products')
 def products(q: str = Query(default='', max_length=150), gender: str = '', category: int | None = None, brand: int | None = None,
              color: str = '', size: str = '', style: str = '', season: str = '', sale: bool = False, min_price: int = 0, max_price: int = 100000000,
-             group: str = Query(default='', max_length=80),
+             group: str = Query(default='', max_length=80), in_stock: bool = False,
              sort: str = 'featured', page: int = Query(1, ge=1), limit: int = Query(12, ge=1, le=60), db: Session = Depends(get_db)):
-    statement = select(Product).where(Product.active.is_(True), Product.price >= min_price, Product.price <= max_price)
+    price = effective_price_expression(db)
+    statement = shopping_filters(select(Product).where(Product.active.is_(True)), price,
+                                 min_price=min_price, max_price=max_price, size=size, in_stock=in_stock)
     by_name: set[int] = set()
     if q:
         # Accents and capitals do not matter ("dam" finds "Đầm"); see app/services/search.py. A query with no words
@@ -125,12 +130,11 @@ def products(q: str = Query(default='', max_length=150), gender: str = '', categ
     if color: statement = statement.where(Product.color == color)
     if style: statement = statement.where(Product.style == style)
     if season: statement = statement.where(Product.season == season)
-    # On sale: a struck-through original price, or a running sale program (sorting and the price range still use `price`).
+    # On sale: a struck-through original price or a running sale program.
     if sale: statement = statement.where((Product.original_price > Product.price) | Product.id.in_(list(running_sales(db))))
-    if size: statement = statement.where(Product.variants.any((ProductVariant.size == size) & (ProductVariant.stock > 0)))
     total = db.scalar(select(func.count()).select_from(statement.subquery()))
-    if sort == 'price-asc': statement = statement.order_by(Product.price, Product.id)
-    elif sort == 'price-desc': statement = statement.order_by(Product.price.desc(), Product.id)
+    if sort == 'price-asc': statement = statement.order_by(price, Product.id)
+    elif sort == 'price-desc': statement = statement.order_by(price.desc(), Product.id)
     elif sort == 'newest': statement = statement.order_by(Product.created_at.desc(), Product.id.desc())
     elif sort == 'popular':
         popularity = select(Interaction.product_id, func.sum(Interaction.interaction_weight).label('score')).group_by(Interaction.product_id).subquery()
@@ -169,11 +173,13 @@ def product_detail(product_id: int, request: Request, user=Depends(optional_user
     return serialize_product(product, db)
 
 @router.get('/products/{product_id}/reviews')
-def reviews(product_id: int, user=Depends(optional_user), db: Session = Depends(get_db)):
+def reviews(product_id: int, rating: int | None = Query(None, ge=1, le=5), has_photo: bool = False,
+            offset: int = Query(0, ge=0), limit: int = Query(50, ge=1, le=50), summary: bool = False,
+            user=Depends(optional_user), db: Session = Depends(get_db)):
+    from app.services.reviews import product_reviews
+
     get_product(db, product_id)
-    # `mine`: the signed-in shopper's own review, which they cannot report (plan 2026-12-05-admin-l1-stock-reviews).
-    return [{'id': r.id, 'name': r.user.full_name, 'rating': r.rating, 'comment': r.comment, 'image': r.image_path, 'simulated': r.simulated, 'created_at': r.created_at.isoformat(),
-             'mine': bool(user and r.user_id == user.id)} for r in db.scalars(select(Review).where(Review.product_id == product_id, Review.status == 'published').order_by(Review.created_at.desc(), Review.id.desc()).limit(50))]
+    return product_reviews(db, product_id, user, rating=rating, has_photo=has_photo, offset=offset, limit=limit, summary=summary)
 
 @router.post('/products/{product_id}/reviews/photo')
 async def review_photo(product_id: int, file: UploadFile = File(...), user=Depends(current_user), db: Session = Depends(get_db)):
@@ -280,7 +286,7 @@ def cart(user=Depends(current_user), db: Session = Depends(get_db)):
 @router.post('/cart', status_code=201)
 def add_cart(payload: CartAdd, user=Depends(current_user), db: Session = Depends(get_db)):
     variant = db.get(ProductVariant, payload.variant_id)
-    if not variant or not variant.product.active:
+    if not variant or variant.hidden or not variant.product.active:
         raise HTTPException(404, 'Không tìm thấy phân loại sản phẩm.')
     cart = user_cart(db, user.id)
     item = db.scalar(select(CartItem).where(CartItem.cart_id == cart.id, CartItem.product_variant_id == variant.id))
@@ -386,7 +392,7 @@ def online_payment(db, order, request=None):
 
 @router.post('/orders', status_code=201)
 def checkout(payload: Checkout, request: Request, user=Depends(current_user), db: Session = Depends(get_db)):
-    from app.services.commerce import VoucherError, add_order_event, claim_voucher, confirm_order, price_with_voucher, shipping_fee
+    from app.services.commerce import ORDER_PLACED_NOTE, VoucherError, add_order_event, claim_voucher, confirm_order, price_with_voucher, shipping_fee
     cart = user_cart(db, user.id)
     # One checkout at a time per shopper: a double click or a second tab waits on this row lock, then finds the cart
     # already emptied by the first order and gets "cart is empty" instead of a second order (PostgreSQL; SQLite writes
@@ -410,6 +416,7 @@ def checkout(payload: Checkout, request: Request, user=Depends(current_user), db
     order = Order(user_id=user.id, total_amount=total - discount + shipping - shipping_discount, full_name=payload.full_name, phone=payload.phone,
                   address=', '.join(filter(None, [payload.address.strip(), payload.province])), discount_amount=discount + shipping_discount, shipping_fee=shipping,
                   voucher_code=voucher.code if voucher else None, payment_method=payload.payment_method,
+                  status='Chờ xác nhận',
                   payment_status='Chờ thanh toán' if payload.payment_method != 'cod' else 'Thanh toán khi nhận hàng')
     db.add(order); db.flush()
     if voucher and not claim_voucher(db, voucher):
@@ -426,7 +433,7 @@ def checkout(payload: Checkout, request: Request, user=Depends(current_user), db
         lines.append((item.variant.product.name, item.variant.size, item.quantity, prices[item.variant.product_id]))
         record(db, user.id, item.variant.product_id, 'purchase')
         db.delete(item)
-    add_order_event(db, order, 'Đã xác nhận', f'Đặt hàng thành công{" · mã " + voucher.code if voucher else ""}.')
+    add_order_event(db, order, order.status, f'{ORDER_PLACED_NOTE}{" · mã " + voucher.code if voucher else ""}.')
     confirm_order(db, user, order, lines)
     db.commit()
     result = {'id': order.id, 'total': order.total_amount, 'status': order.status, 'discount': order.discount_amount, 'shipping': order.shipping_fee, 'simulated': True}
@@ -442,15 +449,18 @@ def checkout(payload: Checkout, request: Request, user=Depends(current_user), db
     return result
 
 def serialize_order(order):
-    from app.services.commerce import payment_deadline
-    deadline = payment_deadline(order) if order.payment_status == 'Chờ thanh toán' and order.status == 'Đã xác nhận' else None
+    from app.order_status import ORDER_CANCELLABLE, ORDER_TRANSITIONS
+    from app.services.commerce import PAYMENT_EVENTS, payment_deadline
+    from app.services.returns import EVENT
+    deadline = payment_deadline(order) if order.payment_status == 'Chờ thanh toán' else None
+    kinds = {**dict.fromkeys(ORDER_TRANSITIONS, 'order'), **dict.fromkeys(PAYMENT_EVENTS, 'payment'), **dict.fromkeys(EVENT.values(), 'return')}
     return {'id': order.id, 'total': order.total_amount, 'status': order.status, 'full_name': order.full_name,
             'pay_before': deadline.isoformat() if deadline else None,
             'phone': order.phone, 'address': order.address, 'created_at': order.created_at.isoformat(),
             'discount': order.discount_amount or 0, 'shipping': order.shipping_fee or 0, 'voucher_code': order.voucher_code, 'payment_method': order.payment_method or 'cod',
-            'cancellable': order.status == 'Đã xác nhận' and order.payment_status != 'Đã thanh toán',
+            'cancellable': order.status in ORDER_CANCELLABLE and order.payment_status != 'Đã thanh toán',
             'payment_status': order.payment_status or 'Thanh toán khi nhận hàng',
-            'events': [{'status': e.status, 'note': e.note, 'created_at': e.created_at.isoformat()} for e in order.events],
+            'events': [{'status': e.status, 'note': e.note, 'created_at': e.created_at.isoformat(), 'kind': kinds.get(e.status)} for e in order.events],
             'items': [{'id': i.id, 'product_id': i.variant.product_id, 'name': i.variant.product.name, 'thumbnail': i.variant.product.thumbnail, 'size': i.variant.size,
                        'quantity': i.quantity, 'unit_price': i.unit_price} for i in order.items]}
 
@@ -500,9 +510,13 @@ def cancel_own_order(order_id: int, user=Depends(current_user), db: Session = De
     if order.status == 'Đã hủy':
         return serialize_order(order)  # cancelling twice is a no-op, not an error
     # Only before shipping and before an online payment went through (a paid order needs a refund, handled by the shop).
-    if order.status != 'Đã xác nhận' or order.payment_status == 'Đã thanh toán':
+    from app.order_status import ORDER_CANCELLABLE
+    if order.status not in ORDER_CANCELLABLE or order.payment_status == 'Đã thanh toán':
         raise HTTPException(409, 'Đơn hàng đã được xử lý hoặc đã thanh toán, vui lòng liên hệ cửa hàng để hủy.')
-    cancel_order(db, order, 'Khách hàng tự hủy đơn.', notify_customer=False)
+    if not cancel_order(db, order, 'Khách hàng tự hủy đơn.', notify_customer=False):
+        db.refresh(order)
+        if order.status != 'Đã hủy':
+            raise HTTPException(409, 'Đơn hàng vừa được cập nhật. Vui lòng tải lại trước khi hủy.')
     db.commit()
     db.refresh(order)
     return serialize_order(order)
@@ -802,7 +816,7 @@ async def search_image(file: UploadFile = File(...), gender: str = Form('', max_
 
 # Pictures for designs, collections, banners and articles: Sản phẩm or Nội dung website (plan 2026-12-05-admin-l5-roles).
 @router.post('/admin/uploads', dependencies=allow('san-pham', 'noi-dung'))
-async def upload_image(file: UploadFile = File(...), user=Depends(staff_user)):
+async def upload_image(file: UploadFile = File(...), user=Depends(admin_user)):
     import secrets
     image = await read_image(file)
     image.thumbnail((1800, 2400))
@@ -814,7 +828,7 @@ async def upload_image(file: UploadFile = File(...), user=Depends(staff_user)):
 
 @router.post('/contact', status_code=202)
 def contact(payload: ContactIn, request: Request, user=Depends(optional_user), db: Session = Depends(get_db)):
-    """A message to the shop: delivered to every admin, and to staff with the Khách hàng permission, as an in-app notification (and by e-mail when SMTP is set up).
+    """Send the shop's administrators an in-app notification, and email when SMTP is configured.
     Nothing is stored when the hidden "website" field is filled, which only bots do."""
     from app.models import User
     from app.services.auth import throttle
@@ -822,7 +836,7 @@ def contact(payload: ContactIn, request: Request, user=Depends(optional_user), d
     throttle(request)
     if payload.website:
         return {'ok': True}
-    admins = [db.get(User, uid) for uid in holders(db, 'khach-hang')]
+    admins = list(db.scalars(select(User).where(User.role == 'admin').order_by(User.id)))
     if not admins:
         raise HTTPException(503, 'Bản cài đặt chưa có quản trị viên để nhận tin nhắn.')
     sender = f'{payload.name} <{payload.email}>' + (f' · tài khoản #{user.id}' if user else ' · khách')
@@ -852,11 +866,37 @@ def newsletter(payload: NewsletterIn, request: Request, user=Depends(optional_us
         return {'ok': True, 'already': True}
     return {'ok': True, 'already': False}
 
+ASSISTANT_COOKIE = 'hyma_assistant_guest'
+
+
+def _assistant_owner(request, user):
+    if user:
+        return {'session_hash': sha256(request.cookies['hyma_session'].encode()).hexdigest(), 'guest_hash': None}
+    guest = request.cookies.get(ASSISTANT_COOKIE, '')
+    return {'session_hash': None, 'guest_hash': sha256(guest.encode()).hexdigest() if len(guest) == 32 else None}
+
+
 @router.post('/assistant', dependencies=[Depends(assistant_throttle)])
-def assistant(payload: AssistantIn, user=Depends(optional_user), db: Session = Depends(get_db)):
-    """The shop assistant (plan 2026-12-02-shop-assistant-chatbot, stage 1): rules over the shop's own data; nothing stored."""
-    from app.services.assistant import answer
-    return answer(db, payload.message, user, payload.viewed)
+def assistant(payload: AssistantIn, request: Request, response: Response, user=Depends(optional_user), db: Session = Depends(get_db)):
+    if 'conversation_id' not in payload.model_fields_set:
+        from app.services.assistant_llm import reply
+        return reply(db, payload.message, user, payload.viewed)
+
+    from app.services.assistant_conversation import reply
+    owner = _assistant_owner(request, user)
+    if not owner['session_hash'] and not owner['guest_hash']:
+        guest = token_urlsafe(24)
+        owner['guest_hash'] = sha256(guest.encode()).hexdigest()
+        response.set_cookie(ASSISTANT_COOKIE, guest, httponly=True, secure=settings.cookie_secure,
+                            samesite=settings.cookie_samesite, path='/api/assistant')
+    return reply(db, str(payload.conversation_id) if payload.conversation_id else None, payload.message, user, payload.viewed, **owner)
+
+
+@router.delete('/assistant/conversations/{conversation_id}', status_code=204, dependencies=[Depends(assistant_throttle)])
+def reset_assistant(conversation_id: UUID, request: Request, user=Depends(optional_user), db: Session = Depends(get_db)):
+    from app.services.assistant_conversation import forget
+    forget(db, str(conversation_id), **_assistant_owner(request, user))
+    return Response(status_code=204)
 
 @router.get('/info/{slug}')
 def info(slug: str, db: Session = Depends(get_db)):

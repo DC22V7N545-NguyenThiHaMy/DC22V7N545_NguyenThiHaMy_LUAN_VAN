@@ -9,11 +9,14 @@ so and points to the contact page. Nothing of the conversation is stored.
 """
 import re
 import unicodedata
+from decimal import Decimal
 from urllib.parse import quote, urlencode
 from sqlalchemy import select
+from sqlalchemy.orm import joinedload, selectinload
 from app.ai.semantic_search import FILTER_GROUPS, attribute_matches, interpret
-from app.models import Order
-from app.repositories.catalog import active_products, category_group, serialize_product
+from app.models import Order, Product
+from app.repositories.catalog import category_group, serialize_product, shopping_filters
+from app.services.pricing import effective_price_expression, effective_prices
 from app.services.search import fold, lower, match as search_match
 
 MAX_PRODUCTS = 4
@@ -46,6 +49,8 @@ def has_phrase(folded: str, phrase: str) -> bool:
 
 
 def intent_of(folded: str) -> str | None:
+    if any(has_phrase(folded, phrase) for phrase in ('phi giao', 'phi ship', 'mien phi giao', 'freeship')):
+        return 'shipping'
     return next((name for name, phrases in INTENTS if any(has_phrase(folded, p) for p in phrases)), None)
 
 
@@ -59,7 +64,7 @@ def _value(number: str, unit: str | None, tail: str | None) -> int:
     """'1', 'trieu' → 1 000 000; '1tr5' → 1 500 000; '1.290.000' → 1 290 000; a bare '500' is read as 500 nghìn."""
     if re.fullmatch(r'\d{1,3}(?:[.,]\d{3})+', number):  # thousands written out: "990.000đ", "1.290.000"
         return int(re.sub(r'[.,]', '', number)) * (UNIT[unit] if unit else 1)
-    value = float(number.replace(',', '.'))
+    value = Decimal(number.replace(',', '.'))
     if unit:
         amount = value * UNIT[unit]
         if tail and UNIT[unit] == 1_000_000:  # "1tr5" = 1.5 triệu, "2 triệu 300" = 2.3 triệu
@@ -104,101 +109,147 @@ def money(value: int) -> str:
 
 # ---- products ----------------------------------------------------------------------------------------------------
 COLOR_WORDS = {'Xanh'}  # broad colours that would be too strict as an exact catalog filter in a link
+PRODUCT_ATTRIBUTES = {'category', 'kind', 'color', 'audience', 'style'}
+SIZE = re.compile(r'\b(?:size|co|con)\s+(xxs|xs|s|m|l|[2-5]xl|x{1,5}l|\d{2}|free\s*size)\b')
+
+
+def search_filters(message: str) -> dict:
+    """Recognized catalog conditions. No free-form query text is retained in a conversation."""
+    folded = fold(message)
+    filters = interpret(message)['filters'].copy()
+    size = SIZE.search(folded)
+    if size:
+        value = size.group(1).replace(' ', '')
+        filters['size'] = 'Freesize' if value == 'freesize' else value.upper()
+    if any(has_phrase(folded, phrase) for phrase in ('di tiec', 'du tiec', 'da hoi')):
+        filters['occasion'] = 'party'
+    low, high = price_range(price_text(message))
+    if low is not None or high is not None:
+        # Match the database's integer range even when someone pastes an unusually large budget.
+        filters['min_price'] = min(low, 2_147_483_647) if low is not None else None
+        filters['max_price'] = min(high, 2_147_483_647) if high is not None else None
+    if has_phrase(folded, 'con hang'):
+        filters['in_stock'] = True
+    return filters
 
 
 def _link(filters: dict, low: int | None, high: int | None, words: str = '') -> str:
     """The catalog page with the same conditions (Catalog.tsx passes its query on to /api/products)."""
     params = []
     if filters.get('category'):
-        groups = FILTER_GROUPS.get(filters['category']) or (category_group(filters['category']),)
+        groups = (filters['group'],) if filters.get('group') else FILTER_GROUPS.get(filters['category']) or (category_group(filters['category']),)
         if groups[0]: params.append(('group', ','.join(groups)))
     if filters.get('color') and filters['color'] not in COLOR_WORDS: params.append(('color', filters['color']))
     if filters.get('style'): params.append(('style', filters['style']))
     if filters.get('audience') in ('Nữ', 'Nam'): params.append(('gender', filters['audience']))
-    if low: params.append(('min_price', low))
-    if high: params.append(('max_price', high))
+    if filters.get('size'): params.append(('size', filters['size']))
+    if filters.get('in_stock'): params.append(('in_stock', 'true'))
+    if low is not None: params.append(('min_price', low))
+    if high is not None: params.append(('max_price', high))
     if words: params.append(('q', words))
     return '/san-pham' + ('?' + urlencode(params, safe=',') if params else '')
 
 
 def _describe(filters: dict, low: int | None, high: int | None) -> str:
     parts = []
-    if filters.get('category'): parts.append(filters['category'].lower())
+    if filters.get('category'): parts.append({'dress': 'đầm', 'skirt': 'chân váy'}.get(filters.get('group'), filters['category'].lower()))
     if filters.get('color'): parts.append('màu ' + filters['color'].lower())
     if filters.get('style'): parts.append('phong cách ' + filters['style'].lower())
     if filters.get('audience'): parts.append('cho ' + filters['audience'].lower())
-    if low and high: parts.append(f'từ {money(low)} đến {money(high)}')
-    elif high: parts.append(f'dưới {money(high)}')
-    elif low: parts.append(f'từ {money(low)}')
+    if filters.get('size'): parts.append('size ' + filters['size'])
+    if low is not None and high is not None: parts.append(f'từ {money(low)} đến {money(high)}')
+    elif high is not None: parts.append(f'tối đa {money(high)}')
+    elif low is not None: parts.append(f'từ {money(low)}')
     return ' · '.join(parts)
 
 
-def _ranked(products, high, words=()):
+def _ranked(db, products, high, words=(), occasion=None):
     """In stock first; then the designs whose name holds the shopper's own garment word ("đầm" puts dresses before the
     skirts that share the "Đầm & váy" group); with a budget, cheapest first; otherwise the catalog's own order."""
     # Typed with accents, the word is matched with them ("đầm" is not the "đậm" of "nâu đậm"); typed without, folded.
     words = [w for w in (lower(x) for x in words) if w]
     named = lambda p: not words or any(has_phrase(lower(p.name) if w != fold(w) else fold(p.name), w) for w in words)  # noqa: E731
-    return sorted(products, key=lambda p: (not any(v.stock > 0 for v in p.variants), not named(p), p.price if high else 0, p.id))
+    prices = effective_prices(db, products) if high is not None else {}
+
+    def rank(p):
+        suitable = True
+        if occasion == 'party':
+            description = fold(f'{p.name} {p.description} {p.style}')
+            suitable = any(has_phrase(description, phrase) for phrase in ('di tiec', 'du tiec', 'da hoi', 'sang trong'))
+        return (not any(v.stock > 0 and not v.hidden for v in p.variants), not named(p), not suitable, prices.get(p.id, 0), p.id)
+
+    return sorted(products, key=rank)
 
 
-def find_products(db, message: str):
+def find_products(db, message: str, criteria: dict | None = None):
     """(products, filters, low, high, note, link) or None when the message names no condition and no word to search."""
     folded = fold(message)
-    low, high = price_range(price_text(message))
-    meaning = interpret(message)
-    filters = {k: v for k, v in meaning['filters'].items() if k != 'kind'}
-    products = active_products(db)
-    in_budget = [p for p in products if (low is None or p.price >= low) and (high is None or p.price <= high)]
-    if filters:
-        wanted = set(filters) | ({'kind'} if 'kind' in meaning['filters'] else set())
-        strict = [p for p in in_budget if wanted <= set(attribute_matches(p, meaning['filters']))]
+    filters = criteria if criteria is not None else search_filters(message)
+    low, high = filters.get('min_price'), filters.get('max_price')
+    price = effective_price_expression(db) if low is not None or high is not None else Product.price
+    statement = shopping_filters(select(Product).where(Product.active.is_(True)), price, min_price=low, max_price=high,
+                                 size=filters.get('size', ''), in_stock=filters.get('in_stock', False))
+    group = filters.get('group')
+    attrs = {key: value for key, value in filters.items() if key in PRODUCT_ATTRIBUTES}
+    if attrs or criteria is not None:
+        in_budget = db.scalars(statement.options(joinedload(Product.category), selectinload(Product.variants))).all()
+        strict = [p for p in in_budget if attrs.keys() <= set(attribute_matches(p, attrs))
+                  and (not group or category_group(p.category.name) == group)]
         note = ''
-        if not strict and len(filters) > 1 and filters.get('category'):
+        if criteria is None and not strict and len(attrs) > 1 and filters.get('category'):
             # Keep the kind of garment, drop the colour / style / audience that found nothing, and say so.
             loose = {'category': filters['category']}
             strict = [p for p in in_budget if 'category' in attribute_matches(p, loose)]
             if strict:
                 note = f'Chưa có thiết kế đúng cả {_describe(filters, None, None)}; đây là {filters["category"].lower()} gần nhất. '
-                filters = loose
-        garments = [t['vi'] for t in meaning['terms'] if interpret(t['vi'])['filters'].get('category')]
-        return _ranked(strict, high, garments), filters, low, high, note, _link(filters, low, high)
+                filters = {**{key: value for key, value in filters.items() if key not in PRODUCT_ATTRIBUTES}, **loose}
+        garments = [t['vi'] for t in interpret(message)['terms'] if interpret(t['vi'])['filters'].get('category')]
+        return _ranked(db, strict, high, garments, filters.get('occasion')), filters, low, high, note, _link(filters, low, high)
     words = ' '.join(w for w in re.sub(r'\d+(?:[.,]\d+)?\s*(?:trieu|tr|cu|k|nghin|ngan|dong|vnd|d)?', ' ', folded).split()
                      if w not in FILLER and len(w) > 1 and w not in UNIT)
     if words:
         hits = search_match(db, words)
-        found = [p for p in in_budget if hits and p.id in hits[0]]
+        found = db.scalars(statement.where(Product.id.in_(hits[0]))).all() if hits and hits[0] else []
         if found:
-            return _ranked(found, high), {}, low, high, '', _link({}, low, high, words)
-    if low is not None or high is not None:
-        return _ranked(in_budget, high), {}, low, high, '', _link({}, low, high)
+            return _ranked(db, found, high), filters, low, high, '', _link(filters, low, high, words)
+    if filters:
+        found = db.scalars(statement.options(selectinload(Product.variants))).all()
+        return _ranked(db, found, high, occasion=filters.get('occasion')), filters, low, high, '', _link(filters, low, high)
     return None
 
 
-def product_answer(db, message: str):
-    result = find_products(db, message)
+def product_answer(db, message: str, criteria: dict | None = None):
+    result = find_products(db, message, criteria)
     if result is None:
         return None
     items, filters, low, high, note, link = result
     described = _describe(filters, low, high)
-    if not items and interpret(message)['terms']:
+    if criteria is None and not items and interpret(message)['terms']:
         # Nothing matched word for word: rank by meaning with CLIP, only when the catalog has embeddings (status 'clip');
         # without them semantic_search falls back to the same attributes, which already found nothing.
         from app.ai.semantic_search import semantic_search
         clip = semantic_search(db, message, k=12)
-        found = [p for p in clip['items'] if (low is None or p['price'] >= low) and (high is None or p['price'] <= high)]
+        size = filters.get('size')
+        found = [p for p in clip['items'] if (low is None or p['current_price'] >= low) and (high is None or p['current_price'] <= high)
+                 and (not filters.get('in_stock') or p['stock'] > 0)
+                 and (not size or any(v['stock'] > 0 and v['size'].lower() == size.lower() for v in p['variants']))]
         if clip['status'] == 'clip' and found:
             return {'reply': 'Không có thiết kế khớp từng chữ, nên mình tìm theo nghĩa bằng CLIP; đây là những món gần nhất.',
                     'products': found[:MAX_PRODUCTS], 'links': [{'label': 'Tìm theo nghĩa trên trang sản phẩm', 'href': '/san-pham?ai=1&q=' + quote(message)}],
                     'intent': 'product'}
     if not items:
+        if criteria is not None:
+            return {'reply': f'Mình chưa tìm được mẫu còn hàng phù hợp ({described or "điều kiện này"}). Bạn muốn đổi điều kiện nào?',
+                    'products': [], 'links': [], 'intent': 'product'}
         return {'reply': f'Hiện chưa có thiết kế nào {described or "khớp câu hỏi"}. Bạn thử bỏ bớt một điều kiện, hoặc xem toàn bộ sản phẩm nhé.',
                 'products': [], 'links': [{'label': 'Xem tất cả sản phẩm', 'href': '/san-pham'}], 'intent': 'product'}
     count = len(items)
     head = f'{note}Mình tìm được {count} thiết kế' + (f' ({described})' if described else '') + '.'
     if count > MAX_PRODUCTS: head += f' Đây là {MAX_PRODUCTS} món đầu, còn hàng trước.'
+    partial_link = criteria is not None and (filters.get('kind') or filters.get('color') in COLOR_WORDS or filters.get('audience'))
+    label = 'Mở danh mục để xem thêm' if partial_link else f'Xem cả {count} thiết kế'
     return {'reply': head, 'products': [serialize_product(p) for p in items[:MAX_PRODUCTS]],
-            'links': [{'label': f'Xem cả {count} thiết kế', 'href': link}], 'intent': 'product'}
+            'links': [{'label': label, 'href': link}], 'intent': 'product'}
 
 
 # ---- other intents -----------------------------------------------------------------------------------------------
@@ -222,7 +273,7 @@ ORDER_NOTE = 'Đơn hàng trên website đồ án được mô phỏng.'
 def order_answer(db, user):
     if not user:
         return {'reply': 'Bạn đăng nhập để mình xem đơn hàng của chính bạn nhé. Mình không xem được đơn khi chưa đăng nhập.',
-                'products': [], 'links': [{'label': 'Đăng nhập', 'href': '/dang-nhap'}], 'intent': 'order'}
+                'products': [], 'links': [{'label': 'Đăng nhập', 'href': '/tai-khoan'}], 'intent': 'order'}
     orders = db.scalars(select(Order).where(Order.user_id == user.id).order_by(Order.created_at.desc(), Order.id.desc()).limit(3)).all()
     if not orders:
         return {'reply': 'Bạn chưa có đơn hàng nào. ' + ORDER_NOTE, 'products': [], 'links': [{'label': 'Xem sản phẩm', 'href': '/san-pham'}], 'intent': 'order'}

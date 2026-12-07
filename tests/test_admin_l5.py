@@ -1,13 +1,13 @@
-"""Admin backlog round L, part 5 (plan 2026-12-05-admin-l5-roles): staff roles and the nine admin permissions (#26)."""
+"""Administrator access and compatibility with accounts created before staff roles were retired."""
 import json
 
-from sqlalchemy import create_engine, delete, inspect, select
+from sqlalchemy import create_engine, delete, func, inspect, select
 
 from app.database import Base, SessionLocal
-from app.models import Notification, StaffRole, User
+from app.models import Cart, Notification, StaffRole, User
 from app.services.auth import hasher
 from app.services.migrations import upgrade_database
-from app.services.permissions import KEYS, ensure_roles
+from app.services.permissions import KEYS
 from app.services.segments import audience
 
 PASSWORD = 'Hyma@12345'
@@ -36,143 +36,74 @@ def staff(email, keys=None, role_name=None):
 def cleanup(*emails):
     with SessionLocal() as db:
         ids = list(db.scalars(select(User.id).where(User.email.in_(emails))))
+        db.execute(delete(Cart).where(Cart.user_id.in_(ids)))
         db.execute(delete(Notification).where(Notification.user_id.in_(ids)))
         db.execute(delete(User).where(User.id.in_(ids)))
         db.execute(delete(StaffRole).where(StaffRole.name.like('Vai trò %')))
         db.commit()
 
 
-def test_permission_matrix(client):
+def test_legacy_staff_sessions_only_have_customer_access(client):
     try:
-        staff('kho@hyma.vn', ['san-pham'])
-        staff('trong@hyma.vn')  # no role: no permission at all
+        account_id, _ = staff('kho@hyma.vn', list(KEYS))
         login(client, 'kho@hyma.vn')
         me = client.get('/api/auth/me').json()
-        assert me['role'] == 'staff' and me['permissions'] == ['san-pham']
-        for key, path in PROBES.items():
-            assert client.get(path).status_code == (200 if key == 'san-pham' else 403), path
-        assert client.get('/api/admin/products').status_code == 200
+        assert (me['id'], me['role'], me['staff_role'], me['permissions']) == (account_id, 'user', None, [])
+        assert client.get('/api/cart').status_code == 200
+        assert client.get('/api/points').status_code == 200
+        for path in [*PROBES.values(), '/api/admin/audit', '/api/admin/report.xlsx', '/api/admin/export/products']:
+            assert client.get(path).status_code == 403, path
         assert client.patch('/api/admin/orders/1', json={'status': 'Đã giao'}).status_code == 403
-        assert client.get('/api/admin/export/orders').status_code == 403
-        assert client.get('/api/admin/export/products').status_code == 200
-        # The product CSV import sits on the products page too: the clerk reaches its checks (not a 403).
-        assert client.post('/api/admin/import/preview', files={'file': ('sp.csv', b'name,price' + bytes([10]), 'text/csv')}).status_code in (200, 422)
-        login(client, 'trong@hyma.vn')
-        assert client.get('/api/auth/me').json()['permissions'] == []
-        for path in [*PROBES.values(), '/api/admin/products', '/api/admin/audit']:
-            assert client.get(path).status_code == 403, path
-        login(client, 'admin@hyma.vn')
-        assert client.get('/api/auth/me').json()['permissions'] == KEYS
-        for path in PROBES.values():
-            assert client.get(path).status_code == 200, path
-        login(client, 'myy@hyma.vn')
-        assert client.get('/api/auth/me').json()['permissions'] == []
-        for path in PROBES.values():
-            assert client.get(path).status_code == 403, path
-    finally:
-        cleanup('kho@hyma.vn', 'trong@hyma.vn')
-
-
-def test_a_route_without_a_permission_is_admin_only(client):
-    from fastapi import APIRouter, Depends
-    from app.main import app
-    from app.services.permissions import gate
-    extra = APIRouter(prefix='/api/admin', dependencies=[Depends(gate)])
-    extra.add_api_route('/test-only-undeclared', lambda: {'ok': True}, methods=['GET'])
-    app.include_router(extra)
-    try:
-        staff('mo@hyma.vn', list(KEYS))
-        login(client, 'mo@hyma.vn')
-        assert client.get('/api/admin/test-only-undeclared').status_code == 403
-        login(client, 'admin@hyma.vn')
-        assert client.get('/api/admin/test-only-undeclared').status_code == 200
-    finally:
-        app.router.routes[:] = [r for r in app.router.routes if getattr(r, 'original_router', None) is not extra]
-        cleanup('mo@hyma.vn')
-
-
-def test_new_permissions_apply_on_the_next_request(client):
-    try:
-        _, role_id = staff('doi@hyma.vn', ['san-pham'])
-        login(client, 'doi@hyma.vn')
-        assert client.get('/api/admin/orders').status_code == 403
+        assert client.post('/api/admin/uploads', files={'file': ('photo.jpg', b'', 'image/jpeg')}).status_code == 403
         with SessionLocal() as db:
-            db.get(StaffRole, role_id).permissions = json.dumps(['san-pham', 'ban-hang']); db.commit()
-        assert client.get('/api/admin/orders').status_code == 200
+            assert account_id in audience(db, 'all')
+            assert db.get(User, account_id).role == 'staff'
+        login(client, 'admin@hyma.vn')
+        users = client.get('/api/admin/users').json()
+        account = next(u for u in users if u['id'] == account_id)
+        assert (account['role'], account['staff_role_id'], account['staff_role']) == ('user', None, None)
+    finally:
+        cleanup('kho@hyma.vn')
+
+
+def test_admin_can_open_every_module_and_customers_cannot(client):
+    login(client, 'admin@hyma.vn')
+    assert client.get('/api/auth/me').json()['permissions'] == KEYS
+    for path in PROBES.values():
+        assert client.get(path).status_code == 200, path
+    login(client, 'myy@hyma.vn')
+    assert client.get('/api/auth/me').json()['permissions'] == []
+    for path in PROBES.values():
+        assert client.get(path).status_code == 403, path
+
+
+def test_employee_accounts_and_roles_cannot_be_created_or_granted(admin):
+    account_id, old_role = staff('doi@hyma.vn', ['he-thong'])
+    try:
+        assert admin.get('/api/admin/roles').json() == {'roles': [], 'permissions': []}
+        role = {'name': 'Vai trò thử', 'permissions': ['ban-hang']}
+        assert admin.post('/api/admin/roles', json=role).status_code == 403
+        assert admin.put(f'/api/admin/roles/{old_role}', json=role).status_code == 403
+        assert admin.delete(f'/api/admin/roles/{old_role}').status_code == 403
+        account = {'full_name': 'Khách thử', 'email': 'doi@hyma.vn', 'password': PASSWORD}
+        assert admin.post('/api/admin/users', json={**account, 'email': 'nhan-vien-moi@hyma.vn', 'role': 'staff'}).status_code == 422
+        assert admin.put(f'/api/admin/users/{account_id}', json={**account, 'role': 'staff'}).status_code == 422
+        assert admin.put(f'/api/admin/users/{account_id}', json={**account, 'role': 'user', 'staff_role_id': old_role}).status_code == 422
         with SessionLocal() as db:
-            db.get(User, db.scalar(select(User.id).where(User.email == 'doi@hyma.vn'))).role = 'user'; db.commit()
-        assert client.get('/api/admin/receipts').status_code == 403
+            assert db.get(StaffRole, old_role).name == 'Vai trò doi@hyma.vn'
+            assert db.scalar(select(User.id).where(User.email == 'nhan-vien-moi@hyma.vn')) is None
+        response = admin.put(f'/api/admin/users/{account_id}', json={**account, 'role': 'admin'})
+        assert response.status_code == 200 and response.json()['role'] == 'admin'
+        log = admin.get('/api/admin/audit?area=user').json()[0]
+        assert log['before'] == {'role': 'user'} and log['after'] == {'role': 'admin'}
     finally:
         cleanup('doi@hyma.vn')
 
 
-def test_roles_crud_and_no_climbing(client):
-    try:
-        login(client, 'admin@hyma.vn')
-        listed = client.get('/api/admin/roles').json()
-        assert [p['key'] for p in listed['permissions']] == KEYS
-        made = client.post('/api/admin/roles', json={'name': 'Vai trò hệ thống', 'permissions': ['he-thong', 'khach-hang']})
-        assert made.status_code == 201 and made.json()['permissions'] == ['khach-hang', 'he-thong']
-        assert client.post('/api/admin/roles', json={'name': 'vai trò HỆ THỐNG', 'permissions': []}).status_code == 409
-        assert client.post('/api/admin/roles', json={'name': 'Vai trò lạ', 'permissions': ['root']}).status_code == 422
-        sys_role = made.json()['id']
-        _, mkt_role = staff('mkt@hyma.vn', ['marketing'], 'Vai trò marketing')
-        created = client.post('/api/admin/users', json={'full_name': 'Quản lý hệ thống', 'email': 'ht@hyma.vn', 'password': PASSWORD, 'role': 'staff', 'staff_role_id': sys_role})
-        assert created.status_code == 201, created.text
-        assert created.json()['staff_role'] == 'Vai trò hệ thống'
-        assert client.delete(f'/api/admin/roles/{sys_role}').status_code == 409  # held by someone
-        assert any(e['area'] == 'user' and 'vai trò' in e['summary'] for e in client.get('/api/admin/audit').json())
-
-        login(client, 'ht@hyma.vn')
-        me = client.get('/api/auth/me').json()
-        mine = {'full_name': 'Quản lý hệ thống', 'email': 'ht@hyma.vn', 'role': 'staff', 'staff_role_id': sys_role}
-        assert client.post('/api/admin/users', json={'full_name': 'Ai đó', 'email': 'admin2@hyma.vn', 'password': PASSWORD, 'role': 'admin'}).status_code == 403
-        assert client.post('/api/admin/users', json={'full_name': 'Ai đó', 'email': 'ht2@hyma.vn', 'password': PASSWORD, 'role': 'staff', 'staff_role_id': sys_role}).status_code == 403
-        assert client.put(f'/api/admin/users/{me["id"]}', json={**mine, 'staff_role_id': mkt_role}).status_code == 403  # own role
-        assert client.put(f'/api/admin/users/{me["id"]}', json={**mine, 'role': 'admin'}).status_code == 403
-        assert client.put(f'/api/admin/roles/{sys_role}', json={'name': 'Vai trò hệ thống', 'permissions': KEYS}).status_code == 403
-        admin_id = client.get('/api/admin/users').json()
-        admin_id = next(u['id'] for u in admin_id if u['email'] == 'admin@hyma.vn')
-        assert client.put(f'/api/admin/users/{admin_id}', json={'full_name': 'Quản trị', 'email': 'admin@hyma.vn', 'role': 'user'}).status_code == 403
-        assert client.delete(f'/api/admin/users/{admin_id}').status_code == 403
-        # Hệ thống may still give a staff account an ordinary role.
-        kho = client.post('/api/admin/users', json={'full_name': 'Kho', 'email': 'kho2@hyma.vn', 'password': PASSWORD, 'role': 'staff', 'staff_role_id': mkt_role})
-        assert kho.status_code == 201, kho.text
-
-        login(client, 'mkt@hyma.vn')
-        assert client.post('/api/admin/users', json={'full_name': 'Kho', 'email': 'kho3@hyma.vn', 'password': PASSWORD, 'role': 'staff', 'staff_role_id': mkt_role}).status_code == 403
-        assert client.get('/api/admin/roles').status_code == 403
-        audit = client.get('/api/admin/audit').json()
-        assert audit == [] or all(e['area'] in ('voucher', 'notification', 'sale') for e in audit)
-    finally:
-        cleanup('mkt@hyma.vn', 'ht@hyma.vn', 'ht2@hyma.vn', 'kho2@hyma.vn', 'kho3@hyma.vn', 'admin2@hyma.vn')
-
-
-def test_staff_are_not_shoppers(client):
-    try:
-        staff_id, _ = staff('cs@hyma.vn', ['khach-hang'])
-        with SessionLocal() as db:
-            assert staff_id not in audience(db, 'all')
-        login(client, 'myy@hyma.vn')
-        sent = client.post('/api/contact', json={'name': 'Khách', 'email': 'khach@example.com', 'topic': 'Đơn hàng', 'message': 'Cho tôi hỏi về đơn hàng.', 'website': ''})
-        assert sent.status_code == 202, sent.text
-        with SessionLocal() as db:
-            assert db.scalar(select(Notification.id).where(Notification.user_id == staff_id, Notification.kind == 'contact'))
-    finally:
-        cleanup('cs@hyma.vn')
-
-
-def test_sample_roles_are_added_once(tmp_path):
-    from sqlalchemy.orm import Session
-    engine = create_engine('sqlite:///' + (tmp_path / 'roles.db').as_posix())
-    Base.metadata.create_all(engine)
-    with Session(engine) as db:
-        ensure_roles(db)
-        assert [r.name for r in db.scalars(select(StaffRole).order_by(StaffRole.id))] == ['Nhân viên kho', 'Chăm sóc khách hàng']
-        db.execute(delete(StaffRole)); db.commit()
-        ensure_roles(db)
-        assert not db.scalars(select(StaffRole)).all()  # deleting them is final
-        assert not db.scalars(select(User).where(User.role == 'staff')).all()
+def test_staff_roles_are_no_longer_seeded(client):
+    with SessionLocal() as db:
+        assert db.scalar(select(func.count(StaffRole.id)).where(StaffRole.name.in_(
+            ('Nhân viên kho', 'Chăm sóc khách hàng')))) == 0
 
 
 def test_revision_adds_roles_to_an_existing_database(tmp_path):

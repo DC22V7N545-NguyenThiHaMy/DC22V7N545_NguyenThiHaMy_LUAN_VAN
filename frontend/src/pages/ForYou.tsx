@@ -3,7 +3,7 @@ import { RingStage } from '../components/Stages';
 import { allow3D } from '../three/support';
 import { useLocation } from 'react-router';
 import { api } from '../api';
-import { A, Breadcrumb, EmptyState, LoadError, MonoTitle, ProductGrid, REC_SOURCES, type RecSource, RecSourceTag, Skeletons } from '../components/common';
+import { A, Breadcrumb, EmptyState, LoadError, MonoTitle, ProductGrid, type RecSource, RecSourceTag, Skeletons } from '../components/common';
 import { Img } from '../components/Img';
 import { MuseExplainer, StyleQuiz } from '../components/modals';
 import { useQuickView } from '../components/ProductDetail';
@@ -18,10 +18,10 @@ import type { Product, RecHistory, Recommendations } from '../types';
 
 // "als" is served by the API and measured in the admin evaluation, but is not offered as a shopper-facing mode.
 // Each mode names its technique, so behaviour (CF), image/text closeness (CLIP) and their mix (Hybrid) are told apart.
-const MODES: [string, string, string, string][] = [
-  ['hybrid', 'sparkles', 'Kết hợp · Hybrid', 'Hành vi của bạn và hình ảnh sản phẩm'],
-  ['collaborative', 'heart', 'Theo hành vi · CF', 'Điều người giống bạn đã xem, lưu, mua'],
-  ['clip', 'eye', 'Theo hình ảnh · CLIP', 'Dáng, màu, chất liệu gần món bạn thích'],
+const MODES: [string, string, string][] = [
+  ['hybrid', 'sparkles', 'Kết hợp · Hybrid'],
+  ['collaborative', 'heart', 'Theo hành vi · CF'],
+  ['clip', 'eye', 'Theo hình ảnh · CLIP'],
 ];
 const METHOD_SOURCE: Record<string, RecSource> = { hybrid: 'hybrid', clip: 'clip' };
 const LOGGED_SOURCE = (method: string): RecSource => (method === 'popular' || method === 'preferences' ? method : METHOD_SOURCE[method] ?? 'cf');
@@ -55,7 +55,7 @@ function RecommendationHistory() {
   if (!data?.items.length) return null;
   return (
     <details className="rec-history">
-      <summary><span><b>Lịch sử gợi ý của bạn</b><small>{data.items.length} thiết kế gần nhất HỲ.MA đã gợi ý, kèm cách gợi ý</small></span><Icon name="arrow" /></summary>
+      <summary><b>Lịch sử gợi ý của bạn · {data.items.length}</b><Icon name="arrow" /></summary>
       <ul>
         {data.items.map(p => (
           <li key={p.id}>
@@ -89,7 +89,7 @@ function MuseContactSheet({ name, onOpen }: { name: string; onOpen: () => void }
   const shown = MUSE_SHEET[active];
   return (
     <div className="muse-sheet">
-      <div className="muse-sheet-head"><span>Tờ ảnh số 07 · cảm hứng</span><span>Dành cho {name}</span></div>
+      <div className="muse-sheet-head"><span>Contact sheet N° 07 · cảm hứng</span><span>Dành cho {name}</span></div>
       <div className="muse-sheet-strip" onMouseLeave={() => setActive(0)}>
         {MUSE_SHEET.map((photo, i) => (
           <a key={photo.src} className={`muse-frame muse-frame-${i}${i === 0 ? ' is-picked' : ''}`} href="#muse-selection"
@@ -212,7 +212,7 @@ export default function ForYou() {
         <button type="button" data-studio-action="quiz" aria-label="Chỉnh sửa sở thích phong cách" onClick={quiz}><Icon name="settings" /><span>Điều chỉnh</span></button>
       </div>
       <div className="muse-selection-heading">
-        <div><span className="small-label">Bạn có thể sẽ yêu những điều này</span><h2>Một góc riêng, <em>đúng gu bạn</em></h2></div>
+        <div><span className="small-label">Bạn có thể sẽ yêu những điều này</span><h2 className="editorial-section-title">Một góc riêng, đúng <em>gu</em> bạn</h2></div>
         <div className="foryou-actions">
           <button type="button" className="button outline small" onClick={reload} disabled={loading}><Icon name="return" /> Làm mới</button>
           <button type="button" className="muse-how-link" data-muse-about onClick={() => showModal(<MuseExplainer />, true, 'Cách HỲ.MA gợi ý phong cách')}><Icon name="sparkles" /> HỲ.MA chọn cho bạn thế nào?</button>
@@ -224,13 +224,7 @@ export default function ForYou() {
           <span className="rec-status-mark" aria-hidden="true"><Icon name={personalized ? 'sparkles' : session ? 'eye' : chosen ? 'settings' : 'heart'} /></span>
           <div>
             <b>{personalized ? 'Đã cá nhân hóa từ lịch sử của bạn' : session ? 'Theo những món bạn vừa xem' : chosen ? 'Dựa trên sở thích bạn chọn' : 'Chưa cá nhân hóa'}</b>
-            <p>{personalized ? REC_SOURCES[source].hint
-              : session ? `${REC_SOURCES.session.hint} Bạn chưa đăng nhập nên HỲ.MA không dùng lịch sử tài khoản.`
-              : chosen ? `${REC_SOURCES.preferences.hint}${prefSummary ? ` Sở thích hiện tại: ${prefSummary}.` : ''}`
-              : !user ? 'Bạn chưa đăng nhập, nên đây là những thiết kế được quan tâm nhiều, giống nhau với mọi người. Chọn sở thích để xếp lại danh sách, hoặc xem vài món để nhận gợi ý theo phiên.'
-              : `Bạn chưa có đủ lượt xem, lưu hoặc mua để HỲ.MA hiểu gu. Đây là những thiết kế được quan tâm nhiều${prefs.style ? `, ưu tiên phong cách “${prefs.style}” bạn đã chọn` : ''}.`}
-              {!sessionMode && method !== 'collaborative' && !data.clip_ready ? ' Phần hình ảnh (CLIP) đang chờ được chuẩn bị.' : ''}
-            </p>
+            {!sessionMode && method !== 'collaborative' && !data.clip_ready && <p>CLIP chưa sẵn sàng.</p>}
           </div>
           {statusActions(personalized || session, chosen)}
         </div>
@@ -241,7 +235,6 @@ export default function ForYou() {
           <span className="rec-status-mark" aria-hidden="true"><Icon name="sparkles" /></span>
           <div>
             <b>Đang chuẩn bị gợi ý</b>
-            <p>HỲ.MA đang chọn thiết kế cho bạn và sẽ ghi rõ danh sách này dựa trên gì: lịch sử của bạn, những món bạn vừa xem, sở thích bạn chọn hay mức độ được quan tâm.</p>
           </div>
           {statusActions(!!user || sessionMode, !!prefSummary)}
         </div>
@@ -250,9 +243,9 @@ export default function ForYou() {
       {!sessionMode && (
         <div className="foryou-controls">
           <div className="product-tabs muse-modes" aria-label="Chọn cách gợi ý">
-            {MODES.map(([m, icon, title, description]) => (
+            {MODES.map(([m, icon, title]) => (
               <button key={m} className={`tab-button muse-mode ${method === m ? 'active' : ''}`} data-method={m} aria-pressed={method === m} onClick={() => updateQuery({ method: m })}>
-                <span className="muse-mode-icon"><Icon name={icon} /></span><span><b>{title}</b><small>{description}</small></span>
+                <span className="muse-mode-icon"><Icon name={icon} /></span><b>{title}</b>
               </button>
             ))}
           </div>
@@ -278,7 +271,6 @@ export default function ForYou() {
           <div className="foryou-view" role="group" aria-label="Cách xếp danh sách">
             <button type="button" aria-pressed={byStyle} onClick={() => setByStyle(true)}>Theo phong cách</button>
             <button type="button" aria-pressed={!byStyle} onClick={() => setByStyle(false)}>Theo thứ hạng</button>
-            <small>{byStyle ? `${groups.length} nhóm · trong mỗi nhóm vẫn theo thứ hạng gợi ý` : 'Đúng thứ tự mô hình gợi ý trả về'}</small>
           </div>
         )}
         {data && (data.items.length
@@ -301,7 +293,6 @@ export default function ForYou() {
       {ring3D && data && data.items.length >= 3 && (
         <section className="muse-hero foryou-showcase" aria-label="Trưng bày 3D các thiết kế đầu danh sách">
           <div className="foryou-showcase-copy"><span className="small-label">Trưng bày 3D · tùy chọn</span><h2>Ngắm {Math.min(9, data.items.length)} thiết kế đầu <em>trên vòng xoay</em></h2>
-            <p>Cùng danh sách và cùng thứ tự với lưới ở trên. Vòng xoay chỉ được tải khi bạn mở; kéo để xoay, bấm vào một món để xem chi tiết.</p>
             <button type="button" className="button outline small" aria-expanded={showRing} onClick={() => setShowRing(v => !v)}>{showRing ? 'Đóng trưng bày 3D' : 'Mở trưng bày 3D'}</button></div>
           {showRing && <div className="muse-gallery has-ring"><RingStage products={data.items.slice(0, 9)} /></div>}
         </section>

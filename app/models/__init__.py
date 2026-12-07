@@ -1,5 +1,5 @@
 from datetime import datetime, timezone
-from sqlalchemy import String, Text, Integer, Float, ForeignKey, DateTime, UniqueConstraint, CheckConstraint, Boolean, Index, false, text, true as sa_true
+from sqlalchemy import String, Text, Integer, Float, ForeignKey, DateTime, UniqueConstraint, CheckConstraint, Boolean, Index, JSON, false, text, true as sa_true
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from app.database import Base
 
@@ -19,7 +19,7 @@ class User(Base):
     facebook_id: Mapped[str | None] = mapped_column(String(64), unique=True, index=True, nullable=True)
     # Empty for accounts created through Google or Facebook until the owner sets a password via reset.
     password_hash: Mapped[str] = mapped_column(Text)
-    # user (a shopper), staff (the admin pages their staff role allows) or admin (all of them); revision 0023.
+    # Current accounts are user (customer) or admin. A stored staff value has customer access.
     role: Mapped[str] = mapped_column(String(20), default='user')
     staff_role_id: Mapped[int | None] = mapped_column(ForeignKey('staff_roles.id', ondelete='SET NULL'), nullable=True, index=True)
     # Loaded with the user (one query), so a request knows the permissions without another trip.
@@ -33,6 +33,20 @@ class Session(Base):
     token_hash: Mapped[str] = mapped_column(String(64), primary_key=True)
     user_id: Mapped[int] = mapped_column(ForeignKey('users.id', ondelete='CASCADE'), index=True)
     expires_at: Mapped[datetime] = mapped_column(DateTime)
+    # Device list on the account page (revision 0028); sessions from before it have none of these.
+    created_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    last_seen_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    user_agent: Mapped[str | None] = mapped_column(String(300), nullable=True)
+
+class AssistantConversation(Base):
+    __tablename__ = 'assistant_conversations'
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    session_hash: Mapped[str | None] = mapped_column(ForeignKey('sessions.token_hash', ondelete='CASCADE'), index=True)
+    guest_hash: Mapped[str | None] = mapped_column(String(64))
+    state: Mapped[dict] = mapped_column(JSON)
+    revision: Mapped[int] = mapped_column(Integer)
+    expires_at: Mapped[datetime] = mapped_column(DateTime, index=True)
+
 
 class EmailCode(Base):
     __tablename__ = 'email_codes'
