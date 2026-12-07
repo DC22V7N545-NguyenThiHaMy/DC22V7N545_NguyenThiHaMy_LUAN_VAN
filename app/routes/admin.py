@@ -809,7 +809,7 @@ def run_task(run_id, kind, k):
         finally:
             run.finished_at = now(); db.commit(); _job_lock.release()
 
-TASK_LABELS = {'generate-embeddings': 'Tạo / cập nhật CLIP', 'rebuild-cf': 'Xây dựng lại CF', 'evaluate': 'Đánh giá mô hình'}
+TASK_LABELS = {'generate-embeddings': 'Tạo / cập nhật CLIP', 'rebuild-cf': 'Xuất ma trận CF cosine', 'evaluate': 'Đánh giá mô hình'}
 
 @router.post('/ai/{kind}', dependencies=allow('ai'), status_code=202)
 def start_ai_task(kind: str, k: int = Query(10, ge=1, le=50), db=Depends(get_db), user=Depends(admin_user)):

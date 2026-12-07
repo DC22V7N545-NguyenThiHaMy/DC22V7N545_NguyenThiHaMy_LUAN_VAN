@@ -1,0 +1,569 @@
+{
+  "protocol": "Ba phân vị đã định trước trên cùng một bản sao, dùng cùng catalog và cấu hình. Các mốc có thể dùng trùng người kiểm thử.",
+  "snapshot": {
+    "revision": "0030",
+    "backup_sha256": "76221f9acb6fd4eddf4bbff9577fb32a13c52eb74aad63c9ec7f953bd58fb19b",
+    "catalog": 404,
+    "interactions": 85069,
+    "simulated": 85004,
+    "clip_vectors": 404,
+    "vectors_sha256": "a764396e64e1e46583e1ab64fe30bbc46e49447f2771700289168e253b926738"
+  },
+  "evaluation_source_sha256": "b23c2576f30e29eabaceb4a800d2b93afe819396a73d198a77d2bb2ce3459cfc",
+  "config": {
+    "engine": "rp3beta",
+    "gamma": 0.3,
+    "markov_weight": 0.0,
+    "text_weight": 0.0,
+    "image_weight": 0.6,
+    "cold_ramp": true,
+    "mmr_lambda": 1.0,
+    "als": {
+      "factors": 4,
+      "regularization": 10.0,
+      "confidence": 1.0
+    },
+    "ease": {
+      "regularization": 200.0
+    },
+    "rp3beta": {
+      "alpha": 0.8,
+      "beta": 0.2
+    }
+  },
+  "alpha": 0.75,
+  "k": 10,
+  "cutoff_quantiles": [
+    0.7,
+    0.8,
+    0.9
+  ],
+  "matched_previous_90pct": true,
+  "runs": [
+    {
+      "cutoff": "2026-11-01T23:16:34.932883",
+      "quantile": 0.7,
+      "users": 2515,
+      "train_interactions": 59548,
+      "k": 10,
+      "methods": {
+        "collaborative": {
+          "ndcg_at_k": 0.04697135752620766,
+          "hit_rate_at_k": 0.09463220675944334
+        },
+        "rp3beta": {
+          "ndcg_at_k": 0.06835246243255788,
+          "hit_rate_at_k": 0.13836978131212724
+        },
+        "clip": {
+          "ndcg_at_k": 0.028731614742304026,
+          "hit_rate_at_k": 0.06441351888667993
+        },
+        "hybrid": {
+          "ndcg_at_k": 0.06491110768184619,
+          "hit_rate_at_k": 0.13200795228628232
+        },
+        "popular": {
+          "ndcg_at_k": 0.06813732277592317,
+          "hit_rate_at_k": 0.1276341948310139
+        }
+      },
+      "confidence": {
+        "method": "Bootstrap theo người dùng: 1000 lần lấy mẫu lặp lại, seed 42, khoảng 95% theo phân vị 2,5–97,5. Mọi phương pháp dùng cùng mẫu người dùng nên chênh lệch được so theo cặp.",
+        "resamples": 1000,
+        "seed": 42,
+        "users": 2515,
+        "k": 10,
+        "per_method": {
+          "collaborative": {
+            "ndcg_at_k": [
+              0.04107053737959057,
+              0.053351674791395604
+            ],
+            "hit_rate_at_k": [
+              0.08388667992047713,
+              0.10576540755467197
+            ]
+          },
+          "rp3beta": {
+            "ndcg_at_k": [
+              0.06154986379607023,
+              0.07581254734716505
+            ],
+            "hit_rate_at_k": [
+              0.12523856858846918,
+              0.15228628230616303
+            ]
+          },
+          "clip": {
+            "ndcg_at_k": [
+              0.02426879654419249,
+              0.03384315539262725
+            ],
+            "hit_rate_at_k": [
+              0.055268389662027836,
+              0.07435387673956262
+            ]
+          },
+          "hybrid": {
+            "ndcg_at_k": [
+              0.05806220255901886,
+              0.0726755869621816
+            ],
+            "hit_rate_at_k": [
+              0.11928429423459244,
+              0.14554671968190852
+            ]
+          },
+          "popular": {
+            "ndcg_at_k": [
+              0.061128012493112366,
+              0.07539576432975241
+            ],
+            "hit_rate_at_k": [
+              0.11530815109343936,
+              0.14036779324055665
+            ]
+          }
+        },
+        "pairs": [
+          {
+            "a": "hybrid",
+            "b": "collaborative",
+            "diff": 0.017939750155638534,
+            "ci": [
+              0.012165048671026094,
+              0.02386061336563971
+            ],
+            "share_positive": 1.0,
+            "significant": true,
+            "wins": 245,
+            "losses": 118,
+            "ties": 2152
+          },
+          {
+            "a": "hybrid",
+            "b": "clip",
+            "diff": 0.03617949293954216,
+            "ci": [
+              0.02872115126465872,
+              0.04383588197231725
+            ],
+            "share_positive": 1.0,
+            "significant": true,
+            "wins": 297,
+            "losses": 120,
+            "ties": 2098
+          },
+          {
+            "a": "hybrid",
+            "b": "popular",
+            "diff": -0.003226215094076977,
+            "ci": [
+              -0.010753120865982143,
+              0.003481979164936755
+            ],
+            "share_positive": 0.191,
+            "significant": false,
+            "wins": 214,
+            "losses": 224,
+            "ties": 2077
+          },
+          {
+            "a": "hybrid",
+            "b": "rp3beta",
+            "diff": -0.0034413547507116944,
+            "ci": [
+              -0.006039869199876372,
+              -0.0009432415259850815
+            ],
+            "share_positive": 0.002,
+            "significant": true,
+            "wins": 106,
+            "losses": 119,
+            "ties": 2290
+          },
+          {
+            "a": "collaborative",
+            "b": "popular",
+            "diff": -0.021165965249715507,
+            "ci": [
+              -0.029292112896375646,
+              -0.013556855039301504
+            ],
+            "share_positive": 0.0,
+            "significant": true,
+            "wins": 169,
+            "losses": 255,
+            "ties": 2091
+          },
+          {
+            "a": "clip",
+            "b": "popular",
+            "diff": -0.03940570803361914,
+            "ci": [
+              -0.04843975781556279,
+              -0.03082100407026724
+            ],
+            "share_positive": 0.0,
+            "significant": true,
+            "wins": 148,
+            "losses": 304,
+            "ties": 2063
+          }
+        ]
+      },
+      "note": "Tách theo một mốc thời gian chung (phân vị 70% thời gian tương tác): train không chứa sự kiện nào sau mốc của bất kỳ ai. Mỗi người một sản phẩm test là món mới đầu tiên sau mốc. Dùng để kiểm tra kết luận có giữ khi đổi giao thức."
+    },
+    {
+      "cutoff": "2026-11-11T01:19:01.780278",
+      "quantile": 0.8,
+      "users": 2095,
+      "train_interactions": 68055,
+      "k": 10,
+      "methods": {
+        "collaborative": {
+          "ndcg_at_k": 0.046980390945327,
+          "hit_rate_at_k": 0.0954653937947494
+        },
+        "rp3beta": {
+          "ndcg_at_k": 0.07001693207441999,
+          "hit_rate_at_k": 0.1369928400954654
+        },
+        "clip": {
+          "ndcg_at_k": 0.029815054115151902,
+          "hit_rate_at_k": 0.06491646778042959
+        },
+        "hybrid": {
+          "ndcg_at_k": 0.06901121553104378,
+          "hit_rate_at_k": 0.1379474940334129
+        },
+        "popular": {
+          "ndcg_at_k": 0.06688715171079468,
+          "hit_rate_at_k": 0.12744630071599045
+        }
+      },
+      "confidence": {
+        "method": "Bootstrap theo người dùng: 1000 lần lấy mẫu lặp lại, seed 42, khoảng 95% theo phân vị 2,5–97,5. Mọi phương pháp dùng cùng mẫu người dùng nên chênh lệch được so theo cặp.",
+        "resamples": 1000,
+        "seed": 42,
+        "users": 2095,
+        "k": 10,
+        "per_method": {
+          "collaborative": {
+            "ndcg_at_k": [
+              0.04006448607884255,
+              0.0543308713753219
+            ],
+            "hit_rate_at_k": [
+              0.08305489260143198,
+              0.1093198090692124
+            ]
+          },
+          "rp3beta": {
+            "ndcg_at_k": [
+              0.06140833355653415,
+              0.07876100277262733
+            ],
+            "hit_rate_at_k": [
+              0.12219570405727924,
+              0.15180190930787588
+            ]
+          },
+          "clip": {
+            "ndcg_at_k": [
+              0.02496907346837411,
+              0.03493936034346959
+            ],
+            "hit_rate_at_k": [
+              0.05489260143198091,
+              0.07541766109785203
+            ]
+          },
+          "hybrid": {
+            "ndcg_at_k": [
+              0.06070500249250241,
+              0.07774604312981497
+            ],
+            "hit_rate_at_k": [
+              0.12315035799522674,
+              0.1532219570405728
+            ]
+          },
+          "popular": {
+            "ndcg_at_k": [
+              0.05830889148748037,
+              0.07605856945936672
+            ],
+            "hit_rate_at_k": [
+              0.1131145584725537,
+              0.14367541766109784
+            ]
+          }
+        },
+        "pairs": [
+          {
+            "a": "hybrid",
+            "b": "collaborative",
+            "diff": 0.022030824585716778,
+            "ci": [
+              0.015588337880227726,
+              0.028335447587753297
+            ],
+            "share_positive": 1.0,
+            "significant": true,
+            "wins": 209,
+            "losses": 89,
+            "ties": 1797
+          },
+          {
+            "a": "hybrid",
+            "b": "clip",
+            "diff": 0.03919616141589188,
+            "ci": [
+              0.030202112400627767,
+              0.048953537588298596
+            ],
+            "share_positive": 1.0,
+            "significant": true,
+            "wins": 256,
+            "losses": 96,
+            "ties": 1743
+          },
+          {
+            "a": "hybrid",
+            "b": "popular",
+            "diff": 0.0021240638202490894,
+            "ci": [
+              -0.005806717912142307,
+              0.009074621720648728
+            ],
+            "share_positive": 0.701,
+            "significant": false,
+            "wins": 185,
+            "losses": 180,
+            "ties": 1730
+          },
+          {
+            "a": "hybrid",
+            "b": "rp3beta",
+            "diff": -0.0010057165433762024,
+            "ci": [
+              -0.003788551066262931,
+              0.0016217051153454244
+            ],
+            "share_positive": 0.232,
+            "significant": false,
+            "wins": 95,
+            "losses": 95,
+            "ties": 1905
+          },
+          {
+            "a": "collaborative",
+            "b": "popular",
+            "diff": -0.01990676076546769,
+            "ci": [
+              -0.028403558109245965,
+              -0.01161832870701274
+            ],
+            "share_positive": 0.0,
+            "significant": true,
+            "wins": 124,
+            "losses": 212,
+            "ties": 1759
+          },
+          {
+            "a": "clip",
+            "b": "popular",
+            "diff": -0.0370720975956428,
+            "ci": [
+              -0.047952571553908016,
+              -0.02694474392527516
+            ],
+            "share_positive": 0.0,
+            "significant": true,
+            "wins": 126,
+            "losses": 256,
+            "ties": 1713
+          }
+        ]
+      },
+      "note": "Tách theo một mốc thời gian chung (phân vị 80% thời gian tương tác): train không chứa sự kiện nào sau mốc của bất kỳ ai. Mỗi người một sản phẩm test là món mới đầu tiên sau mốc. Dùng để kiểm tra kết luận có giữ khi đổi giao thức."
+    },
+    {
+      "cutoff": "2026-11-20T02:08:15.562992",
+      "quantile": 0.9,
+      "users": 1371,
+      "train_interactions": 76562,
+      "k": 10,
+      "methods": {
+        "collaborative": {
+          "ndcg_at_k": 0.042988151455902616,
+          "hit_rate_at_k": 0.08825674690007294
+        },
+        "rp3beta": {
+          "ndcg_at_k": 0.06955963419171318,
+          "hit_rate_at_k": 0.13202042304886943
+        },
+        "clip": {
+          "ndcg_at_k": 0.029880161621151296,
+          "hit_rate_at_k": 0.06710430342815463
+        },
+        "hybrid": {
+          "ndcg_at_k": 0.06724315736435203,
+          "hit_rate_at_k": 0.13202042304886943
+        },
+        "popular": {
+          "ndcg_at_k": 0.06882468156912043,
+          "hit_rate_at_k": 0.13129102844638948
+        }
+      },
+      "confidence": {
+        "method": "Bootstrap theo người dùng: 1000 lần lấy mẫu lặp lại, seed 42, khoảng 95% theo phân vị 2,5–97,5. Mọi phương pháp dùng cùng mẫu người dùng nên chênh lệch được so theo cặp.",
+        "resamples": 1000,
+        "seed": 42,
+        "users": 1371,
+        "k": 10,
+        "per_method": {
+          "collaborative": {
+            "ndcg_at_k": [
+              0.0353163554985371,
+              0.051189948649372236
+            ],
+            "hit_rate_at_k": [
+              0.07438001458789205,
+              0.10357403355215171
+            ]
+          },
+          "rp3beta": {
+            "ndcg_at_k": [
+              0.05963236640717084,
+              0.08023349396526137
+            ],
+            "hit_rate_at_k": [
+              0.11524434719183078,
+              0.15027352297592994
+            ]
+          },
+          "clip": {
+            "ndcg_at_k": [
+              0.023948401462556012,
+              0.03607544899383665
+            ],
+            "hit_rate_at_k": [
+              0.05470459518599562,
+              0.08023340627279359
+            ]
+          },
+          "hybrid": {
+            "ndcg_at_k": [
+              0.057706232942472145,
+              0.07753335805559076
+            ],
+            "hit_rate_at_k": [
+              0.11524434719183078,
+              0.15025528811086797
+            ]
+          },
+          "popular": {
+            "ndcg_at_k": [
+              0.058542826719567426,
+              0.07977782370102418
+            ],
+            "hit_rate_at_k": [
+              0.11303792851932895,
+              0.1487964989059081
+            ]
+          }
+        },
+        "pairs": [
+          {
+            "a": "hybrid",
+            "b": "collaborative",
+            "diff": 0.024255005908449423,
+            "ci": [
+              0.01714905949404488,
+              0.03148514642335285
+            ],
+            "share_positive": 1.0,
+            "significant": true,
+            "wins": 143,
+            "losses": 50,
+            "ties": 1178
+          },
+          {
+            "a": "hybrid",
+            "b": "clip",
+            "diff": 0.03736299574320073,
+            "ci": [
+              0.02711193250208174,
+              0.04773346479465323
+            ],
+            "share_positive": 1.0,
+            "significant": true,
+            "wins": 161,
+            "losses": 70,
+            "ties": 1140
+          },
+          {
+            "a": "hybrid",
+            "b": "popular",
+            "diff": -0.0015815242047683862,
+            "ci": [
+              -0.010384935315762343,
+              0.006859067956487487
+            ],
+            "share_positive": 0.341,
+            "significant": false,
+            "wins": 106,
+            "losses": 126,
+            "ties": 1139
+          },
+          {
+            "a": "hybrid",
+            "b": "rp3beta",
+            "diff": -0.0023164768273611436,
+            "ci": [
+              -0.005991729549408473,
+              0.0014613077113993524
+            ],
+            "share_positive": 0.096,
+            "significant": false,
+            "wins": 58,
+            "losses": 66,
+            "ties": 1247
+          },
+          {
+            "a": "collaborative",
+            "b": "popular",
+            "diff": -0.025836530113217807,
+            "ci": [
+              -0.03543176215057942,
+              -0.015976626976168577
+            ],
+            "share_positive": 0.0,
+            "significant": true,
+            "wins": 76,
+            "losses": 146,
+            "ties": 1149
+          },
+          {
+            "a": "clip",
+            "b": "popular",
+            "diff": -0.03894451994796913,
+            "ci": [
+              -0.0511785906785513,
+              -0.027498718088573387
+            ],
+            "share_positive": 0.0,
+            "significant": true,
+            "wins": 86,
+            "losses": 171,
+            "ties": 1114
+          }
+        ]
+      },
+      "note": "Tách theo một mốc thời gian chung (phân vị 90% thời gian tương tác): train không chứa sự kiện nào sau mốc của bất kỳ ai. Mỗi người một sản phẩm test là món mới đầu tiên sau mốc. Dùng để kiểm tra kết luận có giữ khi đổi giao thức."
+    }
+  ]
+}

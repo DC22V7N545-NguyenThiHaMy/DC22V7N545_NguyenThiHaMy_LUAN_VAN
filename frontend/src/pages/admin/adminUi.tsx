@@ -206,7 +206,7 @@ export const methodLabels: Record<string, string> = {
   popular: 'Phổ biến (baseline)', preferences: 'Theo sở thích (chưa có lịch sử)',
 };
 export const eventLabels: Record<string, string> = { view: 'Lượt xem', favorite: 'Yêu thích', cart: 'Thêm giỏ', purchase: 'Mua mô phỏng' };
-export const runLabels: Record<string, string> = { 'generate-embeddings': 'Tạo đặc trưng CLIP', 'rebuild-cf': 'Xây dựng lọc cộng tác', evaluate: 'Đánh giá mô hình' };
+export const runLabels: Record<string, string> = { 'generate-embeddings': 'Tạo / cập nhật CLIP', 'rebuild-cf': 'Xuất ma trận CF cosine', evaluate: 'Đánh giá mô hình' };
 export const statusLabels = { completed: 'Hoàn tất', running: 'Đang xử lý', failed: 'Có lỗi' };
 
 // When each section's data last arrived from the server (document §14: numbers always carry their time).

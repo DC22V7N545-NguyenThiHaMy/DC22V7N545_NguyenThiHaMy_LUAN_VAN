@@ -76,6 +76,7 @@ flowchart LR
 
 ## 4. CF
 
+- **Xuất ma trận CF cosine.** Tác vụ quản trị và `scripts/train_cf.py` lưu ma trận cosine vào `data/embeddings/cf.npz`. Hybrid dùng nhánh hành vi đang cấu hình và fit lại trong bộ nhớ khi dữ liệu hoặc cấu hình đổi.
 - **Thuật toán trong Hybrid.** Theo cấu hình `model_config.engine`, mặc định `collaborative`: item-based CF với cosine giữa các cột của
   ma trận người dùng × sản phẩm. `score(u, i) = Σ_h p_u(h) · sim(h, i) / Σ_h p_u(h)`, đường chéo sim = 0.
 - **Thuật toán so sánh khi đánh giá.** ALS (Hu, Koren, Volinsky 2008), EASE^R (Steck 2019), RP3β (Paudel và cs. 2017); cùng ma trận và
@@ -170,6 +171,7 @@ Khi nào kết quả đổi:
     Hybrid đạt NDCG **0,06724**, RP3β đạt **0,06956**. Cả hai đạt Hit Rate **13,20%**. Chênh lệch NDCG Hybrid − RP3β là
     **−0,00232**, khoảng tin cậy ghép cặp 95% **[−0,00599; 0,00146]**. Phép thử này chưa phân biệt được hai phương pháp.
     Các chỉ số của bốn phương pháp đã đo trước đó được tái lập trên cùng dữ liệu. [Kết quả theo mốc chung](../../artifacts/evaluation-2026-12-07-global-rp3beta.json)
+  - [Kiểm tra ba phân vị 70%, 80%, 90% và quy trình thu dữ liệu người dùng thử](../guides/danh-gia-ai-theo-moc-va-nguoi-dung-thu.md).
 - **Mô phỏng ít lịch sử.** Chỉ giữ n = 1, 2, 3 món gần nhất của người dùng (`short_history`).
   - Ma trận item–item vẫn học từ toàn bộ train.
   - ALS không áp dụng.

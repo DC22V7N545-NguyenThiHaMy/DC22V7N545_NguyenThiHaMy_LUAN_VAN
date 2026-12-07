@@ -79,17 +79,19 @@ def alpha_sweep(train, ids, vectors, config, k, products):
     """Choose α on a validation split carved out of TRAIN only (each user's last train item held out the same way),
     so the test split stays untouched. Returns NDCG@K / Hit Rate@K of Hybrid for each α, or None without enough users."""
     inner, validation = temporal_split(train)
+    valid = set(ids)
+    validation = [case for case in validation if case[1] in valid]
     if len(validation) < 3:
         return None
     engine = behaviour_model(config, config['engine']).fit(inner, ids)
     sequence = TransitionModel().fit(inner, ids)
     text_S = text_similarity(products)
-    valid = set(ids)
     mine = by_user(inner)
+    fallback = scale_scores(engine.popularity)
     rows = []
     for alpha in ALPHAS:
-        values = [ranking_metrics(rank(hybrid_scores(engine, vectors, ids, mine[uid], uid, seen, alpha, config, sequence, text_S), ids, seen, k, scale_scores(engine.popularity)), {target}, k)
-                  for uid, target, seen in validation if target in valid]
+        values = [ranking_metrics(rank(hybrid_scores(engine, vectors, ids, mine[uid], uid, seen, alpha, config, sequence, text_S), ids, seen, k, fallback),
+                                  {target}, k) for uid, target, seen in validation]
         rows.append({'alpha': alpha, 'ndcg_at_k': float(np.mean([v['ndcg_at_k'] for v in values])), 'hit_rate_at_k': float(np.mean([v['hit_rate_at_k'] for v in values]))})
     best = max(rows, key=lambda r: (r['ndcg_at_k'], -abs(r['alpha'] - 0.5)))
     return {'rows': rows, 'best_alpha': best['alpha'], 'users': len(validation), 'train_interactions': len(inner)}
@@ -97,10 +99,12 @@ def alpha_sweep(train, ids, vectors, config, k, products):
 def evaluate(db, k=10):
     products = active_products(db)
     ids = [p.id for p in products]
+    valid = set(ids)
     rows = list(db.scalars(shopper_only(select(Interaction).order_by(Interaction.created_at, Interaction.id))))
     train, tests = temporal_split(rows)
+    tests = [case for case in tests if case[1] in valid]
     if len(tests) < 3:
-        raise ValueError('Chưa đủ dữ liệu đánh giá: cần ít nhất 3 người dùng với 3 sản phẩm khác nhau.')
+        raise ValueError('Cần ít nhất 3 người dùng đủ điều kiện có sản phẩm kiểm thử đang bán.')
     config = get_config(db)
     # The CLIP branch uses the configured image/text fusion (0.6 / 0.4 unless chosen otherwise on validation).
     vectors = fused_embeddings(db, products, config['image_weight'])
@@ -121,7 +125,6 @@ def evaluate(db, k=10):
     segments = {method: {'cold': [], 'warm': []} for method in metrics}
     by_k = {method: {cut: [] for cut in KS} for method in metrics}
     depth = max(k, *KS)
-    valid = set(ids)
     # Popularity of each product in TRAIN: the baseline's ranking, and the base of novelty (self-information).
     train_users = len({r.user_id for r in train}) or 1
     reach = Counter()
@@ -130,8 +133,6 @@ def evaluate(db, k=10):
     mine = by_user(train)
     hybrid_cases = []   # (target, seen, Hybrid scores) per test user, re-used by the MMR trade-off below
     for uid, target, seen in tests:
-        if target not in valid:
-            continue
         # Every unseen catalog item is a negative candidate; identical candidates for all methods.
         for method in metrics:
             start = time.perf_counter()
@@ -241,14 +242,16 @@ def modality_check(db, products, ids, mine, tests, engine, config, alpha, sequen
             'note': f'Nhánh CLIP của Hybrid: kết hợp {weight:.1f} ảnh / {1 - weight:.1f} văn bản, so với chỉ ảnh, chỉ văn bản và '
                     'không dùng CLIP (chỉ mô hình hành vi). Chênh lệch NDCG ghép cặp, bootstrap theo người dùng.'}
 
-def global_split_check(rows, ids, products, vectors, config, alpha, k):
+def global_split_check(rows, ids, products, vectors, config, alpha, k, *, quantile=GLOBAL_CUT):
     """Compare CF cosine, RP3β, CLIP, Hybrid and popularity at one cutoff, so no later interactions enter training.
-    Train = every interaction before the GLOBAL_CUT quantile of time; each user's
+    Train = every interaction before the chosen quantile of time; each user's
     test item = the first product they touch after it that is not already in their train history (≥ 2 train products)."""
+    if not 0 < quantile < 1:
+        raise ValueError('Phân vị thời gian phải nằm giữa 0 và 1.')
     stamps = sorted(r.created_at for r in rows)
     if len(stamps) < 10:
         return None
-    cutoff = stamps[int(len(stamps) * GLOBAL_CUT)]
+    cutoff = stamps[int(len(stamps) * quantile)]
     train = [r for r in rows if r.created_at < cutoff]
     valid = set(ids)
     seen = defaultdict(set)
@@ -278,10 +281,10 @@ def global_split_check(rows, ids, products, vectors, config, alpha, k):
                   'hybrid': hybrid_scores(engine, vectors, ids, mine[uid], uid, history, alpha, config, sequence, text_S), 'popular': fallback}
         for method, scores in scored.items():
             metrics[method].append(ranking_metrics(rank(scores, ids, history, k, fallback), {target}, k))
-    return {'cutoff': cutoff.isoformat(), 'quantile': GLOBAL_CUT, 'users': len(tests), 'train_interactions': len(train), 'k': k,
+    return {'cutoff': cutoff.isoformat(), 'quantile': quantile, 'users': len(tests), 'train_interactions': len(train), 'k': k,
             'methods': {m: {key: float(np.mean([v[key] for v in part])) for key in ('ndcg_at_k', 'hit_rate_at_k')} for m, part in metrics.items()},
             'confidence': confidence(metrics, k),
-            'note': f'Tách theo một mốc thời gian chung (phân vị {int(GLOBAL_CUT * 100)}% thời gian tương tác): train không chứa sự kiện nào sau mốc của bất kỳ ai. '
+            'note': f'Tách theo một mốc thời gian chung (phân vị {quantile:.0%} thời gian tương tác): train không chứa sự kiện nào sau mốc của bất kỳ ai. '
                     'Mỗi người một sản phẩm test là món mới đầu tiên sau mốc. Dùng để kiểm tra kết luận có giữ khi đổi giao thức.'}
 
 def leakage_checks(rows, train, tests):

@@ -7,12 +7,11 @@ import { useAsync } from '../../hooks/useAsync';
 import { usePending } from '../../hooks/usePending';
 import { Icon } from '../../icons';
 import type { AIStatus, AuditEntry, ModelConfig, ModelRun } from '../../types';
-import { AdminHead, IconAction, methodLabels, sortCell, sortDateCell, Table } from './adminUi';
+import { AdminHead, IconAction, methodLabels, runLabels, sortCell, sortDateCell, Table } from './adminUi';
 import { useRunPolling, useSection } from './hooks';
 import { Tabs } from './adminUi';
 
 /* Gợi ý AI: model tasks, run history and the model configuration panel. */
-const TASK_NAMES: Record<string, string> = { 'generate-embeddings': 'Tạo / cập nhật CLIP', 'rebuild-cf': 'Bản chụp ma trận CF', evaluate: 'Đánh giá mô hình' };
 const seconds = (run: ModelRun) => (run.finished_at ? Math.max(0, (new Date(run.finished_at).getTime() - new Date(run.created_at).getTime()) / 1000) : null);
 const STAGE_NAMES: Record<string, string> = { view: 'Xem', favorite: 'Yêu thích', cart: 'Thêm vào giỏ', purchase: 'Mua' };
 // Greek letters keep their case inside uppercase buttons: "α" would otherwise show as "Α", which reads as a Latin A.
@@ -103,11 +102,11 @@ export function AiSection() {
           <div className="ai-status-line"><span>Người dùng · sản phẩm có tương tác</span><b>{`${num(cf.users)} · ${num(cf.items)} / ${num(cf.catalog)}`}</b></div>
           <div className="ai-status-line"><span>Độ thưa ma trận</span><b>{percent(cf.sparsity)}</b></div>
           <div className="ai-status-line"><span>Mô hình trong bộ nhớ</span><b className={cf.cached ? '' : 'is-warn'}>{cf.cached ? `Khớp dữ liệu hiện tại (${cf.cached_models} mô hình)` : 'Sẽ fit lại ở lần gợi ý tiếp theo'}</b></div>
-          <div className="ai-status-line"><span>Bản chụp ma trận gần nhất</span><b>{cf.last_rebuild ? `#${cf.last_rebuild.id} · ${formatDate(cf.last_rebuild.at)}` : 'Chưa có'}</b></div>
+          <div className="ai-status-line"><span>Lần xuất ma trận CF cosine gần nhất</span><b>{cf.last_rebuild ? `#${cf.last_rebuild.id} · ${formatDate(cf.last_rebuild.at)}` : 'Chưa có'}</b></div>
           {Object.entries(cf.weights).map(([k, v]) => <div className="ai-status-line" key={k}><span>{STAGE_NAMES[k] || k}</span><b>{v}</b></div>)}
-          <p>Không có ngưỡng tối thiểu; tương tác trùng trong cùng ngày tính một lần. Gợi ý trực tiếp tự fit lại CF khi tương tác thay đổi. Nút dưới chỉ lưu một bản chụp ma trận tương đồng ra <code>data/embeddings/cf.npz</code> để kiểm tra; nó không đổi gợi ý đang chạy.</p>
+          <p>Hybrid huấn luyện lại nhánh hành vi theo thuật toán đang cấu hình khi dữ liệu thay đổi. Tác vụ xuất ma trận lưu kết quả CF cosine vào <code>data/embeddings/cf.npz</code> để kiểm tra riêng.</p>
           <div className="ai-task-buttons"><button className="button outline small" data-ai-task="rebuild-cf" disabled={busy === 'rebuild-cf'}
-            onClick={() => void startTask('rebuild-cf', 'Lưu bản chụp ma trận CF ra data/embeddings/cf.npz?')}>Lưu bản chụp CF <Icon name="return" /></button></div>
+            onClick={() => void startTask('rebuild-cf', 'Ghi ma trận CF cosine vào data/embeddings/cf.npz?')}>{runLabels['rebuild-cf']} <Icon name="return" /></button></div>
         </article>
 
           </div>
@@ -163,7 +162,7 @@ export function AiSection() {
               const by = (log || []).find(e => e.area === 'job' && e.run_id === r.id)?.by;
               const took = seconds(r);
               return [
-                sortCell(TASK_NAMES[r.kind] || r.kind, <span className="run-cell">{`${TASK_NAMES[r.kind] || r.kind} · #${r.id}`}{by && <small>{by}</small>}</span>),
+                sortCell(runLabels[r.kind] || r.kind, <span className="run-cell">{`${runLabels[r.kind] || r.kind} · #${r.id}`}{by && <small>{by}</small>}</span>),
                 <span className={`status-pill ${r.status}`}>{r.status === 'completed' ? 'Hoàn tất' : r.status === 'running' ? 'Đang chạy' : 'Có lỗi'}</span>,
                 sortDateCell(r.created_at, <span className="run-cell">{formatDate(r.created_at)}{took !== null && <small>{took.toFixed(1)} giây</small>}</span>),
                 <span className={r.status === 'failed' ? 'run-error' : undefined}>{r.message}</span>,

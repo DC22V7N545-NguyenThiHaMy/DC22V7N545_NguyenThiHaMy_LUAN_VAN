@@ -186,6 +186,35 @@ def test_confidence_is_paired_and_reproducible():
     same=pair[('clip','popular')]
     assert same['wins']==5 and same['ties']==3 and same['losses']==0
 
+@pytest.mark.parametrize('active_targets', [0, 2, 3])
+def test_alpha_sweep_counts_only_active_targets(active_targets):
+    import json
+    from app.ai.evaluation import alpha_sweep
+    from app.ai.model_config import PRESETS
+
+    products = [SimpleNamespace(id=i, name=f'Áo {i}', description='Cotton', style='Tối giản', color='Đen',
+                                material='Cotton', gender='Nữ', category=SimpleNamespace(name='Áo')) for i in (1, 2, 3)]
+    rows = [row(uid, pid, offset=day, idx=uid*3+day)
+            for uid in range(1, 5) for day, pid in enumerate((1, 2, 3 if uid <= active_targets else 100+uid))]
+    result = alpha_sweep(rows, [1, 2, 3], {}, PRESETS['shop'], 3, products)
+    if active_targets < 3:
+        assert result is None
+    else:
+        assert result['users'] == active_targets
+        assert len(result['rows']) == 5
+        json.dumps(result, allow_nan=False)
+
+def test_evaluate_rejects_fewer_than_three_active_test_targets(monkeypatch):
+    from app.ai import evaluation
+
+    products = [SimpleNamespace(id=i) for i in (1, 2, 3)]
+    rows = [row(uid, pid, offset=day, idx=uid*3+day)
+            for uid in range(1, 4) for day, pid in enumerate((1, 2, 3 if uid < 3 else 99))]
+    monkeypatch.setattr(evaluation, 'active_products', lambda db: products)
+    db = SimpleNamespace(scalars=lambda query: rows)
+    with pytest.raises(ValueError, match='sản phẩm kiểm thử đang bán'):
+        evaluation.evaluate(db)
+
 @pytest.mark.parametrize('engine', ['collaborative', 'rp3beta'])
 def test_global_split_check_holds_out_only_new_products_after_the_cutoff(engine):
     from app.ai.evaluation import global_split_check
@@ -205,6 +234,11 @@ def test_global_split_check_holds_out_only_new_products_after_the_cutoff(engine)
     # With no usable CLIP vectors, Hybrid scores are exactly the configured behaviour engine's scores.
     assert result['methods']['hybrid'] == result['methods'][engine]
     assert pairs['hybrid', engine]['ci'] == [0.0, 0.0]
+    earlier = global_split_check(rows, [1, 2, 3, 4, 5], products, {}, config, 0.5, 3, quantile=0.70)
+    assert earlier['quantile'] == 0.70 and earlier['cutoff'] < result['cutoff']
+    assert earlier['train_interactions'] < result['train_interactions']
+    with pytest.raises(ValueError, match='Phân vị'):
+        global_split_check(rows, [1, 2, 3, 4, 5], products, {}, config, 0.5, 3, quantile=1)
 
 def test_robustness_uses_the_correct_behaviour_engine_for_each_preset(monkeypatch):
     from scripts import robustness_check as check
