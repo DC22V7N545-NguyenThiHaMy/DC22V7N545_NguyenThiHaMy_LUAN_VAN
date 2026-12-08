@@ -142,6 +142,11 @@ class CartAdd(BaseModel):
 class Quantity(BaseModel):
     quantity: int = Field(ge=1, le=20)
 
+CartVariantId = Annotated[int, Field(gt=0, le=2147483647)]
+
+class CartRemoveSelected(BaseModel):
+    variant_ids: list[CartVariantId] = Field(min_length=1)
+
 class Checkout(BaseModel):
     full_name: str = Field(min_length=2, max_length=100)
     phone: str = Field(pattern=r'^0\d{9,10}$')
@@ -149,6 +154,7 @@ class Checkout(BaseModel):
     # Optional for older clients (they get the flat shipping estimate); when given it must be one of the 34 provinces.
     province: str = Field(default='', max_length=40)
     voucher_code: str = Field(default='', max_length=30)
+    points_to_use: int = Field(default=0, ge=0, strict=True)
     payment_method: Literal['cod', 'vietqr', 'payos'] = 'cod'
     # Also keep this address in the shopper's address book (plan 2026-12-03-account-addresses-returns-points, part A).
     save_address: bool = False
@@ -160,6 +166,9 @@ class Checkout(BaseModel):
         if value and value not in PROVINCES:
             raise ValueError('Vui lòng chọn tỉnh/thành phố nhận hàng')
         return value
+
+class SelectedCheckout(Checkout):
+    variant_ids: list[CartVariantId] = Field(min_length=1)
 
 class VietQREvidenceIn(BaseModel):
     bank_reference: str = Field(pattern=r'^[A-Z0-9][A-Z0-9./_-]{0,95}$')
@@ -240,6 +249,7 @@ class ProductIn(BaseModel):
     stocks: dict[str, Annotated[int, Field(ge=0, le=10000)]] | None = Field(default=None, max_length=10)
     # Products sharing a design code are the colours of one design (revision 0013). Left out or blank: none.
     design_code: str | None = Field(default=None, max_length=40)
+    warranty_days: int | None = Field(default=None, ge=0, le=3650)
     sizes: list[str] = Field(default=['S', 'M', 'L'], min_length=1, max_length=10)
     # Only on create: the cost price written on the new product's first goods-in slip (plan 2026-12-01-stock-receipts-and-sales-stats).
     cost_price: int | None = Field(default=None, ge=0, le=100000000)
@@ -686,6 +696,21 @@ class ReturnUpdate(BaseModel):
     @classmethod
     def admin_note_trimmed(cls, value):
         return value.strip()
+
+class WarrantyIn(BaseModel):
+    quantity: int = Field(ge=1)
+    reason: str = Field(min_length=5, max_length=1000)
+
+    @field_validator('reason', mode='before')
+    @classmethod
+    def strip_reason(cls, value):
+        return value.strip() if isinstance(value, str) else value
+
+
+class WarrantyUpdate(BaseModel):
+    status: Literal['processing', 'resolved', 'rejected']
+    note: str = Field(default='', max_length=1000)
+
 
 class PointAdjustIn(BaseModel):
     change: int = Field(ge=-100000, le=100000)

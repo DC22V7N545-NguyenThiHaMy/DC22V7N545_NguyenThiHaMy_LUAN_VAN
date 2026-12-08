@@ -31,17 +31,26 @@ export interface Tracking { slot: Slot; method: string }
 const KEY = 'hyma_visitor';
 let memoryId = '';
 
+function newVisitorId(): string {
+  // Android opens the shop over LAN HTTP, where randomUUID is unavailable.
+  const bytes = crypto.getRandomValues(new Uint8Array(16));
+  bytes[6] = (bytes[6] & 0x0f) | 0x40;
+  bytes[8] = (bytes[8] & 0x3f) | 0x80;
+  const hex = Array.from(bytes, byte => byte.toString(16).padStart(2, '0')).join('');
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+}
+
 export function visitorId(): string {
   try {
     let id = localStorage.getItem(KEY);
     if (!id) {
-      id = crypto.randomUUID();
+      id = newVisitorId();
       localStorage.setItem(KEY, id);
     }
     return id;
   } catch {
     // Private mode or blocked storage: keep one id for this page load.
-    memoryId ||= crypto.randomUUID();
+    memoryId ||= newVisitorId();
     return memoryId;
   }
 }

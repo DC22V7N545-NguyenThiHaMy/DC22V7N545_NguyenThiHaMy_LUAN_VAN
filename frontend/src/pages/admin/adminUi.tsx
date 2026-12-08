@@ -41,6 +41,7 @@ interface NavLeaf { label: string; href?: string }
 interface NavSub { key?: string; label: string; href?: string; items?: NavLeaf[] }
 interface NavGroup { key: string; label: string; icon: string; subs: NavSub[] }
 const Q = '/quan-tri';
+export const REVIEW_OVERVIEW_TAB = 'tong-quan';
 const ADMIN_NAV: NavGroup[] = [
   { key: 'tong-quan', label: 'Tổng quan', icon: 'grid', subs: [{ label: 'Dashboard', href: Q }] },
   { key: 'ban-hang', label: 'Bán hàng', icon: 'cart', subs: [
@@ -48,6 +49,7 @@ const ADMIN_NAV: NavGroup[] = [
       { label: 'Tất cả đơn hàng', href: `${Q}/don-hang?loc=tat-ca` }, { label: 'Đang xử lý', href: `${Q}/don-hang?loc=cho-giao` },
       ...ORDER_FILTERS.map(({ key, status }) => ({ label: orderStatusLabel(status), href: `${Q}/don-hang?loc=${key}` }))] },
     { label: 'Đổi trả & hoàn tiền', items: [{ label: 'Tất cả yêu cầu', href: `${Q}/doi-tra` }, { label: 'Chờ xử lý', href: `${Q}/doi-tra?loc=cho-duyet` }, { label: 'Yêu cầu hoàn tiền', href: `${Q}/doi-tra?loc=hoan-tien` }, { label: 'Lịch sử xử lý', href: `${Q}/doi-tra?loc=lich-su` }] },
+    { label: 'Quản lý bảo hành', href: `${Q}/bao-hanh` },
     { label: 'Thanh toán', items: [{ label: 'Chờ xác nhận tiền', href: `${Q}/don-hang?loc=chuyen-khoan` }, { label: 'Quản lý thanh toán', href: `${Q}/giao-dich` }, { label: 'Đối soát', href: `${Q}/doi-soat` }] },
   ] },
   { key: 'san-pham', label: 'Sản phẩm', icon: 'shirt', subs: [
@@ -65,7 +67,7 @@ const ADMIN_NAV: NavGroup[] = [
     { label: 'Khách hàng', items: [
       { label: 'Danh sách khách hàng', href: `${Q}/nguoi-dung` }, { label: 'Hành vi & tương tác', href: `${Q}/tuong-tac` },
       { label: 'Phân nhóm khách hàng', href: `${Q}/nhom-khach` }, { label: 'Thành viên', href: `${Q}/thanh-vien` }] },
-    { label: 'Đánh giá', items: [{ label: 'Tổng quan đánh giá', href: `${Q}/danh-gia-khach` }, { label: 'Tất cả đánh giá', href: `${Q}/danh-gia-khach?loc=tat-ca` }, { label: 'Chờ duyệt', href: `${Q}/danh-gia-khach?loc=cho-duyet` }, { label: 'Báo cáo vi phạm', href: `${Q}/danh-gia-khach?loc=bi-bao-cao` }] },
+    { label: 'Đánh giá', items: [{ label: 'Tổng quan đánh giá', href: `${Q}/danh-gia-khach?loc=${REVIEW_OVERVIEW_TAB}` }, { label: 'Tất cả đánh giá', href: `${Q}/danh-gia-khach?loc=tat-ca` }, { label: 'Chờ duyệt', href: `${Q}/danh-gia-khach?loc=cho-duyet` }, { label: 'Báo cáo vi phạm', href: `${Q}/danh-gia-khach?loc=bi-bao-cao` }] },
   ] },
   { key: 'marketing', label: 'Marketing', icon: 'megaphone', subs: [
     { label: 'Khuyến mãi', items: [{ label: 'Voucher', href: `${Q}/ma-giam-gia` }, { label: 'Flash Sale', href: `${Q}/flash-sale` }, { label: 'Chương trình giảm giá', href: `${Q}/chuong-trinh-giam-gia` }] },
@@ -105,8 +107,9 @@ const SECTION_TITLES: Record<string, string> = {
   'ma-giam-gia': 'Mã giảm giá', 'nguoi-dung': 'Người dùng', 'tuong-tac': 'Tương tác', ai: 'Mô hình gợi ý', 'danh-gia': 'Đánh giá mô hình',
   'phuong-phap': 'Phương pháp & bằng chứng', online: 'Thử nghiệm A/B', dataset: 'Dữ liệu', 'cai-dat': 'Cài đặt',
   'giao-dich': 'Quản lý thanh toán', 'doi-soat': 'Đối soát', 'bien-the': 'Biến thể sản phẩm', 'nhat-ky': 'Nhật ký hoạt động',
-  'bien-dong-kho': 'Lịch sử biến động kho', 'danh-gia-khach': 'Tất cả đánh giá', 'nhom-khach': 'Phân nhóm khách hàng', 'thong-bao': 'Thông báo', media: 'Thư viện media', 'xuat-kho': 'Xuất kho', 'kiem-ke': 'Kiểm kê', 'bo-suu-tap': 'Bộ sưu tập', 'noi-dung': 'Nội dung website', 'bai-viet': 'Bài viết',
+  'bien-dong-kho': 'Lịch sử biến động kho', 'danh-gia-khach': 'Quản lý đánh giá sản phẩm', 'nhom-khach': 'Phân nhóm khách hàng', 'thong-bao': 'Thông báo', media: 'Thư viện media', 'xuat-kho': 'Xuất kho', 'kiem-ke': 'Kiểm kê', 'bo-suu-tap': 'Bộ sưu tập', 'noi-dung': 'Nội dung website', 'bai-viet': 'Bài viết',
   'kho-hang': 'Quản lý kho hàng', 'nha-cung-cap': 'Nhà cung cấp', 'trang-tinh': 'Trang tĩnh',
+  'bao-hanh': 'Quản lý bảo hành',
   'doi-tra': 'Đổi trả & hoàn tiền', 'thanh-vien': 'Thành viên', 'flash-sale': 'Flash Sale', 'chuong-trinh-giam-gia': 'Chương trình giảm giá', 'email-marketing': 'Email marketing', 'chien-dich': 'Chiến dịch quảng bá',
 };
 export const sectionTitle = (section: string) => SECTION_TITLES[section];
@@ -120,7 +123,7 @@ export const NAV_GROUP_KEYS = ADMIN_NAV.map(g => g.key);
 export const NAV_SECTIONS = ADMIN_NAV.map(g => ({ key: g.key, sections: [...new Set(g.subs.flatMap(s => [s.href, ...(s.items ?? []).map(l => l.href)]).filter((h): h is string => !!h).map(sectionOf))] }));
 export const SECTION_PERMISSIONS: Record<string, string[]> = {
   '': ['tong-quan'],
-  'don-hang': ['ban-hang'], 'giao-dich': ['ban-hang'], 'doi-soat': ['ban-hang', 'phan-tich'], 'doi-tra': ['ban-hang'],
+  'don-hang': ['ban-hang'], 'giao-dich': ['ban-hang'], 'doi-soat': ['ban-hang', 'phan-tich'], 'doi-tra': ['ban-hang'], 'bao-hanh': ['ban-hang'],
   'san-pham': ['san-pham'], 'bien-the': ['san-pham'], 'danh-muc': ['san-pham'], 'thuong-hieu': ['san-pham'], 'bo-suu-tap': ['san-pham'],
   'kho-hang': ['san-pham'], 'xuat-kho': ['san-pham'], 'kiem-ke': ['san-pham'], 'bien-dong-kho': ['san-pham'], 'nha-cung-cap': ['san-pham'],
   'nguoi-dung': ['khach-hang', 'he-thong'], 'tuong-tac': ['khach-hang'], 'nhom-khach': ['khach-hang'], 'danh-gia-khach': ['khach-hang'], 'thanh-vien': ['khach-hang'],
@@ -145,7 +148,7 @@ export const canDownload = (user: User | null | undefined, href: string) => hold
 const REPORT_SECTIONS: Record<string, string> = {
   '': '', 'don-hang': 'orders', 'san-pham': 'products', 'danh-muc': 'categories', 'thuong-hieu': 'brands',
   'bien-the': 'variants', 'bo-suu-tap': 'collections', 'kho-hang': 'stock', 'xuat-kho': 'issues', 'kiem-ke': 'stocktakes',
-  'bien-dong-kho': 'stock_movements', 'nha-cung-cap': 'suppliers', 'doi-tra': 'returns',
+  'bien-dong-kho': 'stock_movements', 'nha-cung-cap': 'suppliers', 'doi-tra': 'returns', 'bao-hanh': 'warranties',
   'giao-dich': 'transactions', 'doi-soat': 'reconciliation', 'nguoi-dung': 'users', 'nhom-khach': 'segments',
   'thanh-vien': 'members', 'danh-gia-khach': 'reviews', 'tuong-tac': 'interactions', 'ma-giam-gia': 'vouchers',
   'flash-sale': 'flash_sales', 'chuong-trinh-giam-gia': 'sale_programs', 'email-marketing': 'email_campaigns',
@@ -173,18 +176,19 @@ export function pageReport(pathname: string) {
 }
 /** The sidebar groups available to this user. */
 export const navFor = (user: User | null | undefined): NavGroup[] => holds(user) ? ADMIN_NAV : [];
-/** The link the address points at: same page, then the same filter tab (none = "tat-ca") and the same #part. Several
- *  links can share a page; the best match wins, and a link to the bare page wins when the address has no extras. */
+/** Match the current page, preferring its selected or default filter and any matching fragment. */
 function activeHref(pathname: string, search: string, hash: string) {
+  const currentPath = pathname.replace(/\/$/, '');
   const loc = new URLSearchParams(search).get('loc') || '';
+  const defaultLoc = currentPath === `${Q}/danh-gia-khach` ? REVIEW_OVERVIEW_TAB : 'tat-ca';
   let best: string | undefined; let bestScore = -1;
   for (const href of ADMIN_NAV.flatMap(g => g.subs.flatMap(s => [s.href, ...(s.items ?? []).map(l => l.href)]))) {
     if (!href) continue;
     const [path, rest = ''] = href.split('#');
     const [bare, query = ''] = path.split('?');
-    if (bare !== pathname.replace(/\/$/, '') && !(bare === Q && pathname === `${Q}/`)) continue;
+    if (bare !== currentPath) continue;
     const linkLoc = new URLSearchParams(query).get('loc') || '';
-    if (linkLoc && linkLoc !== loc && !(linkLoc === 'tat-ca' && !loc)) continue;
+    if (linkLoc && linkLoc !== (loc || defaultLoc)) continue;
     if (rest && '#' + rest !== hash) continue;
     const score = (linkLoc ? 2 : 0) + (rest ? 1 : 0) + (linkLoc === loc ? 1 : 0);
     if (score > bestScore) { best = href; bestScore = score; }
@@ -200,6 +204,24 @@ const TIGHT = new Set(['Biến thể', 'Danh mục', 'Danh mục cha', 'Nhóm', 
 const NUMERIC = new Set(['Số sản phẩm', 'Phiếu nhập', 'Giá bán', 'Giá', 'Tồn kho', 'Tổng tiền', 'Điểm tương tác', 'Đã bán', 'Doanh thu', 'Đơn tối thiểu', 'Đã dùng', 'Trọng số', 'K', 'Precision', 'Recall', 'NDCG', 'Hit Rate', 'Coverage', 'Thời gian', 'Người xem', 'Hiển thị', 'Nhấp', 'CTR', 'Chuyển đổi', 'Số lượng', 'Giá nhập', 'Giá vốn', 'Lãi gộp', 'Tồn còn', 'Bán/ngày', 'Còn đủ bán', 'Đơn', 'Tiền hàng', 'Độ mới (bit)', 'Độ đa dạng', 'Độ phủ catalog', 'NDCG (validation)', 'Hit Rate (validation)', 'Số trình duyệt', 'Số tài khoản', 'Giỏ hoặc mua', 'Mua', 'Không quan tâm', 'Tổng tồn', 'Chênh lệch']);
 /** Search ignores case and Vietnamese accents. */
 export const plain = (text: string) => text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/gi, 'd').toLowerCase();
+
+function findNavLinks(groups: NavGroup[], shown: (href: string) => boolean, query: string) {
+  const words = query.split(' ');
+  const matches = groups.flatMap(group => group.subs.flatMap(sub => {
+    const trail = sub.items ? `${group.label} › ${sub.label}` : group.label;
+    return (sub.items ?? [sub]).flatMap(({ href, label }) => {
+      if (!href || !shown(href)) return [];
+      const name = plain(label);
+      const text = plain(`${label} ${trail} ${sectionTitle(sectionOf(href)) ?? ''}`).replace(/[^a-z0-9]+/g, ' ');
+      const terms = text.trim().split(' ');
+      if (!words.every(word => terms.some(term => term.startsWith(word)))) return [];
+      const rank = name === query ? 0 : name.startsWith(query) ? 1 : name.includes(query) ? 2 : text.includes(query) ? 3 : 4;
+      return [{ href, label, trail, rank }];
+    });
+  }));
+  const phraseMatches = matches.filter(match => match.rank < 4);
+  return (phraseMatches.length ? phraseMatches : matches).sort((a, b) => a.rank - b.rank);
+}
 
 export const methodLabels: Record<string, string> = {
   collaborative: 'Lọc cộng tác', als: 'ALS (phân rã ma trận)', ease: 'EASE (hồi quy item)', rp3beta: 'RP3β (bước đi ngẫu nhiên)', clip: 'CLIP', hybrid: 'Hybrid',
@@ -238,7 +260,7 @@ function useBreadcrumbTab(kind: keyof BreadcrumbTabs, label?: string) {
 }
 
 export function AdminShell({ section, children }: { section: string; children: ReactNode }) {
-  const { user } = useApp();
+  const { user, go } = useApp();
   const { pathname, search, hash, key } = useLocation();
   const [breadcrumbHost, setBreadcrumbHost] = useState<HTMLElement | null>(null);
   const [breadcrumbTabs, setBreadcrumbTabs] = useState<BreadcrumbTabs>({});
@@ -252,6 +274,10 @@ export function AdminShell({ section, children }: { section: string; children: R
   const [open, setOpen] = useState<string | undefined>(home);
   // Phones: the tree folds into one button above the page.
   const [menuOpen, setMenuOpen] = useState(false);
+  const [menuQuery, setMenuQuery] = useState('');
+  const menuSearch = useRef<HTMLInputElement>(null);
+  const query = plain(menuQuery).replace(/[^a-z0-9]+/g, ' ').trim();
+  const results = query ? findNavLinks(nav, shown, query) : [];
   const maySeeOrders = canOpen(user, 'don-hang');
   const [pendingOrders, setPendingOrders] = useState(0);
   const ordersFetchedAt = useSyncExternalStore(subscribe, () => fetchedAt.get('don-hang') ?? 0);
@@ -283,6 +309,7 @@ export function AdminShell({ section, children }: { section: string; children: R
   useEffect(() => {
     if (home) setOpen(home);
     setMenuOpen(false);
+    setMenuQuery('');
   }, [key, hash]); // eslint-disable-line react-hooks/exhaustive-deps
   // A link to a block of a page (#ai-cf, #giao-hang): bring it into view once the page has drawn it. Tab ids
   // (#cau-hinh) are not element ids, so nothing scrolls for those; the tab opens instead (Tabs).
@@ -300,10 +327,14 @@ export function AdminShell({ section, children }: { section: string; children: R
   }, [key, hash]); // eslint-disable-line react-hooks/exhaustive-deps
   const toggle = (group: string) => setOpen(current => (current === group ? undefined : group));
   const link = (label: string, href: string, className: string) => (
-    <A key={label} href={href} className={href === active ? `${className} active` : className} aria-current={href === active ? 'page' : undefined}>{label}</A>
+    <A key={label} href={href} className={href === active ? `${className} active` : className} aria-current={href === active ? 'page' : undefined}>
+      <Icon name="corner-down-right" className="admin-nav-branch" />{label}
+    </A>
   );
   const soon = (label: string, className: string) => (
-    <span key={label} className={`${className} is-soon`} aria-disabled="true">{label}<small>Sắp có</small></span>
+    <span key={label} className={`${className} is-soon`} aria-disabled="true">
+      <Icon name="corner-down-right" className="admin-nav-branch" />{label}<small>Sắp có</small>
+    </span>
   );
   const orderBadge = maySeeOrders && pendingOrders > 0 ? (
     <span className="admin-order-count" title={`${pendingOrders} đơn hàng đang xử lý`}>
@@ -340,7 +371,30 @@ export function AdminShell({ section, children }: { section: string; children: R
           <Icon name="menu" /><span><small>Menu quản trị</small>{currentLabel}</span>{!menuOpen && orderBadge}<Icon name="chevron-down" className="admin-menu-chevron" />
         </button>
         <nav aria-label="Quản trị" id="admin-nav" className="admin-nav-tree">
-          {nav.map(group => {
+          <form className="admin-nav-search" role="search" aria-label="Tìm mục quản trị" onSubmit={event => {
+            event.preventDefault();
+            if (results[0]) go(results[0].href);
+          }}>
+            <Icon name="search" />
+            <input ref={menuSearch} type="search" aria-label="Tìm mục quản trị" autoComplete="off" placeholder="Tìm mục quản trị…"
+              value={menuQuery} onChange={event => setMenuQuery(event.target.value)} onKeyDown={event => {
+                if (event.key === 'Escape' && menuQuery) {
+                  event.preventDefault();
+                  setMenuQuery('');
+                }
+              }} />
+            {menuQuery && <button type="button" aria-label="Xóa từ khóa menu" onClick={() => { setMenuQuery(''); menuSearch.current?.focus(); }}><Icon name="close" /></button>}
+          </form>
+          {query ? (
+            <div className="admin-nav-results">
+              <p role="status">{results.length ? `${results.length} mục phù hợp` : 'Không tìm thấy mục phù hợp'}</p>
+              {results.map(({ href, label, trail }) => (
+                <A key={href} href={href} className={href === active ? 'active' : undefined} aria-current={href === active ? 'page' : undefined}>
+                  <span>{label}{' '}<small>{trail}</small></span><Icon name="arrow" />
+                </A>
+              ))}
+            </div>
+          ) : nav.map(group => {
             const isOpen = open === group.key;
             return (
               <div className={isOpen ? 'admin-nav-group is-open' : 'admin-nav-group'} key={group.key}>

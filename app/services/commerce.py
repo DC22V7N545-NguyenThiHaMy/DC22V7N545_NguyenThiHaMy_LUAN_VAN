@@ -150,7 +150,8 @@ def close_payos_link(order, reason):
         close_payos_reference(order.id, order.payment_ref, reason)
 
 def cancel_order(db, order, note, notify_customer=True):
-    """Cancel an order: return its stock, give the voucher use back, close its payOS link and record the change on the timeline."""
+    """Cancel an order and give its stock, voucher use and spent points back."""
+    from app.services.points import restored_on_cancellation
     changed = db.execute(update(Order).where(Order.id == order.id, Order.status.in_(ORDER_CANCELLABLE),
                                             Order.status == order.status, Order.payment_status == order.payment_status)
                          .values(status='Đã hủy'))
@@ -163,6 +164,9 @@ def cancel_order(db, order, note, notify_customer=True):
         # A size no longer sold (hidden, revision 0012) keeps stock 0: the pieces of a cancelled order do not go back to it.
         db.execute(update(ProductVariant).where(ProductVariant.id == item.product_variant_id, ProductVariant.hidden.is_(False))
                    .values(stock=ProductVariant.stock + item.quantity))
+    restored = restored_on_cancellation(db, order)
+    if restored:
+        note += f' Đã hoàn {restored} điểm đã dùng.'
     add_order_event(db, order, 'Đã hủy', note, notify_customer=notify_customer)
     return True
 
@@ -340,13 +344,15 @@ def expire_unpaid_orders(db):
             close_payos_link(order, 'Đơn hàng đã hủy')
     return cancelled
 
-def confirm_order(db, user, order, lines):
+def confirm_order(db, user, order, lines, points_discount=0):
     """In-app notice plus a confirmation e-mail listing what was ordered."""
     code = f'HYMA{order.id:05d}'
     money = lambda v: f'{v:,}đ'.replace(',', '.')
+    voucher_discount = order.discount_amount - points_discount
     body = '\n'.join([f'Cảm ơn bạn đã chọn HỲ.MA. Đơn {code} đã được ghi nhận.', '',
                       *[f'• {name} · size {size} × {quantity}: {money(price * quantity)}' for name, size, quantity, price in lines], '',
-                      f'Phí vận chuyển: {money(order.shipping_fee or 0)}', *([f'Giảm giá ({order.voucher_code}): −{money(order.discount_amount)}'] if order.discount_amount else []),
+                      f'Phí vận chuyển: {money(order.shipping_fee or 0)}', *([f'Giảm giá ({order.voucher_code}): −{money(voucher_discount)}'] if voucher_discount else []),
+                      *([f'Giảm bằng điểm: −{money(points_discount)}'] if points_discount else []),
                       f'Tổng thanh toán: {money(order.total_amount)} · {order.payment_status}', f'Giao đến: {order.full_name}, {order.address}'])
     notify(db, user, 'order', f'Đặt hàng thành công · {code}', body, order_id=order.id)
 

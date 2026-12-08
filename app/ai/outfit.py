@@ -111,7 +111,7 @@ def cutout_for(thumbnail):
 # The home stage's line-up (owner, 29/11/2026): the owner's eight cut-out models, in this order so that each look follows one
 # with another model and another colour: blue floral dress, cream puffer, red-orange ruffle dress (third, at the owner's
 # request), pink organza, lavender shirt, green eyelet dress, white tee with grey jeans, red fair isle knit set. Keyed by the
-# photo's name, as the cut-outs are; a cut-out not listed comes after them.
+# photo's name, as the cut-outs are.
 STAGE_ORDER = ('sp566-1', 'sp697-1', 'sp569-1', 'sp538-1', 'sp354-1', 'sp561-1', 'sp166-1', 'sp559-1')
 # The /phoi-do lookbook's own line-up (owner, 29/11/2026: "không lấy các bộ phối của trang chủ nữa"): the owner's twelve
 # winter photos, one model and one colour after another (red striped polo, grey knit, pink long puffer, blue sweatshirt,
@@ -120,30 +120,32 @@ STAGE_ORDER = ('sp566-1', 'sp697-1', 'sp569-1', 'sp538-1', 'sp354-1', 'sp561-1',
 BOOK_ORDER = ('sp40-1', 'sp554-1', 'sp695-1', 'sp200-1', 'sp694-1', 'sp697-1', 'sp24-1', 'sp559-1', 'sp235-1', 'sp693-1',
               'sp555-1', 'sp556-1')
 LINEUPS = {'home': STAGE_ORDER, 'book': BOOK_ORDER}
-# Pieces sold in the shop that the model also wears in a stage photo, beside the main one (product ids), shown only while
+# Pieces sold in the shop that the model also wears in a stage photo, keyed by photo so the links work across catalogs.
+# They are shown only while
 # on sale and in stock. Every photo's pieces were looked for in the shop and checked by eye (29/11/2026); the ones not
 # listed (bags, most shoes, skirts…) are not sold here. Look 5 at home: the cream trousers (590, named by the owner).
 # Lookbook: the rust-washed jeans with the striped polo, the blue sweatshirt with the white cargo pants, the velvet
 # pants with the velvet jacket, the studded fold-over boots with the brown teddy coat.
-STAGE_PIECES = {'sp354-1': (590,), 'sp40-1': (32,), 'sp200-1': (264,), 'sp24-1': (28,), 'sp235-1': (45,)}
+STAGE_PIECES = {'sp354-1': ('sp590-1',), 'sp40-1': ('sp32-1',), 'sp200-1': ('sp264-1',),
+                'sp24-1': ('sp28-1',), 'sp235-1': ('sp45-1',)}
 
 def shop_the_look(db, who=None, limit=8, stage=False, lineup='home'):
     """`stage`: only looks whose main piece has a cut-out model: the home page's line-up (`lineup='home'`) or the /phoi-do
     lookbook's (`'book'`). The cut-outs are chosen by hand, so on the stage any piece with one may lead a look (the cream
     puffer jacket too), in the line-up's order, and the look holds that piece and the owner's STAGE_PIECES (no CLIP
-    pairing). On the lookbook only its own photos stand; at home a cut-out not listed comes after the listed ones."""
+    pairing). Only photos in the requested line-up are shown."""
     catalog = active_products(db)
-    by_id = {p.id: p for p in catalog}
-    vectors = {} if stage else load_embeddings(db, catalog)
-    lead = (lambda p: category_group(p.category.name) in SLOTS and cutout_for(p.thumbnail)) if stage else \
-        (lambda p: category_group(p.category.name) in LOOK_ANCHORS)
-    anchors = [p for p in catalog if lead(p) and sum(v.stock for v in p.variants) and (who is None or audience(p) in (who, 'Unisex'))]
     if stage:
-        rank = {stem: i for i, stem in enumerate(LINEUPS[lineup])}
-        if lineup == 'book':
-            anchors = [p for p in anchors if Path(p.thumbnail).stem in rank]
-        order = sorted(anchors, key=lambda p: (rank.get(Path(p.thumbnail).stem, len(rank)), p.id))
+        by_photo = {}
+        for product in catalog:
+            if any(v.stock > 0 and not v.hidden for v in product.variants):
+                by_photo.setdefault(Path(product.thumbnail).stem, product)
+        order = [by_photo[stem] for stem in LINEUPS[lineup] if stem in by_photo and cutout_for(by_photo[stem].thumbnail)
+                 and (who is None or audience(by_photo[stem]) in (who, 'Unisex'))]
     else:
+        vectors = load_embeddings(db, catalog)
+        anchors = [p for p in catalog if category_group(p.category.name) in LOOK_ANCHORS and sum(v.stock for v in p.variants)
+                   and (who is None or audience(p) in (who, 'Unisex'))]
         # Round-robin over (audience, style) groups when every audience is shown, over styles otherwise.
         group = (lambda p: (audience(p) or '', p.style)) if who is None else (lambda p: p.style)
         by_group = {}
@@ -161,7 +163,7 @@ def shop_the_look(db, who=None, limit=8, stage=False, lineup='home'):
             # các sản phẩm khác không liên quan"). Looked at by eye the same day: of each photo's pieces (bag, shoes, hat,
             # skirt…) only the main one is sold in the shop, so the look is that piece, not pieces picked by CLIP, plus the
             # pieces the owner names in STAGE_PIECES.
-            extra = [by_id[i] for i in STAGE_PIECES.get(Path(anchor.thumbnail).stem, ()) if i in by_id and sum(v.stock for v in by_id[i].variants)]
+            extra = [by_photo[stem] for stem in STAGE_PIECES.get(Path(anchor.thumbnail).stem, ()) if stem in by_photo]
             items = [{**serialize_product(anchor), 'slot': 'Món chính'}] + [{**serialize_product(p), 'slot': 'Trong ảnh'} for p in extra]
             clip = False
         else:

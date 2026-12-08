@@ -9,6 +9,7 @@ const www = path.join(__dirname, '..', 'www');
 fs.mkdirSync(www, { recursive: true });
 const esc = s => s.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
+const renderHosted = new URL(url).hostname.endsWith('.onrender.com');
 const offline = `<!DOCTYPE html>
 <html lang="vi">
 <head>
@@ -36,12 +37,13 @@ const offline = `<!DOCTYPE html>
   <main>
     <p class="mark">HỲ.<i>MA</i></p>
     <h1>Chưa kết nối được cửa hàng</h1>
-    <p>App mở HỲ.MA từ máy chủ trên laptop tại <code>${esc(url)}</code>.</p>
+    ${renderHosted ? `<p>App kết nối đến <code>${esc(url)}</code>. Sau khi nghỉ, máy chủ có thể mất khoảng một phút để mở lại.</p>
+    <p>Kiểm tra kết nối Internet rồi bấm Thử lại.</p>` : `<p>App mở HỲ.MA từ máy chủ trên laptop tại <code>${esc(url)}</code>.</p>
     <ol>
       <li>Điện thoại và laptop dùng chung một mạng Wi-Fi.</li>
       <li>Trên laptop đã chạy <code>.\start.ps1 -Lan</code>.</li>
       <li>Địa chỉ trên đúng với địa chỉ LAN mà lệnh đó in ra.</li>
-    </ol>
+    </ol>`}
     <button type="button" onclick="location.replace(${esc(JSON.stringify(url + '/'))})">Thử lại</button>
   </main>
 </body>

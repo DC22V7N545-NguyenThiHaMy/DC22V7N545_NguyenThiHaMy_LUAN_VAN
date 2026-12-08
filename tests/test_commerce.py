@@ -418,7 +418,8 @@ def test_price_drop_and_restock_notify_favourites(client):
     kinds = {n['kind'] for n in client.get('/api/notifications').json()['items'] if n['product_id'] == 5}
     assert {'price_drop', 'back_in_stock'} <= kinds
 
-def test_review_photo_upload(user):
+def test_review_photo_upload(user, delivered_order):
+    delivered_order(3)
     assert user.post('/api/products/3/reviews', json={'rating': 5, 'comment': 'Chất vải mát, form đẹp.'}).status_code == 200
     buffer = io.BytesIO()
     Image.new('RGB', (40, 60), (200, 120, 90)).save(buffer, 'PNG')

@@ -68,14 +68,18 @@ const IMPORT_STATUS: Record<string, [string, string]> = { new: ['Sẽ thêm', 'c
 /** UI-42: check a product CSV row by row (nothing written), then add only the new, valid rows after a confirmation.
  *  Also opened from "Import CSV" on the products page (03/12/2026), which reloads its list through onAdded. */
 export function CsvImport({ onAdded }: { onAdded?: () => void } = {}) {
-  const { toast } = useApp();
+  const { toast, confirmAction } = useApp();
   const [file, setFile] = useState<File | null>(null);
   const [report, setReport] = useState<ImportReport | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   async function send(step: 'preview' | 'commit') {
     if (!file) return;
-    if (step === 'commit' && !window.confirm(`Thêm ${report?.new ?? 0} sản phẩm mới từ “${file.name}”? Các tên đã có sẽ được bỏ qua, không ghi đè.`)) return;
+    if (step === 'commit' && !(await confirmAction({
+      title: `Thêm ${report?.new ?? 0} sản phẩm mới?`,
+      description: `Nguồn nhập là “${file.name}”. Các tên sản phẩm đã có sẽ được bỏ qua.`,
+      confirmLabel: 'Thêm sản phẩm',
+    }))) return;
     const body = new FormData(); body.append('file', file);
     setBusy(true); setError('');
     try {

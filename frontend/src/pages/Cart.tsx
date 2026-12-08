@@ -1,19 +1,20 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { useLocation } from 'react-router';
-import { api, errorMessage } from '../api';
+import { api, ApiError, errorMessage } from '../api';
+import { cartWithItems, FREE_SHIPPING_FROM } from '../cartSelection';
 import { A, Breadcrumb, EmptyState, ErrorState, MonoTitle, LoadError, PageLoading, ProductGrid, SectionHeading, Skeletons } from '../components/common';
 import { useQuickView } from '../components/ProductDetail';
 import { Img } from '../components/Img';
 import { QuantityInput } from '../components/QuantityInput';
 import { useApp } from '../context';
-import { formatTime, money, orderCode, PAYMENT_LABEL, priceNow } from '../format';
+import { formatTime, money, num, orderCode, PAYMENT_LABEL, priceNow } from '../format';
 import { useAsync } from '../hooks/useAsync';
 import { usePending } from '../hooks/usePending';
 import { usePageReady } from '../hooks/usePageReady';
 import { Icon } from '../icons';
 import { PaymentLogo } from '../components/PaymentLogo';
 import { VietQRCard } from '../components/VietQR';
-import { EMPTY_CART, type Address, type AddressBook, type Cart, type Order, type PlacedOrder, type ProductPage, type ShippingZone, type User, type VoucherPreview } from '../types';
+import { EMPTY_CART, type Address, type AddressBook, type Cart, type Order, type PlacedOrder, type PointsSummary, type ProductPage, type ShippingZone, type User, type VoucherPreview } from '../types';
 import { addressLine } from '../addresses';
 import { orderStatusLabel } from '../orderStatuses';
 import { AuthPanel } from './Auth';
@@ -24,7 +25,7 @@ function shippingFee(cart: Cart, zone?: ShippingZone) {
 }
 const grandTotal = (cart: Cart, voucher: VoucherPreview | null, zone?: ShippingZone) => (voucher ? voucher.total : cart.total + shippingFee(cart, zone));
 
-function Summary({ cart, checkout = false, busy = false, voucher = null, zone }: { cart: Cart; checkout?: boolean; busy?: boolean; voucher?: VoucherPreview | null; zone?: ShippingZone }) {
+function Summary({ cart, checkout = false, busy = false, voucher = null, zone, pointsDiscount = 0 }: { cart: Cart; checkout?: boolean; busy?: boolean; voucher?: VoucherPreview | null; zone?: ShippingZone; pointsDiscount?: number }) {
   const shipping = shippingFee(cart, zone);
   const discount = voucher ? voucher.discount + voucher.shipping_discount : 0;
   return (
@@ -39,16 +40,24 @@ function Summary({ cart, checkout = false, busy = false, voucher = null, zone }:
         </ul>
       )}
       <div className="summary-line"><span>Tạm tính ({cart.count} sản phẩm)</span><span>{money(cart.total)}</span></div>
-      <div className="summary-line"><span>Phí vận chuyển{zone ? ` · ${zone.label}` : shipping ? ' (ước tính)' : ''}</span><span>{shipping ? money(shipping) : 'Miễn phí'}</span></div>
+      <div className="summary-line"><span>Phí vận chuyển{zone ? ` · ${zone.label}` : shipping ? ' (ước tính)' : ''}</span><span>{!cart.count ? '—' : shipping ? money(shipping) : 'Miễn phí'}</span></div>
       {/* At checkout the discount line is always there, 0đ until a code applies. */}
       {checkout && <div className={discount ? 'summary-line discount' : 'summary-line'}><span>Giảm giá{voucher ? ` · mã ${voucher.code}${voucher.shipping_discount && !voucher.discount ? ' (phí vận chuyển)' : ''}` : ''}</span><span>{discount ? `−${money(discount)}` : money(0)}</span></div>}
-      <div className="summary-line total"><span>Tổng cộng</span><span>{money(grandTotal(cart, voucher, zone))}</span></div>
+      {pointsDiscount > 0 && <div className="summary-line discount"><span>Giảm bằng điểm</span><span>−{money(pointsDiscount)}</span></div>}
+      <div className="summary-line total" aria-live="polite" aria-atomic="true"><span>Tổng cộng</span><span>{money(grandTotal(cart, voucher, zone) - pointsDiscount)}</span></div>
       {checkout ? (
         <>
           <p style={{ textAlign: 'left', marginBottom: 13 }}>Dự án học thuật: giao hàng mô phỏng. Chuyển khoản VietQR / payOS là giao dịch thật vào tài khoản đã cấu hình.</p>
           <button type="submit" form="checkout-form" className="button primary wide" disabled={busy} aria-busy={busy || undefined}>{busy ? 'Đang đặt hàng…' : <>Đặt hàng <Icon name="arrow" /></>}</button>
         </>
-      ) : <A href="/thanh-toan" className="button primary wide">Tiến hành đặt hàng <Icon name="arrow" /></A>}
+      ) : cart.count && !busy ? (
+        <A href={`/thanh-toan?chon=${cart.items.map(item => item.variant_id).join(',')}`} className="button primary wide">Tiến hành đặt hàng <Icon name="arrow" /></A>
+      ) : (
+        <>
+          <button type="button" className="button primary wide" disabled>Tiến hành đặt hàng <Icon name="arrow" /></button>
+          {!cart.count && <p>Chọn sản phẩm để tiếp tục đặt hàng.</p>}
+        </>
+      )}
       {/* What the shop really offers, instead of "Thông tin của bạn được bảo vệ." (unslop, 01/12/2026). */}
       <p className="summary-assurance"><Icon name="shield" /> COD, VietQR hoặc payOS · đổi trả trong 30 ngày</p>
     </aside>
@@ -131,6 +140,7 @@ function OrderConfirmation({ orderId, placed }: { orderId: number; placed: Place
     return <section className="container page-space"><h1 className="visually-hidden">Xác nhận đơn hàng</h1><EmptyState title="Không tìm thấy đơn hàng này" description="Đơn không thuộc tài khoản đang đăng nhập. Các đơn của bạn nằm trong mục Đơn hàng." button="Xem đơn hàng của tôi" href="/don-hang" icon="box" /></section>;
   }
   const subtotal = order.items.reduce((sum, i) => sum + i.unit_price * i.quantity, 0);
+  const voucherDiscount = (order.discount ?? 0) - (order.points_discount ?? 0);
   const method = order.payment_method || 'cod';
   const paid = order.payment_status === 'Đã thanh toán';
   const cancelled = order.status === 'Đã hủy';
@@ -179,7 +189,8 @@ function OrderConfirmation({ orderId, placed }: { orderId: number; placed: Place
           </ul>
           <div className="summary-line"><span>Tạm tính</span><span>{money(subtotal)}</span></div>
           <div className="summary-line"><span>Phí vận chuyển</span><span>{order.shipping ? money(order.shipping) : 'Miễn phí'}</span></div>
-          <div className={order.discount ? 'summary-line discount' : 'summary-line'}><span>Giảm giá{order.voucher_code ? ` · mã ${order.voucher_code}` : ''}</span><span>{order.discount ? `−${money(order.discount)}` : money(0)}</span></div>
+          <div className={voucherDiscount ? 'summary-line discount' : 'summary-line'}><span>Giảm giá{order.voucher_code ? ` · mã ${order.voucher_code}` : ''}</span><span>{voucherDiscount ? `−${money(voucherDiscount)}` : money(0)}</span></div>
+          {!!order.points_discount && <div className="summary-line discount"><span>Đã dùng {num(order.points_used ?? 0)} điểm</span><span>−{money(order.points_discount)}</span></div>}
           <div className="summary-line total"><span>Tổng cộng</span><span>{money(order.total)}</span></div>
           <A className="button primary wide" href={`/don-hang#don-${order.id}`}>Theo dõi đơn hàng <Icon name="box" /></A>
           <A className="button outline wide" href="/san-pham">Tiếp tục khám phá <Icon name="arrow" /></A>
@@ -205,13 +216,20 @@ function CartStarterPicks() {
 }
 
 export function CartPage() {
-  const { user, setCart, toast } = useApp();
+  const { user, setCart, toast, confirmAction, excludedCartVariants, setCartVariantsSelected } = useApp();
   const { data: cart, error, mutate, reload } = useAsync(() => (user ? api<Cart>('/cart') : Promise.resolve(EMPTY_CART)), [user?.id]);
   usePageReady(!!cart, '/gio-hang');
   useEffect(() => { if (cart && user) setCart(cart); }, [cart, user, setCart]);
 
-  const [busyLine, setBusyLine] = useState<number | null>(null);
-  async function change(line: number, run: () => Promise<Cart>, message?: string) {
+  const selected = cart ? cartWithItems(cart, cart.items.filter(item => !excludedCartVariants.has(item.variant_id))) : EMPTY_CART;
+  const selectAll = useRef<HTMLInputElement>(null);
+  const allSelected = !!cart?.items.length && selected.items.length === cart.items.length;
+  useEffect(() => {
+    if (selectAll.current) selectAll.current.indeterminate = selected.items.length > 0 && !allSelected;
+  }, [allSelected, selected.items.length]);
+
+  const [busyLine, setBusyLine] = useState<number | 'selection' | null>(null);
+  async function change(line: number | 'selection', run: () => Promise<Cart>, message?: string) {
     if (busyLine !== null) return;
     setBusyLine(line);
     try {
@@ -228,6 +246,20 @@ export function CartPage() {
     }
   }
 
+  async function removeSelected() {
+    if (busyLine !== null || !selected.count) return;
+    const confirmed = await confirmAction({
+      title: allSelected ? 'Xóa tất cả sản phẩm?' : 'Xóa sản phẩm đã chọn?',
+      description: `${selected.count} sản phẩm sẽ được xóa khỏi giỏ hàng.`,
+      confirmLabel: allSelected ? 'Xóa tất cả' : 'Xóa đã chọn',
+      danger: true,
+    });
+    if (!confirmed) return;
+    const variantIds = selected.items.map(item => item.variant_id);
+    void change('selection', () => api<Cart>('/cart/remove-selected', { method: 'POST', body: { variant_ids: variantIds } }),
+      `Đã xóa ${selected.count} sản phẩm khỏi giỏ hàng.`);
+  }
+
   if (error) return <ErrorState error={error} onRetry={reload} />;
   if (!cart) return <PageLoading label="Đang tải giỏ hàng…" />;
   const c = cart;
@@ -235,12 +267,28 @@ export function CartPage() {
     <section className="container page-space">
       <Breadcrumb label="Giỏ hàng" />
       <CheckoutHead label="Trước khi đặt hàng" title="Giỏ hàng của bạn" mono
-        note={c.count ? `${new Set(c.items.map(i => i.product.id)).size} thiết kế · ${c.count} sản phẩm · tạm tính ${money(c.total)}` : 'Chưa có thiết kế nào trong giỏ'} />
+        note={c.count ? `${new Set(c.items.map(i => i.product.id)).size} thiết kế · ${c.count} sản phẩm trong giỏ` : 'Chưa có thiết kế nào trong giỏ'} />
       {c.items.length ? (
         <CheckoutFrame step={1} layout="cart-layout">
           <div>
+            <div className="cart-selection-actions">
+              <label className="cart-select-all">
+                <input ref={selectAll} type="checkbox" checked={allSelected} disabled={busyLine === 'selection'}
+                  onChange={event => setCartVariantsSelected(c.items.map(item => item.variant_id), event.target.checked)} />
+                Chọn tất cả
+              </label>
+              <button type="button" className="button outline small" disabled={busyLine !== null || !selected.count}
+                aria-busy={busyLine === 'selection' || undefined} onClick={removeSelected}>
+                {busyLine === 'selection' ? 'Đang xóa…' : 'Xóa đã chọn'}
+              </button>
+            </div>
             {c.items.map(item => (
-              <article key={item.id} className="cart-item">
+              <article key={item.id} className="cart-item cart-item-selectable">
+                <label className="cart-item-select">
+                  <input type="checkbox" aria-label={`Chọn ${item.product.name}, ${item.product.color}, kích thước ${item.size}`}
+                    checked={!excludedCartVariants.has(item.variant_id)} disabled={busyLine === 'selection'}
+                    onChange={event => setCartVariantsSelected([item.variant_id], event.target.checked)} />
+                </label>
                 <Img src={item.product.thumbnail} alt={item.product.name} sizes="120px" />
                 <div>
                   <h3><A href={`/san-pham/${item.product.id}`}>{item.product.name}</A></h3>
@@ -262,11 +310,13 @@ export function CartPage() {
                 </div>
               </article>
             ))}
-            <p className="cart-shipping-note"><Icon name="truck" />{c.shipping ? `Thêm ${money(999000 - c.total)} để được miễn phí vận chuyển. Phí từ 20.000đ (TP.HCM) đến 40.000đ (miền Bắc), chọn tỉnh ở bước đặt hàng.` : 'Đơn hàng của bạn được miễn phí vận chuyển'}</p>
-            <div className="shipping-progress"><span style={{ width: `${Math.min(c.total / 999000 * 100, 100)}%` }} /></div>
+            {selected.count > 0 && <>
+              <p className="cart-shipping-note"><Icon name="truck" />{selected.shipping ? `Thêm ${money(FREE_SHIPPING_FROM - selected.total)} để được miễn phí vận chuyển. Phí từ 20.000đ (TP.HCM) đến 40.000đ (miền Bắc), chọn tỉnh ở bước đặt hàng.` : 'Đơn hàng của bạn được miễn phí vận chuyển'}</p>
+              <div className="shipping-progress"><span style={{ width: `${Math.min(selected.total / FREE_SHIPPING_FROM * 100, 100)}%` }} /></div>
+            </>}
             <A className="underlined" href="/san-pham" style={{ marginTop: 24 }}>Tiếp tục khám phá →</A>
           </div>
-          <Summary cart={c} />
+          <Summary cart={selected} busy={busyLine !== null} />
         </CheckoutFrame>
       ) : (
         <>
@@ -285,22 +335,28 @@ export function CartPage() {
 export function CheckoutPage() {
   const { user, go } = useApp();
   const { search } = useLocation();
-  const confirmId = Number(new URLSearchParams(search).get('don')) || 0;
+  const params = new URLSearchParams(search);
+  const confirmId = Number(params.get('don')) || 0;
+  const selection = params.get('chon');
   const [placed, setPlaced] = useState<PlacedOrder | null>(null);
   usePageReady(!user, '/thanh-toan');
 
   if (!user) return <AuthPanel />;
   if (confirmId) return <OrderConfirmation key={`${user.id}-${confirmId}`} orderId={confirmId} placed={placed?.id === confirmId ? placed : null} />;
-  return <CheckoutForm key={user.id} user={user} onPlaced={order => {
+  return <CheckoutForm key={`${user.id}:${selection}`} user={user} selection={selection} onPlaced={order => {
     setPlaced(order);
     go(`/thanh-toan?don=${order.id}`, { replace: true });
   }} />;
 }
 
-function CheckoutForm({ user, onPlaced }: { user: User; onPlaced: (order: PlacedOrder) => void }) {
+function CheckoutForm({ user, selection, onPlaced }: { user: User; selection: string | null; onPlaced: (order: PlacedOrder) => void }) {
   const { setCart, toast, providers } = useApp();
-  const { data: cart, error, reload } = useAsync(() => api<Cart>('/cart'), []);
+  const { data: fullCart, error, reload } = useAsync(() => api<Cart>('/cart'), []);
+  const requested = selection === null ? null : new Set(selection.split(','));
+  const cart = fullCart && (requested ? cartWithItems(fullCart, fullCart.items.filter(item => requested.has(String(item.variant_id)))) : fullCart);
+  const variantIds = cart?.items.map(item => item.variant_id) ?? [];
   const { data: shipping, error: shippingError, reload: reloadShipping } = useAsync(() => api<{ free_from: number; zones: ShippingZone[] }>('/shipping/zones'), []);
+  const { data: points, error: pointsError, reload: reloadPoints } = useAsync(() => api<PointsSummary>('/points'), []);
   // Set the moment the order is sent and never cleared on success: a second submit (double click, Enter twice) is ignored.
   const placing = useRef(false);
   const [formError, setFormError] = useState('');
@@ -309,6 +365,8 @@ function CheckoutForm({ user, onPlaced }: { user: User; onPlaced: (order: Placed
   const [code, setCode] = useState('');
   const [voucherError, setVoucherError] = useState('');
   const [province, setProvince] = useState('');
+  const [paymentMethod, setPaymentMethod] = useState('cod');
+  const [pointsInput, setPointsInput] = useState('');
   const zone = shipping?.zones.find(z => z.provinces.includes(province));
   // Address book (plan 2026-12-03-account-addresses-returns-points, part A): the default address is filled in. If the
   // book cannot be read the form simply starts empty, as before.
@@ -344,7 +402,11 @@ function CheckoutForm({ user, onPlaced }: { user: User; onPlaced: (order: Placed
     setVoucherError('');
     if (!text.trim()) { setVoucher(null); return; }
     try {
-      setVoucher(await api<VoucherPreview>(`/cart/voucher?code=${encodeURIComponent(text.trim())}&province=${encodeURIComponent(province)}`));
+      const query = new URLSearchParams({ code: text.trim(), province });
+      if (requested) {
+        for (const id of variantIds) query.append('variant_ids', String(id));
+      }
+      setVoucher(await api<VoucherPreview>(`/cart/voucher?${query}`));
     } catch (err) {
       setVoucher(null);
       setVoucherError(errorMessage(err));
@@ -353,13 +415,24 @@ function CheckoutForm({ user, onPlaced }: { user: User; onPlaced: (order: Placed
   // The shipping fee depends on the province, so an applied code is priced again when it changes.
   useEffect(() => { if (voucher) void applyVoucher(voucher.code); }, [province]); // eslint-disable-line react-hooks/exhaustive-deps
   usePageReady(!!cart, '/thanh-toan');
-  useEffect(() => { if (cart) setCart(cart); }, [cart, setCart]);
+  useEffect(() => { if (fullCart) setCart(fullCart); }, [fullCart, setCart]);
 
   if (error) return <ErrorState error={error} onRetry={reload} />;
   if (!cart) return <PageLoading label="Đang tải đơn hàng của bạn…" />;
+  if (requested && cart.items.length !== requested.size) {
+    return <section className="container page-space"><h1 className="visually-hidden">Thanh toán</h1><EmptyState
+      title="Sản phẩm đã chọn không còn trong giỏ" description="Vui lòng quay lại giỏ hàng để chọn lại." href="/gio-hang" button="Về giỏ hàng" /></section>;
+  }
   if (!cart.items.length) {
     return <section className="container page-space"><h1 className="visually-hidden">Thanh toán</h1><EmptyState title="Giỏ hàng đang trống" description="Hãy chọn một thiết kế trước khi đặt hàng." /></section>;
   }
+
+  const rate = pointsError ? 0 : points?.redeem_rate ?? 0;
+  const beforePoints = grandTotal(cart, voucher, zone);
+  const maxDiscount = Math.min(cart.total - (voucher?.discount ?? 0), beforePoints - (paymentMethod === 'cod' ? 0 : 1));
+  const maxPoints = rate > 0 ? Math.max(0, Math.min(points?.balance ?? 0, Math.floor(maxDiscount / rate))) : 0;
+  const pointsToUse = maxPoints > 0 ? Number(pointsInput) : 0;
+  const pointsDiscount = Math.max(0, Math.min(pointsToUse, maxPoints)) * rate;
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -369,16 +442,24 @@ function CheckoutForm({ user, onPlaced }: { user: User; onPlaced: (order: Placed
     setFormError('');
     setBusy(true);
     try {
-      const order = await api<PlacedOrder>('/orders', { method: 'POST', body: { ...values, save_address: values.save_address === 'on', voucher_code: voucher?.code || '' } });
-      setCart(EMPTY_CART);
+      const order = await api<PlacedOrder>(requested ? '/orders/selected' : '/orders', { method: 'POST', body: {
+        ...values, save_address: values.save_address === 'on', voucher_code: voucher?.code || '', points_to_use: pointsToUse,
+        ...(requested && { variant_ids: variantIds }),
+      } });
+      const ordered = new Set(variantIds);
+      setCart(current => requested ? cartWithItems(current, current.items.filter(item => !ordered.has(item.variant_id))) : EMPTY_CART);
       if (order.address_saved) toast('Đã lưu địa chỉ vào sổ địa chỉ.');
       onPlaced(order);
     } catch (err) {
       // Failed: nothing was ordered (the server rolls back), the form keeps what was typed and can be sent again.
       placing.current = false;
       setBusy(false);
-      setFormError(errorMessage(err));
-      toast(errorMessage(err), true);
+      const message = requested && err instanceof ApiError && (err.status === 404 || err.status === 405)
+        ? 'Máy chủ chưa hỗ trợ đặt các sản phẩm đã chọn. Vui lòng khởi động lại máy chủ và thử lại.'
+        : errorMessage(err);
+      setFormError(message);
+      toast(message, true);
+      if (pointsToUse) reloadPoints();
     }
   }
 
@@ -416,7 +497,7 @@ function CheckoutForm({ user, onPlaced }: { user: User; onPlaced: (order: Placed
               {shipping?.zones.map(z => <optgroup key={z.key} label={`${z.label} · ${money(z.fee)} · ${z.days}`}>{z.provinces.map(p => <option key={p}>{p}</option>)}</optgroup>)}
             </select>
             {shippingError && <LoadError what="bảng phí giao hàng theo tỉnh" error={shippingError} onRetry={reloadShipping} />}
-            {zone && <span className="form-hint">Giao trong {zone.days} · phí {cart.total >= (shipping?.free_from ?? 999000) ? 'miễn phí (đơn từ 999.000đ)' : money(zone.fee)}</span>}
+            {zone && <span className="form-hint">Giao trong {zone.days} · phí {cart.total >= (shipping?.free_from ?? FREE_SHIPPING_FROM) ? 'miễn phí (đơn từ 999.000đ)' : money(zone.fee)}</span>}
           </div>
           <div className="field"><label htmlFor="checkout-address">Địa chỉ nhận hàng</label><textarea id="checkout-address" name="address" value={where.address} onChange={event => typed('address', event.target.value)} placeholder="Số nhà, đường, phường/xã" required minLength={10} maxLength={500} autoComplete="street-address" /></div>
           {book && choice === 'new' && (book.addresses.length < book.limit
@@ -426,14 +507,14 @@ function CheckoutForm({ user, onPlaced }: { user: User; onPlaced: (order: Placed
           <section className="checkout-card" aria-labelledby="checkout-payment-title">
           <h2 className="checkout-section-title" id="checkout-payment-title">Phương thức thanh toán</h2>
           <div className="payment-options">
-            <label className="payment-option"><input type="radio" name="payment_method" value="cod" defaultChecked /><PaymentLogo method="cod" /><span><b>Thanh toán khi nhận hàng (COD)</b></span></label>
+            <label className="payment-option"><input type="radio" name="payment_method" value="cod" checked={paymentMethod === 'cod'} onChange={() => setPaymentMethod('cod')} /><PaymentLogo method="cod" /><span><b>Thanh toán khi nhận hàng (COD)</b></span></label>
             <label className={`payment-option ${providers.vietqr ? '' : 'disabled'}`.trim()}>
-              <input type="radio" name="payment_method" value="vietqr" disabled={!providers.vietqr} />
+              <input type="radio" name="payment_method" value="vietqr" checked={paymentMethod === 'vietqr'} onChange={() => setPaymentMethod('vietqr')} disabled={!providers.vietqr} />
               <PaymentLogo method="vietqr" />
               <span><b>Chuyển khoản VietQR</b>{!providers.vietqr && <small>Chưa cấu hình</small>}</span>
             </label>
             <label className={`payment-option ${providers.payos ? '' : 'disabled'}`.trim()}>
-              <input type="radio" name="payment_method" value="payos" disabled={!providers.payos} />
+              <input type="radio" name="payment_method" value="payos" checked={paymentMethod === 'payos'} onChange={() => setPaymentMethod('payos')} disabled={!providers.payos} />
               <PaymentLogo method="payos" />
               <span><b>payOS (QR ngân hàng)</b>{!providers.payos && <small>Chưa cấu hình</small>}</span>
             </label>
@@ -450,13 +531,25 @@ function CheckoutForm({ user, onPlaced }: { user: User; onPlaced: (order: Placed
           {voucher && <p className="voucher-ok"><Icon name="check" /> {voucher.description}</p>}
           {voucherError && <p className="form-error" role="alert">{voucherError}</p>}
           </section>
+          {(points || pointsError) && <section className="checkout-card" aria-labelledby="checkout-points-title">
+            <h2 className="checkout-section-title" id="checkout-points-title">Điểm thưởng</h2>
+            {pointsError ? <LoadError what="điểm thưởng" error={pointsError} onRetry={reloadPoints} /> : points && <>
+              <p className="form-hint" id="checkout-points-hint">Số dư {num(points.balance)} điểm · 1 điểm = {money(rate)}. {maxPoints > 0
+                ? `Đơn này dùng tối đa ${num(maxPoints)} điểm vào tiền hàng.`
+                : 'Đơn này chưa có điểm có thể áp dụng.'}</p>
+              {maxPoints > 0 && <div className="field"><label htmlFor="checkout-points">Số điểm muốn dùng</label>
+                <input id="checkout-points" type="number" inputMode="numeric" min={0} max={maxPoints} step={1} placeholder="0"
+                  aria-describedby="checkout-points-hint" value={pointsInput} onChange={event => setPointsInput(event.target.value)} />
+              </div>}
+            </>}
+          </section>}
           <div className="form-error">{formError}</div>
         </form>
-        <Summary cart={cart} checkout busy={busy} voucher={voucher} zone={zone} />
+        <Summary cart={cart} checkout busy={busy} voucher={voucher} zone={zone} pointsDiscount={pointsDiscount} />
       </CheckoutFrame>
       {/* Phones: the total and the order button stay in reach while the form scrolls. */}
       <div className="checkout-mobile-bar">
-        <span>Tổng cộng<b>{money(grandTotal(cart, voucher, zone))}</b></span>
+        <span>Tổng cộng<b>{money(beforePoints - pointsDiscount)}</b></span>
         <button type="submit" form="checkout-form" className="button primary" disabled={busy} aria-busy={busy || undefined}>{busy ? 'Đang đặt…' : <>Đặt hàng <Icon name="arrow" /></>}</button>
       </div>
     </section>

@@ -1,11 +1,12 @@
 import { useMemo, useState, type CSSProperties } from 'react';
 import { api } from '../api';
 import { useApp } from '../context';
-import { categoryGroup, money, motionAllowed, priceNow } from '../format';
+import { categoryGroup, money, motionAllowed, priceNow, seasonLabel } from '../format';
 import { useAsync } from '../hooks/useAsync';
 import { usePhone } from '../hooks/usePhone';
 import type { Product, ProductPage } from '../types';
 import { A } from './common';
+import { Img } from './Img';
 
 /**
  * "Tất cả áo" opens on a table of instant photos (owner's sample, 28/11/2026): the newest designs printed as polaroids in
@@ -75,6 +76,48 @@ const PHONE_WORDS: Word[] = [
   { x: 8, y: 2, r: -6, size: 'm', text: () => 'vừa về' },
 ];
 
+const SEASON_FRAMES: (Omit<Slot, 'pic'> & { season: string; image: string })[] = [
+  { season: 'Xuân', image: 'journal-mood-feminine', x: 4, y: 17, w: 22, r: -10, shape: 'tall' },
+  { season: 'Hạ', image: 'journal-mood-linen', x: 23, y: 39, w: 19, r: 7, shape: 'square', dark: true },
+  { season: 'Thu', image: 'hero-rail-bordeaux', x: 40, y: 10, w: 21, r: -7, shape: 'tall' },
+  { season: 'Đông', image: 'auth-winter', x: 60, y: 31, w: 22, r: 9, shape: 'tall', dark: true },
+  { season: 'Quanh năm', image: 'editorial-mood-blazer', x: 80, y: 14, w: 16, r: -7, shape: 'square' },
+];
+
+const frameStyle = ({ x, y, w, r }: Omit<Slot, 'pic'>, index: number) => ({
+  '--x': x + '%', '--y': y + '%', '--w': w + '%', '--r': r + 'deg', '--i': index,
+} as CSSProperties);
+
+const scrollToCatalog = () => document.getElementById('catalog-results')?.scrollIntoView({
+  behavior: motionAllowed() ? 'smooth' : 'auto', block: 'start',
+});
+
+export function SeasonPolaroidBoard({ search }: { search: string }) {
+  return (
+    <section className="polaroid-board season-polaroid-board" aria-label="Khám phá tủ đồ theo mùa">
+      <div className="polaroid-table">
+        <span className="polaroid-word is-m">Chọn một mùa</span>
+        {SEASON_FRAMES.map((frame, i) => {
+          const params = new URLSearchParams(search);
+          params.set('season', frame.season);
+          params.delete('page');
+          return (
+            <A key={frame.season} href={`/san-pham?${params}`} className={`polaroid is-${frame.shape}${frame.dark ? ' is-dark' : ''}`} style={frameStyle(frame, i)}>
+              <span className="polaroid-photo">
+                <Img src={`/static/images/${frame.image}.jpg`} alt="" sizes="(max-width: 700px) 44vw, 22vw" loading="lazy" decoding="async" />
+              </span>
+              <span className="polaroid-caption">{seasonLabel(frame.season)}</span>
+            </A>
+          );
+        })}
+      </div>
+      <div className="polaroid-meta is-foot">
+        <button type="button" onClick={scrollToCatalog}>Xem tất cả sản phẩm</button>
+      </div>
+    </section>
+  );
+}
+
 const photo = (p: Product, pic: Slot['pic']) => {
   const list = p.images?.length ? p.images : [p.thumbnail];
   return pic === 'second' ? list[1] ?? list[0] : pic === 'last' ? list[list.length - 1] : p.thumbnail;
@@ -104,8 +147,6 @@ export function PolaroidBoard({ group = '', category }: { group?: string; catego
   const copy = category ? CATEGORY_COPY[category.name] : COPY[group];
   const kinds = new Set(group.split(','));
   const numbers: Numbers = { total: data.total, kinds: categories.filter(c => kinds.has(categoryGroup(c.name) ?? '') && c.count !== 0).length };
-  const toGrid = () => document.getElementById('catalog-results')?.scrollIntoView({ behavior: motionAllowed() ? 'smooth' : 'auto', block: 'start' });
-
   return (
     <section className="polaroid-board" aria-label={`Những thiết kế ${copy.noun} mới nhất, bày như ảnh chụp lấy liền`}>
       <div className="polaroid-meta" aria-hidden="true">
@@ -118,9 +159,8 @@ export function PolaroidBoard({ group = '', category }: { group?: string; catego
         ))}
         {hand.map((p, i) => {
           const slot = slots[i];
-          const style = { '--x': slot.x + '%', '--y': slot.y + '%', '--w': slot.w + '%', '--r': slot.r + 'deg', '--i': i } as CSSProperties;
           return (
-            <A key={p.id} href={`/san-pham/${p.id}`} className={`polaroid is-${slot.shape}${slot.dark ? ' is-dark' : ''}`} style={style}
+            <A key={p.id} href={`/san-pham/${p.id}`} className={`polaroid is-${slot.shape}${slot.dark ? ' is-dark' : ''}`} style={frameStyle(slot, i)}
               aria-label={`${p.name}, ${money(priceNow(p))}`}>
               <span className="polaroid-photo"><img src={photo(p, slot.pic)} alt="" loading="lazy" decoding="async" /></span>
               {/* The product's Vietnamese name (01/12/2026: the names no longer carry an English half); a long one ends in "…". */}
@@ -130,7 +170,7 @@ export function PolaroidBoard({ group = '', category }: { group?: string; catego
         })}
       </div>
       <div className="polaroid-meta is-foot">
-        <button type="button" onClick={toGrid}>xem hết</button>
+        <button type="button" onClick={scrollToCatalog}>xem hết</button>
         <span aria-hidden="true">{hand.length} / {data.total}</span>
         <button type="button" onClick={() => setRound(r => r + 1)}>xáo ảnh khác</button>
       </div>

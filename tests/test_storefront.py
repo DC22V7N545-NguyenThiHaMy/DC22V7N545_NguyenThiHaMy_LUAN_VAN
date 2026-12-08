@@ -4,6 +4,7 @@ from sqlalchemy import select, func
 from app.database import SessionLocal
 from app.models import Product, ProductVariant, Review, Interaction, Order
 from app.services.demo_data import expand_demo
+from app.services.reviews import delivered_purchase
 
 def test_storefront_counts_and_style_filters(client):
     summary=client.get('/api/storefront').json()
@@ -84,12 +85,18 @@ def test_expansion_preserves_existing_stock_and_is_idempotent():
         assert counts==[db.scalar(select(func.count()).select_from(model)) for model in [Product,Review,Interaction,Order]]
         thumbnails=list(db.scalars(select(Product.thumbnail).where(Product.thumbnail.like('%/catalog-%'))))
         assert len(thumbnails)==len(set(thumbnails))==240
-        assert db.scalar(select(func.count(Review.id)).where(Review.simulated.is_(True)))>=250
+        assert result['reviews'] > 0
+        count = db.scalar(select(func.count(Review.id)).where(Review.simulated.is_(True),
+                                                            delivered_purchase(Review.user_id, Review.product_id)))
+        assert count >= result['reviews']
 
 def test_sample_reviews_are_marked_in_api(client):
-    reviews=client.get('/api/products/1/reviews').json()
-    assert reviews and any(r['simulated'] for r in reviews)
-    product=client.get('/api/products/1').json()
+    with SessionLocal() as db:
+        sample = db.scalar(select(Review).where(Review.simulated.is_(True), Review.status == 'published',
+                                                delivered_purchase(Review.user_id, Review.product_id)).order_by(Review.id))
+    reviews=client.get(f'/api/products/{sample.product_id}/reviews').json()
+    assert reviews and any(r['simulated'] and not r['verified_purchase'] for r in reviews)
+    product=client.get(f'/api/products/{sample.product_id}').json()
     assert product['simulated_review_count']>=1
 
 def test_search_ignores_accents_and_capitals(client):

@@ -27,9 +27,7 @@ CATALOG = [
     ('Áo bomber Terra', 'jacket-casual.jpg', 1090000, 'Áo khoác', 'Unisex', 'Nâu', 'Cotton', 'Tối giản', 'A terracotta brown bomber jacket on a wooden hanger'),
 ]
 
-def seed(db):
-    if db.scalar(select(User.id).limit(1)):
-        return {'status': 'already_seeded'}
+def _seed_catalog(db):
     categories = {}
     for name in dict.fromkeys(row[3] for row in CATALOG):
         item = Category(name=name, description=f'Tuyển chọn {name.lower()} cho phong cách của bạn.')
@@ -48,15 +46,25 @@ def seed(db):
         product.variants = [ProductVariant(size=size, color=color, stock=15 + i % 10) for size in sizes]
         product.images = [ProductImage(image_path=product.thumbnail, is_primary=True)]
         db.add(product); db.flush(); products.append(product)
+    return products
+
+
+def seed(db, *, demo_login=True, use_existing_catalog=False):
+    if db.scalar(select(User.id).limit(1)):
+        return {'status': 'already_seeded'}
+    products = (list(db.scalars(select(Product).where(Product.active.is_(True)).order_by(Product.id)))
+                if use_existing_catalog else _seed_catalog(db))
     # These public passwords are exclusively local sample accounts, never runtime secrets.
-    password = hasher.hash('Hyma@12345')
-    admin = User(full_name='Quản trị HỲ.MA', email='admin@hyma.vn', password_hash=password, role='admin', simulated=True)
-    demo = User(full_name='Myy Nguyễn', email='myy@hyma.vn', password_hash=password, preferences=json.dumps({'gender': 'Nữ', 'style': 'Nữ tính', 'budget': 2000000}), simulated=True)
+    password = hasher.hash('Hyma@12345') if demo_login else ''
+    domain = 'hyma.vn' if demo_login else 'hyma.invalid'
+    admin = User(full_name='Quản trị HỲ.MA', email=f'admin@{domain}', password_hash=password, role='admin', simulated=True)
+    demo = User(full_name='Myy Nguyễn' if demo_login else 'Khách minh họa', email=f'myy@{domain}', password_hash=password,
+                preferences=json.dumps({'gender': 'Nữ', 'style': 'Nữ tính', 'budget': 2000000}), simulated=True)
     db.add_all([admin, demo]); db.flush()
     users = [demo]
     for i in range(50):
         style = ['Nữ tính', 'Thanh lịch', 'Năng động', 'Tối giản'][i % 4]
-        user = User(full_name=f'Khách mô phỏng {i+1:02}', email=f'demo{i+1:02}@hyma.vn', password_hash=password, simulated=True,
+        user = User(full_name=f'Khách mô phỏng {i+1:02}', email=f'demo{i+1:02}@{domain}', password_hash=password, simulated=True,
                     preferences=json.dumps({'style': style, 'gender': 'Nam' if i % 5 == 0 else 'Nữ'}))
         db.add(user); db.flush(); users.append(user)
     rng = random.Random(2026)
@@ -68,7 +76,7 @@ def seed(db):
             kind = rng.choices(['view', 'favorite', 'cart', 'purchase'], weights=[6, 3, 2, 1], k=1)[0]
             db.add(Interaction(user_id=user.id, product_id=p.id, interaction_type=kind, interaction_weight={'view': 1, 'favorite': 3, 'cart': 4, 'purchase': 5}[kind],
                                simulated=True, source='seed', created_at=now() - timedelta(days=30 - j, minutes=index * 3 + j)))
-    for p in [products[1], products[2]]:
+    for p in products[1:3]:
         db.add(Favorite(user_id=demo.id, product_id=p.id))
     # Last, after every random draw: the starting stock as simulated "Tồn đầu kỳ" goods-in slips (revision 0014 does the same).
     from app.services.inventory import create_opening_receipts

@@ -63,7 +63,8 @@ def test_stock_movements_list_slips_sales_and_cancellations(client):
     assert [r['at'] for r in result['rows']] == sorted((r['at'] for r in result['rows']), reverse=True)
     assert client.get('/api/admin/stock-movements', params={'start': today, 'end': '2020-01-01'}).status_code == 422
 
-def test_admin_lists_and_deletes_reviews_with_their_photo(client):
+def test_admin_lists_and_deletes_reviews_with_their_photo(client, delivered_order):
+    delivered_order(5)
     login(client, 'myy@hyma.vn')
     assert client.post('/api/products/5/reviews', json={'rating': 2, 'comment': 'Vải hơi mỏng so với mô tả.'}).status_code == 200
     buffer = io.BytesIO()

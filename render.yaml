@@ -1,0 +1,22 @@
+services:
+  - type: web
+    name: hyma-demo
+    runtime: python
+    plan: free
+    region: singapore
+    autoDeployTrigger: 'off'
+    healthCheckPath: /health
+    buildCommand: >-
+      python -m pip install -r requirements-render.txt
+      && python scripts/prepare_render_catalog.py
+      && (cd frontend && npm ci --no-audit --no-fund && npm run build)
+    startCommand: python scripts/run_render_demo.py
+    envVars:
+      - key: PYTHON_VERSION
+        value: '3.13.5'
+      - key: PYTHONUNBUFFERED
+        value: '1'
+      - key: OPENBLAS_NUM_THREADS
+        value: '1'
+      - key: OMP_NUM_THREADS
+        value: '1'

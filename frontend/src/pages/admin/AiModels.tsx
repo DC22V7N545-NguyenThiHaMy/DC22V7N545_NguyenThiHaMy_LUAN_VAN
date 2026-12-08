@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { api, errorMessage } from '../../api';
 import { A, ErrorState, LoadError, SectionLoading } from '../../components/common';
 import { useApp } from '../../context';
+import type { ConfirmationOptions } from '../../components/ConfirmationDialog';
 import { decimal as dec, formatDate, num, percent } from '../../format';
 import { useAsync } from '../../hooks/useAsync';
 import { usePending } from '../../hooks/usePending';
@@ -22,7 +23,7 @@ const greek = (letter: string) => <span className="keep-case">{letter}</span>;
  * task history. Extensions (Markov, TF-IDF, ALS / EASE / RP3β, session, outfit) live under "Nâng cao".
  */
 export function AiSection() {
-  const { toast } = useApp();
+  const { toast, confirmAction } = useApp();
   const { data: a, error, reload } = useSection('ai', () => api<AIStatus>('/admin/ai/status'));
   const { data: log, error: logError, reload: reloadLog } = useAsync(() => api<AuditEntry[]>('/admin/audit?area=hybrid,model,job'), []);
   // The image share of the CLIP vector is a setting under "Nâng cao"; read it so zone 1 never shows a stale 60 / 40.
@@ -41,8 +42,8 @@ export function AiSection() {
   const changes = (log || []).filter(e => e.area !== 'job');
   const reverted = new Set(changes.map(e => e.reverts).filter(Boolean));
 
-  async function startTask(kind: string, question: string) {
-    if (!window.confirm(question)) return;
+  async function startTask(kind: string, confirmation: ConfirmationOptions) {
+    if (!(await confirmAction(confirmation))) return;
     setBusy(kind);
     try {
       await api(`/admin/ai/${kind}?k=10`, { method: 'POST' });
@@ -69,10 +70,12 @@ export function AiSection() {
       }
     });
   };
-  const revert = (entry: AuditEntry) => run(`revert-${entry.id}`, async () => {
-    if (!window.confirm(`Hoàn tác thay đổi #${entry.id} (${entry.summary})?`)) return;
-    try { await api(`/admin/audit/${entry.id}/revert`, { method: 'POST' }); toast('Đã hoàn tác. Thay đổi được ghi vào nhật ký.'); reload(); reloadLog(); } catch (err) { toast(`Chưa hoàn tác được: ${errorMessage(err)}`, true); }
-  });
+  const revert = async (entry: AuditEntry) => {
+    if (!(await confirmAction({ title: `Hoàn tác thay đổi #${entry.id}?`, description: entry.summary, confirmLabel: 'Hoàn tác' }))) return;
+    await run(`revert-${entry.id}`, async () => {
+      try { await api(`/admin/audit/${entry.id}/revert`, { method: 'POST' }); toast('Đã hoàn tác. Thay đổi được ghi vào nhật ký.'); reload(); reloadLog(); } catch (err) { toast(`Chưa hoàn tác được: ${errorMessage(err)}`, true); }
+    });
+  };
 
   return (
     <>
@@ -92,7 +95,11 @@ export function AiSection() {
           {h.needs_update.length > 0 && <ul className="health-list">{h.needs_update.map(p => <li key={p.id}><span>{p.name}</span><small>{p.reason}</small></li>)}</ul>}
           <p>Phần văn bản lấy từ tên, mô tả, màu, chất liệu và phong cách. Thiết kế chưa có đặc trưng hợp lệ bị CLIP, Hybrid và tìm bằng ảnh bỏ qua. Cập nhật chỉ xử lý món mới hoặc đã đổi ảnh, mô tả; chạy nền, không chặn mua hàng.</p>
           <div className="ai-task-buttons"><button className="button primary small" data-ai-task="generate-embeddings" disabled={busy === 'generate-embeddings'}
-            onClick={() => void startTask('generate-embeddings', `Tạo / cập nhật đặc trưng CLIP cho ${h.missing + h.stale || 'các'} thiết kế? Tác vụ ghi file vào data/embeddings và chạy nền.`)}><Icon name="sparkles" /> Tạo / cập nhật CLIP</button></div>
+            onClick={() => void startTask('generate-embeddings', {
+              title: 'Tạo hoặc cập nhật đặc trưng CLIP?',
+              description: `Tác vụ chạy nền và ghi kết quả cho ${h.missing + h.stale || 'các'} thiết kế vào data/embeddings.`,
+              confirmLabel: 'Bắt đầu cập nhật',
+            })}><Icon name="sparkles" /> Tạo / cập nhật CLIP</button></div>
         </article>
 
         <article className="admin-panel ai-zone" id="ai-cf">
@@ -106,7 +113,11 @@ export function AiSection() {
           {Object.entries(cf.weights).map(([k, v]) => <div className="ai-status-line" key={k}><span>{STAGE_NAMES[k] || k}</span><b>{v}</b></div>)}
           <p>Hybrid huấn luyện lại nhánh hành vi theo thuật toán đang cấu hình khi dữ liệu thay đổi. Tác vụ xuất ma trận lưu kết quả CF cosine vào <code>data/embeddings/cf.npz</code> để kiểm tra riêng.</p>
           <div className="ai-task-buttons"><button className="button outline small" data-ai-task="rebuild-cf" disabled={busy === 'rebuild-cf'}
-            onClick={() => void startTask('rebuild-cf', 'Ghi ma trận CF cosine vào data/embeddings/cf.npz?')}>{runLabels['rebuild-cf']} <Icon name="return" /></button></div>
+            onClick={() => void startTask('rebuild-cf', {
+              title: 'Xuất ma trận CF cosine?',
+              description: 'Kết quả sẽ được ghi vào data/embeddings/cf.npz.',
+              confirmLabel: 'Xuất ma trận',
+            })}>{runLabels['rebuild-cf']} <Icon name="return" /></button></div>
         </article>
 
           </div>
@@ -185,7 +196,7 @@ const ENGINE_HELP: Record<string, string> = {
 
 /** Which behaviour model powers Hybrid, its hyperparameters and the recency decay γ. */
 function ModelPanel({ onSaved }: { onSaved?: () => void }) {
-  const { toast } = useApp();
+  const { toast, confirmAction } = useApp();
   const { data: config, error, reload } = useAsync(() => api<ModelConfig>('/admin/ai/models'), []);
   const [engine, setEngine] = useState<string | null>(null);
   const { run, pending } = usePending();
@@ -195,23 +206,29 @@ function ModelPanel({ onSaved }: { onSaved?: () => void }) {
   if (!config || !engine) return <SectionLoading label="Đang tải cấu hình mô hình…" />;
   const saving = pending('models');
 
-  const store = (c: Omit<ModelConfig, 'presets'>, message: string) => run('models', async () => {
-    if (!window.confirm(`Áp dụng ngay cho hệ gợi ý đang chạy (trang chủ, “Dành cho bạn”): mô hình hành vi ${methodLabels[c.engine] || c.engine}, γ = ${dec(c.gamma)}. Thay đổi được ghi vào nhật ký và hoàn tác được. Tiếp tục?`)) return;
-    setResult(null);
-    try {
-      await api('/admin/ai/models', { method: 'PUT', body: {
-        engine: c.engine, gamma: c.gamma, markov_weight: c.markov_weight, text_weight: c.text_weight, image_weight: c.image_weight, cold_ramp: c.cold_ramp, mmr_lambda: c.mmr_lambda, als_factors: c.als.factors,
-        als_regularization: c.als.regularization, als_confidence: c.als.confidence,
-        ease_regularization: c.ease.regularization, rp3_alpha: c.rp3beta.alpha, rp3_beta: c.rp3beta.beta,
-      } });
-      toast(message);
-      setResult({ ok: true, text: `${message} (${new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })})` });
-      reload();
-      onSaved?.();
-    } catch (err) {
-      setResult({ ok: false, text: `Chưa lưu được: ${errorMessage(err)} Cấu hình đang dùng không đổi.` });
-    }
-  });
+  const store = async (c: Omit<ModelConfig, 'presets'>, message: string) => {
+    if (!(await confirmAction({
+      title: 'Áp dụng cấu hình gợi ý?',
+      description: `Mô hình ${methodLabels[c.engine] || c.engine} với γ = ${dec(c.gamma)} sẽ áp dụng ngay trên trang chủ và “Dành cho bạn”. Bạn có thể hoàn tác trong nhật ký.`,
+      confirmLabel: 'Áp dụng cấu hình',
+    }))) return;
+    await run('models', async () => {
+      setResult(null);
+      try {
+        await api('/admin/ai/models', { method: 'PUT', body: {
+          engine: c.engine, gamma: c.gamma, markov_weight: c.markov_weight, text_weight: c.text_weight, image_weight: c.image_weight, cold_ramp: c.cold_ramp, mmr_lambda: c.mmr_lambda, als_factors: c.als.factors,
+          als_regularization: c.als.regularization, als_confidence: c.als.confidence,
+          ease_regularization: c.ease.regularization, rp3_alpha: c.rp3beta.alpha, rp3_beta: c.rp3beta.beta,
+        } });
+        toast(message);
+        setResult({ ok: true, text: `${message} (${new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })})` });
+        reload();
+        onSaved?.();
+      } catch (err) {
+        setResult({ ok: false, text: `Chưa lưu được: ${errorMessage(err)} Cấu hình đang dùng không đổi.` });
+      }
+    });
+  };
   function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const v = Object.fromEntries(new FormData(event.currentTarget)) as Record<string, string>;
@@ -228,7 +245,7 @@ function ModelPanel({ onSaved }: { onSaved?: () => void }) {
     <article className="admin-panel model-panel">
       <h2>Quản lý mô hình</h2>
       <p>Chọn mô hình hành vi dùng trong Hybrid và trang chủ, tinh chỉnh siêu tham số và trọng số độ mới γ. Món tương tác thứ n tính từ món gần nhất được nhân γⁿ: γ = 1 coi mọi món như nhau, γ nhỏ ưu tiên phiên duyệt hiện tại.</p>
-      <p>Cấu hình tốt nhất phụ thuộc dữ liệu: trên dữ liệu hành vi của cửa hàng (1.500 khách mô phỏng, 28/11/2026), tập kiểm định chọn RP3β + CLIP với γ = 0,3 và α = 0,75; trên dữ liệu Amazon Fashion thật, RP3β cộng hai phần mở rộng thắng (NDCG@10 0,108).</p>
+      <p>Cấu hình tốt nhất phụ thuộc dữ liệu: trên dữ liệu hành vi của cửa hàng, tập kiểm định chọn RP3β + CLIP với γ = 0,3 và α = 0,75 (chọn ngày 28/11/2026 với 1.500 khách mô phỏng, giữ nguyên khi tăng lên 3.000 khách ngày 06/12/2026); trên dữ liệu Amazon Fashion thật, RP3β cộng hai phần mở rộng thắng (NDCG@10 0,108).</p>
       {config.presets && (
         <div className="ai-task-buttons model-presets">
           <button type="button" className="button outline small" disabled={saving} onClick={() => void store(config.presets!.original, 'Đã dùng cấu hình gốc (CF + CLIP).')}>Cấu hình gốc</button>

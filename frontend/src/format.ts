@@ -69,17 +69,17 @@ export const categoryGroup = (name: string | null | undefined): CategoryGroup | 
   return CATEGORY_GROUPS.find(([, starts]) => starts.some(start => clean.startsWith(start)))?.[0] ?? null;
 };
 
-const CATALOG_COLUMNS: [title: string, groups: CategoryGroup[], href: string, all?: string][] = [
-  ['Áo', ['top', 'outer'], '/san-pham?group=top,outer', 'Tất cả áo'],
-  ['Quần', ['bottom'], '/san-pham?group=bottom', 'Tất cả quần'],
-  ['Đầm & váy', ['dress', 'skirt', 'set'], '/san-pham?group=dress,skirt,set', 'Tất cả đầm & váy'],
+const CATALOG_COLUMNS: [title: string, groups: CategoryGroup[], href: string][] = [
+  ['Áo', ['top', 'outer'], '/san-pham?group=top,outer'],
+  ['Quần', ['bottom'], '/san-pham?group=bottom'],
+  ['Đầm & váy', ['dress', 'skirt', 'set'], '/san-pham?group=dress,skirt,set'],
   ['Giày, túi & phụ kiện', ['shoes', 'accessory'], `/san-pham?gender=${encodeURIComponent('Phụ kiện')}`],
 ];
 
 /** The storefront's display groups and their order, independent of the saved category hierarchy. */
 export function catalogCategoryColumns<T extends { name: string }>(categories: T[]) {
-  return CATALOG_COLUMNS.map(([title, groups, href, all]) => ({
-    title, href, all,
+  return CATALOG_COLUMNS.map(([title, groups, href]) => ({
+    title, href,
     items: groups.flatMap(group => categories.filter(c => categoryGroup(c.name) === group)),
   })).filter(col => col.items.length);
 }
@@ -92,7 +92,7 @@ export function categoryTree<T extends { id: number; parent_id?: number | null }
   const top = list.filter(c => !c.parent_id || !ids.has(c.parent_id));
   return top.flatMap(c => [{ item: c, depth: 0 as const }, ...list.filter(x => x.parent_id === c.id).map(x => ({ item: x, depth: 1 as const }))]);
 }
-/** Pages of a whole kind of clothing (`/san-pham?group=…`, owner 25/11/2026): the menu's "Tất cả áo", "Tất cả quần"… */
+/** Catalogue page titles for whole groups (`/san-pham?group=…`). */
 export const GROUP_PAGES: [group: string, label: string][] = [
   ['top,outer', 'Tất cả áo'],
   ['bottom', 'Tất cả quần'],

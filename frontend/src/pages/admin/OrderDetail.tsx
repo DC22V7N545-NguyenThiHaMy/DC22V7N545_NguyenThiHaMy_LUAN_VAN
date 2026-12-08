@@ -7,7 +7,7 @@ import { useApp } from '../../context';
 import { formatDate, formatTime, money, num, orderCode, PAYMENT_LABEL } from '../../format';
 import { usePending } from '../../hooks/usePending';
 import { Icon } from '../../icons';
-import { ORDER_TRANSITIONS, orderStatusLabel } from '../../orderStatuses';
+import { ORDER_TRANSITIONS, orderStatusConfirmation, orderStatusLabel } from '../../orderStatuses';
 import { returnStatusLabel } from '../../returns';
 import type { AdminOrder, Order } from '../../types';
 
@@ -15,6 +15,83 @@ function Facts({ rows }: { rows: [string, string][] }) {
   return <dl className="admin-order-facts">{rows.map(([label, value]) => (
     <div key={label}><dt>{label}</dt><dd>{value}</dd></div>
   ))}</dl>;
+}
+
+function OrderInvoice({ order, code, subtotal }: { order: AdminOrder; code: string; subtotal: number }) {
+  const method = order.payment_method ?? 'cod';
+  const paymentLabel = PAYMENT_LABEL[method] ?? method;
+  const paymentStatus = order.payment_status || 'Chưa ghi nhận';
+  const discount = order.discount ?? 0;
+
+  return (
+    <article className="admin-invoice" aria-labelledby="admin-invoice-title">
+      <header className="admin-invoice-header">
+        <div>
+          <div className="wordmark admin-invoice-brand"><span className="logo-thin">HỲ.</span><span className="logo-bold">MA</span></div>
+          <h2 id="admin-invoice-title">Hóa đơn bán hàng</h2>
+          <p>Đơn hàng mô phỏng</p>
+        </div>
+        <dl className="admin-invoice-order">
+          <div><dt>Mã đơn</dt><dd>#{code}</dd></div>
+          <div><dt>Ngày đặt</dt><dd>{formatDate(order.created_at)} · {formatTime(order.created_at)}</dd></div>
+          <div><dt>Trạng thái đơn</dt><dd><strong>{orderStatusLabel(order.status)}</strong></dd></div>
+        </dl>
+      </header>
+
+      <div className="admin-invoice-parties">
+        <div>
+          <h3>Khách hàng</h3>
+          <p><strong>{order.full_name || 'Chưa có thông tin'}</strong></p>
+          {order.phone && <p>{order.phone}</p>}
+          {order.customer_email && <p>{order.customer_email}</p>}
+        </div>
+        <div>
+          <h3>Địa chỉ giao hàng</h3>
+          <p>{order.address || 'Chưa có thông tin'}</p>
+        </div>
+      </div>
+
+      <table className="admin-invoice-items" aria-label="Sản phẩm trong đơn">
+        <thead>
+          <tr><th scope="col">STT</th><th scope="col">Sản phẩm</th><th scope="col">SL</th><th scope="col">Đơn giá</th><th scope="col">Thành tiền</th></tr>
+        </thead>
+        <tbody>
+          {order.items.map((item, index) => {
+            const details = [item.design_code, item.color, item.size && `Size ${item.size}`].filter(Boolean).join(' · ');
+            return (
+              <tr key={item.id ?? index}>
+                <td>{index + 1}</td>
+                <th scope="row">
+                  {item.name}
+                  {details && <span className="admin-invoice-item-meta">{details}</span>}
+                </th>
+                <td>{num(item.quantity)}</td>
+                <td>{money(item.unit_price)}</td>
+                <td>{money(item.unit_price * item.quantity)}</td>
+              </tr>
+            );
+          })}
+          {!order.items.length && <tr><td colSpan={5}>Đơn chưa có dòng sản phẩm.</td></tr>}
+        </tbody>
+      </table>
+
+      <div className="admin-invoice-summary">
+        <div className="admin-invoice-payment">
+          <h3>Thanh toán</h3>
+          <p>{paymentLabel}</p>
+          {paymentStatus !== paymentLabel && <p><strong>{paymentStatus}</strong></p>}
+          {order.transaction_code && <p>Mã giao dịch · {order.transaction_code}</p>}
+          {order.payment_link_code && <p>Mã liên kết payOS · {order.payment_link_code}</p>}
+        </div>
+        <dl className="admin-invoice-totals">
+          <div><dt>Tạm tính</dt><dd>{money(subtotal)}</dd></div>
+          <div><dt>Giảm giá{order.voucher_code && <small>Mã ưu đãi · {order.voucher_code}</small>}</dt><dd>{discount ? `−${money(discount)}` : money(0)}</dd></div>
+          <div><dt>Phí vận chuyển</dt><dd>{money(order.shipping)}</dd></div>
+          <div className="admin-invoice-total"><dt>Tổng tiền</dt><dd>{money(order.total)}</dd></div>
+        </dl>
+      </div>
+    </article>
+  );
 }
 
 const ORDER_ACTION: Record<string, string> = {
@@ -30,7 +107,7 @@ export function canAdvanceOrder(order: Order, status: string) {
 export function OrderDetail({ initialOrder, canEdit, onChange, startReconciliation = false }: {
   initialOrder: AdminOrder; canEdit: boolean; onChange: () => void; startReconciliation?: boolean;
 }) {
-  const { toast } = useApp();
+  const { toast, confirmAction } = useApp();
   const [order, setOrder] = useState(initialOrder);
   const [error, setError] = useState('');
   const [reconciling, setReconciling] = useState(startReconciliation);
@@ -42,9 +119,9 @@ export function OrderDetail({ initialOrder, canEdit, onChange, startReconciliati
   const confirmPayment = method === 'vietqr' && order.status !== 'Đã hủy' && order.payment_status !== 'Đã thanh toán';
   const busy = pending('update');
 
-  function save(status: string) {
-    if (status === 'Đã hủy' && !window.confirm(`Hủy đơn #${code}? Sản phẩm sẽ được trả lại kho.`)) return;
-    if (status === 'Giao hàng thất bại' && !window.confirm(`Ghi nhận giao hàng thất bại cho đơn #${code}?`)) return;
+  async function save(status: string) {
+    const confirmation = orderStatusConfirmation(status, `#${code}`);
+    if (confirmation && !(await confirmAction(confirmation))) return;
     void run('update', async () => {
       setError('');
       try {
@@ -149,7 +226,7 @@ export function OrderDetail({ initialOrder, canEdit, onChange, startReconciliati
           ]} />
         </section>
       </div>
-      {method === 'vietqr' && order.payment_evidence && <section className="admin-order-screen-only" aria-labelledby="detail-evidence-title">
+      {method === 'vietqr' && order.payment_evidence && <section aria-labelledby="detail-evidence-title">
         <h3 id="detail-evidence-title">Chứng cứ đối soát thủ công VietQR</h3>
         <Facts rows={[
           ['Mã tham chiếu sao kê', order.payment_evidence.bank_reference],
@@ -168,24 +245,24 @@ export function OrderDetail({ initialOrder, canEdit, onChange, startReconciliati
           ['Hình thức giao hàng', 'Mô phỏng'],
         ]} />
       </section>
-      <section className="admin-order-screen-only" aria-labelledby="detail-timeline-title">
+      <section aria-labelledby="detail-timeline-title">
         <h3 id="detail-timeline-title">Lịch sử thay đổi trạng thái</h3>
         <OrderTimeline events={order.events} />
       </section>
-      <section className="admin-order-screen-only" aria-labelledby="detail-returns-title">
+      <section aria-labelledby="detail-returns-title">
         <h3 id="detail-returns-title">Đổi trả & hoàn tiền</h3>
         {order.return_requests?.length ? <Facts rows={order.return_requests.map(request => [`Yêu cầu #${request.id}`, returnStatusLabel(request.status)])} />
           : <p className="form-hint">Chưa có yêu cầu đổi trả.</p>}
         {canEdit && !!order.return_requests?.length && <A href="/quan-tri/doi-tra" className="underlined">Mở trang đổi trả</A>}
       </section>
-      <section className="admin-order-screen-only" aria-labelledby="detail-notes-title">
+      <section aria-labelledby="detail-notes-title">
         <h3 id="detail-notes-title">Ghi chú</h3>
         <Facts rows={[
           ['Ghi chú của khách', 'Chưa ghi nhận'],
           ['Ghi chú nội bộ', 'Chưa ghi nhận'],
         ]} />
       </section>
-      <section className="admin-order-screen-only" aria-labelledby="detail-actions-title">
+      <section aria-labelledby="detail-actions-title">
         <h3 id="detail-actions-title">Thao tác</h3>
         <div className="admin-order-actions" aria-busy={busy || undefined}>
           <button type="button" className="button outline small" onClick={() => window.print()}><Icon name="print" /> In đơn</button>
@@ -205,6 +282,7 @@ export function OrderDetail({ initialOrder, canEdit, onChange, startReconciliati
         </form>}
         {error && <p className="form-error" role="alert">{error}</p>}
       </section>
+      <OrderInvoice order={order} code={code} subtotal={subtotal} />
     </div>
   );
 }

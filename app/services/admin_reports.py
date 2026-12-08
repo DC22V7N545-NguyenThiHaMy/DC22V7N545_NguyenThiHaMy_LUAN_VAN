@@ -11,7 +11,7 @@ from sqlalchemy.orm import aliased
 from app import models as m
 from app.order_status import ORDERS_TO_SHIP, ORDER_TRANSITIONS, order_status_label
 from app.repositories.interactions import shopper_only
-from app.services import analytics, audit, inventory, media, pages, points, site_content, store_settings, suppliers
+from app.services import analytics, audit, inventory, media, pages, points, site_content, store_settings, suppliers, warranty
 from app.services.admin_ops import order_totals
 from app.services.local_time import OFFSET, day_start_utc, local_today
 from app.services.segments import SEGMENTS, segments_of
@@ -36,6 +36,7 @@ class ReportOptions:
     gender: str = ''
     clip: str = ''
     q: str = ''
+    product_id: int | None = None
 
     def bounds(self):
         end = self.end or local_today()
@@ -293,6 +294,29 @@ def _returns(db, options):
               ('Ghi chú khách hàng', 'text', R.note), ('Ghi chú xử lý', 'text', R.admin_note), ('Ngày gửi', 'datetime', R.created_at)]
     return _query(db, 'Đổi trả và hoàn tiền', fields, select(*(col for _, _, col in fields)).select_from(R).join(m.User, R.user_id == m.User.id)
                   .where(*filters.get(options.tab, ())).order_by(R.id.desc()), 'Hoàn tiền và vận chuyển trả hàng mô phỏng')
+
+
+def _warranties(db, options):
+    statuses = {'active': 'Còn hạn', 'expiring': 'Sắp hết hạn', 'expired': 'Hết hạn', 'none': 'Không bảo hành',
+                'unknown': 'Chưa có dữ liệu'}
+    records = warranty.warranty_rows(db, product_id=options.product_id)
+    if options.tab in statuses:
+        records = [row for row in records if row['status'] == options.tab]
+    elif options.tab in ('yeu-cau', 'cho-xu-ly'):
+        history = warranty.request_history(db, records)
+        if options.tab == 'yeu-cau':
+            records = [row for row in records if history[row['id']]]
+        else:
+            records = [row for row in records if any(item['status'] in warranty.OPEN for item in history[row['id']])]
+    fields = [('Mã đơn', 'text'), ('Khách hàng', 'text'), ('Email', 'text'), ('Điện thoại', 'text'), ('Mô phỏng', 'center'),
+              ('Sản phẩm', 'text'), ('Size', 'text'), ('Màu', 'text'), ('Số lượng đã mua', 'count'),
+              ('Ngày mua', 'datetime'), ('Ngày giao', 'datetime'), ('Thời hạn (ngày)', 'count'), ('Bắt đầu bảo hành', 'datetime'),
+              ('Hết hạn', 'datetime'), ('Số ngày còn lại', 'count'), ('Trạng thái', 'text')]
+    rows = ((f'HYMA{row["order_id"]:05}', row['customer'], row['email'], row['phone'], row['simulated'], row['product_name'],
+             row['size'], row['color'], row['purchased_quantity'], _local(row['purchased_at']), _local(row['delivered_at']),
+             row['warranty_days'], _local(row['delivered_at']) if row['expires_at'] else None, _local(row['expires_at']),
+             row['days_left'], statuses[row['status']]) for row in records)
+    return _sheet('Quản lý bảo hành', fields, rows)
 
 
 def _reviews(db, options):
@@ -725,6 +749,7 @@ REPORTS = {
     'stock_movements': (('san-pham',), _movements),
     'suppliers': (('san-pham',), _suppliers),
     'returns': (('ban-hang',), _returns),
+    'warranties': (('ban-hang',), _warranties),
     'transactions': (('ban-hang',), lambda db, o: _orders(db, o, transactions=True)),
     'reconciliation': (('ban-hang', 'phan-tich'), _reconciliation),
     'users': (('khach-hang', 'he-thong'), _accounts),

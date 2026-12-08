@@ -1,9 +1,11 @@
 import { useState } from 'react';
 import { useLocation } from 'react-router';
 import { api } from '../../api';
-import { ErrorState, SectionLoading } from '../../components/common';
+import { A, ErrorState, SectionLoading } from '../../components/common';
 import { formatDay, localDay, money, num } from '../../format';
-import { AdminHead, ProductCell, sortCell, StatTiles, Table, Tabs } from './adminUi';
+import { useAsync } from '../../hooks/useAsync';
+import { warrantyTerm } from '../../warranty';
+import { AdminHead, plain, ProductCell, sortCell, StatTiles, Table, Tabs } from './adminUi';
 import { CategoryAnalytics, CustomAnalytics, InventoryValue, MarketingAnalytics, ProductPerformance, RecommendationAnalytics, RevenueAnalytics } from './AnalyticsReports';
 import { useSection } from './hooks';
 import { CustomerReport, OrderReport } from './Reports';
@@ -33,6 +35,79 @@ function ProductSalesTable({ products }: { products: SalesStats['best_sellers'] 
   return <Table cards empty="Chưa bán được sản phẩm nào trong khoảng ngày này." headers={['Sản phẩm', 'Danh mục', 'Đã bán', 'Doanh thu gộp', 'Giá vốn', 'Lãi gộp', 'Tồn còn']}
     rows={products.map(p => [sortCell(p.name, <ProductCell thumbnail={p.thumbnail} name={p.name} />), sortCell(p.category), sortCell(p.quantity, num(p.quantity)), sortCell(p.revenue, money(p.revenue)),
       sortCell(p.cost, p.cost === null ? '—' : money(p.cost)), sortCell(p.profit, p.profit === null ? '—' : money(p.profit)), sortCell(p.stock, stockText(p.stock))])} />;
+}
+
+interface ProductSalesRow { id: number; name: string; code: string | null; active: boolean; quantity: number; stock: number | null; warranty_days: number | null }
+interface ProductSummary {
+  total_products: number; total_stock: number; low_stock: number; out_of_stock: number;
+  with_warranty: number; without_warranty: number; unknown_warranty: number;
+  coverage: { active: number; expiring: number; expired: number };
+}
+
+function ProductInventorySummary({ start, end, low, showWarranty = false }: { start: string; end: string; low: number; showWarranty?: boolean }) {
+  const { data, error, reload, loading } = useAsync(() => api<ProductSummary>(`/admin/stats/product-summary?start=${start}&end=${end}&low=${low}`), [start, end, low]);
+  if (error) return <ErrorState error={error} onRetry={reload} />;
+  if (!data || loading) return <SectionLoading label="Đang tải thống kê sản phẩm…" />;
+  return <>
+    <h3>Danh mục và tồn kho hiện tại</h3>
+    <StatTiles items={[
+      { label: 'Tổng số mẫu sản phẩm', value: num(data.total_products), note: 'Gồm mẫu đã ngừng bán' },
+      { label: 'Tổng hàng tồn kho', value: num(data.total_stock), note: 'Số chiếc còn, gồm mẫu đã ngừng bán' },
+      { label: 'Sản phẩm sắp hết hàng', value: num(data.low_stock), note: `Ngưỡng đang đặt là ${num(low)} chiếc` },
+      { label: 'Sản phẩm đã hết hàng', value: num(data.out_of_stock), note: 'Mẫu đang bán còn 0 chiếc' },
+    ]} />
+    {showWarranty && <>
+      <h3>Chính sách bảo hành theo mẫu</h3>
+      <StatTiles items={[
+        { label: 'Sản phẩm có bảo hành', value: num(data.with_warranty) },
+        { label: 'Sản phẩm không bảo hành', value: num(data.without_warranty) },
+        { label: 'Sản phẩm chưa có dữ liệu', value: num(data.unknown_warranty) },
+      ]} />
+      <h3>Bảo hành của hàng bán trong kỳ</h3>
+      <StatTiles items={[
+        { label: 'Còn hạn bảo hành', value: num(data.coverage.active), note: 'Số chiếc còn trên 7 ngày' },
+        { label: 'Sắp hết hạn bảo hành', value: num(data.coverage.expiring), note: 'Số chiếc còn từ 1 đến 7 ngày' },
+        { label: 'Đã hết hạn bảo hành', value: num(data.coverage.expired), note: 'Số chiếc đã qua thời điểm hết hạn' },
+      ]} />
+    </>}
+  </>;
+}
+
+function ProductSalesLookup({ start, end }: { start: string; end: string }) {
+  const { data, error, reload, loading } = useAsync(() => api<ProductSalesRow[]>(`/admin/stats/products?start=${start}&end=${end}`), [start, end]);
+  const [query, setQuery] = useState('');
+  const [productId, setProductId] = useState('');
+  const term = plain(query.trim());
+  const matching = (data ?? []).filter(product => plain(`${product.name} ${product.code ?? ''} #${product.id}`).includes(term));
+  const selected = matching.find(product => String(product.id) === productId);
+  return <section aria-labelledby="product-sales-title">
+    <h3 id="product-sales-title">Tra số lượng bán theo sản phẩm</h3>
+    {error ? <ErrorState error={error} onRetry={reload} /> : <>
+      <div className="field-row">
+        <div className="field"><label htmlFor="product-sales-search">Tìm theo tên hoặc mã</label>
+          <input type="search" id="product-sales-search" value={query} onChange={event => { setQuery(event.target.value); setProductId(''); }} />
+        </div>
+        <div className="field"><label htmlFor="product-sales-product">Sản phẩm</label>
+          <select id="product-sales-product" value={productId} disabled={!matching.length} onChange={event => setProductId(event.target.value)}>
+            <option value="">{data && !matching.length ? 'Không tìm thấy sản phẩm' : 'Chọn sản phẩm'}</option>
+            {matching.map(product => <option key={product.id} value={product.id}>
+              {product.name} · {product.code ? `${product.code} · ` : ''}#{product.id}{product.active ? '' : ' · Ngừng bán'}
+            </option>)}
+          </select>
+        </div>
+      </div>
+      <div aria-live="polite">
+        {loading ? <p className="form-hint">Đang tải số liệu sản phẩm…</p> : selected && <>
+          <StatTiles items={[
+            { label: 'Đã bán trong kỳ', value: num(selected.quantity), note: `${formatDay(start)} – ${formatDay(end)} · Đơn chưa hủy` },
+            { label: 'Tồn khả dụng hiện tại', value: stockText(selected.stock) },
+            { label: 'Thời hạn bảo hành', value: warrantyTerm(selected.warranty_days) },
+          ]} />
+          <A href={`/quan-tri/bao-hanh?product_id=${selected.id}`} className="button outline small">Xem đơn mua và bảo hành</A>
+        </>}
+      </div>
+    </>}
+  </section>;
 }
 
 export function StatisticsSection() {
@@ -81,6 +156,8 @@ export function StatisticsSection() {
         { id: 'ban-chay', label: 'Sản phẩm', count: s.products_sold, content: () => (
           <article className="admin-panel stats-block" data-stats="best-sellers">
             <h2>Hiệu quả sản phẩm</h2>
+            <ProductSalesLookup start={s.start} end={s.end} />
+            <ProductInventorySummary start={s.start} end={s.end} low={s.low} showWarranty />
             <ProductPerformance key={`${s.start}-${s.end}`} stats={s} />
             <div className="admin-segmented" role="group" aria-label="Xếp hạng sản phẩm">
               <button type="button" aria-pressed={productSort === 'best'} onClick={() => setProductSort('best')}>Bán chạy</button>
@@ -94,6 +171,7 @@ export function StatisticsSection() {
         { id: 'khach-hang', label: 'Khách hàng', content: () => <CustomerReport start={s.start} end={s.end} /> },
         { id: 'sap-het', label: 'Tồn kho', count: s.running_low_count, content: () => <>
           <InventoryValue />
+          <ProductInventorySummary start={s.start} end={s.end} low={s.low} />
           <article className="admin-panel stats-block" data-stats="running-low">
             <h2>Sắp hết hàng · {num(s.running_low_count)} thiết kế còn ≤ {num(s.low)}</h2>
             <Table cards empty={`Không có thiết kế nào còn ≤ ${s.low} sản phẩm.`} headers={['Sản phẩm', 'Danh mục', 'Tồn còn', 'Đã bán', 'Bán/ngày', 'Còn đủ bán']}

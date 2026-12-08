@@ -2,8 +2,9 @@ import { useEffect, useRef, useState } from 'react';
 import { api, errorMessage } from '../api';
 import { useApp } from '../context';
 import { money, motionAllowed, priceNow, saleOff, wasPrice } from '../format';
+import { useAsync } from '../hooks/useAsync';
 import { Icon } from '../icons';
-import type { Cart, Look, LookItem } from '../types';
+import type { Cart, Look, LookItem, LookPage } from '../types';
 import { A } from './common';
 import { Img } from './Img';
 
@@ -14,6 +15,28 @@ import { Img } from './Img';
  */
 
 const sizesInStock = (item: LookItem) => item.variants.filter(v => v.stock > 0);
+
+export function HomeLooks() {
+  // The stage is the owner's line-up of cut-out models. A fresh install (Phụ lục A) has none of those photos, so it falls
+  // back to the AI-paired looks (CLIP + colour + style), studio shots first, as before 08/12/2026.
+  const { data } = useAsync(async () => {
+    const stage = await api<LookPage>('/looks?limit=8&stage=true');
+    if (stage.looks.length >= 3) return { looks: stage.looks, message: stage.message };
+    const all = await api<LookPage>('/looks?limit=12');
+    const studio = all.looks.filter(look => look.items[0]?.thumbnail.includes('/catalog-'));
+    return { looks: (studio.length >= 3 ? studio : all.looks).slice(0, 5), message: all.message };
+  }, []);
+  if (!data?.looks.length) return null;
+  return (
+    <section className="look-section" aria-labelledby="look-section-title">
+      <LookStage looks={data.looks} />
+      <div className="look-section-foot">
+        <span className="list-basis"><Icon name="filter" /> {data.message}</span>
+        <A href="/phoi-do" className="shop-cat-all">XEM TẤT CẢ BỘ PHỐI <Icon name="arrow" /></A>
+      </div>
+    </section>
+  );
+}
 
 /** Sizes picked per piece (the first size in stock to start with), the total, and "put the whole look in the bag". */
 export function useLookBag(items: LookItem[]) {

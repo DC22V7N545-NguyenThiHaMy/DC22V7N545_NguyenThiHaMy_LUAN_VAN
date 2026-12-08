@@ -13,15 +13,27 @@ STATUSES = {'published': 'Đã đăng', 'pending': 'Chờ duyệt', 'rejected': 
 REPORT_REASONS = {'spam': 'Spam, quảng cáo', 'xuc-pham': 'Ngôn từ xúc phạm', 'sai-san-pham': 'Không đúng sản phẩm', 'khac': 'Lý do khác'}
 
 
+def delivered_purchase(user_id, product_id):
+    return (select(Order.id).join(OrderItem, OrderItem.order_id == Order.id)
+            .join(ProductVariant, ProductVariant.id == OrderItem.product_variant_id)
+            .where(Order.user_id == user_id, Order.status == 'Đã giao', OrderItem.quantity > 0,
+                   ProductVariant.product_id == product_id).correlate(Review).exists())
+
+
+def require_delivered_purchase(db, user_id, product_id):
+    if not db.scalar(select(delivered_purchase(user_id, product_id))):
+        raise HTTPException(403, 'Bạn có thể đánh giá sản phẩm này sau khi đơn hàng được giao.')
+
+
+def public_review_conditions(product_id):
+    return Review.product_id == product_id, PUBLISHED, delivered_purchase(Review.user_id, Review.product_id)
+
+
 def product_reviews(db, product_id, user, *, rating=None, has_photo=False, offset=0, limit=50, summary=False):
     """Public reviews and optional product-wide totals; the private draft belongs to the current account."""
-    published = (Review.product_id == product_id, PUBLISHED)
+    published = public_review_conditions(product_id)
     photo = func.nullif(Review.image_path, '')
-    purchased = (select(Order.id).join(OrderItem, OrderItem.order_id == Order.id)
-                 .join(ProductVariant, ProductVariant.id == OrderItem.product_variant_id)
-                 .where(Order.user_id == Review.user_id, Order.status == 'Đã giao', ProductVariant.product_id == product_id)
-                 .correlate(Review).exists())
-    query = (select(Review, User.full_name, purchased).join(User, User.id == Review.user_id)
+    query = (select(Review, User.full_name).join(User, User.id == Review.user_id)
              .where(*published).order_by(Review.created_at.desc(), Review.id.desc()))
     if rating is not None:
         query = query.where(Review.rating == rating)
@@ -30,8 +42,8 @@ def product_reviews(db, product_id, user, *, rating=None, has_photo=False, offse
     items = [
         {'id': r.id, 'name': name, 'rating': r.rating, 'comment': r.comment, 'image': r.image_path, 'simulated': r.simulated,
          'created_at': r.created_at.isoformat(), 'mine': bool(user and r.user_id == user.id),
-         'verified_purchase': bool(verified and not r.simulated)}
-        for r, name, verified in db.execute(query.offset(offset).limit(limit))
+         'verified_purchase': not r.simulated}
+        for r, name in db.execute(query.offset(offset).limit(limit))
     ]
     if not summary:
         return items
@@ -46,7 +58,8 @@ def product_reviews(db, product_id, user, *, rating=None, has_photo=False, offse
     total = sum(counts)
     average = round(sum(stars * count for stars, count in enumerate(counts, 1)) / total, 1) if total else None
     own = db.scalar(select(Review).where(Review.product_id == product_id, Review.user_id == user.id,
-                                        Review.simulated.is_(False))) if user else None
+                                        Review.simulated.is_(False),
+                                        delivered_purchase(Review.user_id, Review.product_id))) if user else None
     return {'items': items, 'summary': {'total': total, 'average': average, 'counts': counts, 'photos': photos, 'simulated': simulated},
             'own': {'rating': own.rating, 'comment': own.comment, 'image': own.image_path, 'status': own.status} if own else None}
 
@@ -56,7 +69,8 @@ def mine(db, user):
     they have not reviewed yet, once each, newest delivery first; only designs still on sale, since a review of a hidden
     one is refused. `written`: their own reviews, newest first. Simulated reviews are left out of both: writing a real
     review replaces one (add_review), so its design still waits for a review."""
-    written = list(db.scalars(select(Review).where(Review.user_id == user.id, Review.simulated.is_(False))
+    written = list(db.scalars(select(Review).where(Review.user_id == user.id, Review.simulated.is_(False),
+                                                   delivered_purchase(Review.user_id, Review.product_id))
                               .order_by(Review.created_at.desc(), Review.id.desc())))
     reviewed = {r.product_id for r in written}
     delivered = func.max(OrderEvent.created_at).label('delivered_at')
@@ -65,7 +79,8 @@ def mine(db, user):
                       .join(OrderItem, OrderItem.product_variant_id == ProductVariant.id)
                       .join(Order, Order.id == OrderItem.order_id)
                       .outerjoin(OrderEvent, (OrderEvent.order_id == Order.id) & (OrderEvent.status == 'Đã giao'))
-                      .where(Order.user_id == user.id, Order.status == 'Đã giao', Product.active.is_(True))
+                      .where(Order.user_id == user.id, Order.status == 'Đã giao', OrderItem.quantity > 0,
+                             Product.active.is_(True))
                       .group_by(Product.id, Order.id)
                       .order_by(Order.created_at.desc(), Order.id.desc(), Product.id))
     pending, seen = [], set()

@@ -6,17 +6,19 @@ import { Img } from '../components/Img';
 import { A, Breadcrumb, EmptyState, LoadError, MonoTitle, ProductGrid, SectionLoading } from '../components/common';
 import { useQuickView } from '../components/ProductDetail';
 import { useApp } from '../context';
-import { COLOR_CHOICES, formatDate, formatTime, GENDERS, genderLabel, money, orderCode, PAYMENT_LABEL, STYLES } from '../format';
+import { COLOR_CHOICES, formatDate, formatTime, GENDERS, genderLabel, money, num, orderCode, PAYMENT_LABEL, STYLES } from '../format';
 import { useAsync } from '../hooks/useAsync';
 import { usePending } from '../hooks/usePending';
 import { usePageReady } from '../hooks/usePageReady';
 import { Icon } from '../icons';
+import { isAndroidApp } from '../mobile';
 import { PaymentLogo } from '../components/PaymentLogo';
 import { OrderTimeline } from '../components/OrderTimeline';
+import { OrderWarranty } from '../components/OrderWarranty';
 import { VietQRCard } from '../components/VietQR';
 import type { Address, AddressBook as AddressBookData, AppNotification, MyReviews, Order, PointsSummary, Product, ReviewToWrite, ShippingZone, SignedInDevice, User, VietQRInfo, VoucherWallet, WalletVoucher } from '../types';
 import { addressKey, addressLine, splitOrderAddress } from '../addresses';
-import { ORDER_STATUSES, orderStatusLabel } from '../orderStatuses';
+import { ORDER_STATUSES, cancelOrderConfirmation, orderStatusLabel } from '../orderStatuses';
 import { AuthPanel, ResendButton } from './Auth';
 
 // Keep account section URLs shareable so direct links and browser history open the same panel as the menu.
@@ -51,17 +53,42 @@ function activeAccountHref(pathname: string, hash: string) {
 
 export function AccountSidebar() {
   const { user, signOut, signingOut, showModal } = useApp();
-  const { pathname, hash } = useLocation();
+  const { pathname, hash, key } = useLocation();
   const active = activeAccountHref(pathname, hash);
+  const android = isAndroidApp();
   const menu = useRef<HTMLElement>(null);
-  // On a phone the menu is one sideways-scrolling row: bring the current page's pill into view.
+  const disclosure = useRef<HTMLDetailsElement>(null);
   useEffect(() => {
+    const accountMenu = disclosure.current;
+    if (accountMenu) {
+      if (accountMenu.open && menu.current?.contains(document.activeElement)) accountMenu.querySelector('summary')?.focus({ preventScroll: true });
+      accountMenu.open = false;
+      return;
+    }
+    // The mobile web menu is a sideways strip. Keep the current item in view.
     const current = menu.current?.querySelector<HTMLElement>('[aria-current=page]');
     if (current && menu.current && menu.current.scrollWidth > menu.current.clientWidth) menu.current.scrollLeft = current.offsetLeft - (menu.current.clientWidth - current.offsetWidth) / 2;
-  }, [active]);
+  }, [active, key]);
   if (!user) return null;
   // A long address wraps at the @, not at whichever letter reaches the edge.
   const [emailName, emailDomain] = user.email.split('@');
+  const currentLabel = ACCOUNT_MENU.flatMap(group => group.items).find(item => item.href === active)?.text;
+  const navigation = (
+    <nav aria-label="Menu tài khoản" ref={menu}>
+      {ACCOUNT_MENU.map(group => (
+        <div key={group.label} className="account-group">
+          <span className="account-group-label">{group.label}</span>
+          {group.items.map(item => (
+            <A key={item.href} href={item.href} aria-current={active === item.href ? 'page' : undefined}><Icon name={item.icon} /> {item.text}</A>
+          ))}
+        </div>
+      ))}
+      <div className="account-group account-group-end">
+        {user.role === 'admin' && <A href="/quan-tri" className="account-admin-switch admin-switch"><Icon name="grid" /><span><small>Dành cho quản trị viên</small>Quản trị website</span><Icon name="arrow" /></A>}
+        <button type="button" data-action="logout" disabled={signingOut} onClick={() => void signOut()}><Icon name="logout" /> {signingOut ? 'Đang đăng xuất…' : 'Đăng xuất'}</button>
+      </div>
+    </nav>
+  );
   return (
     <aside className="account-side">
       <div className="account-tag">
@@ -77,22 +104,17 @@ export function AccountSidebar() {
         <p className="account-email">{emailName}<wbr />@{emailDomain}</p>
       </div>
       {/* Phones: the menu below is a sideways strip, so the admin door sits above it, in view (the strip's own copy is hidden there). */}
-      {user.role === 'admin' && <A href="/quan-tri" className="account-admin-switch admin-switch account-admin-switch-phone" aria-hidden="true" tabIndex={-1}><Icon name="grid" /><span><small>Dành cho quản trị viên</small>Quản trị website</span><Icon name="arrow" /></A>}
-      <nav aria-label="Menu tài khoản" ref={menu}>
-        {ACCOUNT_MENU.map(group => (
-          <div key={group.label} className="account-group">
-            <span className="account-group-label">{group.label}</span>
-            {group.items.map(item => (
-              <A key={item.href} href={item.href} aria-current={active === item.href ? 'page' : undefined}><Icon name={item.icon} /> {item.text}</A>
-            ))}
-          </div>
-        ))}
-        <div className="account-group account-group-end">
-          {/* Set apart from the shopper's links: a solid button with an ADMIN tag (owner, 26/11/2026). */}
-          {user.role === 'admin' && <A href="/quan-tri" className="account-admin-switch admin-switch"><Icon name="grid" /><span><small>Dành cho quản trị viên</small>Quản trị website</span><Icon name="arrow" /></A>}
-          <button type="button" data-action="logout" disabled={signingOut} onClick={() => void signOut()}><Icon name="logout" /> {signingOut ? 'Đang đăng xuất…' : 'Đăng xuất'}</button>
-        </div>
-      </nav>
+      {!android && user.role === 'admin' && <A href="/quan-tri" className="account-admin-switch admin-switch account-admin-switch-phone" aria-hidden="true" tabIndex={-1}><Icon name="grid" /><span><small>Dành cho quản trị viên</small>Quản trị website</span><Icon name="arrow" /></A>}
+      {android ? (
+        <details className="android-account-menu" ref={disclosure}>
+          <summary>
+            <Icon name="menu" />
+            <span>Menu tài khoản{currentLabel && <strong>{currentLabel}</strong>}</span>
+            <Icon name="chevron-down" />
+          </summary>
+          {navigation}
+        </details>
+      ) : navigation}
     </aside>
   );
 }
@@ -193,12 +215,16 @@ const seenAt = (value: string) => `${formatTime(value)} ${formatDate(value)}`;
 
 /** Signed-in devices, each signed out on its own, plus "sign out every other device" (plans 2026-12-03-account-small-apis, 2026-12-05-session-list). */
 function SignOutOthers() {
-  const { toast } = useApp();
+  const { toast, confirmAction } = useApp();
   const [busy, setBusy] = useState(false);
   const [ending, setEnding] = useState('');
   const { data: devices, error, reload } = useAsync(() => api<SignedInDevice[]>('/auth/sessions'), []);
   async function signOut() {
-    if (!window.confirm('Đăng xuất tài khoản trên mọi thiết bị khác? Thiết bị bạn đang dùng vẫn giữ đăng nhập.')) return;
+    if (!(await confirmAction({
+      title: 'Đăng xuất trên các thiết bị khác?',
+      description: 'Phiên đăng nhập trên thiết bị bạn đang dùng vẫn hoạt động.',
+      confirmLabel: 'Đăng xuất thiết bị khác',
+    }))) return;
     setBusy(true);
     try {
       const result = await api<{ signed_out: number }>('/auth/logout-others', { method: 'POST' });
@@ -211,7 +237,11 @@ function SignOutOthers() {
     }
   }
   async function end(device: SignedInDevice) {
-    if (!window.confirm(`Đăng xuất ${device.device}? Thiết bị đó sẽ phải đăng nhập lại.`)) return;
+    if (!(await confirmAction({
+      title: `Đăng xuất ${device.device}?`,
+      description: 'Thiết bị này sẽ cần đăng nhập lại.',
+      confirmLabel: 'Đăng xuất thiết bị',
+    }))) return;
     setEnding(device.id);
     try {
       await api(`/auth/sessions/${device.id}`, { method: 'DELETE' });
@@ -367,7 +397,7 @@ function AddressForm({ draft, zones, first, onSaved }: { draft: Draft; zones: Sh
  * picked at checkout. Addresses of past orders that are not in the book yet are offered for saving, since the book is new.
  */
 function AddressBook() {
-  const { showModal, toast } = useApp();
+  const { showModal, toast, confirmAction } = useApp();
   const { data: book, error, reload, mutate } = useAsync(() => api<AddressBookData>('/addresses'), []);
   const { data: shipping, error: shippingError, reload: reloadShipping } = useAsync(() => api<Zones>('/shipping/zones'), []);
   const { data: orders } = useAsync(() => api<Order[]>('/orders'), []);
@@ -379,7 +409,12 @@ function AddressBook() {
     showModal(<AddressForm draft={draft} zones={zones} first={!book.addresses.length} onSaved={mutate} />, true, draft.id ? 'Sửa địa chỉ' : 'Thêm địa chỉ');
   }
   async function act(address: Address, action: 'default' | 'delete') {
-    if (action === 'delete' && !window.confirm(`Xóa địa chỉ của ${address.full_name}? Đơn hàng cũ vẫn giữ địa chỉ đã giao.`)) return;
+    if (action === 'delete' && !(await confirmAction({
+      title: `Xóa địa chỉ của ${address.full_name}?`,
+      description: 'Đơn hàng cũ vẫn giữ địa chỉ đã giao.',
+      confirmLabel: 'Xóa địa chỉ',
+      danger: true,
+    }))) return;
     await run(`${action}-${address.id}`, async () => {
       try {
         mutate(await api<AddressBookData>(action === 'delete' ? `/addresses/${address.id}` : `/addresses/${address.id}/default`, { method: action === 'delete' ? 'DELETE' : 'POST' }));
@@ -692,12 +727,17 @@ const PAYMENT_NOTICE: Record<string, [string, boolean]> = {
 const ORDER_TABS = ['', ...ORDER_STATUSES];
 
 export function OrdersPage() {
-  const { user, toast, showModal, closeModal, go } = useApp();
+  const { user, toast, showModal, closeModal, go, confirmAction } = useApp();
   const [tab, setTab] = useState('');
   const { run, pending } = usePending();
   const { search, hash } = useLocation();
   const { data: items, error, reload } = useAsync(() => (user ? api<Order[]>('/orders') : Promise.resolve([] as Order[])), [user?.id]);
   const detail = isOrderDetail(hash);
+  useEffect(() => {
+    if (!detail || !user) return;
+    const timer = window.setInterval(reload, 60_000);
+    return () => window.clearInterval(timer);
+  }, [detail, reload, user]);
   const title = detail ? 'Chi tiết đơn hàng' : 'Đơn hàng của tôi';
   const selected = hash === '#chi-tiet' ? items?.[0] : items?.find(o => hash === `#don-${o.id}`);
   const visibleOrders = detail ? selected ? [selected] : [] : items?.filter(o => !tab || o.status === tab) ?? [];
@@ -732,16 +772,18 @@ export function OrdersPage() {
       toast(errorMessage(err), true);
     }
   });
-  const cancel = (order: Order) => run(`cancel-${order.id}`, async () => {
-    if (!window.confirm(`Hủy đơn #${orderCode(order.id)}? Sản phẩm sẽ được trả lại kho.`)) return;
-    try {
-      await api(`/orders/${order.id}/cancel`, { method: 'POST' });
-      toast('Đã hủy đơn hàng.');
-      reload();
-    } catch (err) {
-      toast(`Chưa hủy được: ${errorMessage(err)}`, true);
-    }
-  });
+  const cancel = async (order: Order) => {
+    if (!(await confirmAction(cancelOrderConfirmation(`#${orderCode(order.id)}`)))) return;
+    await run(`cancel-${order.id}`, async () => {
+      try {
+        await api(`/orders/${order.id}/cancel`, { method: 'POST' });
+        toast('Đã hủy đơn hàng.');
+        reload();
+      } catch (err) {
+        toast(`Chưa hủy được: ${errorMessage(err)}`, true);
+      }
+    });
+  };
   // Exchanges and returns (plan 2026-12-03-account-addresses-returns-points): the form loads with its page's code.
   const askReturn = (order: Order) => run(`return-${order.id}`, async () => {
     try {
@@ -787,7 +829,8 @@ export function OrdersPage() {
               {detail && <section className="order-detail-section" aria-labelledby="order-products-title">
                 <h2 id="order-products-title">Sản phẩm</h2>
                 {o.items.map((i, index) => (
-                  <div key={i.id ?? index} className="order-line"><Img src={i.thumbnail} alt={i.name} sizes="64px" /><div>{i.name}<br /><span>Kích thước {i.size}{i.color ? ` · ${i.color}` : ''} · SL {i.quantity} · {money(i.unit_price)}</span></div></div>
+                  <div key={i.id ?? index} className="order-line"><Img src={i.thumbnail} alt={i.name} sizes="64px" /><div>{i.name}<br /><span>Kích thước {i.size}{i.color ? ` · ${i.color}` : ''} · SL {i.quantity} · {money(i.unit_price)}</span>
+                    <OrderWarranty orderId={o.id} item={i} onSaved={reload} /></div></div>
                 ))}
               </section>}
               {detail && <section className="order-detail-section" aria-labelledby="order-shipping-title">
@@ -803,7 +846,8 @@ export function OrdersPage() {
                 {detail && <dl className="order-money">
                   <div><dt>Tạm tính</dt><dd>{money(o.items.reduce((sum, i) => sum + i.unit_price * i.quantity, 0))}</dd></div>
                   <div><dt>Phí vận chuyển</dt><dd>{o.shipping ? money(o.shipping) : 'Miễn phí'}</dd></div>
-                  <div><dt>Giảm giá{o.voucher_code ? ` · mã ${o.voucher_code}` : ''}</dt><dd>{o.discount ? `−${money(o.discount)}` : money(0)}</dd></div>
+                  <div><dt>Giảm giá{o.voucher_code ? ` · mã ${o.voucher_code}` : ''}</dt><dd>{(o.discount ?? 0) > (o.points_discount ?? 0) ? `−${money((o.discount ?? 0) - (o.points_discount ?? 0))}` : money(0)}</dd></div>
+                  {!!o.points_discount && <div><dt>Đã dùng {num(o.points_used ?? 0)} điểm</dt><dd>−{money(o.points_discount)}</dd></div>}
                 </dl>}
                 <div className="order-card-total">Tổng cộng <b>{money(o.total)}</b></div>
               </div>

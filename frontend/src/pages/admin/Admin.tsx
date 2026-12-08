@@ -27,6 +27,7 @@ import { MembersSection } from './Members';
 import { ReconciliationSection } from './Reconciliation';
 import { StatisticsSection } from './Statistics';
 import { VouchersSection } from './Vouchers';
+import { WarrantiesSection } from './Warranties';
 
 /* The admin page: picks the section for the address and guards it for admins. */
 function Missing() {
@@ -70,6 +71,7 @@ function Section({ section }: { section: string }) {
     case 'flash-sale': case 'chuong-trinh-giam-gia': return <SaleProgramsSection key={section} section={section} />;
     case 'email-marketing': case 'chien-dich': return <CampaignsSection key={section} section={section} />;
     case 'doi-tra': return <ReturnsSection />;
+    case 'bao-hanh': return <WarrantiesSection />;
     case 'thanh-vien': return <MembersSection />;
     default: return <Missing />;
   }

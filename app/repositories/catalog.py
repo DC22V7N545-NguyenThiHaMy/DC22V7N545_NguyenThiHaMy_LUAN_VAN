@@ -1,10 +1,20 @@
 import re
-from sqlalchemy import and_, select, func
-from app.models import Category, Order, OrderItem, Product, ProductVariant, Review, now
+from sqlalchemy import and_, case, select, func
+from app.models import Category, Order, OrderItem, Product, ProductVariant, Review, User, now
 
 # Sizes in wearing order whatever order they were added in (25/11/2026: shoes changed to 35–39 showed 39 first):
 # letter sizes small to large, then shoe sizes ascending, then Freesize and anything else.
 LETTER_SIZES = ['XS', 'S', 'M', 'L', 'XL', 'XXL', '2XL', '3XL']
+
+def sold_quantities(db, product_id=None):
+    statement = (select(func.coalesce(func.sum(OrderItem.quantity), 0),
+                        func.coalesce(func.sum(case((User.simulated.is_(True), OrderItem.quantity), else_=0)), 0))
+                 .select_from(OrderItem).join(ProductVariant, ProductVariant.id == OrderItem.product_variant_id)
+                 .join(Order, Order.id == OrderItem.order_id).join(User, User.id == Order.user_id)
+                 .where(Order.status != 'Đã hủy'))
+    if product_id is not None:
+        statement = statement.where(ProductVariant.product_id == product_id)
+    return db.execute(statement).one()
 
 def size_order(variant):
     size = variant.size
@@ -20,6 +30,7 @@ def serialize_product(product, db=None):
                 # The thumbnail is always the first picture (it is what the owner edits), then the extra photos.
                 images=[product.thumbnail] + [i.image_path for i in product.images if not i.is_primary and i.image_path != product.thumbnail])
     data['design_code'] = product.design_code
+    data['warranty_days'] = getattr(product, 'warranty_days', None)
     # `price` stays the shop's own price; `current_price` is what a shopper pays now, after a running sale program
     # (services/pricing.py, plan 2026-12-05-admin-l3-sales-campaigns).
     from app.services.pricing import price_of, program_badge
@@ -29,14 +40,13 @@ def serialize_product(product, db=None):
         # The other colours of the design (products on sale with the same design code), this one included, in id order.
         data['colors'] = [{'id': p.id, 'color': p.color, 'name': p.name, 'thumbnail': p.thumbnail} for p in db.scalars(
             select(Product).where(Product.design_code == product.design_code, Product.active.is_(True)).order_by(Product.id))] if product.design_code else []
-        # Only reviews on show count (a review waiting for approval or rejected does not; plan 2026-12-05-admin-l1-stock-reviews).
-        shown = (Review.product_id == product.id, Review.status == 'published')
+        from app.services.reviews import public_review_conditions
+        shown = public_review_conditions(product.id)
         rating, count = db.execute(select(func.avg(Review.rating), func.count(Review.id)).where(*shown)).one()
         data.update(rating=round(float(rating), 1) if rating else None, review_count=count)
         data['simulated_review_count'] = db.scalar(select(func.count(Review.id)).where(*shown, Review.simulated.is_(True)))
         # "Đã bán" on the product page: pieces in orders that were not cancelled (every size of the design).
-        data['sold'] = int(db.scalar(select(func.coalesce(func.sum(OrderItem.quantity), 0)).join(ProductVariant, ProductVariant.id == OrderItem.product_variant_id)
-                                     .join(Order, Order.id == OrderItem.order_id).where(ProductVariant.product_id == product.id, Order.status != 'Đã hủy')) or 0)
+        data['sold'], data['simulated_sold'] = sold_quantities(db, product.id)
     return data
 
 def active_products(db):

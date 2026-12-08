@@ -5,9 +5,10 @@ import hmac
 import logging
 import re
 import secrets
+from typing import Literal
 from urllib.parse import urlencode, urlsplit
-from fastapi import APIRouter, Depends, HTTPException, Request, Response
-from fastapi.responses import RedirectResponse
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
+from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 from sqlalchemy import delete, func, select, or_, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
@@ -15,7 +16,7 @@ from app.config import settings
 from app.database import get_db
 from app.models import User, Session as AuthSession, now
 from app.schemas import Register, Login, VerifyEmail, ResendCode, EmailIn, ResetPassword, ChangePassword, ChangeEmailStart, ChangeEmailConfirm
-from app.services import facebook_oauth, google_oauth, mailer
+from app.services import facebook_oauth, google_oauth, mailer, mobile_oauth
 from app.services.auth import account_block, current_user, optional_user, require_active_account, start_session, hasher, verify_password, public_user, throttle, revoke_sessions, device_label, session_key, login_destination, safe_return_path
 from app.services.verification import issue_code, check_code
 
@@ -23,16 +24,18 @@ log = logging.getLogger(__name__)
 router = APIRouter(prefix='/api/auth')
 STATE_COOKIE = 'hyma_oauth_state'
 RETURN_COOKIE = 'hyma_oauth_return'
+MOBILE_BROWSER_COOKIE = 'hyma_oauth_browser'
 
 def unverified_error(email):
     return HTTPException(403, {'code': 'email_unverified', 'email': email,
                                'message': 'Email chưa được xác nhận. Nhập mã đã gửi tới email của bạn hoặc yêu cầu gửi lại mã.'})
 
 @router.get('/providers')
-def providers():
+def providers(request: Request):
     from app.services import assistant_llm, payos, vietqr
     provider = assistant_llm.provider()
     return {'google': google_oauth.configured(), 'facebook': facebook_oauth.configured(), 'email_delivery': mailer.configured(),
+            'mobile_google': mobile_oauth.available(request, 'google'), 'mobile_facebook': mobile_oauth.available(request, 'facebook'),
             'vietqr': vietqr.configured(), 'payos': payos.configured(), 'assistant_llm': provider is not None, 'assistant_provider': provider}
 
 @router.post('/register', status_code=202)
@@ -241,12 +244,16 @@ def redirect_target(return_to: str | None = None, user=Depends(current_user)):
     return {'path': login_destination(user, return_to)}
 
 
-def oauth_start(provider, authorization_url, return_to):
-    state = secrets.token_urlsafe(24)
+def oauth_start(provider, authorization_url, return_to, state, mobile):
     response = RedirectResponse(authorization_url(state), 302)
+    response.headers['Referrer-Policy'] = 'no-referrer'
     path = f'/api/auth/{provider}'
     cookie_options = {'httponly': True, 'secure': settings.cookie_secure, 'samesite': 'lax', 'max_age': 600, 'path': path}
     response.set_cookie(STATE_COOKIE, state, **cookie_options)
+    if mobile:
+        response.set_cookie(MOBILE_BROWSER_COOKIE, state, **cookie_options)
+    else:
+        response.delete_cookie(MOBILE_BROWSER_COOKIE, path=path)
     if target := safe_return_path(return_to, 'admin'):
         encoded = urlsafe_b64encode(target.encode()).decode()
         response.set_cookie(RETURN_COOKIE, f'{state}.{encoded}', **cookie_options)
@@ -256,10 +263,63 @@ def oauth_start(provider, authorization_url, return_to):
 
 
 @router.get('/google/start')
-def google_start(return_to: str | None = None):
-    if not google_oauth.configured():
-        raise HTTPException(503, 'Đăng nhập bằng Google chưa được cấu hình.')
-    return oauth_start('google', google_oauth.authorization_url, return_to)
+def google_start(request: Request, return_to: str | None = None, mobile: str = '', db: Session = Depends(get_db)):
+    return begin_oauth(db, request, 'google', return_to, mobile)
+
+
+def begin_oauth(db, request, provider, return_to, mobile):
+    service = mobile_oauth.PROVIDERS[provider]
+    if not service.configured():
+        raise HTTPException(503, f'Đăng nhập bằng {provider.title()} chưa được cấu hình.')
+    state = secrets.token_urlsafe(24)
+    if mobile and (not mobile_oauth.available(request, provider) or not mobile_oauth.begin_browser(db, provider, mobile, state)):
+        return mobile_browser_finish(provider)
+    return oauth_start(provider, service.authorization_url, return_to, state, bool(mobile))
+
+
+@router.post('/mobile/start/{provider}')
+def start_mobile_oauth(provider: Literal['google', 'facebook'], request: Request, response: Response,
+                       return_to: str | None = Query(None, max_length=2048), db: Session = Depends(get_db)):
+    throttle(request)
+    if not mobile_oauth.available(request, provider):
+        raise HTTPException(503, 'Đăng nhập qua nhà cung cấp cần địa chỉ HTTPS đã đăng ký cho HỲ.MA.')
+    launch, device = mobile_oauth.create(db, provider, safe_return_path(return_to, 'admin'), request.cookies.get(mobile_oauth.COOKIE))
+    response.set_cookie(mobile_oauth.COOKIE, device, secure=True, httponly=True, samesite='strict', path=mobile_oauth.PATH,
+                        max_age=mobile_oauth.TTL)
+    return {'url': str(request.base_url) + f'api/auth/{provider}/start?' + urlencode({'mobile': launch}), 'expires_in': mobile_oauth.TTL}
+
+
+@router.post('/mobile/complete')
+def complete_mobile_oauth(request: Request, db: Session = Depends(get_db)):
+    device = request.cookies.get(mobile_oauth.COOKIE)
+    attempt = mobile_oauth.lookup(db, device) if device else None
+    if not attempt:
+        return {'status': 'state'}
+    if not attempt.result:
+        return {'status': 'waiting'}
+    result, user_id, target = attempt.result, attempt.user_id, attempt.return_to
+    if not mobile_oauth.consume(db, attempt):
+        return {'status': 'state'}
+    user = db.get(User, user_id) if user_id else None
+    if result == 'ok':
+        result = (account_block(user) or 'ok') if user else 'state'
+    response = JSONResponse({'status': result, **({'path': login_destination(user, target)} if result == 'ok' else {})})
+    response.delete_cookie(mobile_oauth.COOKIE, path=mobile_oauth.PATH)
+    if result == 'ok':
+        start_session(db, user, response, request)
+    else:
+        db.commit()
+    return response
+
+@router.post('/mobile/cancel')
+def cancel_mobile_oauth(request: Request, response: Response, db: Session = Depends(get_db)):
+    if device := request.cookies.get(mobile_oauth.COOKIE):
+        if attempt := mobile_oauth.lookup(db, device):
+            mobile_oauth.consume(db, attempt)
+            db.commit()
+    response.delete_cookie(mobile_oauth.COOKIE, path=mobile_oauth.PATH)
+    return {'ok': True}
+
 
 def unique_username(db, email):
     base = re.sub(r'[^a-z0-9_.]', '', email.split('@')[0].lower())[:24] or 'user'
@@ -284,12 +344,12 @@ def oauth_finish(provider, result, target='/tai-khoan'):
     parts = urlsplit(target)
     query = '&'.join(filter(None, (parts.query, urlencode({provider: result}))))
     response = RedirectResponse(parts._replace(query=query).geturl(), 302)
-    for cookie in (STATE_COOKIE, RETURN_COOKIE):
+    for cookie in (STATE_COOKIE, RETURN_COOKIE, MOBILE_BROWSER_COOKIE):
         response.delete_cookie(cookie, path=f'/api/auth/{provider}')
     return response
 
 
-def oauth_sign_in(db, request, provider, state, subject, email, name):
+def oauth_identity(db, provider, subject, email, name):
     identity = User.google_sub if provider == 'google' else User.facebook_id
     if db.get_bind().dialect.name == 'sqlite':
         # Protect the role/link decision against a concurrent edit on SQLite as well.
@@ -300,12 +360,12 @@ def oauth_sign_in(db, request, provider, state, subject, email, name):
         user = db.scalar(select(User).where(User.email == email).with_for_update(of=User))
         if user:
             if block := account_block(user):
-                return oauth_finish(provider, block)
+                return None, block
             if user.role == 'admin' or getattr(user, identity.key):
-                return oauth_finish(provider, 'link_required')
+                return None, 'link_required'
     if user:
         if block := account_block(user):
-            return oauth_finish(provider, block)
+            return None, block
         if not user.email_verified:
             # A pending signup might have been created by someone other than the OAuth user.
             user.password_hash = ''
@@ -315,52 +375,70 @@ def oauth_sign_in(db, request, provider, state, subject, email, name):
                     password_hash='', email_verified=True)
         db.add(user)
     setattr(user, identity.key, subject)
-    response = oauth_finish(provider, 'ok', login_destination(user, oauth_return_to(request, state)))
-    try:
-        db.flush()
+    return user, 'ok'
+
+
+def mobile_browser_finish(provider):
+    response = HTMLResponse('''<!doctype html><html lang="vi"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1"><title>Quay lại HỲ.MA</title>
+<main><h1>Quay lại HỲ.MA</h1><p>Mở ứng dụng để xem kết quả đăng nhập.</p>
+<p><a href="vn.hyma.app://oauth/return">Mở HỲ.MA</a></p></main></html>''', headers={'Referrer-Policy': 'no-referrer'})
+    for cookie in (STATE_COOKIE, RETURN_COOKIE, MOBILE_BROWSER_COOKIE):
+        response.delete_cookie(cookie, path=f'/api/auth/{provider}')
+    return response
+
+
+def finish_oauth(db, request, provider, state, code, error):
+    expected = request.cookies.get(STATE_COOKIE, '')
+    browser_state = request.cookies.get(MOBILE_BROWSER_COOKIE, '')
+    mobile = bool(browser_state and browser_state == expected)
+    valid_state = expected and state.isascii() and hmac.compare_digest(expected.encode(), state.encode())
+    if not valid_state:
+        return mobile_browser_finish(provider) if mobile else oauth_finish(provider, 'cancelled' if error else 'state')
+    launch = mobile_oauth.claim_callback(db, provider, state) if mobile else None
+    if mobile and not launch:
+        return mobile_browser_finish(provider)
+
+    def finish(result, user=None):
+        if launch:
+            mobile_oauth.finish(db, launch, result, user.id if user else None)
+            return mobile_browser_finish(provider)
+        if result != 'ok':
+            return oauth_finish(provider, result)
+        response = oauth_finish(provider, 'ok', login_destination(user, oauth_return_to(request, state)))
         start_session(db, user, response, request)
+        return response
+
+    if error or not code:
+        return finish('cancelled' if error else 'state')
+    try:
+        info = mobile_oauth.PROVIDERS[provider].fetch_userinfo(code)
+    except Exception as exc:
+        log.warning('%s OAuth exchange failed (%s)', provider, type(exc).__name__)
+        return finish('error')
+    email = (info.get('email') or '').strip().lower()
+    if provider == 'google' and (not info.get('sub') or not email or not info.get('email_verified')):
+        return finish('unverified')
+    if provider == 'facebook' and (not info.get('id') or not email):
+        return finish('noemail')
+    try:
+        user, result = oauth_identity(db, provider, info['sub' if provider == 'google' else 'id'], email, info.get('name'))
+        if user:
+            db.flush()
+        return finish(result, user)
     except IntegrityError:
         db.rollback()
-        return oauth_finish(provider, 'link_required')
-    return response
+        return finish('link_required')
 
 
 @router.get('/google/callback')
 def google_callback(request: Request, code: str = '', state: str = '', error: str = '', db: Session = Depends(get_db)):
-    expected = request.cookies.get(STATE_COOKIE, '')
-    if error:
-        return oauth_finish('google', 'cancelled')
-    if not code or not expected or not state.isascii() or not hmac.compare_digest(expected.encode(), state.encode()):
-        return oauth_finish('google', 'state')
-    try:
-        info = google_oauth.fetch_userinfo(code)
-    except Exception:
-        log.exception('Google OAuth exchange failed')
-        return oauth_finish('google', 'error')
-    if not info.get('sub') or not info.get('email') or not info.get('email_verified'):
-        return oauth_finish('google', 'unverified')
-    email = info['email'].strip().lower()
-    return oauth_sign_in(db, request, 'google', state, info['sub'], email, info.get('name'))
+    return finish_oauth(db, request, 'google', state, code, error)
 
 @router.get('/facebook/start')
-def facebook_start(return_to: str | None = None):
-    if not facebook_oauth.configured():
-        raise HTTPException(503, 'Đăng nhập bằng Facebook chưa được cấu hình.')
-    return oauth_start('facebook', facebook_oauth.authorization_url, return_to)
+def facebook_start(request: Request, return_to: str | None = None, mobile: str = '', db: Session = Depends(get_db)):
+    return begin_oauth(db, request, 'facebook', return_to, mobile)
 
 @router.get('/facebook/callback')
 def facebook_callback(request: Request, code: str = '', state: str = '', error: str = '', db: Session = Depends(get_db)):
-    expected = request.cookies.get(STATE_COOKIE, '')
-    if error:
-        return oauth_finish('facebook', 'cancelled')
-    if not code or not expected or not state.isascii() or not hmac.compare_digest(expected.encode(), state.encode()):
-        return oauth_finish('facebook', 'state')
-    try:
-        info = facebook_oauth.fetch_userinfo(code)
-    except Exception:
-        log.exception('Facebook OAuth exchange failed')
-        return oauth_finish('facebook', 'error')
-    email = (info.get('email') or '').strip().lower()
-    if not info.get('id') or not email:
-        return oauth_finish('facebook', 'noemail')
-    return oauth_sign_in(db, request, 'facebook', state, info['id'], email, info.get('name'))
+    return finish_oauth(db, request, 'facebook', state, code, error)

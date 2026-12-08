@@ -12,7 +12,7 @@ from app.models import Product, ProductVariant, ProductImage, User, Order, Order
 from app.schemas import NoticeSettingsIn, PointAdjustIn, ReturnUpdate, ProductIn, TaxonomyIn, AISettings, OrderStatus, Experiment, ModelSettings, VoucherIn, PaymentConfirm, AdminUserIn, AdminUserUpdate, ReceiptIn, NoticeIn, StoreInfoIn, SeoIn, IssueIn, StocktakeIn, ReviewModerationIn, CollectionIn, CollectionProductsIn, SiteContentIn, ArticleIn, ArticleCategoryIn, SaleProgramIn, CampaignIn, StaticPageIn, SupplierIn
 from app.services import admin_ops, audit, inventory
 from app.services.auth import account_block, account_role, admin_user, hasher, revoke_sessions
-from app.schemas import UserLockIn
+from app.schemas import UserLockIn, WarrantyUpdate
 from app.services.permissions import KEYS, allow, permissions_of
 from app.services.seasons import guess_season
 from app.services.local_time import day_start_utc, local_date, local_today
@@ -194,6 +194,42 @@ def stats(start: date | None = None, end: date | None = None, low: int = Query(5
     start, end = date_window(start, end)
     return sales_stats(db, start, end, low, limit)
 
+
+@router.get('/stats/products', dependencies=allow('phan-tich'))
+def product_stats(start: date | None = None, end: date | None = None, db=Depends(get_db)):
+    from app.services.analytics import product_sales
+    start, end = date_window(start, end)
+    return product_sales(db, start, end)
+
+
+@router.get('/warranties', dependencies=allow('ban-hang'))
+def warranties(product_id: int | None = Query(default=None, gt=0), db=Depends(get_db)):
+    from app.services import warranty
+    rows = warranty.warranty_rows(db, product_id)
+    history = warranty.request_history(db, rows)
+    return [{**row, 'requests': history[row['id']]} for row in rows]
+
+
+@router.patch('/warranty-requests/{request_id}', dependencies=allow('ban-hang'))
+def process_warranty(request_id: int, payload: WarrantyUpdate, db=Depends(get_db), user=Depends(admin_user)):
+    from app.models import WarrantyRequest
+    from app.services import warranty
+    request = db.get(WarrantyRequest, request_id)
+    if not request:
+        raise HTTPException(404, 'Không tìm thấy yêu cầu bảo hành.')
+    old = request.status
+    warranty.update_request(db, request, payload.status, payload.note)
+    audit.record(db, user, 'order', f'Cập nhật yêu cầu bảo hành #{request.id}', old, request.status)
+    db.commit()
+    return warranty.serialize_request(request)
+
+
+@router.get('/stats/product-summary', dependencies=allow('phan-tich'))
+def product_summary(start: date | None = None, end: date | None = None, low: int = Query(5, ge=0, le=1000), db=Depends(get_db)):
+    from app.services.analytics import product_summary as summarize_products
+    start, end = date_window(start, end)
+    return summarize_products(db, start, end, low)
+
 @router.put('/products/{product_id}', dependencies=allow('san-pham'))
 def edit_product(product_id: int, payload: ProductIn, db=Depends(get_db), user=Depends(admin_user)):
     from app.services.commerce import notify_product_change
@@ -204,7 +240,9 @@ def edit_product(product_id: int, payload: ProductIn, db=Depends(get_db), user=D
     # A client that does not send a season (older form, script) leaves the stored one alone.
     old_thumbnail = product.thumbnail
     # A client that does not send a design code (older form, script) leaves the stored one alone, like the season.
-    keep = ({'season'} if payload.season is None else set()) | ({'design_code'} if 'design_code' not in payload.model_fields_set else set())
+    keep = {'design_code', 'warranty_days'} - payload.model_fields_set
+    if payload.season is None:
+        keep.add('season')
     for key, value in payload.model_dump(exclude={'stock', 'stocks', 'sizes', 'images', 'cost_price'} | keep).items(): setattr(product, key, value)
     existing = {v.size: v for v in product.variants}
     # (variant, size, stock before, stock after) of every size, for the stock history (inventory.record_direct_edit).
@@ -577,7 +615,7 @@ def report(
     low: int = Query(5, ge=0, le=1000), supplier_id: int | None = Query(None, ge=1), group: int = Query(0, ge=-1),
     category: str = Query('', max_length=100), brand: str = Query('', max_length=100), season: str = Query('', max_length=20),
     style: str = Query('', max_length=100), color: str = Query('', max_length=50), gender: str = Query('', max_length=20),
-    clip: str = Query('', pattern='^(|ok|stale|missing)$'), q: str = Query('', max_length=200),
+    clip: str = Query('', pattern='^(|ok|stale|missing)$'), q: str = Query('', max_length=200), product_id: int | None = Query(None, ge=1),
     db=Depends(get_db), user=Depends(admin_user),
 ):
     from fastapi.responses import Response
@@ -592,7 +630,8 @@ def report(
         start, end = date_window(start, end, default_days=days)
     if start and end and start > end: raise HTTPException(422, 'Ngày bắt đầu phải trước hoặc bằng ngày kết thúc.')
     options = ReportOptions(days=days, tab=tab, panel=panel, start=start, end=end, low=low, supplier_id=supplier_id,
-                            group=group, category=category, brand=brand, season=season, style=style, color=color, gender=gender, clip=clip, q=q)
+                            group=group, category=category, brand=brand, season=season, style=style, color=color, gender=gender,
+                            clip=clip, q=q, product_id=product_id)
     name = kind.replace('_', '-') if kind else f'bao-cao-{days}-ngay'
     return Response(report_xlsx(db, kind, options, permissions), media_type='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
                     headers={'Content-Disposition': f'attachment; filename="hyma-{name}-{local_today():%Y%m%d}.xlsx"'})

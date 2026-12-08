@@ -5,7 +5,7 @@ import { useApp } from '../context';
 import { formatDate, num, percent } from '../format';
 import { useAsync } from '../hooks/useAsync';
 import { Icon } from '../icons';
-import type { OwnProductReview, ProductReviews as ReviewData, Review } from '../types';
+import type { MyReviews, OwnProductReview, ProductReviews as ReviewData, Review } from '../types';
 
 const STARS = [5, 4, 3, 2, 1];
 const RATINGS = ['Cần cải thiện', 'Chưa hài lòng', 'Khá ổn', 'Hài lòng', 'Rất yêu thích'];
@@ -170,6 +170,11 @@ export function ProductReviews({ productId, onSaved }: { productId: number; onSa
   const { user, showModal, closeModal } = useApp();
   const [filter, setFilter] = useState<Filter>('all');
   const [page, setPage] = useState(0);
+  const { data: eligibility, error: eligibilityError, reload: reloadEligibility } = useAsync(async () => {
+    if (!user) return null;
+    const { pending, written } = await api<MyReviews>('/my/reviews');
+    return { productId, viewerId: user.id, allowed: [...pending, ...written].some(item => item.product_id === productId) };
+  }, [productId, user?.id]);
   const { data, error, loading, reload } = useAsync(async () => {
     const params = new URLSearchParams({ summary: 'true', limit: String(PAGE_SIZE), offset: String(page * PAGE_SIZE) });
     if (filter === 'photo') params.set('has_photo', 'true');
@@ -179,12 +184,13 @@ export function ProductReviews({ productId, onSaved }: { productId: number; onSa
     return { ...reviews, filter, page, viewerId: user?.id };
   }, [productId, user?.id, filter, page]);
   const initial = data?.viewerId === user?.id ? data?.own : null;
+  const hasEligibility = !!eligibility && eligibility.viewerId === user?.id && eligibility.productId === productId;
   const title = initial ? 'Sửa đánh giá' : 'Viết đánh giá';
   const queryChanged = data?.filter !== filter || data?.page !== page || data?.viewerId !== user?.id;
   const select = (value: Filter) => { setFilter(value); setPage(0); };
   const write = () => showModal(
     <div className="product-review-dialog"><h2>{title}</h2>
-      <ReviewForm productId={productId} initial={initial} onSaved={() => { closeModal(); select('all'); reload(); onSaved(); }} />
+      <ReviewForm productId={productId} initial={initial} onSaved={() => { closeModal(); select('all'); reload(); reloadEligibility(); onSaved(); }} />
     </div>, true, title);
   const summary = data?.summary;
   const filteredTotal = summary ? (filter === 'all' ? summary.total : filter === 'photo' ? summary.photos : summary.counts[filter - 1]) : 0;
@@ -197,12 +203,15 @@ export function ProductReviews({ productId, onSaved }: { productId: number; onSa
     <section className="review-section product-reviews" id="danh-gia-san-pham" aria-labelledby="product-reviews-title">
       <header className="product-reviews-header">
         <h2 id="product-reviews-title">Đánh giá &amp; nhận xét sản phẩm</h2>
-        {user ? (
+        {!user ? <A href="/tai-khoan" className="button outline product-review-cta"><Icon name="edit" />Đăng nhập để đánh giá</A> : eligibilityError ? (
+          <button type="button" className="button outline product-review-cta" onClick={reloadEligibility}>Thử lại kiểm tra đơn hàng</button>
+        ) : hasEligibility && eligibility.allowed ? (
           <button type="button" className="button primary product-review-cta" onClick={write} disabled={!data || data.viewerId !== user.id}>
             <Icon name="edit" />{title}
           </button>
-        ) : <A href="/tai-khoan" className="button outline product-review-cta"><Icon name="edit" />Đăng nhập để đánh giá</A>}
+        ) : null}
       </header>
+      {user && hasEligibility && !eligibility.allowed && <p className="product-review-muted">Bạn có thể đánh giá sản phẩm này sau khi đơn hàng được giao.</p>}
       {initial?.status === 'pending' && <p className="product-review-status" role="status">Đánh giá của bạn đang chờ duyệt.</p>}
       {initial?.status === 'rejected' && <p className="product-review-status" role="status">Đánh giá của bạn chưa được đăng. Bạn có thể sửa và gửi lại.</p>}
       {summary && (

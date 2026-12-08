@@ -9,43 +9,16 @@ import { CampaignHero } from '../components/CampaignHero';
 import { DropStrip } from '../components/DropStrip';
 import { FlashSaleBand } from '../components/FlashSaleBand';
 import { HomeFilms } from '../components/HomeFilms';
-import { LookStage } from '../components/Looks';
+import { HomeLooks } from '../components/Looks';
 import { useApp } from '../context';
 import { categoryGroup, motionAllowed } from '../format';
 import { preferenceQuery } from '../guestPrefs';
 import { useAsync } from '../hooks/useAsync';
 import { usePageReady } from '../hooks/usePageReady';
 import { Icon } from '../icons';
-import type { JournalItem, LookPage, Product, ProductPage, Recommendations, Storefront } from '../types';
+import type { JournalItem, Product, ProductPage, Recommendations, Storefront } from '../types';
 import { JournalCard } from '../components/JournalCard';
 import { visitorId, type Tracking } from '../track';
-
-/**
- * Shop the Look on the home page (owner's request, 22/11/2026): three ready outfits under the categories, the rest on
- * /phoi-do. Built by the outfit scoring of the product page (CLIP + colour + style); hidden if the catalog cannot fill one.
- */
-function ShopTheLook() {
-  // The stage is a line-up of whole models cut out of their photos (scripts/make_cutouts.py); without enough of them it
-  // falls back to the looks whose main photo is a studio shot on white.
-  const { data } = useAsync(async () => {
-    const [stage, all] = await Promise.all([api<LookPage>('/looks?limit=8&stage=true'), api<LookPage>('/looks?limit=12')]);
-    return { stage, all };
-  }, []);
-  if (!data?.all.looks.length) return null;
-  const studio = data.all.looks.filter(look => look.items[0].thumbnail.includes('/catalog-'));
-  // Eight on the stage since 29/11/2026: the owner's cut-out models, one look and one colour after another (/looks?limit=8).
-  const looks = data.stage.looks.length >= 3 ? data.stage.looks : (studio.length >= 3 ? studio : data.all.looks).slice(0, 5);
-  const message = data.stage.looks.length >= 3 ? data.stage.message : data.all.message;
-  return (
-    <section className="look-section" aria-labelledby="look-section-title">
-      <LookStage looks={looks} />
-      <div className="look-section-foot">
-        <span className="list-basis"><Icon name="filter" /> {message}</span>
-        <A href="/phoi-do" className="shop-cat-all">XEM TẤT CẢ BỘ PHỐI <Icon name="arrow" /></A>
-      </div>
-    </section>
-  );
-}
 
 /**
  * Shop by category as three "windows" (owner's spec image, 22/11/2026): a wine-red panel, a white app window with a grey
@@ -140,7 +113,7 @@ function ProductRail({ id, items, onQuick, label, reason = false, source, tracki
   return (
     <div className="rail-wrap">
       <div className="product-rail is-embla" id={id} ref={viewport}>
-        <div className="product-rail-track">{items.map((p, index) => <ProductCard key={p.id} p={p} index={index} onQuick={onQuick} reason={reason} source={source} tracking={tracking} buy />)}</div>
+        <div className="product-rail-track">{items.map((p, index) => <ProductCard key={p.id} p={p} index={index} onQuick={onQuick} reason={reason} source={source} tracking={tracking} />)}</div>
       </div>
       <div className="rail-controls">
         <span>Kéo ngang để khám phá thêm</span>
@@ -226,7 +199,7 @@ export default function Home() {
       {/* New arrivals, best sellers and trending share one block (02/12/2026, trending since 06/12/2026): tabs over one rail,
           each list still its own query and its own note that it is not an AI ranking. */}
       <HomeRails latest={latest} best={data.best.items} trend={data.trend.items} onQuick={openQuick} />
-      <ShopTheLook />
+      <HomeLooks />
       <HomeForYou onQuick={openQuick} />
       {/* Featured items (owner's campaign picture, 23/11/2026): one full-width image; the whole picture opens the most viewed
           designs. The English title printed in the picture sits under a Vietnamese label (02/12/2026); the file is unchanged. */}
@@ -254,12 +227,12 @@ export default function Home() {
 /** Each tab starts its product carousel at the first card. Arrow keys switch tabs. */
 function HomeRails({ latest, best, trend, onQuick }: { latest: Product[]; best: Product[]; trend: Product[]; onQuick: (id: number) => void }) {
   const tabs = [
-    { key: 'new', label: 'Mới nhất', icon: 'clock', items: latest, href: '/san-pham?sort=newest',
+    { key: 'new', label: 'Mới nhất', icon: <Icon name="clock" />, items: latest, href: '/san-pham?sort=newest',
       title: 'Thiết kế mới nhất của HỲ.MA', rail: 'Thiết kế mới' },
-    { key: 'best', label: 'Bán chạy', icon: 'flame', items: best, href: '/san-pham?sort=bestselling',
+    { key: 'best', label: 'Bán chạy', icon: <span className="shop-emoji" aria-hidden="true">🔥</span>, items: best, href: '/san-pham?sort=bestselling',
       title: 'Được mua nhiều nhất', rail: 'Thiết kế bán chạy' },
     // Trending (06/12/2026): the catalogue's "popular" order, the summed weight of every view, save, cart and purchase.
-    { key: 'trend', label: 'Xu hướng', icon: 'trend', items: trend, href: '/san-pham?sort=popular',
+    { key: 'trend', label: 'Xu hướng', icon: <Icon name="trend" />, items: trend, href: '/san-pham?sort=popular',
       title: 'Đang được quan tâm nhiều', rail: 'Thiết kế thịnh hành' },
   ].filter(tab => tab.items.length > 0);
   const [active, setActive] = useState(0);
@@ -280,7 +253,7 @@ function HomeRails({ latest, best, trend, onQuick }: { latest: Product[]; best: 
         {tabs.map((t, i) => (
           <button key={t.key} type="button" role="tab" id={`home-rails-tab-${t.key}`} className="home-rails-tab" aria-selected={t === tab}
             aria-controls="home-rails-panel" tabIndex={t === tab ? 0 : -1} onClick={() => setActive(i)} onKeyDown={event => move(event, i)}>
-            <Icon name={t.icon} /><span className="home-rails-label"><MonoTitle title={t.label} /></span>
+            {t.icon}<span className="home-rails-label"><MonoTitle title={t.label} /></span>
           </button>
         ))}
       </div>

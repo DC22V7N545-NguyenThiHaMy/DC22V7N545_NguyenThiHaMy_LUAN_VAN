@@ -8,7 +8,8 @@ export default defineConfig(({ command }) => ({
   base: command === 'build' ? '/static/dist/' : '/',
   build: {
     outDir: '../app/static/dist',
-    emptyOutDir: true,
+    // Keep the last entry and its hashed chunks available while FastAPI is serving the shop.
+    emptyOutDir: false,
     // three.js is ~540 kB minified but loads lazily, only for the curtain and the home-page rail.
     chunkSizeWarningLimit: 600,
     rollupOptions: {

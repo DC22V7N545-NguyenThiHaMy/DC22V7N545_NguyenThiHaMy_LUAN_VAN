@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, type FormEvent }
 import { useLocation } from 'react-router';
 import { api } from '../api';
 import { ClothesLine, lineTitle } from '../components/ClothesLine';
-import { hasCategoryBoard, hasPolaroidBoard, PolaroidBoard } from '../components/PolaroidBoard';
+import { hasCategoryBoard, hasPolaroidBoard, PolaroidBoard, SeasonPolaroidBoard } from '../components/PolaroidBoard';
 import { Breadcrumb, EmptyState, ErrorState, MonoTitle, PageLoading, ProductGrid } from '../components/common';
 import { useQuickView } from '../components/ProductDetail';
 import { useApp } from '../context';
@@ -30,7 +30,7 @@ function DensityIcon({ dense }: { dense: boolean }) {
   );
 }
 
-interface PageHead { title: string; motto: string }
+interface PageHead { title: string; motto?: string }
 
 const ALL_TITLE = 'Khám phá mọi thiết kế';
 
@@ -54,7 +54,10 @@ function pageHead(params: URLSearchParams, categoryName?: string): PageHead {
   const style = params.get('style');
   if (style) return { title: `Phong cách ${style.toLowerCase()}`, motto: 'Mặc điều bạn yêu, yêu điều bạn mặc' };
   if (params.get('sale') === 'true') return { title: 'Đang ưu đãi', motto: 'Gu vẫn vậy, giá dễ thương hơn' };
+  if (params.get('browse') === 'season') return { title: 'Tất cả các mùa' };
+  if (params.get('browse') === 'style') return { title: 'Tất cả phong cách' };
   switch (params.get('sort')) {
+    case 'featured': return { title: 'Sản phẩm nổi bật', motto: 'Toàn bộ sản phẩm theo thứ tự trưng bày' };
     case 'newest': return { title: 'Hàng mới về', motto: 'Vừa cập bến HỲ.MA' };
     case 'bestselling': return { title: 'Bán chạy nhất', motto: 'Được chọn, rồi được chọn lại' };
     case 'popular': return { title: 'Được yêu thích nhất', motto: 'Nơi mọi ánh nhìn dừng lại' };
@@ -67,6 +70,9 @@ export default function Catalog() {
   const { go, categories, brands } = useApp();
   const openQuick = useQuickView();
   const params = new URLSearchParams(search);
+  const browse = params.get('browse');
+  const browseField = browse === 'season' || browse === 'style' ? browse : null;
+  const clearFiltersHref = browseField ? `/san-pham?browse=${browseField}` : '/san-pham';
   const category = categories.find(c => c.id === Number(params.get('category')));
   const head = pageHead(params, category?.name);
   const [filtersOpen, setFiltersOpen] = useState(false);
@@ -86,6 +92,7 @@ export default function Catalog() {
   const keepSidebar = useRef<number | null>(null);
   const q = params.get('q') || '';
   const group = params.get('group') || '';
+  const showSeasonBoard = browseField === 'season' && [...params].every(([key, value]) => key === 'browse' || key === 'sort' || !value);
   const semantic = params.get('ai') === '1' && q.length >= 2;
   const { data, error, reload, loading } = useAsync(async (): Promise<ProductPage & { meaning?: SemanticResult }> => {
     if (semantic) {
@@ -94,6 +101,7 @@ export default function Catalog() {
     }
     const apiParams = new URLSearchParams(search);
     apiParams.delete('ai');
+    apiParams.delete('browse');
     apiParams.set('limit', '12');
     if (lineMode && !apiParams.get('sort')) apiParams.set('sort', 'newest');
     return api<ProductPage>('/products?' + apiParams);
@@ -158,7 +166,7 @@ export default function Catalog() {
   const gender = params.get('gender') || '';
   const style = params.get('style') || '';
   const current = +(params.get('page') || 1);
-  const chips = [...params.entries()].filter(([key, value]) => !['sort', 'page', 'q', 'ai'].includes(key) && value).map(([key, value]) => {
+  const chips = [...params.entries()].filter(([key, value]) => key !== browseField && !['sort', 'page', 'q', 'ai', 'browse'].includes(key) && value).map(([key, value]) => {
     const name = key === 'category' ? categories.find(c => c.id === +value)?.name
       : key === 'brand' ? brands.find(b => b.id === +value)?.name
       : key === 'max_price' ? 'Dưới ' + money(+value)
@@ -206,8 +214,17 @@ export default function Catalog() {
             (.catalog-page:has(.clothes-line) in editorial.css). */}
         {/* Every catalogue page since 26/11/2026 (group pages, offers, collections, search too), all at one size. */}
         <h1 className="catalog-serif-title"><MonoTitle title={head.title} /></h1>
-        <p><span className="catalog-intro-motto">{head.motto}</span></p>
+        {head.motto && <p><span className="catalog-intro-motto">{head.motto}</span></p>}
       </div>
+      {showSeasonBoard && <SeasonPolaroidBoard search={search} />}
+      {browseField && !showSeasonBoard && (
+        <div className="active-filters catalog-browse" role="group" aria-label={browseField === 'season' ? 'Lọc theo mùa' : 'Lọc theo phong cách'}>
+          {['', ...(browseField === 'season' ? SEASONS : STYLES)].map(value => (
+            <button key={value} type="button" className="filter-chip" aria-pressed={(params.get(browseField) || '') === value}
+              onClick={() => updateQuery({ [browseField]: value, page: '' })}>{value || 'Tất cả'}</button>
+          ))}
+        </div>
+      )}
       {/* Clothing categories open with their clothesline (owner, 23/11/2026); not bags, shoes or accessories, not a search. */}
       {/* "Đầm dự tiệc" and "Set đồ & Áo dài" open on the polaroid table of "Tất cả áo" instead (owner, 06/12/2026). */}
       {lineMode && category && !hasCategoryBoard(category.name) && <ClothesLine categoryId={category.id} categoryName={category.name} />}
@@ -280,13 +297,13 @@ export default function Catalog() {
                 {brands.map(b => <option key={b.id} value={b.id}>{b.name}</option>)}
               </select>
             </div>
-            <button type="button" className="filter-clear" data-action="clear-filters" onClick={() => go('/san-pham')}>Xóa tất cả bộ lọc</button>
+            <button type="button" className="filter-clear" data-action="clear-filters" onClick={() => go(clearFiltersHref)}>Xóa tất cả bộ lọc</button>
             <div className="filter-group"><label className="filter-option"><input name="sale" type="checkbox" value="true" defaultChecked={params.get('sale') === 'true'} /><span>Chỉ xem thiết kế ưu&nbsp;đãi</span></label></div>
             <div className="filter-group"><label className="filter-option"><input name="in_stock" type="checkbox" value="true" defaultChecked={params.get('in_stock') === 'true'} /><span>Chỉ xem thiết kế còn hàng</span></label></div>
           </form>
           {/* Filters apply as soon as they change; the drawer's buttons close it or start over. */}
           <div className="filter-drawer-footer">
-            <button type="button" className="button outline" onClick={() => { go('/san-pham'); setFiltersOpen(false); }}>Xóa lọc</button>
+            <button type="button" className="button outline" onClick={() => { go(clearFiltersHref); setFiltersOpen(false); }}>Xóa lọc</button>
             <button className="button primary" data-studio-action="close-filters" onClick={() => setFiltersOpen(false)}>Xem {data.total} thiết kế</button>
           </div>
         </aside>
@@ -313,12 +330,12 @@ export default function Catalog() {
           {chips.length > 0 && (
             <div className="active-filters">
               {chips.map(chip => <button key={chip.key} className="filter-chip" data-clear-filter={chip.key} onClick={() => updateQuery({ [chip.key]: '', page: '' })}>{chip.label} <Icon name="close" /></button>)}
-              <button className="filter-clear" data-action="clear-filters" onClick={() => go('/san-pham')}>Xóa tất cả</button>
+              <button className="filter-clear" data-action="clear-filters" onClick={() => go(clearFiltersHref)}>Xóa tất cả</button>
             </div>
           )}
           {data.items.length
             ? <ProductGrid items={data.items} catalog className={dense ? 'is-dense' : ''} source={data.meaning?.status === 'clip' ? 'clipText' : undefined} tracking={tracking} onQuick={openQuick} />
-            : <EmptyState title="Chưa tìm thấy thiết kế phù hợp" description="Thử đổi từ khóa hoặc bớt một vài bộ lọc để khám phá thêm nhé." button="Xóa bộ lọc" href="/san-pham" icon="search" />}
+            : <EmptyState title="Chưa tìm thấy thiết kế phù hợp" description="Thử đổi từ khóa hoặc bớt một vài bộ lọc để khám phá thêm nhé." button="Xóa bộ lọc" href={clearFiltersHref} icon="search" />}
           {!data.items.length && q && !semantic && (
             <p className="semantic-suggest">Từ khóa không khớp tên sản phẩm? <button type="button" className="underlined" onClick={() => updateQuery({ ai: '1', page: '' })}><Icon name="sparkles" /> Thử tìm “{q}” bằng AI</button></p>
           )}
