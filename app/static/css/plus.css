@@ -876,9 +876,9 @@ body.drawer-open { overflow: hidden; }
 /* ==== Shop by category as three app windows (owner's spec image, 22/11/2026) ========================================
    Wine-red panel fading to near-black → white window with a grey title bar and red/yellow/green dots → the model in the
    middle with a blue selection box round the garment → "HỲ.MA/FW'26" and "NEW DROP" either side of the head → blue pill button
-   with a speech-bubble tail. Four windows (22/11: ACCESSORIES added, windows made taller): four columns across nearly the whole page width, two below 1200px, a rail on phones. Home.tsx (DROP_WINDOWS).
+   with a speech-bubble tail. Five windows (22/11: ACCESSORIES added, windows made taller; 09/12/2026: DRESSES added): five columns across nearly the whole page width, three below 1200px, a rail on phones. Home.tsx (DROP_WINDOWS).
    Kept by the owner after the unslop polish (01/12/2026: "Khôi phục kiểu cũ"). */
-:root:root body.studio .drop-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: clamp(14px, 1.1vw, 22px); margin-top: 28px; }
+:root:root body.studio .drop-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: clamp(14px, 1.1vw, 22px); margin-top: 28px; }
 :root:root body.studio .drop-card { display: block; container-type: inline-size; color: var(--ink); text-decoration: none; }
 :root:root body.studio .drop-panel { padding: clamp(16px, 1.9vw, 36px) clamp(16px, 1.9vw, 36px) clamp(20px, 2.3vw, 44px); border-radius: 4px; color: #1d1d1f;
   background: linear-gradient(180deg, #6d0710 0%, #4a0910 38%, #1d0c10 78%, #110d12 100%); box-shadow: 0 24px 48px -30px rgb(20 8 12 / .7); }
@@ -928,8 +928,18 @@ body.drawer-open { overflow: hidden; }
 :root:root body.studio .drop-card:focus-visible { outline: 3px solid #0a68dc; outline-offset: 3px; }
 /* The window stays white in dark mode, so the photo skips the dark theme's dimming filter (it showed a grey box). */
 :root:root:root body.studio .drop-photo img { filter: none; }
-/* Two columns on tablets; a swipe rail on phones. */
-@media (max-width: 1199px) { :root:root body.studio .drop-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+/* Three columns on tablets (three, then two); a swipe rail on phones. */
+@media (max-width: 1199px) { :root:root body.studio .drop-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+/* Five in a row (09/12/2026) makes each window narrower: a thinner wine-red frame (so a wider window), side labels without
+   tracking and nearer the edges (still 11px), and smaller dots, so the labels and the title clear each other from 1200px up. */
+@media (min-width: 1200px) {
+  :root:root body.studio .drop-panel { padding-inline: clamp(12px, 2.2vw - 14px, 36px); }
+  :root:root body.studio .drop-side { letter-spacing: 0; }
+  :root:root body.studio .drop-side-left { left: 2%; }
+  :root:root body.studio .drop-side-right { right: 2%; }
+  :root:root body.studio .drop-dots { left: 12px; gap: 6px; }
+  :root:root body.studio .drop-dots i { width: 10px; height: 10px; }
+}
 @media (max-width: 700px) {
   :root:root body.studio .drop-grid { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: min(86%, 400px); overflow-x: auto;
     scroll-snap-type: x mandatory; scrollbar-width: none; padding-bottom: 6px; }

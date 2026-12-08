@@ -32,6 +32,9 @@ const DROP_WINDOWS = [
   { title: 'ÁO', caption: 'ÁO', category: 'Áo thun', image: 'drop-ao.jpg', alt: 'Người mẫu mặc áo baby tee xanh chanh in chữ H.D.S', box: [32, 18, 38, 31] },
   { title: 'QUẦN', caption: 'QUẦN', category: 'Quần jeans', image: 'drop-quan.jpg', alt: 'Người mẫu mặc quần jeans ống rộng in họa tiết graffiti', box: [29, 38, 42, 47] },
   { title: 'ÁO KHOÁC', caption: 'ÁO KHOÁC', category: 'Áo khoác', image: 'drop-ao-khoac.jpg', alt: 'Người mẫu mặc áo khoác da nâu', box: [29, 17, 45, 34] },
+  // Dresses (owner, 09/12/2026): the owner's cut-out photo set on white at the same height as the three above. It opens the
+  // whole dress group (Đầm dạo phố, Đầm công sở, Đầm dự tiệc); the box is the dress and belt from the segmentation model.
+  { title: 'ĐẦM', caption: 'ĐẦM', category: 'Đầm', group: 'dress', image: 'drop-dam.jpg', alt: 'Người mẫu mặc đầm voan màu kem tay bồng thắt đai da nâu, đeo túi cói và bốt da lộn', box: [27, 20, 46, 48] },
   // The red canvas bag reaches the left edge of the photo, so it is shown whole ("contain") instead of cropped. The studio
   // photo had a grey wall that showed as a grey box in the white window: drop-phu-kien-cut.jpg is the same photo cut out
   // onto white with the segmentation model of scripts/make_cutouts.py (owner, 01/12/2026: "sửa ảnh này lại").

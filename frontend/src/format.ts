@@ -97,6 +97,7 @@ export const GROUP_PAGES: [group: string, label: string][] = [
   ['top,outer', 'Tất cả áo'],
   ['bottom', 'Tất cả quần'],
   ['dress,skirt,set', 'Tất cả đầm & váy'],
+  ['dress', 'Tất cả đầm'],  // the home page's ĐẦM window (09/12/2026)
   ['accessory', 'Túi & phụ kiện'],
 ];
 /** Small linking words that take the italic serif in a catalogue title, as "by" in "Shop *by* Category". */
