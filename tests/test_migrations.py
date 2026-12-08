@@ -81,13 +81,65 @@ def test_upgrade_0031_preserves_existing_interaction_fields(tmp_path):
         connection.execute(text("UPDATE alembic_version SET version_num='0030'"))
     upgrade_database(engine)
     upgrade_database(engine)
-    assert version(engine) == '0031'
+    assert version(engine) == head()
     assert {'fk_interactions_order'} <= {item['name'] for item in inspect(engine).get_foreign_keys('interactions')}
     with Session(engine) as db:
         row = db.get(Interaction, original[0])
         assert (row.id, row.user_id, row.product_id, row.interaction_type, row.simulated, row.created_at) == original
         assert row.source is row.order_id is row.purchase_order_code is None
         assert db.execute(text('SELECT count(*) FROM vietqr_reconciliations')).scalar() == 0
+    engine.dispose()
+
+
+def test_upgrade_0032_keeps_legacy_order_totals(tmp_path):
+    engine = create_engine('sqlite:///' + (tmp_path / 'pre-0032.db').as_posix())
+    upgrade_database(engine)
+    with Session(engine) as db:
+        seed(db)
+        buyer = db.query(User).filter_by(role='user').first()
+        order = Order(user_id=buyer.id, total_amount=115000, shipping_fee=30000, discount_amount=15000,
+                      full_name='Khách cũ', phone='0900000000', address='Địa chỉ cũ')
+        db.add(order)
+        db.commit()
+        order_id = order.id
+    with engine.begin() as connection:
+        connection.execute(text('ALTER TABLE orders DROP COLUMN shipping_discount'))
+        connection.execute(text("UPDATE alembic_version SET version_num='0031'"))
+    upgrade_database(engine)
+    upgrade_database(engine)
+    assert version(engine) == head()
+    with Session(engine) as db:
+        order = db.get(Order, order_id)
+        assert (order.total_amount, order.shipping_fee, order.discount_amount, order.shipping_discount) == (115000, 30000, 15000, None)
+    engine.dispose()
+
+
+def test_upgrade_0033_keeps_old_warranties_unknown(tmp_path):
+    engine = create_engine('sqlite:///' + (tmp_path / 'pre-0033.db').as_posix())
+    upgrade_database(engine)
+    with Session(engine) as db:
+        seed(db)
+        buyer = db.query(User).filter_by(role='user').first()
+        variant = db.query(ProductVariant).first()
+        order = Order(user_id=buyer.id, total_amount=99000, full_name='Khách cũ', phone='0900000000', address='Địa chỉ cũ')
+        order.items.append(OrderItem(product_variant_id=variant.id, quantity=1, unit_price=99000))
+        db.add(order)
+        db.commit()
+        item_id = order.items[0].id
+    with engine.begin() as connection:
+        connection.execute(text('DROP TABLE warranty_requests'))
+        connection.execute(text('ALTER TABLE order_items DROP COLUMN warranty_days'))
+        connection.execute(text('ALTER TABLE products DROP COLUMN warranty_days'))
+        connection.execute(text("UPDATE alembic_version SET version_num='0032'"))
+    upgrade_database(engine)
+    upgrade_database(engine)
+    assert version(engine) == head()
+    assert {'uq_warranty_open_item', 'ix_warranty_requests_order_item_id'} <= {
+        index['name'] for index in inspect(engine).get_indexes('warranty_requests')
+    }
+    with Session(engine) as db:
+        item = db.get(OrderItem, item_id)
+        assert item.warranty_days is None and item.variant.product.warranty_days is None and item.unit_price == 99000
     engine.dispose()
 
 

@@ -188,13 +188,7 @@ def expand_demo(db):
         'Đánh giá minh họa: mình sẽ so sánh thêm với các lựa chọn khác trong bộ sưu tập.'
     ]
     review_count=0
-    for product in products:
-        for j,user in enumerate(rng.sample(users,k=2 if product.id<=17 else 1)):
-            if db.scalar(select(Review.id).where(Review.user_id==user.id,Review.product_id==product.id)):
-                continue
-            db.add(Review(user_id=user.id,product_id=product.id,rating=[4,5,4,3,5][(product.id+j)%5],comment=comments[(product.id+j)%len(comments)],simulated=True,
-                          created_at=now()-timedelta(days=product.id%25+1,hours=j)))
-            review_count+=1
+    reviewed = set(db.execute(select(Review.user_id, Review.product_id)))
     for i in range(84):
         user=users[i%len(users)]
         selected=rng.sample(products,k=1+i%3)
@@ -208,6 +202,13 @@ def expand_demo(db):
             db.add(OrderItem(order_id=order.id, product_variant_id=variant.id, quantity=1, unit_price=product.price,
                              product_name=product.name, product_thumbnail=product.thumbnail,
                              product_size=variant.size, product_color=variant.color))
+            key = (user.id, product.id)
+            if order.status == 'Đã giao' and key not in reviewed:
+                db.add(Review(user_id=user.id, product_id=product.id, rating=[4, 5, 4, 3, 5][(product.id + i) % 5],
+                              comment=comments[(product.id + i) % len(comments)], simulated=True,
+                              created_at=min(now(), order.created_at + timedelta(days=1))))
+                reviewed.add(key)
+                review_count += 1
     db.add(Setting(key='expanded_demo_v2',value=json.dumps({'products_added':added,'reviews':review_count,'orders':84,'interactions':len(users)*96})))
     db.commit()
     return {'added':added,'reviews':review_count,'orders':84,'interactions':len(users)*96,'simulated':True}

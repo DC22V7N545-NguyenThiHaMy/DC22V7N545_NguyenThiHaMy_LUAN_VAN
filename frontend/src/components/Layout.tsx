@@ -8,6 +8,9 @@ import type { CollectionCard, ProductPage } from '../types';
 import { useAsync } from '../hooks/useAsync';
 import { A } from './common';
 import { Assistant } from './Assistant';
+import { AndroidTabs } from './AndroidTabs';
+import { isAndroidApp } from '../mobile';
+import { useUnreadNotices } from '../hooks/useUnreadNotices';
 import { CartDrawer } from './CartDrawer';
 import { DropStrip } from './DropStrip';
 import { PageVeil, openPreloader } from './Opening';
@@ -57,6 +60,7 @@ const DISCOVER: [string, string, string?][] = [
 ];
 type MegaId = 'products' | 'collection';
 type HeaderMenu = MegaId | 'account';
+type MobileMenuSource = 'header' | 'tab' | null;
 type MegaCard = [href: string, img: string, kicker: string, title: string];
 // The two cards of the "Sản phẩm" panel and the simple links after "Bộ sưu tập" are edited in Quản trị › Nội dung website ›
 // Menu since 05/12/2026 (plan 2026-12-05-admin-l6-suppliers-menu-pages); the two mega panels stay as built.
@@ -74,6 +78,9 @@ const COLLECTION_PICKS: [string, string][] = [
   ['/san-pham?sort=popular', 'Được yêu thích nhất'],
   ['/san-pham?sale=true', 'Đang ưu đãi'],
 ];
+const FEATURED_CATALOG = '/san-pham?sort=featured';
+const SEASON_CATALOG = '/san-pham?browse=season';
+const STYLE_CATALOG = '/san-pham?browse=style';
 /** The season of today (Xuân 2–4, Hạ 5–7, Thu 8–10, Đông 11–1). */
 const seasonNow = () => (['Đông', 'Xuân', 'Xuân', 'Xuân', 'Hạ', 'Hạ', 'Hạ', 'Thu', 'Thu', 'Thu', 'Đông', 'Đông'] as const)[new Date().getMonth()];
 const seasonHref = (season: string) => `/san-pham?season=${encodeURIComponent(season)}`;
@@ -106,11 +113,18 @@ function activeNav(pathname: string, params: URLSearchParams) {
   if (pathname === '/lien-he') return 'contact';
   if (pathname !== '/san-pham' && !pathname.startsWith('/san-pham/')) return '';
   if (params.get('sale') === 'true') return 'sale';
-  if (params.get('season') || ['newest', 'bestselling', 'popular'].includes(params.get('sort') || '')) return 'new';
+  if (params.get('season') || ['season', 'style'].includes(params.get('browse') || '') || ['featured', 'newest', 'bestselling', 'popular'].includes(params.get('sort') || '')) return 'new';
   return 'products';
 }
 
-function Header({ scrolled, admin }: { scrolled: boolean; admin: boolean }) {
+function Header({ scrolled, admin, android, showTabs, mobileMenu, setMobileMenu }: {
+  scrolled: boolean;
+  admin: boolean;
+  android: boolean;
+  showTabs: boolean;
+  mobileMenu: MobileMenuSource;
+  setMobileMenu: (source: MobileMenuSource) => void;
+}) {
   const { cart, favorites, go, user, openCart, signOut, signingOut } = useApp();
   const location = useLocation();
   // The bag opens the cart drawer over the page; on the cart and checkout pages it is a plain link to the cart.
@@ -119,26 +133,10 @@ function Header({ scrolled, admin }: { scrolled: boolean; admin: boolean }) {
     event.preventDefault();
     openCart();
   };
-  // Unread notifications while signed in: read on every navigation, every minute while the tab is in view, and as soon as
-  // the shopper comes back to the tab (owner, 05/12/2026: the bell updates by itself). A hidden tab does not ask.
-  const [unread, setUnread] = useState(0);
-  useEffect(() => {
-    const clear = () => setUnread(0);
-    window.addEventListener('hyma:notifications-read', clear);
-    return () => window.removeEventListener('hyma:notifications-read', clear);
-  }, []);
-  useEffect(() => {
-    if (!user) { setUnread(0); return; }
-    let live = true;
-    const read = () => api<{ unread: number }>('/notifications').then(n => { if (live) setUnread(n.unread); }).catch(() => undefined);
-    void read();
-    const timer = window.setInterval(() => { if (document.visibilityState === 'visible') void read(); }, 60000);
-    const onVisible = () => { if (document.visibilityState === 'visible') void read(); };
-    document.addEventListener('visibilitychange', onVisible);
-    return () => { live = false; window.clearInterval(timer); document.removeEventListener('visibilitychange', onVisible); };
-  }, [user?.id, location.pathname]); // eslint-disable-line react-hooks/exhaustive-deps
+  const unread = useUnreadNotices(user?.id, location.pathname);
   const [searchOpen, setSearchOpen] = useState(false);
-  const [menuOpen, setMenuOpen] = useState(false);
+  const mobileNav = useRef<HTMLElement>(null);
+  const androidMenu = useRef<HTMLDialogElement>(null);
   const [openMenu, setOpenMenu] = useState<HeaderMenu | ''>('');
   const accountOpen = openMenu === 'account';
   const accountMenu = useRef<HTMLDivElement>(null);
@@ -147,10 +145,8 @@ function Header({ scrolled, admin }: { scrolled: boolean; admin: boolean }) {
   const menuHoverTimer = useRef(0);
   const megaButtons = useRef<Partial<Record<MegaId, HTMLButtonElement | null>>>({});
   const showMenu = (id: HeaderMenu) => {
-    if (id === 'account') {
-      setSearchOpen(false);
-      setMenuOpen(false);
-    }
+    if (id === 'account') setSearchOpen(false);
+    setMobileMenu(null);
     setOpenMenu(id);
   };
   const toggleMenu = (id: HeaderMenu) => {
@@ -214,10 +210,22 @@ function Header({ scrolled, admin }: { scrolled: boolean; admin: boolean }) {
   // Close the panels on navigation, including when the user selects the current page again.
   useEffect(() => {
     setSearchOpen(false);
-    setMenuOpen(false);
+    setMobileMenu(null);
     setOpenMenu('');
     return () => window.clearTimeout(menuHoverTimer.current);
-  }, [location.key, location.pathname, location.search]);
+  }, [location.key, location.pathname, location.search, setMobileMenu]);
+  useLayoutEffect(() => {
+    const drawer = androidMenu.current;
+    if (!mobileMenu) {
+      if (drawer?.open) drawer.close();
+      return;
+    }
+    window.clearTimeout(menuHoverTimer.current);
+    setSearchOpen(false);
+    setOpenMenu('');
+    if (drawer && !drawer.open) drawer.showModal();
+    if (mobileNav.current) mobileNav.current.scrollTop = 0;
+  }, [android, mobileMenu]);
   useEffect(() => { if (searchOpen) input.current?.focus(); }, [searchOpen]);
   useEffect(() => {
     if (!accountOpen) return;
@@ -231,17 +239,18 @@ function Header({ scrolled, admin }: { scrolled: boolean; admin: boolean }) {
   }, [accountOpen]);
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape') return;
+      if (event.key !== 'Escape' || androidMenu.current?.open) return;
       window.clearTimeout(menuHoverTimer.current);
       setSearchOpen(false);
-      setMenuOpen(false);
+      setMobileMenu(null);
       setOpenMenu('');
       if (openMenu === 'account') accountToggle.current?.focus();
       else if (openMenu) megaButtons.current[openMenu]?.focus();
+      else if (mobileMenu) document.getElementById('mobile-menu-toggle')?.focus();
     };
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
-  }, [openMenu]);
+  }, [openMenu, mobileMenu, setMobileMenu]);
 
   // Debounced suggestions; a late answer for an older keystroke is dropped.
   useEffect(() => {
@@ -275,7 +284,7 @@ function Header({ scrolled, admin }: { scrolled: boolean; admin: boolean }) {
   const accountName = user?.full_name || user?.email;
   const isAdmin = user?.role === 'admin';
   const roleLabel = isAdmin ? 'Quản trị viên' : 'Khách hàng';
-  const notifications = user && (
+  const notifications = (user || showTabs) && (
     <A className="icon-btn bell-nav" href="/thong-bao" aria-label={unread ? `Thông báo, ${unread} chưa đọc` : 'Thông báo'} title="Thông báo">
       <Icon name="bell" />{unread > 0 && <span className="cart-count bell-count">{unread > 9 ? '9+' : unread}</span>}
     </A>
@@ -306,12 +315,57 @@ function Header({ scrolled, admin }: { scrolled: boolean; admin: boolean }) {
     </div>
   ) : <A className="header-account" href="/tai-khoan" aria-label="Đăng nhập hoặc đăng ký tài khoản" title="Tài khoản"><Icon name="user" /></A>;
   const wordmark = <A href="/" className="wordmark" aria-label="HỲ.MA — Trang chủ"><span className="logo-thin">HỲ.</span><span className="logo-bold">MA</span></A>;
+  const mobileMenuButton = (
+    <button type="button" className="icon-btn mobile-menu-button" id="mobile-menu-toggle" data-action="mobile-menu" aria-label="Mở menu"
+      aria-expanded={mobileMenu !== null} aria-controls={android ? 'android-shop-menu' : 'mobile-nav'} aria-haspopup={android ? 'dialog' : undefined}
+      onClick={() => setMobileMenu(mobileMenu ? null : 'header')}><Icon name="menu" /></button>
+  );
+  const mobileCategoryGroups = megaColumns.map(col => (
+    <div className="mobile-nav-group" key={col.title}>
+      <A href={col.href} className="mega-label mobile-category-heading">{col.title} <Icon name="arrow" /></A>
+      {col.items.map(c => <A key={c.id} href={`/san-pham?category=${c.id}`}>{c.name}</A>)}
+    </div>
+  ));
+  const mobileNavigation = (
+    <nav className="mobile-nav" id="mobile-nav" ref={mobileNav} hidden={!mobileMenu} aria-label="Menu di động">
+      <div className="mobile-nav-group">
+        <span className="mega-label">Mua sắm</span>
+        <A href="/san-pham">Tất cả sản phẩm</A><A href="/san-pham?sort=newest">Bộ sưu tập mới</A><A href="/san-pham?sale=true">Đang ưu đãi</A><A href="/phoi-do">Phối đồ · Mua trọn bộ</A><A href="/cam-hung">Cảm hứng</A>
+      </div>
+      {mobileMenu === 'tab' && mobileCategoryGroups}
+      <div className="mobile-nav-group">
+        <span className="mega-label">Bộ sưu tập</span>
+        {collectionLinks.length > 0 && <A href="/bo-suu-tap">Tất cả bộ sưu tập</A>}
+        {collectionLinks.map(c => <A key={c.slug} href={`/bo-suu-tap/${c.slug}`}>{c.name}</A>)}
+        <A href={FEATURED_CATALOG}>Nổi bật</A>
+        {COLLECTION_PICKS.slice(1, 3).map(([href, label]) => <A key={href} href={href}>{label}</A>)}
+        <A href={SEASON_CATALOG} className="mega-label mobile-category-heading">Theo mùa <Icon name="arrow" /></A>
+        {SEASONS.map(s => <A key={s} href={seasonHref(s)}>{s === 'Quanh năm' ? 'Mặc quanh năm' : `Bộ sưu tập ${seasonLabel(s).toLowerCase()}`}</A>)}
+        <A href={STYLE_CATALOG} className="mega-label mobile-category-heading">Theo phong cách <Icon name="arrow" /></A>
+      </div>
+      {mobileMenu !== 'tab' && mobileCategoryGroups}
+      <div className="mobile-nav-group">
+        <span className="mega-label">Loại sản phẩm</span>
+        {GENDERS.map(([g, label]) => <A key={g} href={`/san-pham?gender=${encodeURIComponent(g)}`}>{label}</A>)}
+      </div>
+      <div className="mobile-nav-group">
+        <span className="mega-label">HỲ.MA AI</span>
+        <A href="/danh-rieng-cho-ban">Gợi ý AI dành cho bạn</A><A href="/tim-bang-anh">Tìm bằng hình ảnh</A><A href="/so-sanh">So sánh thiết kế</A>
+      </div>
+      <div className="mobile-nav-group">
+        <span className="mega-label">HỲ.MA</span>
+        {menu.links.filter(l => !MOBILE_FIXED.has(l.href)).map(({ label, href }, i) => <A key={`${i}-${href}`} href={href}>{label}</A>)}
+      </div>
+      <button className="theme-toggle-row" onClick={toggle}><Icon name={theme === 'dark' ? 'sun' : 'moon'} /> {theme === 'dark' ? 'Giao diện sáng' : 'Giao diện tối'}</button>
+    </nav>
+  );
   return (
     <header className={['header', scrolled && 'header-scrolled', crowdedBelow > 0 && 'nav-crowded'].filter(Boolean).join(' ')}>
       <div className="header-inner" ref={headerInner}>
-        {admin && isAdmin ? <div className="admin-brand">{wordmark}<small>{roleLabel}</small></div> : wordmark}
+        {android ? <div className="android-header-start">{mobileMenuButton}{wordmark}</div>
+          : admin && isAdmin ? <div className="admin-brand">{wordmark}<small>{roleLabel}</small></div> : wordmark}
         {admin && isAdmin && <div id="admin-breadcrumb-slot" className="admin-breadcrumb-slot" />}
-        <nav className="desktop-nav" aria-label="Menu chính">
+        <nav className="desktop-nav" hidden={android || undefined} aria-label="Menu chính">
           {link('home', '/', 'Trang chủ')}
           <div className="nav-mega" onPointerEnter={hoverMenu('products', true)} onPointerLeave={hoverMenu('products', false)}>
             {megaButton('products', 'Sản phẩm', nav === 'products')}
@@ -324,7 +378,6 @@ function Header({ scrolled, admin }: { scrolled: boolean; admin: boolean }) {
                 {megaColumns.map(col => (
                   <div className="mega-column" key={col.title}>
                     <A href={col.href} className="mega-head">{col.title} <Icon name="arrow" /></A>
-                    {col.all && <A href={col.href} className="mega-all-link">{col.all}</A>}
                     {col.items.map(c => <A key={c.id} href={`/san-pham?category=${c.id}`}>{c.name}</A>)}
                   </div>
                 ))}
@@ -349,16 +402,15 @@ function Header({ scrolled, admin }: { scrolled: boolean; admin: boolean }) {
                   </div>
                 )}
                 <div className="mega-column">
-                  {/* "Nổi bật" opens the featured order (it used to open the newest, the same page as "Sản phẩm mới" below it). */}
-                  <A href="/san-pham" className="mega-head">Nổi bật <Icon name="arrow" /></A>
+                  <A href={FEATURED_CATALOG} className="mega-head">Nổi bật <Icon name="arrow" /></A>
                   {COLLECTION_PICKS.map(([href, label]) => <A key={href} href={href}>{label}</A>)}
                 </div>
                 <div className="mega-column">
-                  <span className="mega-head">Theo mùa</span>
+                  <A href={SEASON_CATALOG} className="mega-head">Theo mùa <Icon name="arrow" /></A>
                   {SEASONS.map(s => <A key={s} href={seasonHref(s)}>{seasonLabel(s)}{s === season && <small className="mega-tag">Mùa này</small>}</A>)}
                 </div>
                 <div className="mega-column">
-                  <span className="mega-head">Theo phong cách</span>
+                  <A href={STYLE_CATALOG} className="mega-head">Theo phong cách <Icon name="arrow" /></A>
                   {STYLES.map(style => <A key={style} href={`/san-pham?style=${encodeURIComponent(style)}`}>{style}</A>)}
                 </div>
               </div>
@@ -371,7 +423,7 @@ function Header({ scrolled, admin }: { scrolled: boolean; admin: boolean }) {
           })}
         </nav>
         <div className="header-actions">
-          <button className="icon-btn" data-action="search" aria-label="Tìm kiếm" title="Tìm kiếm" onClick={() => setSearchOpen(open => !open)}><Icon name="search" /></button>
+          <button className="icon-btn" data-action="search" aria-label="Tìm kiếm" title="Tìm kiếm" onClick={() => { setMobileMenu(null); setSearchOpen(open => !open); }}><Icon name="search" /></button>
           {admin && (
             <A href="/" className="header-storefront" aria-label="Xem Website" title="Xem Website">
               <Icon name="store" /><span>Xem Website</span><Icon name="external-link" className="header-storefront-external" />
@@ -380,9 +432,9 @@ function Header({ scrolled, admin }: { scrolled: boolean; admin: boolean }) {
           <button className="icon-btn theme-toggle" data-action="theme" aria-label={theme === 'dark' ? 'Chuyển sang giao diện sáng' : 'Chuyển sang giao diện tối'} title={theme === 'dark' ? 'Giao diện sáng' : 'Giao diện tối'} aria-pressed={theme === 'dark'} onClick={toggle}><Icon name={theme === 'dark' ? 'sun' : 'moon'} /></button>
           {notifications}
           <A className="icon-btn favorite-nav" href="/yeu-thich" aria-label={favorites.size ? `Yêu thích, ${favorites.size} thiết kế` : 'Yêu thích'} title="Yêu thích"><Icon name="heart" />{favorites.size > 0 && <span className="cart-count favorite-count" id="favorite-count">{favorites.size > 99 ? '99+' : favorites.size}</span>}</A>
-          <A className="icon-btn bag-nav" href="/gio-hang" onClick={openBag} aria-haspopup="dialog" aria-label={cart.count ? `Giỏ hàng, ${cart.count} món` : 'Giỏ hàng'} title="Giỏ hàng"><Icon name="bag" /><span className="cart-count" id="cart-count" key={cart.count}>{cart.count}</span></A>
-          {account}
-          <button className="icon-btn mobile-menu-button" data-action="mobile-menu" aria-label="Mở menu" onClick={() => setMenuOpen(open => !open)}><Icon name="menu" /></button>
+          {!showTabs && <A className="icon-btn bag-nav" href="/gio-hang" onClick={openBag} aria-haspopup="dialog" aria-label={cart.count ? `Giỏ hàng, ${cart.count} món` : 'Giỏ hàng'} title="Giỏ hàng"><Icon name="bag" /><span className="cart-count" id="cart-count" key={cart.count}>{cart.count}</span></A>}
+          {!showTabs && account}
+          {!android && mobileMenuButton}
         </div>
       </div>
       <div className="search-panel" id="search-panel" hidden={!searchOpen}>
@@ -418,39 +470,17 @@ function Header({ scrolled, admin }: { scrolled: boolean; admin: boolean }) {
           </div>
         </div>
       </div>
-      <nav className="mobile-nav" id="mobile-nav" hidden={!menuOpen} aria-label="Menu di động">
-        <div className="mobile-nav-group">
-          <span className="mega-label">Mua sắm</span>
-          <A href="/san-pham">Tất cả sản phẩm</A><A href="/san-pham?sort=newest">Bộ sưu tập mới</A><A href="/san-pham?sale=true">Đang ưu đãi</A><A href="/phoi-do">Phối đồ · Mua trọn bộ</A><A href="/cam-hung">Cảm hứng</A>
-        </div>
-        <div className="mobile-nav-group">
-          <span className="mega-label">Bộ sưu tập</span>
-          {collectionLinks.length > 0 && <A href="/bo-suu-tap">Tất cả bộ sưu tập</A>}
-          {collectionLinks.map(c => <A key={c.slug} href={`/bo-suu-tap/${c.slug}`}>{c.name}</A>)}
-          {COLLECTION_PICKS.slice(1, 3).map(([href, label]) => <A key={href} href={href}>{label}</A>)}
-          {SEASONS.map(s => <A key={s} href={seasonHref(s)}>{s === 'Quanh năm' ? 'Mặc quanh năm' : `Bộ sưu tập ${seasonLabel(s).toLowerCase()}`}</A>)}
-        </div>
-        {megaColumns.map(col => (
-          <div className="mobile-nav-group" key={col.title}>
-            <span className="mega-label">{col.title}</span>
-            {col.all && <A href={col.href}>{col.all}</A>}
-            {col.items.map(c => <A key={c.id} href={`/san-pham?category=${c.id}`}>{c.name}</A>)}
+      {android ? (
+        <dialog id="android-shop-menu" className="android-menu-drawer" ref={androidMenu} aria-labelledby="android-menu-title"
+          onCancel={event => { event.preventDefault(); setMobileMenu(null); }}
+          onClick={event => { if (event.target === event.currentTarget) setMobileMenu(null); }}>
+          <div className="android-menu-heading">
+            <h2 id="android-menu-title">Menu</h2>
+            <button type="button" className="android-menu-close" aria-label="Đóng menu" onClick={() => setMobileMenu(null)}><Icon name="close" /></button>
           </div>
-        ))}
-        <div className="mobile-nav-group">
-          <span className="mega-label">Loại sản phẩm</span>
-          {GENDERS.map(([g, label]) => <A key={g} href={`/san-pham?gender=${encodeURIComponent(g)}`}>{label}</A>)}
-        </div>
-        <div className="mobile-nav-group">
-          <span className="mega-label">HỲ.MA AI</span>
-          <A href="/danh-rieng-cho-ban">Gợi ý AI dành cho bạn</A><A href="/tim-bang-anh">Tìm bằng hình ảnh</A><A href="/so-sanh">So sánh thiết kế</A>
-        </div>
-        <div className="mobile-nav-group">
-          <span className="mega-label">HỲ.MA</span>
-          {menu.links.filter(l => !MOBILE_FIXED.has(l.href)).map(({ label, href }, i) => <A key={`${i}-${href}`} href={href}>{label}</A>)}
-        </div>
-        <button className="theme-toggle-row" onClick={toggle}><Icon name={theme === 'dark' ? 'sun' : 'moon'} /> {theme === 'dark' ? 'Giao diện sáng' : 'Giao diện tối'}</button>
-      </nav>
+          {mobileNavigation}
+        </dialog>
+      ) : mobileNavigation}
     </header>
   );
 }
@@ -577,14 +607,18 @@ const FIRST_PAGE_WAIT_MS = 900;
 
 export function Layout({ children }: { children: ReactNode }) {
   const { ready, bootError, user } = useApp();
-  const { pathname } = useLocation();
+  const { pathname, search } = useLocation();
   useParallax();
   // The assistant and back-to-top buttons step into the right edge while they sit on a button of the page (02/12/2026).
   useFloatingTuck();
   useWelcomeGift();
   const [scrollY, setScrollY] = useState(0);
+  const [mobileMenu, setMobileMenu] = useState<MobileMenuSource>(null);
   // Admin keeps its own look; shopper pages get the studio layer.
   const admin = pathname.startsWith('/quan-tri');
+  const android = isAndroidApp() && !admin;
+  const checkout = pathname === '/thanh-toan' && !new URLSearchParams(search).has('don');
+  const showTabs = android && !pathname.startsWith('/san-pham/') && !checkout;
   // The running strip above the footer: every shopper page, home and the sign-in / sign-up page (/tai-khoan as a guest)
   // included (owner, 23/11/2026); not on the pages where people pay or manage their account.
   const footerStrip = !admin && (!calmRoute(pathname) || (pathname === '/tai-khoan' && !user));
@@ -598,16 +632,21 @@ export function Layout({ children }: { children: ReactNode }) {
     document.body.classList.toggle('studio', !admin);
     document.body.classList.toggle('route-admin', admin);
   }, [admin]);
+  useLayoutEffect(() => {
+    document.documentElement.classList.toggle('has-android-tabs', showTabs);
+    return () => document.documentElement.classList.remove('has-android-tabs');
+  }, [showTabs]);
   // The loading veil in react.html lifts when the first page has its content, so the visitor goes from the veil straight
   // to the reveal (hero photo, heading, products) and never sees skeletons on arrival. A slow answer holds it at most
   // FIRST_PAGE_WAIT_MS after the shop itself is ready; a boot error opens it at once.
   useEffect(() => {
+    if (android) { document.getElementById('preloader')?.remove(); return; }
     if (bootError) { openPreloader(); return; }
     if (!ready) return;
     const fallback = window.setTimeout(openPreloader, FIRST_PAGE_WAIT_MS);
     const unsubscribe = onFirstPageReady(openPreloader);
     return () => { window.clearTimeout(fallback); unsubscribe(); };
-  }, [ready, bootError]);
+  }, [android, ready, bootError]);
 
   useEffect(() => {
     let queued = false;
@@ -626,7 +665,7 @@ export function Layout({ children }: { children: ReactNode }) {
       <div className="navigation-progress" aria-hidden="true" />
       <a className="skip-link" href="#main">Chuyển đến nội dung</a>
       <Announcement />
-      <Header scrolled={scrollY > 25} admin={admin} />
+      <Header scrolled={scrollY > 25} admin={admin} android={android} showTabs={showTabs} mobileMenu={mobileMenu} setMobileMenu={setMobileMenu} />
       {bootError ? (
         <main id="main" tabIndex={-1}>
           <section className="container page-space">
@@ -641,6 +680,8 @@ export function Layout({ children }: { children: ReactNode }) {
       {/* The same running strip as under the home banner (owner, 22–23/11/2026); where it shows: footerStrip above. */}
       {footerStrip && <DropStrip className="drop-strip-footer" />}
       <Footer />
+      {showTabs && <AndroidTabs pathname={pathname} categoriesOpen={mobileMenu !== null}
+        onToggleCategories={() => setMobileMenu(current => current ? null : 'tab')} />}
       <PageVeil />
       {!admin && <CartDrawer />}
       {/* The shop assistant (plan 2026-12-02-shop-assistant-chatbot): every shopper page except checkout, where it would sit on the pay button. */}

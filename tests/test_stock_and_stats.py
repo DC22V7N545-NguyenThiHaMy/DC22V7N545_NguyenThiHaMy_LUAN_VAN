@@ -82,6 +82,7 @@ def test_a_slip_can_set_a_new_selling_price(admin):
 
 def test_only_admins_reach_slips_and_stats(user):
     assert user.get('/api/admin/stats').status_code == 403
+    assert user.get('/api/admin/stats/products').status_code == 403
     assert user.get('/api/admin/receipts').status_code == 403
     assert user.post('/api/admin/products/1/receipts', json={'sale_price': 1000, 'items': [{'size': 'S', 'quantity': 1}]}).status_code == 403
 
@@ -105,6 +106,11 @@ def test_stats_for_a_chosen_window(admin):
     assert quantities == sorted(quantities, reverse=True)
     mine = next(b for b in stats['best_sellers'] if b['id'] == created['id'])
     assert mine['quantity'] == 4 and mine['revenue'] == 1600000 and mine['cost'] == 400000 and mine['profit'] == 1200000 and mine['stock'] == 2
+    product_sales = admin.get('/api/admin/stats/products', params={'start': today.isoformat(), 'end': today.isoformat()}).json()
+    assert {p['id']: p['quantity'] for p in product_sales}[created['id']] == 4
+    earlier = (today - timedelta(days=1)).isoformat()
+    previous = admin.get('/api/admin/stats/products', params={'start': earlier, 'end': earlier}).json()
+    assert {p['id']: p['quantity'] for p in previous}[created['id']] == 0
     low = next(r for r in stats['running_low'] if r['id'] == created['id'])
     assert low['stock'] == 2 and low['sold'] == 4 and low['days_left'] == 3.5
     assert all(r['stock'] <= 2 for r in stats['running_low']) and stats['running_low_count'] == len(stats['running_low'])

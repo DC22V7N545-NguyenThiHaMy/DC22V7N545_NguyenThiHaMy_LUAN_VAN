@@ -39,6 +39,19 @@ class Session(Base):
     last_seen_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
     user_agent: Mapped[str | None] = mapped_column(String(300), nullable=True)
 
+class MobileOAuth(Base):
+    __tablename__ = 'mobile_oauth'
+    launch_hash: Mapped[str] = mapped_column(String(64), primary_key=True)
+    device_hash: Mapped[str] = mapped_column(String(64), unique=True)
+    state_hash: Mapped[str | None] = mapped_column(String(64), unique=True)
+    provider: Mapped[str] = mapped_column(String(16))
+    return_to: Mapped[str | None] = mapped_column(Text)
+    started: Mapped[bool] = mapped_column(Boolean, default=False)
+    result: Mapped[str | None] = mapped_column(String(32))
+    user_id: Mapped[int | None] = mapped_column(ForeignKey('users.id', ondelete='SET NULL'))
+    expires_at: Mapped[datetime] = mapped_column(DateTime, index=True)
+
+
 class AssistantConversation(Base):
     __tablename__ = 'assistant_conversations'
     id: Mapped[str] = mapped_column(String(36), primary_key=True)
@@ -93,6 +106,7 @@ class Product(Base):
     season: Mapped[str] = mapped_column(String(20), default='Quanh năm', server_default='Quanh năm', index=True)
     # The colours of one design are separate products sharing this code (revision 0013); empty = a design of its own.
     design_code: Mapped[str | None] = mapped_column(String(40), nullable=True, index=True)
+    warranty_days: Mapped[int | None] = mapped_column(Integer, nullable=True)
     thumbnail: Mapped[str] = mapped_column(Text)
     active: Mapped[bool] = mapped_column(Boolean, default=True, index=True)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=now)
@@ -174,6 +188,8 @@ class Order(Base):
     discount_amount: Mapped[int] = mapped_column(Integer, default=0)
     # Added in revision 0005: shipping charged for the order's province zone.
     shipping_fee: Mapped[int] = mapped_column(Integer, default=0)
+    # New orders keep the original split even when the shipping voucher changes.
+    shipping_discount: Mapped[int | None] = mapped_column(Integer, nullable=True)
     voucher_code: Mapped[str | None] = mapped_column(String(30), nullable=True)
     payment_method: Mapped[str] = mapped_column(String(10), default='cod')
     payment_status: Mapped[str] = mapped_column(String(30), default='Thanh toán khi nhận hàng')
@@ -248,6 +264,7 @@ class OrderItem(Base):
     product_size: Mapped[str | None] = mapped_column(String(20), nullable=True)
     product_color: Mapped[str | None] = mapped_column(String(50), nullable=True)
     product_thumbnail: Mapped[str | None] = mapped_column(String(300), nullable=True)
+    warranty_days: Mapped[int | None] = mapped_column(Integer, nullable=True)
     variant: Mapped[ProductVariant] = relationship()
 
 class Review(Base):
@@ -264,6 +281,25 @@ class Review(Base):
     # published / pending / rejected (revision 0017): only published reviews are shown and counted in the stars.
     status: Mapped[str] = mapped_column(String(10), default='published', server_default='published', index=True)
     user: Mapped[User] = relationship()
+
+
+class WarrantyRequest(Base):
+    __tablename__ = 'warranty_requests'
+    __table_args__ = (
+        CheckConstraint('quantity > 0', name='ck_warranty_quantity'),
+        CheckConstraint("status IN ('pending', 'processing', 'resolved', 'rejected')", name='ck_warranty_status'),
+        Index('uq_warranty_open_item', 'order_item_id', unique=True,
+              sqlite_where=text("status IN ('pending', 'processing')"),
+              postgresql_where=text("status IN ('pending', 'processing')")),
+    )
+    id: Mapped[int] = mapped_column(primary_key=True)
+    order_item_id: Mapped[int] = mapped_column(ForeignKey('order_items.id', ondelete='CASCADE'), index=True)
+    quantity: Mapped[int] = mapped_column(Integer)
+    reason: Mapped[str] = mapped_column(Text)
+    status: Mapped[str] = mapped_column(String(16), default='pending')
+    admin_note: Mapped[str] = mapped_column(Text, default='')
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=now)
+    updated_at: Mapped[datetime] = mapped_column(DateTime, default=now)
 
 class ProductEmbedding(Base):
     __tablename__ = 'product_embeddings'
@@ -567,9 +603,7 @@ class ReturnItem(Base):
     new_variant: Mapped[ProductVariant | None] = relationship()
 
 class PointEntry(Base):
-    """Reward points (revision 0025, plan 2026-12-03-account-addresses-returns-points, part C): one row per change. Points
-    are only earned and shown, never spent. `source` makes an automatic entry happen once: `order:<id>` (delivered,
-    1 point per 10.000đ), `return:<id>` (refunded part taken back); manual entries by the shop leave it empty."""
+    """Reward point ledger. A unique source makes each automatic earning, redemption or refund happen once."""
     __tablename__ = 'point_entries'
     id: Mapped[int] = mapped_column(primary_key=True)
     user_id: Mapped[int] = mapped_column(ForeignKey('users.id', ondelete='CASCADE'), index=True)

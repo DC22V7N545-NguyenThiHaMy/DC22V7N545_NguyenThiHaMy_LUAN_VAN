@@ -15,6 +15,14 @@ from target import OUT, isolated_base  # noqa: E402
 
 BASE = isolated_base()
 results = []
+# Since 08/12/2026 the app asks through its own dialog (components/ConfirmationDialog.tsx) instead of window.confirm.
+# These flows accept every question, as `pg.on('dialog', accept)` does for the browser's own dialogs.
+ACCEPT_CONFIRMATIONS = """new MutationObserver(() => {
+  const button = document.querySelector('dialog.confirmation-dialog[open] .confirmation-accept');
+  if (button && !button.dataset.accepted) { button.dataset.accepted = '1'; setTimeout(() => button.click(), 50); }
+}).observe(document, {subtree: true, childList: true, attributes: true});"""
+
+
 def check(name, ok, detail=''):
     results.append((bool(ok), name)); print(('PASS' if ok else 'FAIL'), name, detail, flush=True)
 
@@ -61,7 +69,7 @@ with sync_playwright() as p:
     b = p.chromium.launch(channel=os.environ.get('E2E_BROWSER_CHANNEL', 'chrome') or None, headless=True)
 
     # ---------------------------------------------------------------- shopper
-    c = b.new_context(viewport={'width': 1440, 'height': 900}); pg = c.new_page(); pg.set_default_timeout(10000)
+    c = b.new_context(viewport={'width': 1440, 'height': 900}); c.add_init_script(ACCEPT_CONFIRMATIONS); pg = c.new_page(); pg.set_default_timeout(10000)
     pg.on('dialog', lambda d: d.accept())
     errors = []; pg.on('pageerror', lambda e: errors.append(str(e)[:120]))
     check('đăng nhập linh qua form', sign_in(pg, 'myy@hyma.vn'))
@@ -121,7 +129,7 @@ with sync_playwright() as p:
     c.close()
 
     # ---------------------------------------------------------------- guest
-    c = b.new_context(viewport={'width': 390, 'height': 844}, is_mobile=True, has_touch=True); pg = c.new_page(); pg.set_default_timeout(10000)
+    c = b.new_context(viewport={'width': 390, 'height': 844}, is_mobile=True, has_touch=True); c.add_init_script(ACCEPT_CONFIRMATIONS); pg = c.new_page(); pg.set_default_timeout(10000)
     pg.goto(BASE + '/thong-tin/lien-he'); pg.wait_for_timeout(1500)
     pg.fill('#contact-name', 'Khách Thử'); pg.fill('#contact-email', 'khach@example.invalid'); pg.select_option('#contact-topic', 'Sản phẩm')
     pg.fill('#contact-message', 'Cho mình hỏi đầm Élise còn size M không ạ?')
@@ -135,7 +143,7 @@ with sync_playwright() as p:
     c.close()
 
     # ---------------------------------------------------------------- admin
-    c = b.new_context(viewport={'width': 1440, 'height': 900}); pg = c.new_page(); pg.set_default_timeout(10000)
+    c = b.new_context(viewport={'width': 1440, 'height': 900}); c.add_init_script(ACCEPT_CONFIRMATIONS); pg = c.new_page(); pg.set_default_timeout(10000)
     pg.on('dialog', lambda d: d.accept())
     errors = []; pg.on('pageerror', lambda e: errors.append(str(e)[:120]))
     check('đăng nhập quản trị', sign_in(pg, 'admin@hyma.vn'))

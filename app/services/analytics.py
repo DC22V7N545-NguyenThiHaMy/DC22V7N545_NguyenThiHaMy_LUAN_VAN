@@ -178,6 +178,49 @@ def analytics_sheets(db, days):
               [(p['id'], p['name'], p['quantity'], p['revenue']) for p in a['top_products']],
               ('id', 'text', 'count', 'money'), f'{period} | Xếp hạng theo doanh thu'),
     ]
+def sale_window(since, until):
+    return Order.created_at >= since, Order.created_at < until, Order.status != 'Đã hủy'
+
+
+def product_sales_query(since, until):
+    return (select(ProductVariant.product_id, func.sum(OrderItem.quantity).label('quantity'),
+                   func.sum(OrderItem.quantity * OrderItem.unit_price).label('revenue'))
+            .join(OrderItem, OrderItem.product_variant_id == ProductVariant.id)
+            .join(Order, Order.id == OrderItem.order_id).where(*sale_window(since, until))
+            .group_by(ProductVariant.product_id))
+
+
+def product_sales(db, start, end):
+    from app.services.inventory import stock_by_product
+
+    sold = product_sales_query(day_start_utc(start), day_start_utc(end + timedelta(days=1))).subquery()
+    stock = stock_by_product(db)
+    rows = db.execute(select(Product.id, Product.name, Product.design_code, Product.active, Product.warranty_days,
+                             func.coalesce(sold.c.quantity, 0))
+                      .outerjoin(sold, sold.c.product_id == Product.id).order_by(Product.name, Product.id))
+    return [{'id': pid, 'name': name, 'code': code, 'active': active, 'quantity': int(quantity), 'stock': stock.get(pid), 'warranty_days': days}
+            for pid, name, code, active, days, quantity in rows]
+
+
+def product_summary(db, start, end, low):
+    from app.services.inventory import stock_by_product
+    from app.services.warranty import warranty_rows
+
+    stock = stock_by_product(db)
+    policies = list(db.scalars(select(Product.warranty_days)))
+    total_stock = db.scalar(select(func.coalesce(func.sum(ProductVariant.stock), 0)).where(ProductVariant.hidden.is_(False)))
+    coverage = dict.fromkeys(('active', 'expiring', 'expired'), 0)
+    for row in warranty_rows(db, window=(start, end)):
+        if row['status'] in coverage:
+            coverage[row['status']] += row['quantity']
+    return {
+        'total_products': len(policies), 'total_stock': total_stock,
+        'low_stock': sum(0 < units <= low for units in stock.values()), 'out_of_stock': sum(units == 0 for units in stock.values()),
+        'with_warranty': sum(bool(days) for days in policies), 'without_warranty': policies.count(0),
+        'unknown_warranty': policies.count(None), 'coverage': coverage,
+    }
+
+
 def sales_stats(db, start, end, low=5, limit=20):
     """The seller's own report (plan 2026-12-01-stock-receipts-and-sales-stats) for the days start..end (Việt Nam dates,
     plan 2026-12-02-report-days-in-vietnam-time): totals, revenue by day, best sellers by units, and what is running out at the seller's threshold.
@@ -185,7 +228,7 @@ def sales_stats(db, start, end, low=5, limit=20):
     from app.services.inventory import average_costs, receipts_between, stock_by_product
     since, until = day_start_utc(start), day_start_utc(end + timedelta(days=1))
     days = (end - start).days + 1
-    window = (Order.created_at >= since, Order.created_at < until, Order.status != 'Đã hủy')
+    window = sale_window(since, until)
     orders, revenue = db.execute(select(func.count(Order.id), func.coalesce(func.sum(Order.total_amount), 0)).where(*window)).one()
     discounts = db.scalar(select(func.coalesce(func.sum(Order.discount_amount), 0)).where(*window)) or 0
     cancelled = db.scalar(select(func.count(Order.id)).where(Order.created_at >= since, Order.created_at < until, Order.status == 'Đã hủy')) or 0
@@ -195,10 +238,7 @@ def sales_stats(db, start, end, low=5, limit=20):
         day_totals[local_date(created)][0] += total
         day_totals[local_date(created)][1] += 1
     by_day = [(day, total, count) for day, (total, count) in sorted(day_totals.items())]
-    sold = {pid: (int(q), int(r)) for pid, q, r in db.execute(
-        select(ProductVariant.product_id, func.sum(OrderItem.quantity), func.sum(OrderItem.quantity * OrderItem.unit_price))
-        .join(OrderItem, OrderItem.product_variant_id == ProductVariant.id).join(Order, Order.id == OrderItem.order_id).where(*window)
-        .group_by(ProductVariant.product_id))}
+    sold = {pid: (int(q), int(r)) for pid, q, r in db.execute(product_sales_query(since, until))}
     costs = average_costs(db, list(sold))
     stock = stock_by_product(db)
     products = {p.id: p for p in db.scalars(select(Product).where(Product.id.in_(list(sold) + [pid for pid, s in stock.items() if s <= low])))}

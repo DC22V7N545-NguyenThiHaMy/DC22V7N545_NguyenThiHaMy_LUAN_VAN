@@ -19,9 +19,10 @@ os.environ['CLIP_WARMUP'] = 'false'
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import text
+from sqlalchemy import select, text
 from app.database import Base, engine, SessionLocal
 from app.main import app
+from app.models import Order, OrderItem, ProductVariant, User
 from app.services.migrations import upgrade_database
 from app.services.seed import seed
 from app.services.auth import ai_throttle, assistant_throttle, search_log_throttle, throttle
@@ -58,3 +59,27 @@ def admin(client):
     result = client.post('/api/auth/login', json={'email':'admin@hyma.vn', 'password':'Hyma@12345'})
     assert result.status_code == 200
     return client
+
+
+@pytest.fixture
+def delivered_order():
+    order_ids = []
+
+    def create(product_id, email='myy@hyma.vn'):
+        with SessionLocal() as db:
+            user = db.scalar(select(User).where(User.email == email))
+            variant = db.scalar(select(ProductVariant).where(ProductVariant.product_id == product_id).order_by(ProductVariant.id))
+            price = variant.product.price
+            order = Order(user_id=user.id, status='Đã giao', total_amount=price, full_name=user.full_name,
+                          phone='0900000000', address='Địa chỉ kiểm thử')
+            order.items.append(OrderItem(product_variant_id=variant.id, quantity=1, unit_price=price))
+            db.add(order)
+            db.commit()
+            order_ids.append(order.id)
+
+    yield create
+
+    with SessionLocal() as db:
+        for order in db.scalars(select(Order).where(Order.id.in_(order_ids))):
+            db.delete(order)
+        db.commit()

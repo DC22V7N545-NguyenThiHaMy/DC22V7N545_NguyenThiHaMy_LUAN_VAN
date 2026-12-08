@@ -5,6 +5,8 @@ import { A, Breadcrumb } from '../components/common';
 import { Img } from '../components/Img';
 import { useApp } from '../context';
 import { FacebookMark, GoogleMark, Icon } from '../icons';
+import { AndroidOAuth } from '../components/AndroidOAuth';
+import { isAndroidApp } from '../mobile';
 
 type Mode = 'login' | 'register' | 'verify' | 'forgot' | 'reset';
 const AUTH_TABS = [
@@ -198,6 +200,7 @@ export function AuthPanel() {
               {mode === 'forgot' && <div className="auth-links"><button type="button" data-auth-mode="login" onClick={() => switchMode('login')}>Quay lại đăng nhập</button></div>}
               {showTabs && (
                 <>
+                  {isAndroidApp() ? <AndroidOAuth returnTo={returnCandidate} /> : <>
                   <div className="auth-divider"><span>hoặc tiếp tục với</span></div>
                   <div className="auth-social">
                     {providers.google
@@ -207,6 +210,7 @@ export function AuthPanel() {
                       ? <a className="button outline" href={oauthLink('facebook')}><FacebookMark /> Facebook</a>
                       : <button type="button" className="button outline" onClick={() => toast('Đăng nhập bằng Facebook chưa được cấu hình.', true)}><FacebookMark /> Facebook</button>}
                   </div>
+                  </>}
                   <p className="auth-privacy"><A href="/thong-tin/mua-hang">Hướng dẫn mua hàng</A> và <A href="/thong-tin/bao-mat">Chính sách quyền riêng tư</A></p>
                 </>
               )}

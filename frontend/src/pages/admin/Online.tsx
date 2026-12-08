@@ -84,7 +84,7 @@ function ExperimentHistory() {
 const AB_ARMS = ['hybrid', 'collaborative', 'als', 'ease', 'rp3beta', 'clip'];
 
 export function OnlineSection() {
-  const { toast } = useApp();
+  const { toast, confirmAction } = useApp();
   const { data: m, error, reload } = useSection('online', () => api<OnlineMetrics>('/admin/online'));
   const [busy, setBusy] = useState(false);
   if (error) return <ErrorState error={error} onRetry={reload} />;
@@ -95,9 +95,13 @@ export function OnlineSection() {
     if (busy) return;
     const values = Object.fromEntries(new FormData(event.currentTarget)) as Record<string, string>;
     const on = values.enabled === 'on';
-    if (!window.confirm(on
-      ? `Bật thí nghiệm: khách trên “Dành cho bạn” được chia hai nhóm (A: ${methodLabels[values.a] || values.a} / B: ${methodLabels[values.b] || values.b}) và thấy gợi ý khác nhau. Tiếp tục?`
-      : 'Lưu với thí nghiệm đang tắt: mọi khách dùng Hybrid như bình thường. Tiếp tục?')) return;
+    if (!(await confirmAction({
+      title: on ? 'Bật thí nghiệm A/B?' : 'Lưu cấu hình khi tắt thí nghiệm?',
+      description: on
+        ? `Khách trên “Dành cho bạn” sẽ được chia thành hai nhóm. Nhóm A dùng ${methodLabels[values.a] || values.a}, nhóm B dùng ${methodLabels[values.b] || values.b}.`
+        : 'Mọi khách sẽ thấy gợi ý Hybrid.',
+      confirmLabel: 'Lưu cấu hình',
+    }))) return;
     setBusy(true);
     try {
       await api('/admin/experiment', { method: 'PUT', body: { enabled: values.enabled === 'on', a: values.a, b: values.b, name: values.name || '', hypothesis: values.hypothesis || '' } });

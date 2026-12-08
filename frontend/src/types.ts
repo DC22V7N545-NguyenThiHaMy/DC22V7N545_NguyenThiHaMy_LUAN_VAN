@@ -7,12 +7,13 @@ export interface Product {
   season: string;
   category_id: number; brand_id: number; category: string; brand: string; stock: number;
   created_at: string; is_new: boolean; variants: Variant[]; images: string[];
-  rating?: number | null; review_count?: number; simulated_review_count?: number; sold?: number;
+  rating?: number | null; review_count?: number; simulated_review_count?: number; sold?: number; simulated_sold?: number;
   /** What a shopper pays now: `price` less a running sale program (plan 2026-12-05-admin-l3-sales-campaigns). Older payloads lack it. */
   current_price?: number; sale_program?: SaleBadge | null;
   score?: number; reason?: string; clip_text?: string;
   /** Products sharing a design code are the colours of one design; `colors` lists them (product page only). */
   design_code?: string | null; colors?: { id: number; color: string; name: string; thumbnail: string }[];
+  warranty_days?: number | null;
   /** Why the design is on a recommendation list; see app/ai/reasons.py. */
   reason_code?: string;
   /** The history item that contributed most to this recommendation. */
@@ -50,6 +51,7 @@ export interface CollectionCard { slug: string; name: string; description: strin
 export interface CollectionDetail extends Omit<CollectionCard, 'count'> { items: Product[] }
 export interface Providers {
   google: boolean; facebook: boolean; email_delivery: boolean; vietqr?: boolean; payos?: boolean;
+  mobile_google?: boolean; mobile_facebook?: boolean;
   assistant_llm?: boolean; assistant_provider?: 'gemini' | 'nvidia' | null;
 }
 
@@ -75,11 +77,22 @@ export interface LookItem extends Product { slot: string }
 export interface Look { id: number; number: number; title: string; audience: string | null; style: string; season: string; items: LookItem[]; total: number; status: 'clip' | 'rules'; cutout?: string | null }
 export interface LookPage { looks: Look[]; message: string }
 
-export interface OrderItem { id?: number; product_id?: number; name: string; thumbnail: string; size: string; color?: string; quantity: number; unit_price: number; snapshot?: boolean }
+export type WarrantyStatus = 'active' | 'expiring' | 'expired' | 'none' | 'unknown';
+export type WarrantyRequestStatus = 'pending' | 'processing' | 'resolved' | 'rejected';
+export interface WarrantyRequest {
+  id: number; order_item_id: number; quantity: number; reason: string; status: WarrantyRequestStatus;
+  note: string; created_at: string; updated_at: string; next: WarrantyRequestStatus[];
+}
+export interface OrderWarranty {
+  status: WarrantyStatus; quantity: number; warranty_days: number | null; delivered_at: string | null;
+  expires_at: string | null; days_left: number | null; requests: WarrantyRequest[];
+}
+export interface OrderItem { id?: number; product_id?: number; name: string; thumbnail: string; size: string; color?: string; quantity: number; unit_price: number; snapshot?: boolean; warranty?: OrderWarranty | null }
 export interface OrderEvent { status: string; note: string; created_at: string; kind?: 'order' | 'payment' | 'return' | null }
 export interface Order {
   id: number; total: number; status: string; full_name: string; phone: string; address: string; created_at: string; items: OrderItem[];
   discount?: number; shipping?: number; voucher_code?: string | null; payment_method?: 'cod' | 'vietqr' | 'payos'; payment_status?: string;
+  points_used?: number; points_discount?: number;
   events?: OrderEvent[]; cancellable?: boolean;
   /** Online orders awaiting payment: after this time (UTC) the order is cancelled and its stock released. */
   pay_before?: string | null;
@@ -108,8 +121,8 @@ export interface ReturnRequest {
   customer?: string; email?: string; simulated?: boolean; order_total?: number; payment_method?: string; delivered_at?: string;
 }
 export interface Tier { key: string; label: string }
-export interface PointEntry { id: number; change: number; reason: string; kind: 'order' | 'return' | 'manual'; order_id: number | null; created_by_name: string | null; simulated: boolean; created_at: string }
-export interface PointsSummary { balance: number; earned: number; tier: Tier; next: { label: string; need: number } | null; rate: number; entries: PointEntry[] }
+export interface PointEntry { id: number; change: number; reason: string; kind: 'order' | 'return' | 'manual' | 'spend' | 'cancel' | 'return-credit'; order_id: number | null; created_by_name: string | null; simulated: boolean; created_at: string }
+export interface PointsSummary { balance: number; earned: number; tier: Tier; next: { label: string; need: number } | null; rate: number; redeem_rate: number; entries: PointEntry[] }
 export interface Member { id: number; name: string; email: string; simulated: boolean; joined_at: string; balance: number; earned: number; tier: Tier; last_change_at: string | null }
 export interface MemberList { rate: number; tiers: { key: string; label: string; from: number }[]; members: Member[] }
 export interface VietQRInfo { image_url: string; bank: string; account_no: string; account_name: string; amount: number; content: string }

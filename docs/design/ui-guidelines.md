@@ -1113,11 +1113,12 @@ Theo bảng mẫu Checkout của chủ dự án. Bố cục hai cột giữ nguy
 - Nút **Xem Website** nằm cạnh nút tìm kiếm trên thanh đầu trang quản trị. Nút có nền trắng, bo tròn, biểu tượng cửa hàng bên trái và mũi tên bên phải. Nút mở trang chủ trong cùng tab. Khi rê chuột, nền chuyển xám nhẹ. Cạnh ảnh đại diện hoặc chữ cái, tên tài khoản nằm trên vai trò và mũi tên mở menu ở bên phải. Từ 500 px trở xuống, nút thu gọn thành biểu tượng cửa hàng và có nhãn truy cập “Xem Website”.
 - **Bảng quản trị** có cột STT ở đầu, đánh số liên tục qua các trang của danh sách đang xem. Cột hỗ trợ sắp xếp có hai mũi tên ở cuối tiêu đề. Bấm lần lượt để xếp tăng dần, giảm dần và trở về thứ tự mặc định. Tên xếp theo tiếng Việt, số theo giá trị gốc, ngày theo thời gian. Bảng sắp xếp kết quả lọc trước khi chia trang. Ở màn hình tối đa 700 px, bảng hiển thị dạng thẻ đặt STT cạnh tên dòng và có ô “Sắp xếp” ở phía trên.
 
-Theo sơ đồ "Cấu trúc Sidebar quản trị đầy đủ ADMIN PANEL" của chủ dự án. Dữ liệu menu là `ADMIN_NAV` trong `frontend/src/pages/admin/adminUi.tsx`; CSS là khối "Admin sidebar tree" cuối `editorial.css`.
+Theo sơ đồ "Cấu trúc Sidebar quản trị đầy đủ ADMIN PANEL" của chủ dự án. Dữ liệu menu là `ADMIN_NAV` trong `frontend/src/pages/admin/adminUi.tsx`. CSS nằm trong khối "Admin navigation" của `editorial.css`.
 
 - **9 nhóm**: Tổng quan, Bán hàng, Sản phẩm, Khách hàng, Marketing, Trí tuệ nhân tạo, Nội dung website, Phân tích, Hệ thống. Mỗi nhóm là một nút có biểu tượng và mũi tên.
 - **Chỉ mở một nhóm một lúc.** Nhóm chứa trang đang mở tự mở khi chuyển trang. Bấm tiêu đề nhóm để mở/đóng; mở nhóm khác thì nhóm cũ đóng.
-- **Trong nhóm:** nhóm con (chữ xám 12px, ví dụ "Đơn hàng") và mục lá thụt vào, treo trên một vạch mảnh dưới biểu tượng nhóm. Mục đang xem vẫn là **dòng chanh chữ đen**, như trước.
+- **Trong nhóm**, vạch dọc nối mục con với nhóm chính, còn các vạch ngang phân cách từng nhóm con. Vạch sáng đánh dấu nhóm chứa trang hiện tại và nền sáng đánh dấu trang đang xem.
+- **Tìm mục quản trị** nằm trên cùng và luôn hiện khi cuộn menu trên máy tính. Có thể nhập tiếng Việt có dấu hoặc không dấu, chọn kết quả có đường dẫn nhóm đi kèm, hoặc nhấn Enter để mở kết quả đầu. Nhấn Esc để xóa từ khóa khi đang ở ô tìm kiếm.
 - **Mục chưa có màn hình** vẫn hiện (chủ dự án chọn "Hiện đủ"): chữ xám, nhãn viền "Sắp có" 11px, không bấm được (`aria-disabled`). Danh sách và độ lớn từng mục: `.claude/plans/2026-12-05-admin-backlog.md`. Từ 05/12/2026 không còn mục nào như vậy: các mục đã có trang, riêng "Thuộc tính" (#16) được ẩn theo yêu cầu chủ dự án; kiểu hiển thị "Sắp có" vẫn giữ trong `adminUi.tsx` cho mục sau này.
 - **Link tới một phần của trang:**
   - Tab dùng `#id` của tab, ví dụ `/quan-tri/ai#cau-hinh`, `/quan-tri/thong-ke#ban-chay`. Tab tự chuyển cả khi chỉ đổi `#` trên cùng trang.

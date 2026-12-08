@@ -1,6 +1,7 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type Dispatch, type ReactNode, type SetStateAction } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import { api, errorMessage } from './api';
+import { ConfirmationDialog, useConfirmation, type ConfirmationOptions } from './components/ConfirmationDialog';
 import { calmRoute } from './format';
 import { navigateWithTransition } from './hooks/transition';
 import { usePending } from './hooks/usePending';
@@ -16,7 +17,9 @@ interface AppValue {
   favorites: Set<number>;
   favoritesVersion: number;
   cart: Cart;
-  setCart: (cart: Cart) => void;
+  setCart: Dispatch<SetStateAction<Cart>>;
+  excludedCartVariants: ReadonlySet<number>;
+  setCartVariantsSelected: (variantIds: number[], selected: boolean) => void;
   /** The cart drawer (CartDrawer.tsx): slides in from the right so the shopper never leaves the page. */
   cartOpen: boolean;
   openCart: () => void;
@@ -34,6 +37,7 @@ interface AppValue {
   toggleFavorite: (id: number) => Promise<void>;
   go: (url: string, options?: GoOptions) => void;
   toast: (message: string, error?: boolean) => void;
+  confirmAction: (options: ConfirmationOptions) => Promise<boolean>;
   modal: ModalState | null;
   showModal: (content: ReactNode, small?: boolean, label?: string) => void;
   closeModal: () => void;
@@ -42,6 +46,7 @@ interface AppValue {
 }
 
 const AppContext = createContext<AppValue | null>(null);
+const NO_EXCLUDED_VARIANTS: ReadonlySet<number> = new Set();
 
 export function useApp() {
   const value = useContext(AppContext);
@@ -49,7 +54,7 @@ export function useApp() {
   return value;
 }
 
-function oauthMessage(provider: 'Google' | 'Facebook', result: string) {
+export function oauthMessage(provider: 'Google' | 'Facebook', result: string) {
   const messages: Record<string, string> = {
     ok: `Đã đăng nhập bằng ${provider}.`,
     cancelled: `Bạn đã hủy đăng nhập bằng ${provider}.`,
@@ -67,10 +72,25 @@ function oauthMessage(provider: 'Google' | 'Facebook', result: string) {
 export function AppProvider({ children }: { children: ReactNode }) {
   const navigate = useNavigate();
   const location = useLocation();
+  const { confirmAction, confirmation, answerConfirmation } = useConfirmation(location.key);
   const [user, setUser] = useState<User | null>(null);
   const [favorites, setFavorites] = useState<Set<number>>(new Set());
   const [favoritesVersion, setFavoritesVersion] = useState(0);
   const [cart, setCart] = useState<Cart>(EMPTY_CART);
+  const [cartSelection, setCartSelection] = useState<{ userId: number; excluded: Set<number> }>();
+  const userId = user?.id;
+  const excludedCartVariants = cartSelection && cartSelection.userId === userId ? cartSelection.excluded : NO_EXCLUDED_VARIANTS;
+  const setCartVariantsSelected = useCallback((variantIds: number[], selected: boolean) => {
+    if (userId === undefined) return;
+    setCartSelection(current => {
+      const excluded = new Set(current?.userId === userId ? current.excluded : undefined);
+      for (const id of variantIds) {
+        if (selected) excluded.delete(id);
+        else excluded.add(id);
+      }
+      return { userId, excluded };
+    });
+  }, [userId]);
   const [cartOpen, setCartOpen] = useState(false);
   const openCart = useCallback(() => setCartOpen(true), []);
   const closeCart = useCallback(() => setCartOpen(false), []);
@@ -144,6 +164,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       setFavorites(new Set());
       setCart(EMPTY_CART);
       setCartOpen(false);
+      setCartSelection(undefined);
       toast('Hẹn gặp lại bạn, với thật nhiều cảm hứng mới.');
       go('/', { replace: true });
     } catch (err) {
@@ -227,9 +248,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const value = useMemo<AppValue>(() => ({
-    user, setUser, favorites, favoritesVersion, cart, setCart, cartOpen, openCart, closeCart, categories, brands, providers, homeTab, setHomeTab,
-    syncUser, signOut, signingOut, refreshTaxonomy, requireLogin, toggleFavorite, go, toast, modal, showModal, closeModal, ready, bootError,
-  }), [user, favorites, favoritesVersion, cart, cartOpen, openCart, closeCart, categories, brands, providers, homeTab, syncUser, signOut, signingOut, refreshTaxonomy, requireLogin, toggleFavorite, go, toast, modal, showModal, closeModal, ready, bootError]);
+    user, setUser, favorites, favoritesVersion, cart, setCart, excludedCartVariants, setCartVariantsSelected, cartOpen, openCart, closeCart, categories, brands, providers, homeTab, setHomeTab,
+    syncUser, signOut, signingOut, refreshTaxonomy, requireLogin, toggleFavorite, go, toast, confirmAction, modal, showModal, closeModal, ready, bootError,
+  }), [user, favorites, favoritesVersion, cart, excludedCartVariants, setCartVariantsSelected, cartOpen, openCart, closeCart, categories, brands, providers, homeTab, syncUser, signOut, signingOut, refreshTaxonomy, requireLogin, toggleFavorite, go, toast, confirmAction, modal, showModal, closeModal, ready, bootError]);
 
   return (
     <AppContext.Provider value={value}>
@@ -246,6 +267,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
           </div>
         )}
       </div>
+      {confirmation && <ConfirmationDialog key={confirmation.id} {...confirmation.options} onAnswer={answerConfirmation} />}
       <div id="toast-root" className="toast-root" aria-live="polite" aria-atomic="true">
         {toasts.map(item => (
           <div key={item.id} className={'toast' + (item.error ? ' error' : '')}>

@@ -105,7 +105,7 @@ export function ProductDetailView({ p, modal = false, preferredSize }: { p: Prod
     try {
       setCart(await api<Cart>('/cart', { method: 'POST', body: { variant_id: variantId, quantity } }));
       closeModal();
-      if (buyNow) go('/thanh-toan');
+      if (buyNow) go(modal ? `/thanh-toan?chon=${variantId}` : '/thanh-toan');
       // The drawer shows the bag (21/11/2026) and a message confirms the action (owner, 05/12/2026).
       else { openCart(); toast('Đã thêm vào giỏ hàng.'); }
     } catch (err) {
@@ -164,6 +164,7 @@ export function ProductDetailView({ p, modal = false, preferredSize }: { p: Prod
               : <a className="detail-rating-cell detail-rating-link" href="#danh-gia-san-pham"><b className="detail-rating-num">{p.review_count}</b> Đánh giá</a>) : null}
             <span className="detail-rating-cell">Đã bán <b>{p.sold ?? 0}</b></span>
           </div>
+          {!!p.simulated_sold && <span className="demo-review-tag detail-demo-tag">{p.simulated_sold} lượt bán mô phỏng</span>}
           {/* The sample-review label sits on its own small line under the row (it wrapped awkwardly inside it). */}
           {p.simulated_review_count ? <span className="demo-review-tag detail-demo-tag">Có đánh giá mẫu</span> : null}
           <div className="detail-price">
@@ -238,7 +239,7 @@ export function ProductDetailView({ p, modal = false, preferredSize }: { p: Prod
             <button className="button primary detail-add-cart add-to-cart" data-add-cart={p.id} disabled={!variantId || busy} onClick={() => void addToCart()}><Icon name="bag" /> Thêm vào giỏ</button>
           </div>
           <div className="detail-actions">
-            {!modal && <button className="button outline detail-buy-now buy-now" disabled={!available.length || busy} onClick={() => void addToCart(true)}>Mua ngay</button>}
+            <button type="button" className="button outline detail-buy-now buy-now" disabled={!available.length || busy} onClick={() => void addToCart(true)}>Mua ngay</button>
             <button className={`icon-btn ${favorites.has(p.id) ? 'saved' : ''}`} data-favorite={p.id} aria-label={favorites.has(p.id) ? 'Bỏ yêu thích' : 'Yêu thích sản phẩm'} aria-pressed={favorites.has(p.id)} onClick={() => void toggleFavorite(p.id)}><Icon name="heart" /></button>
             <button className={`icon-btn compare-toggle ${comparing.includes(p.id) ? 'saved' : ''}`} aria-pressed={comparing.includes(p.id)}
               aria-label={comparing.includes(p.id) ? 'Bỏ khỏi so sánh' : 'Thêm vào so sánh'} title="So sánh"

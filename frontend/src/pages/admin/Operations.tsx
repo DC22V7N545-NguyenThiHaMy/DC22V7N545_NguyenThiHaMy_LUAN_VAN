@@ -8,7 +8,7 @@ import { useAsync } from '../../hooks/useAsync';
 import { refreshStoreInfo } from '../../storeInfo';
 import { formatDate, formatTime, money, num } from '../../format';
 import type { AdminUser, AuditEntry, Product } from '../../types';
-import { AdminHead, FilterTabs, IconAction, ProductCell, sortCell, sortDateCell, Table, useFilterTab } from './adminUi';
+import { AdminHead, FilterTabs, IconAction, ProductCell, REVIEW_OVERVIEW_TAB, sortCell, sortDateCell, Table, useFilterTab } from './adminUi';
 import { useSection } from './hooks';
 import { SEGMENT_KEYS, SEGMENTS, segmentsOf, type SegmentKey } from './segments';
 import { DateRange } from './Stock';
@@ -83,7 +83,7 @@ const REVIEW_TABS: { key: string; label: string; test: (r: AdminReview) => boole
 
 export function ReviewsSection() {
   const { showModal, closeModal, toast } = useApp();
-  const tab = useFilterTab('tong-quan');
+  const tab = useFilterTab(REVIEW_OVERVIEW_TAB);
   const [busy, setBusy] = useState(0);
   const { data, error, reload } = useSection('danh-gia-khach', async () => {
     const [all, reports, moderation] = await Promise.all([api<AdminReview[]>('/admin/reviews'), api<ReviewReport[]>('/admin/review-reports'), api<{ on: boolean }>('/admin/review-moderation')]);
@@ -128,10 +128,10 @@ export function ReviewsSection() {
   );
   return (
     <>
-      <AdminHead title="Quản lý đánh giá sản phẩm" excel={{ tab: current?.key ?? 'tong-quan' }}
+      <AdminHead title="Quản lý đánh giá sản phẩm" excel={{ tab: current?.key ?? REVIEW_OVERVIEW_TAB }}
         action={<button type="button" className={`button small ${moderation ? 'primary' : 'outline'}`} aria-pressed={moderation} data-toggle-moderation onClick={toggle}>{moderation ? 'Duyệt trước khi đăng: Bật' : 'Duyệt trước khi đăng: Tắt'}</button>} />
-      <FilterTabs label="Quản lý đánh giá sản phẩm" current={current?.key ?? 'tong-quan'} tabs={[
-        { key: 'tong-quan', label: 'Tổng quan' },
+      <FilterTabs label="Quản lý đánh giá sản phẩm" current={current?.key ?? REVIEW_OVERVIEW_TAB} tabs={[
+        { key: REVIEW_OVERVIEW_TAB, label: 'Tổng quan' },
         ...REVIEW_TABS.map(t => ({ key: t.key, label: t.label, urgent: t.urgent, count: all.filter(t.test).length })),
       ]} />
       {!current ? <Metrics items={[
@@ -192,7 +192,7 @@ export function SegmentsSection() {
 
 /* ---- #13 Thông báo ---- */
 export function NoticesSection() {
-  const { toast } = useApp();
+  const { toast, confirmAction } = useApp();
   const { search } = useLocation();
   const asked = new URLSearchParams(search).get('nhom') as SegmentKey | null;
   const [audience, setAudience] = useState<'all' | SegmentKey>(asked && asked in SEGMENTS ? asked : 'all');
@@ -210,7 +210,11 @@ export function NoticesSection() {
   const product = products?.find(p => String(p.id) === productId);
   const send = async (event: FormEvent) => {
     event.preventDefault();
-    if (!window.confirm(`Gửi thông báo “${title.trim()}” tới ${num(counts[audience])} tài khoản (${group})? Thông báo hiện trong ứng dụng, không gửi email.`)) return;
+    if (!(await confirmAction({
+      title: 'Gửi thông báo?',
+      description: `“${title.trim()}” sẽ hiển thị trong ứng dụng cho ${num(counts[audience])} tài khoản (${group}).`,
+      confirmLabel: 'Gửi thông báo',
+    }))) return;
     setBusy(true);
     try {
       const result = await api<{ recipients: number }>('/admin/notifications', { method: 'POST', body: { title, body, audience, product_id: productId ? Number(productId) : null } });

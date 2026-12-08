@@ -1,0 +1,118 @@
+/* Android uses the web's responsive pages, with a small native navigation inlay. */
+html.hyma-android { --android-bottom: env(safe-area-inset-bottom, 0px); --android-rail: calc(58px + var(--android-bottom)); }
+.hyma-android body.studio { padding-top: env(safe-area-inset-top, 0px); padding-bottom: var(--android-bottom); }
+.hyma-android body.studio #preloader { display: none; }
+.hyma-android body.studio .header-inner { gap: 8px; }
+.android-header-start { display: flex; align-items: center; gap: clamp(2px, 2vw, 10px); }
+.android-header-start .mobile-menu-button { display: inline-flex; min-width: 40px; min-height: 44px; }
+.has-android-tabs .header-actions :is(.bell-nav, .favorite-nav) { display: inline-flex; }
+.android-menu-drawer {
+  position: fixed; inset: 0 auto auto 0; margin: 0;
+  inline-size: min(360px, calc(100% - 44px)); block-size: 100dvh; max-inline-size: none; max-block-size: none;
+  padding: env(safe-area-inset-top, 0px) 0 var(--android-bottom); border: 0;
+  background: var(--hyma-bg, var(--paper)); color: var(--hyma-text, var(--ink)); overflow: hidden;
+}
+.android-menu-drawer[open] { display: grid; grid-template-rows: auto minmax(0, 1fr); }
+.android-menu-drawer::backdrop { background: rgb(0 0 0 / .46); }
+.hyma-android:has(.android-menu-drawer[open]) { overflow: hidden; }
+.android-menu-heading {
+  display: flex; justify-content: space-between; align-items: center; gap: 12px;
+  padding: 10px 14px 10px max(20px, env(safe-area-inset-left, 0px)); border-bottom: 1px solid var(--hyma-border, var(--line));
+}
+.android-menu-heading h2 { font-size: 19px; font-weight: 650; }
+.android-menu-close { display: grid; place-items: center; width: 44px; height: 44px; }
+.android-menu-drawer .mobile-nav {
+  max-height: none; min-height: 0; padding: 14px 20px 20px max(20px, env(safe-area-inset-left, 0px)); border: 0; border-radius: 0;
+  align-content: start; overflow-y: auto; overscroll-behavior: contain;
+}
+.android-menu-drawer .mobile-nav-group { gap: 3px; }
+.android-menu-drawer .mobile-nav a { display: flex; align-items: center; min-height: 38px; }
+@media (prefers-reduced-motion: no-preference) {
+  .android-menu-drawer[open] { animation: android-menu-in .22s ease-out; }
+  @keyframes android-menu-in { from { transform: translateX(-100%); } }
+}
+.has-android-tabs { scroll-padding-bottom: var(--android-rail); }
+.has-android-tabs body.studio { padding-bottom: var(--android-rail); }
+.android-tabs {
+  position: fixed; inset: auto 0 0; z-index: 55; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr));
+  min-height: var(--android-rail); padding: 3px 4px calc(3px + var(--android-bottom));
+  border-top: 1px solid var(--line); background: var(--hyma-bg, var(--paper)); color: var(--hyma-text, var(--ink));
+}
+.android-tabs :is(a, button) { display: grid; place-content: center; justify-items: center; gap: 4px; min-height: 48px; padding: 0; color: inherit;
+  text-align: center; font-size: clamp(.625rem, 2.8vw, .75rem); line-height: 1.15; }
+.android-tabs :is([aria-current="page"], [aria-expanded="true"]) { font-weight: 700; }
+.android-tabs :is([aria-current="page"], [aria-expanded="true"]) .android-tab-icon { background: color-mix(in srgb, currentColor 10%, transparent); }
+.android-tab-icon { position: relative; display: grid; place-items: center; width: 42px; min-height: 26px; border-radius: 5px; }
+.android-tab-count { position: absolute; inset: -2px -2px auto auto; min-width: 16px; padding-inline: 4px; border-radius: 8px;
+  color: var(--hyma-bg, var(--paper)); background: var(--hyma-text, var(--ink)); font-weight: 700; line-height: 16px; }
+.has-android-tabs body.studio :is(.assistant-launcher, .assistant-hint, .back-top) { margin-bottom: var(--android-rail); }
+.has-android-tabs body.studio:not(.drawer-open) .toast-root { margin-bottom: var(--android-rail); }
+.has-android-tabs:has(:is(input[type="text"], input[type="search"], input[type="email"], input[type="password"], input[type="tel"], textarea):focus) .android-tabs { visibility: hidden; }
+.hyma-android body.studio :is(.mobile-buy-bar, .checkout-mobile-bar) { margin-bottom: var(--android-bottom); }
+.android-account-menu { margin-top: 8px; }
+.android-account-menu > summary {
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 10px;
+  min-height: 48px; padding: 8px 12px; border: 1px solid var(--hyma-border, var(--line));
+  background: var(--hyma-bg-2, var(--paper)); color: var(--hyma-text, var(--ink));
+  font-size: 12px; line-height: 1.4; cursor: pointer; list-style: none;
+}
+.android-account-menu > summary::-webkit-details-marker { display: none; }
+.android-account-menu > summary strong { display: block; font-size: 14px; overflow-wrap: anywhere; }
+.android-account-menu > summary svg { width: 18px; height: 18px; }
+.android-account-menu[open] > summary svg:last-child { transform: rotate(180deg); }
+:root.hyma-android body.studio .android-account-menu nav { display: grid; gap: 14px; margin: 10px 0 0; padding: 0; overflow: visible; }
+:root.hyma-android body.studio .android-account-menu .account-group {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 122px), 1fr)); gap: 6px;
+}
+.android-account-menu .account-group-end > * { grid-column: 1 / -1; }
+:root.hyma-android body.studio .android-account-menu .account-group-label { display: block; grid-column: 1 / -1; padding: 0 2px; }
+:root.hyma-android body.studio .android-account-menu nav :is(a, button) {
+  width: 100%; min-width: 0; min-height: 44px; padding: 8px; gap: 7px;
+  border: 1px solid var(--hyma-border, var(--line)); border-radius: 0; font-size: 13px; white-space: normal; overflow-wrap: anywhere;
+}
+.android-account-menu > summary:focus-visible { outline: 2px solid currentColor; outline-offset: -3px; }
+.has-android-tabs body.studio:has(.android-account-menu[open]) :is(.assistant-launcher, .assistant-hint, .back-top) { visibility: hidden; }
+@media (max-width: 800px) {
+  .hyma-android body.studio .account-layout { grid-template-columns: minmax(0, 1fr); gap: 18px; }
+  :root.hyma-android body.studio .foryou-page .muse-style-pass {
+    grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; padding: 16px; align-items: start;
+  }
+  .hyma-android .muse-style-pass .style-pass-title {
+    grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px 8px; padding-bottom: 10px;
+    border-bottom: 1px solid var(--hyma-border, var(--line)); font-size: 13px; letter-spacing: 0;
+  }
+  .hyma-android .muse-style-pass .style-pass-title > i {
+    width: auto; min-width: 0; margin: 0 0 0 auto; padding: 0; font-size: 12px; overflow-wrap: anywhere;
+  }
+  :root.hyma-android body.studio .muse-style-pass > div { min-width: 0; border: 0; padding: 0; gap: 4px; overflow-wrap: anywhere; }
+  .hyma-android .muse-style-pass > div:nth-last-child(2) { grid-column: 1; align-self: center; }
+  :root.hyma-android body.studio .muse-style-pass small { font-size: 12px; line-height: 1.35; letter-spacing: 0; }
+  :root.hyma-android body.studio .muse-style-pass b { font-size: 14px; font-weight: 600; line-height: 1.35; }
+  :root.hyma-android body.studio .muse-style-pass > button {
+    grid-column: 2; justify-self: end; align-self: center; min-width: 0; min-height: 44px;
+    padding: 6px 9px; font-size: 12px; letter-spacing: 0; overflow-wrap: anywhere;
+  }
+  .hyma-android body.studio .editorial-section-title {
+    --editorial-title-size: clamp(26px, 5.6vw, 34px);
+    --editorial-mobile-title-size: var(--editorial-title-size);
+    white-space: normal; overflow-wrap: anywhere; text-wrap: balance;
+  }
+  :root.hyma-android body.studio .muse-selection-heading { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; margin-block: 26px 14px; }
+  .hyma-android .muse-selection-heading .muse-how-link { min-height: 44px; white-space: normal; text-align: start; }
+  .hyma-android .muse-selection-heading .foryou-actions .button { min-height: 44px; }
+}
+@media (max-width: 900px) {
+  :root.hyma-android body.studio .campaign-hero.campaign-hero-single {
+    display: flex; flex-direction: column; justify-content: flex-end;
+    height: auto; min-height: min(78svh, 680px); gap: 12px; padding: 16px 16px 12px;
+  }
+  :root.hyma-android body.studio .campaign-hero.campaign-hero-single > :is(.campaign-hero-copy, .campaign-hero-controls) {
+    position: relative; inset: auto;
+  }
+  .hyma-android .campaign-hero-controls { align-self: flex-end; max-inline-size: 100%; }
+  .hyma-android .campaign-hero-controls :is(.campaign-hero-dots, .campaign-hero-dots button) { min-inline-size: 0; }
+  .hyma-android .campaign-hero-controls .campaign-hero-btn { flex-shrink: 0; }
+}
+@media (min-width: 720px) {
+  .android-tabs { grid-template-columns: repeat(5, minmax(0, 120px)); justify-content: center; }
+}

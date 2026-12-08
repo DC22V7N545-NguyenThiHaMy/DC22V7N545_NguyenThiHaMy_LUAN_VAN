@@ -80,7 +80,9 @@ def set_moderation(admin, on):
     assert admin.put('/api/admin/review-moderation', json={'on': on}).json() == {'on': on}
 
 
-def test_reviews_wait_for_approval_only_while_moderation_is_on(client):
+def test_reviews_wait_for_approval_only_while_moderation_is_on(client, delivered_order):
+    delivered_order(8)
+    delivered_order(9)
     login(client, 'admin@hyma.vn')
     assert client.get('/api/admin/review-moderation').json() == {'on': False}  # off by default (owner, 05/12/2026)
     set_moderation(client, True)
@@ -111,11 +113,14 @@ def test_reviews_wait_for_approval_only_while_moderation_is_on(client):
     assert client.post('/api/products/9/reviews', json={'rating': 5, 'comment': 'Hiện ngay khi tắt duyệt.'}).json()['status'] == 'published'
 
 
-def test_shoppers_report_a_review_once_and_the_admin_decides(client):
+def test_shoppers_report_a_review_once_and_the_admin_decides(client, delivered_order):
+    delivered_order(11)
     with SessionLocal() as db:
         writer = db.scalar(select(User).where(User.simulated.is_(True), User.role == 'user', User.email != 'myy@hyma.vn').order_by(User.id))
         review = Review(user_id=writer.id, product_id=10, rating=1, comment='Mua ở chỗ khác rẻ hơn, xem link của tôi', simulated=True)
         db.add(review); db.commit(); rid = review.id
+        writer_email = writer.email
+    delivered_order(10, writer_email)
     login(client, 'myy@hyma.vn')
     assert client.post(f'/api/reviews/{rid}/report', json={'reason': 'spam', 'note': 'Quảng cáo'}).status_code == 201
     assert client.post(f'/api/reviews/{rid}/report', json={'reason': 'spam'}).status_code == 409

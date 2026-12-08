@@ -5,13 +5,13 @@ from secrets import token_urlsafe
 from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException, UploadFile, File, Form, Query, Request, Response
 from PIL import Image, ImageOps, UnidentifiedImageError
-from sqlalchemy import Float, case, cast, false, select, func, update
+from sqlalchemy import Float, case, cast, delete, false, select, func, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 from app.database import get_db
 from app.models import (Product, ProductVariant, Category, Brand,
                         Review, Interaction, Favorite, Cart, CartItem, Order, OrderItem)
-from app.schemas import AddressIn, AssistantIn, CartAdd, Checkout, ContactIn, InteractionIn, NewsletterIn, Profile, Quantity, RecEventBatch, ReturnIn, ReviewIn, ReviewReportIn, SearchLogIn
+from app.schemas import AddressIn, AssistantIn, CartAdd, CartRemoveSelected, CartVariantId, Checkout, ContactIn, InteractionIn, NewsletterIn, Profile, Quantity, RecEventBatch, ReturnIn, ReviewIn, ReviewReportIn, SearchLogIn, SelectedCheckout, WarrantyIn
 from app.services.auth import admin_user, ai_throttle, assistant_throttle, current_user, optional_user, public_user, search_log_throttle
 from app.services.permissions import allow
 from app.services.interactions import automated, record
@@ -187,8 +187,12 @@ def reviews(product_id: int, rating: int | None = Query(None, ge=1, le=5), has_p
 @router.post('/products/{product_id}/reviews/photo')
 async def review_photo(product_id: int, file: UploadFile = File(...), user=Depends(current_user), db: Session = Depends(get_db)):
     import secrets
-    review = db.scalar(select(Review).where(Review.user_id == user.id, Review.product_id == product_id))
+    from app.services.reviews import require_delivered_purchase
+
+    review = db.scalar(select(Review).where(Review.user_id == user.id, Review.product_id == product_id, Review.simulated.is_(False)))
     if not review: raise HTTPException(404, 'Hãy gửi đánh giá trước khi thêm ảnh.')
+    get_product(db, product_id)
+    require_delivered_purchase(db, user.id, product_id)
     image = await read_image(file)
     image.thumbnail((1200, 1600))
     folder = ROOT / 'app/static/uploads/reviews'
@@ -205,12 +209,14 @@ async def review_photo(product_id: int, file: UploadFile = File(...), user=Depen
 
 @router.post('/products/{product_id}/reviews')
 def add_review(product_id: int, payload: ReviewIn, user=Depends(current_user), db: Session = Depends(get_db)):
+    from app.services.reviews import require_delivered_purchase, status_for_new_review
+
     get_product(db, product_id)
+    require_delivered_purchase(db, user.id, product_id)
     review = db.scalar(select(Review).where(Review.user_id == user.id, Review.product_id == product_id))
     if not review:
         review = Review(user_id=user.id, product_id=product_id)
         db.add(review)
-    from app.services.reviews import status_for_new_review
     review.rating = payload.rating
     review.comment = payload.comment
     review.simulated = False
@@ -287,14 +293,26 @@ def user_cart(db, user_id, *, lock=False, create=True):
             raise
     return cart
 
-def cart_payload(db, user_id):
-    cart = user_cart(db, user_id)
-    items = list(db.scalars(select(CartItem).where(CartItem.cart_id == cart.id)))
+def cart_items(db, cart, variant_ids=None):
+    requested = set(variant_ids) if variant_ids is not None else None
+    items = []
+    if cart:
+        query = select(CartItem).where(CartItem.cart_id == cart.id).order_by(CartItem.product_variant_id)
+        if requested is not None:
+            query = query.where(CartItem.product_variant_id.in_(requested))
+        items = db.scalars(query).all()
+    if requested is not None and len(items) != len(requested):
+        raise HTTPException(409, 'Sản phẩm đã chọn không còn trong giỏ. Vui lòng quay lại giỏ hàng để chọn lại.')
+    return items
+
+def cart_payload(db, user_id, variant_ids=None):
+    from app.services.commerce import shipping_fee
+    items = sorted(cart_items(db, user_cart(db, user_id), variant_ids), key=lambda item: item.id)
     result = [{'id': i.id, 'quantity': i.quantity, 'size': i.variant.size, 'stock': i.variant.stock, 'variant_id': i.product_variant_id, 'product': serialize_product(i.variant.product)} for i in items]
     # The price after a running sale program (services/pricing.py); vouchers and free shipping count from this subtotal.
     prices = effective_prices(db, [i.variant.product for i in items])
     total = sum(i.quantity * prices[i.variant.product_id] for i in items)
-    return {'items': result, 'total': total, 'shipping': 0 if total >= 999000 or total == 0 else 30000, 'count': sum(i.quantity for i in items)}
+    return {'items': result, 'total': total, 'shipping': shipping_fee(total), 'count': sum(i.quantity for i in items)}
 
 @router.get('/cart')
 def cart(user=Depends(current_user), db: Session = Depends(get_db)):
@@ -339,6 +357,13 @@ def remove_cart(item_id: int, user=Depends(current_user), db: Session = Depends(
     db.commit()
     return cart_payload(db, user.id)
 
+@router.post('/cart/remove-selected')
+def remove_cart_selection(payload: CartRemoveSelected, user=Depends(current_user), db: Session = Depends(get_db)):
+    cart = user_cart(db, user.id, lock=True)
+    db.execute(delete(CartItem).where(CartItem.cart_id == cart.id, CartItem.product_variant_id.in_(set(payload.variant_ids))))
+    db.commit()
+    return cart_payload(db, user.id)
+
 @router.get('/shipping/zones')
 def shipping_zones():
     from app.services.commerce import FREE_SHIPPING_FROM, ZONES
@@ -346,9 +371,11 @@ def shipping_zones():
                                                        for key, (label, fee, days, provinces) in ZONES.items()]}
 
 @router.get('/cart/voucher')
-def voucher_preview(code: str = Query(min_length=1, max_length=30), province: str = Query('', max_length=40), user=Depends(current_user), db: Session = Depends(get_db)):
+def voucher_preview(code: str = Query(min_length=1, max_length=30), province: str = Query('', max_length=40),
+                    variant_ids: list[CartVariantId] | None = Query(None, min_length=1),
+                    user=Depends(current_user), db: Session = Depends(get_db)):
     from app.services.commerce import VoucherError, price_with_voucher, shipping_fee
-    subtotal = cart_payload(db, user.id)['total']
+    subtotal = cart_payload(db, user.id, variant_ids)['total']
     try:
         voucher, discount, shipping_discount = price_with_voucher(db, code, subtotal, province or None)
     except VoucherError as error:
@@ -424,11 +451,18 @@ def online_payment(db, order, request=None):
 
 @router.post('/orders', status_code=201)
 def checkout(payload: Checkout, request: Request, user=Depends(current_user), db: Session = Depends(get_db)):
+    return place_order(db, user, payload, request)
+
+@router.post('/orders/selected', status_code=201)
+def checkout_selected(payload: SelectedCheckout, request: Request, user=Depends(current_user), db: Session = Depends(get_db)):
+    return place_order(db, user, payload, request, payload.variant_ids)
+
+def place_order(db, user, payload, request, variant_ids=None):
     from app.services.commerce import ORDER_PLACED_NOTE, VoucherError, add_order_event, claim_voucher, confirm_order, price_with_voucher, shipping_fee
-    # One checkout at a time per shopper: a double click or a second tab waits on this row lock, then finds the cart
-    # already emptied by the first order and gets "cart is empty" instead of a second order.
+    from app.services.points import redemption_discount, spend_for_order
+    # One checkout at a time per shopper. A repeated selection is rejected if the first order already removed its items.
     cart = user_cart(db, user.id, lock=True, create=False)
-    items = db.scalars(select(CartItem).where(CartItem.cart_id == cart.id).order_by(CartItem.product_variant_id)).all() if cart else []
+    items = cart_items(db, cart, variant_ids)
     if not items: raise HTTPException(400, 'Giỏ hàng của bạn đang trống.')
     if payload.payment_method != 'cod' and not gateway_module(payload.payment_method).configured():
         raise HTTPException(422, f'{GATEWAYS[payload.payment_method]} chưa được cấu hình. Vui lòng chọn thanh toán khi nhận hàng.')
@@ -443,9 +477,12 @@ def checkout(payload: Checkout, request: Request, user=Depends(current_user), db
             voucher, discount, shipping_discount = price_with_voucher(db, payload.voucher_code, total, payload.province or None)
         except VoucherError as error:
             raise HTTPException(409, str(error))
-    order = Order(user_id=user.id, total_amount=total - discount + shipping - shipping_discount, full_name=payload.full_name, phone=payload.phone,
-                  address=', '.join(filter(None, [payload.address.strip(), payload.province])), discount_amount=discount + shipping_discount, shipping_fee=shipping,
-                  voucher_code=voucher.code if voucher else None, payment_method=payload.payment_method,
+    goods_due = total - discount
+    total_due = goods_due + shipping - shipping_discount
+    points_discount = redemption_discount(db, user.id, payload.points_to_use, goods_due, total_due, payload.payment_method)
+    order = Order(user_id=user.id, total_amount=total_due - points_discount, full_name=payload.full_name, phone=payload.phone,
+                  address=', '.join(filter(None, [payload.address.strip(), payload.province])), discount_amount=discount + shipping_discount + points_discount, shipping_fee=shipping,
+                  voucher_code=voucher.code if voucher else None, shipping_discount=shipping_discount, payment_method=payload.payment_method,
                   status='Chờ xác nhận',
                   payment_status='Chờ thanh toán' if payload.payment_method != 'cod' else 'Thanh toán khi nhận hàng')
     db.add(order); db.flush()
@@ -466,16 +503,21 @@ def checkout(payload: Checkout, request: Request, user=Depends(current_user), db
         unit_price = prices[product.id]
         db.add(OrderItem(order_id=order.id, product_variant_id=variant.id, quantity=item.quantity, unit_price=unit_price,
                          product_name=product.name, product_thumbnail=product.thumbnail,
-                         product_size=variant.size, product_color=variant.color))
+                         product_size=variant.size, product_color=variant.color, warranty_days=product.warranty_days))
         lines.append((product.name, variant.size, item.quantity, unit_price))
         purchase_products.add(product.id)
         db.delete(item)
     for product_id in sorted(purchase_products):
         record(db, user, product_id, 'purchase', source='checkout', order=order)
-    add_order_event(db, order, order.status, f'{ORDER_PLACED_NOTE}{" · mã " + voucher.code if voucher else ""}.')
-    confirm_order(db, user, order, lines)
+    spend_for_order(db, user, order, payload.points_to_use)
+    voucher_note = f' · mã {voucher.code}' if voucher else ''
+    points_note = f' · dùng {payload.points_to_use} điểm' if points_discount else ''
+    add_order_event(db, order, order.status, f'{ORDER_PLACED_NOTE}{voucher_note}{points_note}.')
+    confirm_order(db, user, order, lines, points_discount)
     db.commit()
     result = {'id': order.id, 'total': order.total_amount, 'status': order.status, 'discount': order.discount_amount, 'shipping': order.shipping_fee, 'simulated': True}
+    if points_discount:
+        result.update(points_used=payload.points_to_use, points_discount=points_discount)
     if payload.save_address:
         from app.services.addresses import save_from_checkout
         result['address_saved'] = save_from_checkout(db, user, payload)
@@ -507,17 +549,36 @@ def orders(user=Depends(current_user), db: Session = Depends(get_db)):
     from app.services.commerce import expire_unpaid_orders
     # The background sweep runs every minute; sweeping here too means the list never shows a stale "awaiting payment".
     expire_unpaid_orders(db)
-    from app.services import returns
+    from app.services import points, returns, warranty
     mine = list(db.scalars(select(Order).where(Order.user_id == user.id).order_by(Order.created_at.desc())))
     # Delivered orders say until when they can be returned, and how many pieces of each line are left to return.
     state = returns.states(db, mine)
-    return [{**serialize_order(o), **state.get(o.id, {})} for o in mine]
+    ids = [o.id for o in mine]
+    spent = points.spent_by_order(db, ids)
+    warranties = warranty.for_orders(db, ids)
+    records = []
+    for order in mine:
+        details = {**serialize_order(order), **state.get(order.id, {})}
+        for item in details['items']:
+            item['warranty'] = warranties.get(item['id'])
+        if order.id in spent:
+            details.update(points_used=spent[order.id], points_discount=spent[order.id] * points.REDEEM_RATE)
+        records.append(details)
+    return records
 
 def owned_order(db, user, order_id, *, lock=False):
     from app.services.commerce import order_for_update
     order = order_for_update(db, order_id, user.id) if lock else db.get(Order, order_id)
     if not order or order.user_id != user.id: raise HTTPException(404, 'Không tìm thấy đơn hàng.')
     return order
+
+
+@router.post('/orders/{order_id}/items/{item_id}/warranty', status_code=201)
+def request_warranty(order_id: int, item_id: int, payload: WarrantyIn, user=Depends(current_user), db: Session = Depends(get_db)):
+    from app.services import warranty
+    request = warranty.create_request(db, owned_order(db, user, order_id, lock=True), item_id, payload)
+    db.commit()
+    return warranty.serialize_request(request)
 
 @router.post('/orders/{order_id}/pay')
 def pay_again(order_id: int, request: Request, user=Depends(current_user), db: Session = Depends(get_db)):
@@ -573,7 +634,7 @@ def my_returns(user=Depends(current_user), db: Session = Depends(get_db)):
 @router.post('/orders/{order_id}/returns', status_code=201)
 def request_return(order_id: int, payload: ReturnIn, user=Depends(current_user), db: Session = Depends(get_db)):
     from app.services import returns
-    request = returns.create(db, user, owned_order(db, user, order_id), payload)
+    request = returns.create(db, user, owned_order(db, user, order_id, lock=True), payload)
     db.commit()
     db.refresh(request)
     return returns.serialize(request)

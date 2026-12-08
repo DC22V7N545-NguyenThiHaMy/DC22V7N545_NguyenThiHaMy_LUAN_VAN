@@ -10,8 +10,9 @@ from datetime import timedelta
 from fastapi import HTTPException
 from sqlalchemy import func, select, update
 
-from app.models import ProductVariant, ReturnItem, ReturnRequest, Voucher, now
+from app.models import OrderItem, ProductVariant, ReturnItem, ReturnRequest, Voucher, now
 from app.repositories.orders import order_line
+from app.services import points
 
 WINDOW_DAYS = 30
 KINDS = {'exchange': 'Đổi size', 'refund': 'Trả hàng hoàn tiền'}
@@ -74,16 +75,31 @@ def states(db, orders):
     return out
 
 
-def refund_for(db, order, lines):
-    """The money of the pieces sent back: their price minus their share of the order's voucher discount. Shipping is not
-    refunded; a free-shipping voucher took nothing off the goods. `lines`: [(OrderItem, quantity)]."""
+def refund_for(db, order, lines, final_request=None):
+    """Allocate the money and spent points for the returned items, excluding shipping."""
     goods = sum(item.unit_price * quantity for item, quantity in lines)
     subtotal = sum(i.unit_price * i.quantity for i in order.items)
-    discount = order.discount_amount or 0
-    if order.voucher_code and db.scalar(select(Voucher.kind).where(Voucher.code == order.voucher_code)) == 'shipping':
-        discount = 0
-    share = goods * min(discount, subtotal) // subtotal if subtotal else 0
-    return max(0, goods - share)
+    spent = points.spent_by_order(db, [order.id]).get(order.id, 0)
+    if not spent and final_request is not None:
+        return final_request.refund_amount, 0
+    voucher_discount = (order.discount_amount or 0) - spent * points.REDEEM_RATE
+    if order.shipping_discount is not None:
+        voucher_discount -= order.shipping_discount
+    elif order.voucher_code and db.scalar(select(Voucher.kind).where(Voucher.code == order.voucher_code)) == 'shipping':
+        voucher_discount = 0
+    if not spent or not subtotal:
+        share = goods * min(voucher_discount, subtotal) // subtotal if subtotal else 0
+        return max(0, goods - share), 0
+    # Allocate cash and points separately. Cumulative shares avoid losing or gaining a unit on successive partial refunds.
+    previous = db.scalar(select(func.coalesce(func.sum(OrderItem.unit_price * ReturnItem.quantity), 0))
+                         .join(ReturnItem, ReturnItem.order_item_id == OrderItem.id)
+                         .join(ReturnRequest, ReturnRequest.id == ReturnItem.request_id)
+                         .where(ReturnRequest.order_id == order.id, ReturnRequest.status == 'Đã hoàn tiền',
+                                ReturnRequest.id != (final_request.id if final_request else None)))
+    previous = min(previous, subtotal)
+    cumulative = min(subtotal, previous + goods)
+    cash = max(0, subtotal - voucher_discount - spent * points.REDEEM_RATE)
+    return cumulative * cash // subtotal - previous * cash // subtotal, cumulative * spent // subtotal - previous * spent // subtotal
 
 
 def create(db, user, order, payload):
@@ -113,8 +129,9 @@ def create(db, user, order, payload):
             if not new_variant: raise HTTPException(422, f'“{order_line(item)["name"]}” không có size {line.new_size or "đã chọn"}.')
             if new_variant.id == item.product_variant_id: raise HTTPException(422, 'Hãy chọn một size khác size đã mua.')
         lines.append((item, line.quantity, new_variant))
+    refund_amount = refund_for(db, order, [(i, q) for i, q, _ in lines])[0] if payload.kind == 'refund' else 0
     request = ReturnRequest(order_id=order.id, user_id=user.id, kind=payload.kind, reason=payload.reason, note=payload.note, status='Chờ duyệt',
-                            refund_amount=refund_for(db, order, [(i, q) for i, q, _ in lines]) if payload.kind == 'refund' else 0)
+                            refund_amount=refund_amount)
     request.items = [ReturnItem(order_item_id=i.id, quantity=q, new_variant_id=v.id if v else None) for i, q, v in lines]
     db.add(request)
     db.flush()
@@ -153,7 +170,7 @@ def advance(db, request, status, admin_note):
     old = request.status
     move(db, request, old, status)
     if admin_note: request.admin_note = admin_note
-    order, taken = request.order, 0
+    order, taken, restored = request.order, 0, 0
     if status == 'Đã nhận hàng trả':
         for line in request.items:
             # Like a cancelled order: a size no longer sold (hidden) keeps stock 0.
@@ -168,10 +185,15 @@ def advance(db, request, status, admin_note):
                 name = order_line(line.order_item)['name']
                 raise HTTPException(409, f'Size {size} của “{name}” không đủ hàng để đổi. Nhập thêm hàng hoặc liên hệ khách.')
     elif status == 'Đã hoàn tiền':
-        from app.services.points import take_back_for_return
-        taken = take_back_for_return(db, request)
+        request.refund_amount, restored = refund_for(db, order, [(line.order_item, line.quantity) for line in request.items], request)
+        # Give the spent points back first: the take-back is capped at the balance, and a shopper who had spent every point
+        # would otherwise keep the points earned on the refunded pieces.
+        points.restore_spent(db, order, restored, f'return-credit:{request.id}', f'Hoàn điểm đã dùng qua yêu cầu #{request.id}')
+        db.flush()
+        taken = points.take_back_for_return(db, request)
     note = {'Từ chối': f'Lý do: {admin_note}',
-            'Đã hoàn tiền': f'Hoàn {request.refund_amount:,}đ (mô phỏng, không chuyển tiền thật).'.replace(',', '.') + (f' Trừ {taken} điểm thưởng của phần hoàn.' if taken else '')
+            'Đã hoàn tiền': f'Hoàn {request.refund_amount:,}đ (mô phỏng, không chuyển tiền thật).'.replace(',', '.')
+            + (f' Hoàn lại {restored} điểm đã dùng.' if restored else '') + (f' Trừ {taken} điểm thưởng của phần hoàn.' if taken else '')
             }.get(status, NOTES.get(status, ''))
     add_event(db, order, status, f'Yêu cầu #{request.id}. {note}'.strip(), tell=True)
     return taken

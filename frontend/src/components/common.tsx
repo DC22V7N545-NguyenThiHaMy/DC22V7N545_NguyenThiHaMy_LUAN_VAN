@@ -217,27 +217,31 @@ function untilt(event: React.PointerEvent<HTMLDivElement>) {
   el.style.removeProperty('--tilt-y');
 }
 
-export function ProductCard({ p, reason = false, score = false, index = 0, tracking, source, onDismiss, dismissing = false, onQuick, buy = false }: CardOptions & { p: Product; onQuick: (id: number) => void; buy?: boolean }) {
+export function ProductCard({ p, reason = false, score = false, index = 0, tracking, source, onDismiss, dismissing = false, onQuick }: CardOptions & { p: Product; onQuick: (id: number) => void }) {
   const { favorites, toggleFavorite, requireLogin, setCart, openCart, go, toast } = useApp();
-  // "Thêm vào giỏ" / "Mua ngay" on the card (owner's spec 2.5, New Arrivals): a design with one size in stock goes
-  // straight into the bag (and on to checkout for "Mua ngay"); with several sizes the quick view opens to pick one.
+  const { run, pending } = usePending();
+  // With one size in stock the card can add it directly. Otherwise quick view lets the shopper pick a size.
   const inStock = p.variants?.filter(v => v.stock > 0) ?? [];
-  async function buyFromCard(now: boolean) {
+  const purchaseDisabled = (p.variants ? inStock.length === 0 : p.stock <= 0) || pending('purchase');
+  function buyFromCard(now: boolean) {
     if (inStock.length !== 1) { onQuick(p.id); return; }
     if (!requireLogin()) return;
-    try {
-      setCart(await api<Cart>('/cart', { method: 'POST', body: { variant_id: inStock[0].id, quantity: 1 } }));
-      if (now) go('/thanh-toan'); else { openCart(); toast('Đã thêm vào giỏ hàng.'); }
-    } catch (err) {
-      toast(errorMessage(err), true);
-    }
+    const variantId = inStock[0].id;
+    void run('purchase', async () => {
+      try {
+        setCart(await api<Cart>('/cart', { method: 'POST', body: { variant_id: variantId, quantity: 1 } }));
+        if (now) go(`/thanh-toan?chon=${variantId}`); else { openCart(); toast('Đã thêm vào giỏ hàng.'); }
+      } catch (err) {
+        toast(errorMessage(err), true);
+      }
+    });
   }
   const saved = favorites.has(p.id);
   // A ring goes out from the heart when the shopper saves the design, not when a saved card simply appears.
   const [burst, setBurst] = useState(false);
   const { ref, onClickCapture } = useTracking(tracking, p.id, index);
   return (
-    <article className={buy ? 'product-card has-buy' : 'product-card'} ref={ref} onClickCapture={onClickCapture}>
+    <article className="product-card has-buy" ref={ref} onClickCapture={onClickCapture}>
       <div className={`product-photo ${p.thumbnail.includes('/catalog-') ? 'catalog-product-photo' : ''}`} onPointerMove={tilt} onPointerLeave={untilt}>
         <A href={`/san-pham/${p.id}`} aria-label={`Xem ${p.name}`} style={{ display: 'block', height: '100%' }}>
           <Img src={p.thumbnail} alt={p.name} loading={index < 3 ? 'eager' : 'lazy'} width={600} height={800} sizes="(max-width: 700px) 50vw, (max-width: 1100px) 34vw, 25vw" />
@@ -253,14 +257,11 @@ export function ProductCard({ p, reason = false, score = false, index = 0, track
           onClick={() => { if (!saved) setBurst(true); void toggleFavorite(p.id); }} onAnimationEnd={event => { if (event.animationName === 'heart-ring') setBurst(false); }}>
           <Icon name="heart" />
         </button>
-        {/* Opens the quick view to pick a size: a design cannot go into the bag without one. */}
-        <button className="quick-view add-to-cart" data-quick={p.id} aria-label={`Chọn kích thước và thêm ${p.name} vào giỏ`} onClick={() => onQuick(p.id)}><Icon name="bag" /> Thêm vào giỏ</button>
         {score && p.score !== undefined && <span className="image-search-score">Độ tương đồng hình ảnh {p.score.toFixed(2).replace('.', ',')}</span>}
       </div>
       <div className="product-info">
         <span className="product-category">{p.brand} / {p.category}</span>
         <A className="product-name" href={`/san-pham/${p.id}`}>{p.name}</A>
-        <button className="product-cart add-to-cart" data-quick={p.id} aria-label={`Chọn kích thước và thêm ${p.name} vào giỏ`} onClick={() => onQuick(p.id)}><Icon name="bag" /></button>
         <div className="product-price">{money(priceNow(p))}{saleOff(p) ? <span className="old-price">{money(wasPrice(p))}</span> : null}</div>
         <div className="swatches">
           <span className="swatch" style={{ background: colorHex[p.color] || '#b5ad98' }} title={p.color} />
@@ -270,12 +271,10 @@ export function ProductCard({ p, reason = false, score = false, index = 0, track
         {reason ? <Because p={p} /> : null}
         {onDismiss && <button type="button" className="rec-dismiss" disabled={dismissing} aria-busy={dismissing || undefined} onClick={() => onDismiss(p)} aria-label={`Không quan tâm ${p.name}`}><Icon name="close" /> {dismissing ? 'Đang ẩn…' : 'Không quan tâm'}</button>}
         {p.matched?.length ? <p className="product-matched">{p.matched.join(' · ')}</p> : null}
-        {buy && (
-          <div className="card-buy">
-            <button type="button" className="card-buy-add add-to-cart" disabled={!inStock.length} onClick={() => buyFromCard(false)} aria-label={`Thêm ${p.name} vào giỏ`}><Icon name="bag" /><span>Thêm vào giỏ</span></button>
-            <button type="button" className="card-buy-now buy-now" disabled={!inStock.length} onClick={() => buyFromCard(true)} aria-label={`Mua ngay ${p.name}`}>Mua ngay</button>
-          </div>
-        )}
+        <div className="card-buy">
+          <button type="button" className="card-buy-add add-to-cart" data-quick={inStock.length !== 1 ? p.id : undefined} disabled={purchaseDisabled} onClick={() => buyFromCard(false)} aria-label={`Thêm ${p.name} vào giỏ`}><Icon name="bag" /><span>Thêm vào giỏ</span></button>
+          <button type="button" className="card-buy-now buy-now" disabled={purchaseDisabled} onClick={() => buyFromCard(true)} aria-label={`Mua ngay ${p.name}`}>Mua ngay</button>
+        </div>
       </div>
     </article>
   );

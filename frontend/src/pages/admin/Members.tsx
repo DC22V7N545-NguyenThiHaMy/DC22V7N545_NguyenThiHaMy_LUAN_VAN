@@ -13,7 +13,8 @@ import { useSection } from './hooks';
    and member tier. Points come from delivered orders (1 per 10.000đ), minus refunds; the shop may add or remove points
    by hand with a reason. The tier follows the points from orders only and is just shown (owner, 05/12/2026). */
 
-const KIND: Record<string, string> = { order: 'Đơn đã giao', return: 'Hoàn tiền', manual: 'Điều chỉnh tay' };
+const KIND: Record<string, string> = { order: 'Đơn đã giao', return: 'Hoàn tiền', manual: 'Điều chỉnh tay',
+  spend: 'Dùng khi đặt hàng', cancel: 'Hoàn điểm khi hủy đơn', 'return-credit': 'Hoàn điểm khi trả hàng' };
 
 function PointHistory({ member }: { member: Member }) {
   const { data, error, reload } = useAsync(() => api<PointsSummary>(`/admin/members/${member.id}/points`), [member.id]);

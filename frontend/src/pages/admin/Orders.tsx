@@ -4,7 +4,7 @@ import { ErrorState, SectionLoading } from '../../components/common';
 import { useApp } from '../../context';
 import { localDay, money, orderCode } from '../../format';
 import { usePending } from '../../hooks/usePending';
-import { ORDER_FILTERS, ORDER_TRANSITIONS, ORDERS_TO_SHIP, orderStatusLabel } from '../../orderStatuses';
+import { ORDER_FILTERS, ORDER_TRANSITIONS, ORDERS_TO_SHIP, orderStatusConfirmation, orderStatusLabel } from '../../orderStatuses';
 import type { AdminOrder, Order } from '../../types';
 import { AdminHead, canDownload, FilterTabs, holds, IconAction, sortCell, sortDateCell, Table, useFilterTab } from './adminUi';
 import { PAYMENT_SHORT } from './Dashboard';
@@ -24,7 +24,7 @@ const paymentText = (o: Order) => (!o.payment_status || o.payment_status === 'Th
   ? PAYMENT_SHORT[o.payment_method || 'cod'] : `${PAYMENT_SHORT[o.payment_method || 'cod']} · ${o.payment_status}`);
 
 export function OrdersSection() {
-  const { user, showModal, closeModal, toast } = useApp();
+  const { user, showModal, closeModal, toast, confirmAction } = useApp();
   const tab = useFilterTab('tat-ca');
   const [from, setFrom] = useState('');
   const [to, setTo] = useState('');
@@ -70,11 +70,10 @@ export function OrdersSection() {
         </span>),
         sortDateCell(o.created_at),
         sortCell(orderStatusLabel(o.status), <span className="order-status-cell" data-tone={STATUS_TONE[o.status]}>
-          {canEdit && ORDER_TRANSITIONS[o.status]?.length ? <select data-order-status={o.id} aria-label={`Trạng thái đơn ${o.id}`} value={o.status} disabled={pending(`status-${o.id}`)} aria-busy={pending(`status-${o.id}`) || undefined} onChange={event => {
+          {canEdit && ORDER_TRANSITIONS[o.status]?.length ? <select data-order-status={o.id} aria-label={`Trạng thái đơn ${o.id}`} value={o.status} disabled={pending(`status-${o.id}`)} aria-busy={pending(`status-${o.id}`) || undefined} onChange={async event => {
             const status = event.target.value;
-            // Cancelling returns stock and cannot be undone from here, so it asks first.
-            if (status === 'Đã hủy' && !window.confirm(`Hủy đơn #${orderCode(o.id)} của ${o.full_name}? Sản phẩm sẽ được trả lại kho.`)) return;
-            if (status === 'Giao hàng thất bại' && !window.confirm(`Ghi nhận giao hàng thất bại cho đơn #${orderCode(o.id)}?`)) return;
+            const confirmation = orderStatusConfirmation(status, `#${orderCode(o.id)} của ${o.full_name}`);
+            if (confirmation && !(await confirmAction(confirmation))) return;
             void run(`status-${o.id}`, async () => {
               try { await api('/admin/orders/' + o.id, { method: 'PATCH', body: { status } }); toast('Đã cập nhật trạng thái đơn hàng.'); }
               catch (err) { toast(`Chưa đổi được trạng thái: ${errorMessage(err)}`, true); }

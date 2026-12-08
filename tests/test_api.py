@@ -87,6 +87,81 @@ def test_cart_isolation(client):
     assert client.patch('/api/cart/999999', json={'quantity':1}).status_code == 404
     assert client.delete('/api/cart/999999').status_code == 404
 
+def test_remove_selected_cart_variants_and_clear_cart(client):
+    from tests.test_auth import register_verified
+    assert client.post('/api/cart/remove-selected', json={'variant_ids': [1]}).status_code == 401
+    shopper = register_verified(client)
+    variants = client.get('/api/products/1').json()['variants']
+    chosen, kept = [variant['id'] for variant in variants if variant['stock'] > 0][:2]
+    for variant_id in (chosen, kept):
+        assert client.post('/api/cart', json={'variant_id': variant_id}).status_code == 201
+    assert client.post('/api/cart/remove-selected', json={'variant_ids': []}).status_code == 422
+
+    for _ in range(2):
+        response = client.post('/api/cart/remove-selected', json={'variant_ids': [chosen]})
+        assert response.status_code == 200, response.text
+        assert response.json()['count'] == 1
+        assert [item['variant_id'] for item in response.json()['items']] == [kept]
+
+    register_verified(client)
+    assert client.post('/api/cart', json={'variant_id': kept}).status_code == 201
+    removed = client.post('/api/cart/remove-selected', json={'variant_ids': [kept]})
+    assert removed.status_code == 200 and removed.json()['count'] == 0
+    assert client.post('/api/auth/login', json={'email': shopper['email'], 'password': shopper['password']}).status_code == 200
+    assert [item['variant_id'] for item in client.get('/api/cart').json()['items']] == [kept]
+
+    assert client.post('/api/cart', json={'variant_id': chosen}).status_code == 201
+    cleared = client.post('/api/cart/remove-selected', json={'variant_ids': [chosen, kept]})
+    assert cleared.status_code == 200, cleared.text
+    assert cleared.json() == {'items': [], 'total': 0, 'shipping': 0, 'count': 0}
+    assert client.get('/api/cart').json() == cleared.json()
+
+def test_checkout_only_orders_selected_cart_variants(client):
+    from tests.test_auth import register_verified
+    register_verified(client)
+    products = client.get('/api/products', params={'min_price': 500000, 'max_price': 998999, 'limit': 60}).json()['items']
+    for listing in products:
+        product = client.get(f'/api/products/{listing["id"]}').json()
+        sizes = [variant for variant in product['variants'] if variant['stock'] >= 2]
+        if len(sizes) >= 2:
+            break
+    else:
+        raise AssertionError('Expected a product with two sizes available')
+    chosen, kept = sizes[:2]
+    for variant in (chosen, kept):
+        assert client.post('/api/cart', json={'variant_id': variant['id']}).status_code == 201
+    original_cart = client.get('/api/cart').json()
+    assert original_cart['count'] == 2
+    assert original_cart['shipping'] == 0
+
+    code = 'HYMA10'
+    province = 'Hà Nội'
+    preview = client.get('/api/cart/voucher', params={'code': code, 'province': province, 'variant_ids': chosen['id']})
+    assert preview.status_code == 200, preview.text
+    assert preview.json()['subtotal'] == product['current_price']
+    assert preview.json()['shipping'] == 40000
+    assert preview.json()['discount'] == product['current_price'] // 10
+
+    payload = {'full_name': 'Người kiểm thử', 'phone': '0901234567', 'address': 'Địa chỉ mô phỏng',
+               'province': province, 'voucher_code': code, 'variant_ids': [chosen['id']]}
+    assert client.post('/api/orders/selected', json={**payload, 'variant_ids': []}).status_code == 422
+    assert client.post('/api/orders/selected', json={**payload, 'variant_ids': [chosen['id'], 2147483647]}).status_code == 409
+    assert client.get('/api/cart').json() == original_cart
+
+    placed = client.post('/api/orders/selected', json=payload)
+    assert placed.status_code == 201, placed.text
+    assert placed.json()['total'] == preview.json()['total']
+    orders = client.get('/api/orders').json()
+    assert len(orders) == 1
+    assert [(item['size'], item['quantity']) for item in orders[0]['items']] == [(chosen['size'], 1)]
+    cart = client.get('/api/cart').json()
+    assert [item['variant_id'] for item in cart['items']] == [kept['id']]
+    assert cart['items'][0]['stock'] == kept['stock']
+    sizes_after = client.get(f'/api/products/{product["id"]}').json()['variants']
+    assert next(variant['stock'] for variant in sizes_after if variant['id'] == chosen['id']) == chosen['stock'] - 1
+    assert client.post('/api/orders/selected', json=payload).status_code == 409
+    assert client.get('/api/cart').json() == cart
+
 def test_product_crud_and_admin_metrics(admin):
     payload={'name':'Thiết kế kiểm thử','description':'Đầm màu đỏ dành cho kiểm thử CRUD.', 'price':450000, 'category_id':1,'brand_id':1,'thumbnail':'/static/images/dress-linen.jpg','stock':3,'sizes':['S','M']}
     result=admin.post('/api/admin/products', json=payload)

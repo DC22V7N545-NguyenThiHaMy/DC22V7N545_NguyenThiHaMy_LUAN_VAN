@@ -45,6 +45,13 @@
   <link rel="stylesheet" href="/static/css/{{ look }}.css?v={{ version }}">
   {%- endif %}
   <link rel="stylesheet" href="/static/css/admin-tables.css?v={{ version }}"{% if studio %} media="print" onload="this.media='all'"{% endif %}>
+  <script>
+    if (navigator.userAgent.includes('HYMA-Android')) {
+      document.documentElement.classList.add('hyma-android');
+      document.querySelector('meta[name="viewport"]').content += ', viewport-fit=cover';
+    }
+  </script>
+  <link rel="stylesheet" href="/static/css/android-ui.css?v={{ version }}">
   {#- Lazy chunks import "./app.js" with no version. Without this map that is a second URL: a second copy of the app starts, and a stale cached one can draw over the current one. #}
   <script type="importmap">{"imports":{"/static/dist/app.js":"/static/dist/app.js?v={{ version }}"}}</script>
   <script type="module" src="/static/dist/app.js?v={{ version }}"></script>

@@ -31,12 +31,12 @@ def stock(variant_id):
     with SessionLocal() as db: return db.get(ProductVariant, variant_id).stock
 
 
-def delivered_order(client, lines, voucher=None, shopper='myy@hyma.vn'):
+def delivered_order(client, lines, voucher=None, shopper='myy@hyma.vn', points=0):
     """Place an order as `shopper` and take it to "Đã giao" as the admin. Returns the order as the shopper sees it."""
     login(client, shopper)
     for item in client.get('/api/cart').json()['items']: client.delete(f'/api/cart/{item["id"]}')
     for variant_id, quantity in lines: assert client.post('/api/cart', json={'variant_id': variant_id, 'quantity': quantity}).status_code == 201
-    placed = client.post('/api/orders', json={**ADDRESS, **({'voucher_code': voucher} if voucher else {})})
+    placed = client.post('/api/orders', json={**ADDRESS, 'points_to_use': points, **({'voucher_code': voucher} if voucher else {})})
     assert placed.status_code == 201, placed.text
     order_id = placed.json()['id']
     login(client, 'admin@hyma.vn')
@@ -44,6 +44,95 @@ def delivered_order(client, lines, voucher=None, shopper='myy@hyma.vn'):
         assert client.patch(f'/api/admin/orders/{order_id}', json={'status': status}).status_code == 200
     login(client, shopper)
     return next(o for o in client.get('/api/orders').json() if o['id'] == order_id)
+
+
+def shopper_with_points(client, email, amount):
+    login(client, 'admin@hyma.vn')
+    created = client.post('/api/admin/users', json={'full_name': 'Khách thử đổi điểm', 'email': email, 'password': 'Hyma@12345'})
+    assert created.status_code == 201, created.text
+    response = client.post(f'/api/admin/members/{created.json()["id"]}/points', json={'change': amount, 'reason': 'Tích điểm kiểm thử'})
+    assert response.status_code == 201 and response.json()['balance'] == amount
+    login(client, email)
+
+
+def test_manual_points_can_pay_for_goods_and_are_restored_once_on_cancel(client):
+    shopper_with_points(client, 'spend-points@hyma.vn', 100)
+    _, variant, _ = two_sizes(client)
+    assert client.post('/api/cart', json={'variant_id': variant['id'], 'quantity': 1}).status_code == 201
+    preview = client.get('/api/cart/voucher', params={'code': 'HYMA10'}).json()
+    assert client.post('/api/orders', json={**ADDRESS, 'points_to_use': 101}).status_code == 409
+    assert client.get('/api/points').json()['balance'] == 100
+    assert client.get('/api/cart').json()['count'] == 1
+    placed = client.post('/api/orders', json={**ADDRESS, 'voucher_code': 'HYMA10', 'points_to_use': 60})
+    assert placed.status_code == 201, placed.text
+    order = placed.json()
+    assert order['total'] == preview['total'] - 6000
+    assert order['discount'] == preview['discount'] + 6000 and order['points_used'] == 60
+    points = client.get('/api/points').json()
+    assert (points['balance'], points['earned'], points['redeem_rate']) == (40, 0, 100)
+    assert points['entries'][0]['kind'] == 'spend'
+    for _ in range(2):
+        assert client.post(f'/api/orders/{order["id"]}/cancel').status_code == 200
+    points = client.get('/api/points').json()
+    assert (points['balance'], points['earned']) == (100, 0)
+    assert [entry['kind'] for entry in points['entries'][:2]] == ['cancel', 'spend']
+
+
+def test_partial_returns_restore_spent_points_and_keep_shipping_out_of_the_refund(client):
+    email = 'refund-points@hyma.vn'
+    shopper_with_points(client, email, 100)
+    product, size_a, size_b = two_sizes(client)
+    login(client, 'admin@hyma.vn')
+    voucher = client.post('/api/admin/vouchers', json={'code': 'SHIPRETPOINT', 'kind': 'shipping', 'value': 8000})
+    assert voucher.status_code == 201, voucher.text
+    order = delivered_order(client, [(size_a['id'], 1), (size_b['id'], 1)], voucher='SHIPRETPOINT', shopper=email, points=61)
+    login(client, 'admin@hyma.vn')
+    assert client.delete(f'/api/admin/vouchers/{voucher.json()["id"]}').is_success
+    cash_refunded = 0
+    for item in order['items']:
+        login(client, email)
+        response = client.post(f'/api/orders/{order["id"]}/returns', json={'kind': 'refund', 'reason': 'loi',
+                               'items': [{'order_item_id': item['id'], 'quantity': 1}]})
+        assert response.status_code == 201, response.text
+        request = response.json()
+        login(client, 'admin@hyma.vn')
+        for status in ('Đã duyệt', 'Đã nhận hàng trả', 'Đã hoàn tiền'):
+            updated = client.patch(f'/api/admin/returns/{request["id"]}', json={'status': status})
+            assert updated.status_code == 200, updated.text
+        cash_refunded += updated.json()['refund_amount']
+    assert cash_refunded == product['price'] * 2 - 6100
+    login(client, email)
+    points = client.get('/api/points').json()
+    credits = [entry['change'] for entry in points['entries'] if entry['kind'] == 'return-credit']
+    assert credits == [31, 30]
+    assert points['balance'] == 100 + points['earned']
+
+
+def test_a_refund_gives_spent_points_back_before_taking_back_the_earned_ones(client):
+    email = 'refund-order-points@hyma.vn'
+    shopper_with_points(client, email, 100)
+    _, size_a, _ = two_sizes(client)
+    order = delivered_order(client, [(size_a['id'], 1)], shopper=email, points=100)
+    earned = client.get('/api/points').json()['earned']
+    assert earned > 0
+    # The shopper spends the earned points elsewhere, so only the refund's own restored points can cover the take-back.
+    with SessionLocal() as db:
+        user_id = db.scalar(select(User.id).where(User.email == email))
+    login(client, 'admin@hyma.vn')
+    spent = client.post(f'/api/admin/members/{user_id}/points', json={'change': -earned, 'reason': 'Dùng ở đơn khác'})
+    assert spent.status_code == 201 and spent.json()['balance'] == 0
+    login(client, email)
+    response = client.post(f'/api/orders/{order["id"]}/returns', json={'kind': 'refund', 'reason': 'loi',
+                           'items': [{'order_item_id': order['items'][0]['id'], 'quantity': 1}]})
+    assert response.status_code == 201, response.text
+    login(client, 'admin@hyma.vn')
+    for status in ('Đã duyệt', 'Đã nhận hàng trả', 'Đã hoàn tiền'):
+        updated = client.patch(f'/api/admin/returns/{response.json()["id"]}', json={'status': status})
+        assert updated.status_code == 200, updated.text
+    login(client, email)
+    points = client.get('/api/points').json()
+    taken = min(updated.json()['refund_amount'] // 10_000, 100)
+    assert taken > 0 and points['balance'] == 100 - taken
 
 
 def test_new_order_and_return_keep_checkout_details_when_the_catalog_changes(client):

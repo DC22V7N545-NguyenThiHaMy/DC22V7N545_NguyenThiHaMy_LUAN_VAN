@@ -41,7 +41,7 @@ export function FlashSaleBand() {
   return (
     <aside className={`flash-band${open ? ' is-open' : ''}`} aria-label={sale.kind === 'flash' ? 'Flash Sale' : 'Chương trình giảm giá'} data-flash-band>
       <div className="container flash-band-inner">
-        <b className="flash-band-kind"><Icon name="flame" /> {sale.kind === 'flash' ? 'Flash Sale' : 'Đang giảm giá'}</b>
+        <b className="flash-band-kind"><span className="shop-emoji" aria-hidden="true">🔥</span> {sale.kind === 'flash' ? 'Flash Sale' : 'Đang giảm giá'}</b>
         <span className="flash-band-name">{sale.name} <em>−{sale.percent}%</em></span>
         <span className="flash-band-clock">{open ? 'Kết thúc sau' : 'Mở sau'} <time dateTime={new Date(target).toISOString()}>{countdown(target - at)}</time></span>
         <A className="flash-band-link" href="/san-pham?sale=true">{open ? `Xem ${sale.products} thiết kế` : 'Xem thiết kế đang ưu đãi'} <Icon name="arrow" /></A>

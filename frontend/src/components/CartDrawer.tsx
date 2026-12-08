@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { api, errorMessage } from '../api';
+import { FREE_SHIPPING_FROM } from '../cartSelection';
 import { useApp } from '../context';
 import { money, priceNow } from '../format';
 import { Icon } from '../icons';
@@ -8,16 +9,13 @@ import { A } from './common';
 import { Img } from './Img';
 import { QuantityInput } from './QuantityInput';
 
-/** Free delivery from this subtotal, as on the cart page and in the announcement bar. */
-const FREE_SHIPPING = 999000;
-
 /**
  * The cart as a drawer from the right (owner's effects spec, 21/11/2026): the header's bag and "Thêm vào giỏ" open it
  * over the page, so the shopper sees what is in the bag and carries on without leaving. The full cart page and
  * checkout stay one click away. Quantity and remove use the same endpoints as the cart page.
  */
 export function CartDrawer() {
-  const { user, cart, setCart, cartOpen, closeCart, toast } = useApp();
+  const { user, cart, setCart, excludedCartVariants, cartOpen, closeCart, toast } = useApp();
   const panel = useRef<HTMLElement>(null);
   const opener = useRef<Element | null>(null);
   const [busyLine, setBusyLine] = useState<number | null>(null);
@@ -59,7 +57,8 @@ export function CartDrawer() {
     }
   }
 
-  const left = FREE_SHIPPING - cart.total;
+  const left = FREE_SHIPPING_FROM - cart.total;
+  const hasUnselectedItems = cart.items.some(item => excludedCartVariants.has(item.variant_id));
   return (
     <div className="cart-drawer-root" data-open={cartOpen || undefined} inert={!cartOpen}>
       <div className="cart-drawer-scrim" onClick={closeCart} aria-hidden="true" />
@@ -84,7 +83,7 @@ export function CartDrawer() {
           <>
             <div className="cart-drawer-shipping">
               <p><Icon name="truck" />{left > 0 ? <>Thêm <b>{money(left)}</b> để được miễn phí vận chuyển.</> : 'Đơn hàng của bạn được miễn phí vận chuyển.'}</p>
-              <div className="shipping-progress"><span style={{ width: `${Math.min(cart.total / FREE_SHIPPING * 100, 100)}%` }} /></div>
+              <div className="shipping-progress"><span style={{ width: `${Math.min(cart.total / FREE_SHIPPING_FROM * 100, 100)}%` }} /></div>
             </div>
             <ul className="cart-drawer-items">
               {cart.items.map(item => (
@@ -115,8 +114,12 @@ export function CartDrawer() {
             </ul>
             <footer className="cart-drawer-foot">
               <div className="cart-drawer-total"><span>Tạm tính</span><b>{money(cart.total)}</b></div>
-              <A className="button primary cart-drawer-checkout" href="/thanh-toan">Thanh toán <Icon name="arrow" /></A>
-              <A className="button outline cart-drawer-view" href="/gio-hang">Xem giỏ hàng</A>
+              {hasUnselectedItems
+                ? <A className="button primary cart-drawer-checkout" href="/gio-hang">Xem lựa chọn trong giỏ <Icon name="arrow" /></A>
+                : <>
+                  <A className="button primary cart-drawer-checkout" href="/thanh-toan">Thanh toán <Icon name="arrow" /></A>
+                  <A className="button outline cart-drawer-view" href="/gio-hang">Xem giỏ hàng</A>
+                </>}
             </footer>
           </>
         )}

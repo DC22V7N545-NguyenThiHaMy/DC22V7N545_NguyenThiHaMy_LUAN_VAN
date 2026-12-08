@@ -14,7 +14,7 @@ import { AuthPanel } from './Auth';
 
 /* Exchanges and returns, reward points (plan 2026-12-03-account-addresses-returns-points, parts B and C).
    The return shipping and the refund are simulated: no parcel is collected and no money moves, and the pages say so.
-   Points are earned and shown only (owner, 05/12/2026): they are not spent at checkout. */
+   The points page shows both earnings and checkout redemptions. */
 
 const MAX_PHOTO_BYTES = 5 * 1024 * 1024;
 
@@ -127,7 +127,7 @@ function ReturnProgress({ request }: { request: ReturnRequest }) {
 }
 
 export function ReturnsPage() {
-  const { user, toast, showModal } = useApp();
+  const { user, toast, showModal, confirmAction } = useApp();
   const { data, error, reload } = useAsync(() => (user ? api<ReturnRequest[]>('/returns') : Promise.resolve([] as ReturnRequest[])), [user?.id]);
   const { data: orders, error: ordersError, reload: reloadOrders } = useAsync(() => user ? api<Order[]>('/orders') : Promise.resolve([]), [user?.id]);
   usePageReady(true, '/doi-tra', 'Đổi trả & hoàn tiền');
@@ -140,7 +140,11 @@ export function ReturnsPage() {
     reloadOrders();
   }
   async function withdraw(r: ReturnRequest) {
-    if (!window.confirm(`Rút yêu cầu #${r.id}? Bạn vẫn có thể gửi lại trong hạn đổi trả.`)) return;
+    if (!(await confirmAction({
+      title: `Rút yêu cầu #${r.id}?`,
+      description: 'Bạn có thể gửi lại yêu cầu trong thời hạn đổi trả.',
+      confirmLabel: 'Rút yêu cầu',
+    }))) return;
     setBusy(r.id);
     try { await api(`/returns/${r.id}/cancel`, { method: 'POST' }); toast('Đã rút yêu cầu.'); reloadReturns(); }
     catch (err) { toast(`Chưa rút được: ${errorMessage(err)}`, true); }
@@ -212,7 +216,8 @@ export function ReturnsPage() {
   );
 }
 
-const ENTRY_KIND: Record<string, string> = { order: 'Đơn đã giao', return: 'Hoàn tiền', manual: 'Cửa hàng điều chỉnh' };
+const ENTRY_KIND: Record<string, string> = { order: 'Đơn đã giao', return: 'Hoàn tiền', manual: 'Cửa hàng điều chỉnh',
+  spend: 'Dùng khi đặt hàng', cancel: 'Hoàn điểm khi hủy đơn', 'return-credit': 'Hoàn điểm khi trả hàng' };
 
 export function PointsPage() {
   const { user } = useApp();
@@ -255,6 +260,7 @@ function PointsDetails({ data }: { data: PointsSummary }) {
           <small>Điểm tích lũy từ đơn hàng: {num(data.earned)}</small>
         </div>
       </div>
+      <p className="form-hint">Mỗi điểm giảm {money(data.redeem_rate)} tiền hàng khi đặt hàng. <A href="/thanh-toan" className="underlined">Dùng điểm khi thanh toán</A></p>
       <section className="account-card points-history" aria-labelledby="points-history-title">
         <h2 id="points-history-title">Lịch sử điểm</h2>
         {data.entries.length ? (

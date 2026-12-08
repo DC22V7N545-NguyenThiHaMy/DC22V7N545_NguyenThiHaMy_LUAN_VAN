@@ -239,6 +239,7 @@ function ProductForm({ product, onDone, codes = [] }: { product: (Product & { cl
       const images: string[] = [];
       for (const extra of extras) images.push(extra.file ? await uploadPhoto(extra.file) : extra.src);
       const payload: Record<string, unknown> = { ...values, thumbnail, images, cost_price: values.cost_price ? +values.cost_price : null, price: +values.price, original_price: values.original_price ? +values.original_price : null, category_id: +values.category_id, brand_id: +values.brand_id,
+        warranty_days: values.warranty_days === '' ? null : Number(values.warranty_days),
         sizes, stocks: Object.fromEntries(sizes.map(size => [size, +stocks[size] || 0])), stock: 0 };
       delete payload.photo;
       await api('/admin/products' + (p ? '/' + p.id : ''), { method: p ? 'PUT' : 'POST', body: payload });
@@ -282,6 +283,12 @@ function ProductForm({ product, onDone, codes = [] }: { product: (Product & { cl
           </div>
         </fieldset>
         <fieldset className="form-section" id="pf-phan-loai"><legend><b>02</b>Phân loại</legend>
+          <div className="field">
+            <label htmlFor="product-warranty-days">Thời hạn bảo hành (ngày)</label>
+            <input id="product-warranty-days" name="warranty_days" type="number" min={0} max={3650} step={1}
+              defaultValue={p?.warranty_days ?? ''} inputMode="numeric" aria-describedby="product-warranty-hint" />
+            <small id="product-warranty-hint" className="form-hint">Tính từ lúc giao thành công. Nhập 0 nếu không bảo hành. Để trống nếu chưa có dữ liệu.</small>
+          </div>
           <div className="field-row">
             <div className="field"><label htmlFor="product-category">Danh mục</label><select id="product-category" name="category_id" value={categoryId} onChange={event => setCategoryId(event.target.value)} required>{pick('Chọn danh mục')}{categories.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}</select></div>
             <div className="field"><label htmlFor="product-brand">Thương hiệu</label><select id="product-brand" name="brand_id" defaultValue={p?.brand_id ?? ''} required>{pick('Chọn thương hiệu')}{brands.map(b => <option key={b.id} value={b.id}>{b.name}</option>)}</select></div>
