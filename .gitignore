@@ -5,6 +5,7 @@ __pycache__/
 data/*.db*
 data/*.sql
 data/*.dump
+data/hyma-hoan-tac-*.json
 data/.session-secret
 data/embeddings/*
 !data/embeddings/.gitkeep
