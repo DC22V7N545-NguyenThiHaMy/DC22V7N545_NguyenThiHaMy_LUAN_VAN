@@ -20,3 +20,10 @@ Chủ dự án đã chọn triển khai một bản demo riêng trên Render Fre
 - Kiểm thử trình duyệt trên địa chỉ công khai xác nhận trang chủ và danh mục mở được ở 1440 px và 390 px. API danh mục trả 17 sản phẩm mẫu và API gợi ý trả đúng số kết quả yêu cầu. Backend đạt 379 bài kiểm thử, 17 bài được bỏ qua.
 - Đã build và xác minh chữ ký `HYMA-Render-debug.apk`. APK dùng HTTPS tại `hyma-demo.onrender.com` và tùy chọn cleartext tắt. APK LAN cũng có sẵn trong `mobile/dist/`.
 - Sau khi chủ dự án yêu cầu cấu hình Environment, bốn biến Google và Facebook đã được lưu và triển khai trên Render. Trang đăng nhập Android đã hiển thị hai nút và mỗi nút chuyển tới đúng nhà cung cấp với callback HTTPS của HỲ.MA. Việc kiểm tra dừng ở trang của nhà cung cấp, trước khi đăng nhập bằng tài khoản thật.
+
+## Cập nhật ngày 09/12/2026
+
+- Chủ dự án đồng ý push và deploy. Nhánh `feature/home-dress-window` (commit `f28954a`) đã lên GitHub, nên dịch vụ không cần bản vá riêng nữa. Qua Render CLI, nhánh của dịch vụ đổi từ `main` sang `feature/home-dress-window` và lệnh build đổi về đúng lệnh trong `render.yaml` (bỏ bước khóa commit `7e3bf03` và `git apply` bản vá). Tự deploy vẫn tắt.
+- Deploy `dep-dccl0me8bjmc73fv5nm0` chạy commit `f28954a5bb59` và đang hoạt động. Bước chuẩn bị danh mục dùng bản sao trong bộ nhớ đệm build (xong trong khoảng 1 giây) và báo 404 sản phẩm, 2.731 ảnh. Dịch vụ chuyển tiếp `hyma-catalog-stage-*` không còn, nên nếu xóa bộ nhớ đệm thì script phải tải lại từ `/static/catalog-snapshot.zip` của chính dịch vụ (đã kiểm tra: trả 200, 116 MB). Database SQLite mới được đánh dấu ở revision 0035, log không có lỗi.
+- Kiểm tra chỉ đọc trên địa chỉ công khai: `/health`, trang chủ, `/san-pham` và trang sản phẩm mở được ở 1440 px và 390 px, không lỗi JavaScript, không tràn ngang. API gợi ý tương tự trả 6 món, phối đồ 5 món, "khách cũng quan tâm" trả 0 trên dữ liệu demo. Bundle phục vụ có chuỗi "Bán chậm". Không đăng nhập trang quản trị vì bản demo tắt đăng nhập tài khoản seed.
+- Secret file `hyma-source.patch` vẫn còn trên Render nhưng không dùng nữa; giữ lại để có thể quay về cấu hình cũ.

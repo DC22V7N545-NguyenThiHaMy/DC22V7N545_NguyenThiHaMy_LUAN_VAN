@@ -42,7 +42,7 @@ App Android HỲ.MA có năm tab mua sắm, lưới sản phẩm tối ưu cho m
 
 HỲ.MA có bản demo tại [hyma-demo.onrender.com](https://hyma-demo.onrender.com), dùng dữ liệu mẫu riêng. Render giữ địa chỉ HTTPS của dịch vụ khi laptop tắt hoặc khi dịch vụ khởi động lại. Sau 15 phút ít hoạt động, gói Free tạm dừng và tự mở lại khi có người truy cập. Dữ liệu tạo trong demo có thể mất khi Render khởi động lại. [Render Free](https://render.com/docs/free)
 
-`render.yaml` mô tả cấu hình Free. Đợt triển khai đầu dùng commit công khai `7e3bf03` cùng bản vá mã nguồn lưu riêng trong dịch vụ Render. Build Android dành cho demo dùng URL trên. Xem các callback OAuth và cách build trong [hướng dẫn Android](docs/guides/android-app.md#google-và-facebook-trên-android).
+`render.yaml` mô tả cấu hình Free. Đợt triển khai đầu (08/12/2026) dùng commit công khai `7e3bf03` cùng bản vá mã nguồn lưu riêng trong dịch vụ Render. Từ 09/12/2026 dịch vụ build thẳng nhánh `feature/home-dress-window` bằng lệnh build trong `render.yaml`, không còn bản vá. Tự deploy đang tắt nên mỗi lần cập nhật phải push rồi chạy `render deploys create <service> --commit <sha> --wait`. Build Android dành cho demo dùng URL trên. Xem các callback OAuth và cách build trong [hướng dẫn Android](docs/guides/android-app.md#google-và-facebook-trên-android).
 
 ## Docker, CI và migration (tùy chọn)
 
