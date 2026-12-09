@@ -5,6 +5,8 @@ import { A, Breadcrumb, ErrorState, MonoTitle, LoadError, PageLoading, ProductGr
 import { SizeGuide } from '../components/modals';
 import { useQuickView } from '../components/ProductDetail';
 import { money } from '../format';
+import { useApp } from '../context';
+import { warrantyShort } from '../warranty';
 import { Img } from '../components/Img';
 import { useAsync } from '../hooks/useAsync';
 import { usePageReady } from '../hooks/usePageReady';
@@ -48,7 +50,9 @@ function JournalList() {
       <div className="journal-masonry">
         {tiles.map((tile, i) => tile.kind === 'story' ? (
           <article key={tile.j.slug} className={`journal-tile is-story${i === 0 ? ' is-lead' : ''}`}>
-            <A href={`/cam-hung/${tile.j.slug}`} className="journal-tile-photo"><Img src={journalImage(tile.j.image)} alt={tile.j.title} sizes="(max-width: 700px) 100vw, (max-width: 1100px) 50vw, 33vw" /></A>
+            {/* The 3:2 story photo is cropped to a tall or square frame, so the browser needs a source about 1.5x the frame's
+                width: the old 33vw picked the 960px copy for a 775px tall frame and it looked soft (owner, 09/12/2026). */}
+            <A href={`/cam-hung/${tile.j.slug}`} className="journal-tile-photo"><Img src={journalImage(tile.j.image)} alt={tile.j.title} sizes="(max-width: 700px) 150vw, (max-width: 1100px) 100vw, 66vw" /></A>
             <span className="small-label">{tile.j.category} · {tile.j.minutes} phút đọc</span>
             <h2><A href={`/cam-hung/${tile.j.slug}`}>{tile.j.title}</A></h2>
             <p>{tile.j.intro}</p>
@@ -154,24 +158,81 @@ const DELIVERY_STEPS: [icon: string, title: string, text: string][] = [
   ['truck', 'Đang giao', 'Đơn được bàn giao cho đơn vị vận chuyển.'],
   ['box', 'Đã giao', 'Thời gian dự kiến theo khu vực, xem bảng bên trên.'],
   ['return', 'Đổi trả trong 30 ngày', 'Kể từ khi nhận hàng, khi còn nguyên tem và chưa sử dụng.'],
+  ['shield', 'Bảo hành 30 ngày đến 6 tháng', 'Thời hạn theo từng loại sản phẩm, tính từ ngày nhận hàng thành công.'],
 ];
 
-/** Fees, times and thresholds come from the same zones the checkout charges (/api/shipping/zones), so the page cannot drift. */
+// The terms per group from the owner's table (scripts/assign_warranty.py, 09/12/2026). Each product and each order line shows its own
+// term, which the admin can change, so this table says "thường áp dụng" and points there for the exact one.
+const WARRANTY_TERMS: [group: string, days: string][] = [
+  ['Quần áo', '30 ngày'], ['Túi xách', '6 tháng'], ['Giày dép', '3 tháng'], ['Thắt lưng', '3 tháng'], ['Phụ kiện thời trang', '30 ngày'],
+];
+
+interface ShippingPolicyData { free_from: number; return_days: number; warranty_days: { min: number | null; max: number | null }; zones: ShippingZone[] }
+
+/** A province and an order value give the fee, the delivery time and what is left to ship free, by the same rule the
+ * checkout uses (shipping_quote in app/services/commerce.py); the value starts from the shopper's cart (owner, 09/12/2026). */
+function ShippingCalculator({ data }: { data: ShippingPolicyData }) {
+  const { cart } = useApp();
+  const [province, setProvince] = useState('');
+  const [typed, setTyped] = useState<string | null>(null);
+  const amount = typed === null ? cart.total : Number(typed) || 0;
+  const provinces = data.zones.flatMap(z => z.provinces).sort((a, b) => a.localeCompare(b, 'vi'));
+  const zone = data.zones.find(z => z.provinces.includes(province));
+  const free = amount >= data.free_from;
+  return (
+    <section className="ship-calc" aria-labelledby="tinh-phi">
+      <h3 id="tinh-phi">Tính phí giao hàng</h3>
+      <div className="ship-calc-form">
+        <label>Tỉnh/thành phố
+          <select value={province} onChange={event => setProvince(event.target.value)}>
+            <option value="">Chọn tỉnh/thành phố</option>
+            {provinces.map(p => <option key={p} value={p}>{p}</option>)}
+          </select>
+        </label>
+        <label>Giá trị đơn hàng (đ)
+          <input type="number" inputMode="numeric" min={0} step={1000} placeholder="Ví dụ 650000" value={typed ?? (cart.total || '')}
+            onChange={event => setTyped(event.target.value)} />
+        </label>
+      </div>
+      <output className="ship-calc-result" aria-live="polite">
+        {!zone ? <p>Chọn tỉnh/thành phố để xem phí và thời gian giao.</p> : <>
+          <dl>
+            <div><dt>Khu vực</dt><dd>{zone.label}</dd></div>
+            <div><dt>Phí giao</dt><dd>{free ? 'Miễn phí' : money(zone.fee)}</dd></div>
+            <div><dt>Thời gian dự kiến</dt><dd>{zone.days}</dd></div>
+          </dl>
+          <p>{free ? `Đơn từ ${money(data.free_from)} được miễn phí giao hàng.`
+            : amount > 0 ? <>Mua thêm <b>{money(data.free_from - amount)}</b> để được miễn phí giao hàng.</>
+              : `Miễn phí giao hàng cho đơn từ ${money(data.free_from)}.`}</p>
+        </>}
+        {typed === null && cart.total > 0 && <p className="ship-calc-note">Đang tính theo giỏ hàng của bạn ({money(cart.total)}).</p>}
+      </output>
+    </section>
+  );
+}
+
+/** Fees, times and thresholds come from the same zones the checkout charges (/api/shipping/zones), so the page cannot drift;
+ * so do the return window and the warranty range (the designs on sale). Each fact opens its part of the page. */
 function ShippingPolicy() {
-  const { data, error, reload } = useAsync(() => api<{ free_from: number; zones: ShippingZone[] }>('/shipping/zones'), []);
+  const { data, error, reload } = useAsync(() => api<ShippingPolicyData>('/shipping/zones'), []);
+  const warranty = data?.warranty_days;
+  const warrantyRange = !warranty?.min || !warranty.max ? '…' : warranty.min === warranty.max ? warrantyShort(warranty.min)
+    : `${warrantyShort(warranty.min)}–${warrantyShort(warranty.max)}`;
   return (
     <>
       {error && <LoadError what="bảng phí giao hàng" error={error} onRetry={reload} />}
       <div className="policy-facts" aria-busy={!data && !error ? true : undefined}>
-        <div><b>{data ? money(data.free_from) : '…'}</b><span>Miễn phí giao hàng từ mức đơn này</span></div>
-        <div><b>30 ngày</b><span>Đổi trả khi còn nguyên tem, chưa sử dụng</span></div>
-        <div><b>{data ? `${money(Math.min(...data.zones.map(z => z.fee)))}–${money(Math.max(...data.zones.map(z => z.fee)))}` : '…'}</b><span>Phí giao theo khu vực, đơn dưới mức miễn phí</span></div>
+        <a href="#tinh-phi"><b>{data ? money(data.free_from) : '…'}</b><span>Miễn phí giao hàng từ mức đơn này</span></a>
+        <a href="#doi-tra"><b>{data ? `${data.return_days} ngày` : '…'}</b><span>Đổi trả khi còn nguyên tem, chưa sử dụng</span></a>
+        <a href="#bao-hanh"><b>{warrantyRange}</b><span>Bảo hành lỗi sản xuất, tính từ ngày nhận hàng</span></a>
+        <a href="#giao-nhan"><b>{data ? `${money(Math.min(...data.zones.map(z => z.fee)))}–${money(Math.max(...data.zones.map(z => z.fee)))}` : '…'}</b><span>Phí giao theo khu vực, đơn dưới mức miễn phí</span></a>
       </div>
       <h2 id="giao-nhan">Phí và thời gian giao theo khu vực</h2>
       <div className="policy-table"><table>
         <thead><tr><th>Khu vực</th><th>Phí</th><th>Thời gian dự kiến</th></tr></thead>
         <tbody>{data?.zones.map(z => <tr key={z.key}><th scope="row">{z.label}<small>{z.provinces.slice(0, 4).join(', ')}{z.provinces.length > 4 ? '…' : ''}</small></th><td>{money(z.fee)}</td><td>{z.days}</td></tr>)}</tbody>
       </table></div>
+      {data && <ShippingCalculator data={data} />}
       {/* The way of an order, named as the order page and the admin name each status (owner, 02/12/2026: "Timeline"). */}
       <h2 id="hanh-trinh">Hành trình một đơn hàng</h2>
       <ol className="policy-timeline">
@@ -181,10 +242,22 @@ function ShippingPolicy() {
       </ol>
       <h2 id="doi-tra">Đổi trả</h2>
       <div className="faq-list policy-accordion">
-        <details className="faq-item" open><summary>Điều kiện đổi trả<span>+</span></summary><div className="accordion-content"><p>Giữ nguyên tem, nhãn và tình trạng chưa sử dụng trong 30 ngày kể từ khi nhận hàng.</p></div></details>
-        <details className="faq-item"><summary>Cách gửi yêu cầu đổi trả<span>+</span></summary><div className="accordion-content"><p>Mở <A href="/don-hang" className="underlined">Đơn hàng của tôi</A> để xem mã đơn và trạng thái, rồi liên hệ người quản trị bản cài đặt để được hướng dẫn.</p></div></details>
+        <details className="faq-item" open><summary>Điều kiện đổi trả<span>+</span></summary><div className="accordion-content"><p>Giữ nguyên tem, nhãn và tình trạng chưa sử dụng trong {data?.return_days ?? 30} ngày kể từ khi nhận hàng.</p></div></details>
+        <details className="faq-item"><summary>Cách gửi yêu cầu đổi trả<span>+</span></summary><div className="accordion-content"><p>Mở <A href="/doi-tra" className="underlined">Đổi trả & hoàn tiền</A> trong tài khoản, chọn đơn đã giao và món cần đổi hoặc trả, rồi theo dõi tiến độ ngay tại đó.</p></div></details>
         <details className="faq-item"><summary>Phí giao hàng được tính lúc nào?<span>+</span></summary><div className="accordion-content"><p>Ở bước đặt hàng, sau khi bạn chọn tỉnh/thành phố. Giỏ hàng chỉ hiện mức ước tính.</p></div></details>
         <details className="faq-item"><summary>Đơn hàng có thật sự được giao không?<span>+</span></summary><div className="accordion-content"><p>Không. Đây là website đồ án: giao hàng và đổi trả được mô phỏng. Chuyển khoản VietQR / payOS là giao dịch thật nếu bản cài đặt đã cấu hình.</p></div></details>
+      </div>
+      <h2 id="bao-hanh">Bảo hành</h2>
+      <div className="policy-table"><table>
+        <thead><tr><th>Nhóm sản phẩm</th><th>Thời hạn bảo hành</th></tr></thead>
+        <tbody>{WARRANTY_TERMS.map(([group, days]) => <tr key={group}><th scope="row">{group}</th><td>{days}</td></tr>)}</tbody>
+      </table></div>
+      <p className="form-hint">Thời hạn chính xác ghi ở trang từng sản phẩm và ở chi tiết đơn hàng, giữ nguyên như lúc bạn đặt.</p>
+      <div className="faq-list policy-accordion">
+        <details className="faq-item" open><summary>Được bảo hành khi nào<span>+</span></summary><div className="accordion-content"><p>Lỗi đường may, bung chỉ, khóa kéo, khuy cài do nhà sản xuất, trong thời hạn bảo hành. HỲ.MA sửa miễn phí, hoặc đổi món mới cùng mẫu nếu không sửa được.</p></div></details>
+        <details className="faq-item"><summary>Không thuộc bảo hành<span>+</span></summary><div className="accordion-content"><p>Hư hỏng do sử dụng hoặc bảo quản không đúng cách, ví dụ giặt, ủi sai hướng dẫn, rách hay bẩn do va chạm.</p></div></details>
+        <details className="faq-item"><summary>Cách gửi yêu cầu bảo hành<span>+</span></summary><div className="accordion-content"><p>Mở <A href="/don-hang#chi-tiet" className="underlined">Chi tiết đơn hàng</A>, chọn đơn đã giao rồi bấm “Yêu cầu bảo hành” ở món cần bảo hành, ghi số lượng và mô tả lỗi. Phản hồi của cửa hàng hiện ngay dưới món đó.</p></div></details>
+        <details className="faq-item"><summary>Thời hạn tính từ lúc nào?<span>+</span></summary><div className="accordion-content"><p>Từ ngày khách hàng nhận sản phẩm thành công. Đơn đã hủy không có bảo hành, món đã hoàn tiền không còn được tính.</p></div></details>
       </div>
     </>
   );

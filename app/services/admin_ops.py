@@ -115,6 +115,16 @@ def admin_count(db):
     return db.scalar(select(func.count(User.id)).where(User.role == 'admin')) or 0
 
 
+ONE_ADMIN = 'Cửa hàng chỉ có một quản trị viên là chủ cửa hàng. Không thể tạo thêm hoặc nâng tài khoản khác lên quản trị viên.'
+
+
+def check_no_new_admin(account, new_role):
+    """One shop, one admin (D3, plan 2026-12-09-admin-reference-ui): no account is created as an admin or raised to one.
+    `account` is None for a new account; the admin editing their own account keeps the role."""
+    if new_role == 'admin' and (account is None or account.role != 'admin'):
+        raise HTTPException(409, ONE_ADMIN)
+
+
 def check_role_change(db, actor, user, new_role):
     """No admin can take their own rights away, and the shop always keeps at least one admin."""
     if user.role == 'admin' and new_role != 'admin':
@@ -162,6 +172,14 @@ def order_totals(db):
     rows = db.execute(select(Order.user_id, func.coalesce(func.sum(case((live, 1), else_=0)), 0), func.coalesce(func.sum(case((live, Order.total_amount), else_=0)), 0),
                              func.max(case((live, Order.created_at), else_=None))).group_by(Order.user_id))
     return {uid: (int(kept), int(spent), last) for uid, kept, spent, last in rows}
+
+def contact_addresses(db):
+    """user id -> (province, address) for the admin's user list (owner, 09/12/2026: an "Địa chỉ" column): the default saved
+    address, else the delivery address of the latest order (orders keep it as one line, so the province is left empty)."""
+    found = {uid: ('', line) for uid, line in db.execute(
+        select(Order.user_id, Order.address).where(Order.address != '').order_by(Order.user_id, Order.created_at.desc(), Order.id.desc())).all()[::-1]}
+    found.update({a.user_id: (a.province, a.address) for a in db.scalars(select(Address).where(Address.is_default.is_(True)))})
+    return found
 
 def user_order_count(db, user_id):
     return db.scalar(select(func.count(Order.id)).where(Order.user_id == user_id)) or 0

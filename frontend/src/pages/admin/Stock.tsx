@@ -18,6 +18,9 @@ export interface Receipt {
   cost_price: number | null; sale_price: number; note: string; simulated: boolean; items: { size: string; quantity: number }[]; quantity: number;
   // Who delivered it (#20): the supplier's id, and its name as written on the slip (a later rename leaves it).
   supplier_id: number | null; supplier: string;
+  /** Who took delivery and checked the goods, typed on the slip (plan 2026-12-09-receipt-received-by); '' when not given.
+      Missing from a server process started before the change. */
+  received_by?: string;
 }
 
 // "S 21 · M 21 · L 21": short enough to sit on one or two lines instead of one line per size (02/12/2026).
@@ -46,7 +49,8 @@ export function ReceiptForm({ product, onSaved }: { product: Product; onSaved: (
     try {
       const saved = await api<Receipt & { notified: number; stock: number }>(`/admin/products/${product.id}/receipts`, { method: 'POST', body: {
         received_at: form.get('received_at') || null, cost_price: form.get('cost_price') ? +form.get('cost_price')! : null,
-        sale_price: +form.get('sale_price')!, note: form.get('note') || '', supplier_id: form.get('supplier_id') ? +form.get('supplier_id')! : null, items } });
+        sale_price: +form.get('sale_price')!, note: form.get('note') || '', supplier_id: form.get('supplier_id') ? +form.get('supplier_id')! : null,
+        received_by: form.get('received_by') || '', items } });
       closeModal();
       toast(`Đã nhập ${num(saved.quantity)} sản phẩm. Tồn kho còn ${num(saved.stock)}.` + (saved.notified ? ` Đã báo ${saved.notified} khách đang theo dõi.` : ''));
       onSaved();
@@ -86,7 +90,11 @@ export function ReceiptForm({ product, onSaved }: { product: Product; onSaved: (
                 {suppliers?.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
               </select></div>
           </div>
-          <div className="field"><label htmlFor="receipt-note">Ghi chú</label><input id="receipt-note" name="note" maxLength={300} placeholder="Số hóa đơn, tình trạng hàng…" /></div>
+          <div className="field-row">
+            <div className="field"><label htmlFor="receipt-received-by">Người nhận hàng</label><input id="receipt-received-by" name="received_by" maxLength={100} autoComplete="name" placeholder="Người trực tiếp nhận, kiểm hàng" data-receipt-received-by /></div>
+            <div className="field"><label htmlFor="receipt-note">Ghi chú</label><input id="receipt-note" name="note" maxLength={300} placeholder="Số hóa đơn, tình trạng hàng…" /></div>
+          </div>
+          <p className="form-hint">Người nhập phiếu được ghi tự động theo tài khoản đang đăng nhập.</p>
         </fieldset>
         <div className="form-error">{error}</div>
         <div className="form-actions"><button type="submit" className="button primary wide" disabled={busy}>Lưu phiếu nhập <Icon name="check" /></button></div>
@@ -109,6 +117,7 @@ export function ReceiptForm({ product, onSaved }: { product: Product; onSaved: (
                 <div><dt>Giá nhập</dt><dd>{r.cost_price === null ? 'Chưa ghi' : money(r.cost_price)}</dd></div>
                 <div><dt>Giá bán</dt><dd>{money(r.sale_price)}</dd></div>
                 {r.supplier && <div><dt>Nhà cung cấp</dt><dd>{r.supplier}</dd></div>}
+                {r.received_by && <div><dt>Người nhận hàng</dt><dd>{r.received_by}</dd></div>}
               </dl>
               {(r.note || r.simulated) && <p className="receipt-slip-note">{noteCell(r)}</p>}
             </li>
@@ -144,10 +153,10 @@ export function ReceiptsList() {
         </select></label>
       </DateRange>
       <p className="admin-note">{supplier && suppliers ? `${suppliers.find(s => String(s.id) === supplier)?.name ?? 'Nhà cung cấp đã chọn'}: ` : ''}{num(data.count)} phiếu, {num(data.units)} sản phẩm nhập từ {formatDate(data.start)} đến {formatDate(data.end)}{data.count > data.receipts.length ? ` (hiện ${num(data.receipts.length)} phiếu mới nhất)` : ''}. Phiếu “Tồn đầu kỳ” là tồn kho có sẵn khi bắt đầu ghi phiếu, giá nhập ước tính 50% giá bán (mô phỏng).</p>
-      <Table cards headers={['Sản phẩm', 'Ngày nhập', 'Nhà cung cấp', 'Người nhập', 'Size', 'Số lượng', 'Giá nhập', 'Giá bán', 'Ghi chú']} searchLabel="Sản phẩm, nhà cung cấp, người nhập, ghi chú"
-        search={data.receipts.map(r => `${r.product_name} ${r.supplier} ${r.by} ${r.note}`)} empty="Không có phiếu nhập nào trong khoảng ngày này."
+      <Table cards headers={['Sản phẩm', 'Ngày nhập', 'Nhà cung cấp', 'Người nhập', 'Người nhận hàng', 'Size', 'Số lượng', 'Giá nhập', 'Giá bán', 'Ghi chú']} searchLabel="Sản phẩm, nhà cung cấp, người nhập, người nhận, ghi chú"
+        search={data.receipts.map(r => `${r.product_name} ${r.supplier} ${r.by} ${r.received_by ?? ''} ${r.note}`)} empty="Không có phiếu nhập nào trong khoảng ngày này."
         rows={data.receipts.map(r => [sortCell(r.product_name, <ProductCell thumbnail={r.thumbnail} name={r.product_name} />), sortDateCell(r.received_at),
-          sortCell(r.supplier, r.supplier || '—'), sortCell(r.by, r.by || '—'), sizesText(r), sortCell(r.quantity, num(r.quantity)),
+          sortCell(r.supplier, r.supplier || '—'), sortCell(r.by, r.by || '—'), sortCell(r.received_by ?? '', r.received_by || '—'), sizesText(r), sortCell(r.quantity, num(r.quantity)),
           sortCell(r.cost_price, r.cost_price === null ? '—' : money(r.cost_price)), sortCell(r.sale_price, money(r.sale_price)), noteCell(r)])} />
     </>
   );

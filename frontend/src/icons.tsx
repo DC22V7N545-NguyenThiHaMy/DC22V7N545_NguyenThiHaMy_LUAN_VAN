@@ -1,6 +1,6 @@
 import {
   Archive, ArrowLeftRight, ArrowDown, ArrowRight, ArrowUp, ArrowUpRight, Bell, BookText, Box, Camera, ChartColumn, Check, ChevronDown, CircleAlert, Clock, Database, Download, Eye, EyeOff, Flame, FunnelX, Hand, Headset, Heart, Layers, LayoutGrid, LogOut, Mail, MapPin, Maximize2, Menu, MessageSquareText, Minimize2, Minus, Moon, Package, PackagePlus, Pause, Pencil, Play, Plus, RotateCcw, Ruler, Search, Send, Settings, ShieldCheck, ShoppingBag, ShoppingCart, SlidersHorizontal, Sun, Tag, Ticket, Trash2, TrendingUp, Truck, Undo2, Upload, User, UserPlus, Wallet, ZoomIn,
-  Award, Brain, CornerDownRight, ExternalLink, FolderClosed, LayoutTemplate, Megaphone, Monitor, Printer, Shirt, Smartphone, Store, Users, X, type LucideIcon,
+  Award, Brain, CornerDownRight, EllipsisVertical, ExternalLink, FolderClosed, LayoutTemplate, Megaphone, Monitor, Printer, RefreshCw, Shirt, Smartphone, Store, Users, X, type LucideIcon,
 } from 'lucide-react';
 
 /* The icon set is Lucide (plan 2026-12-02-frontend-libraries): the names the pages use stay the same and map to Lucide
@@ -20,6 +20,10 @@ const LUCIDE: Record<string, LucideIcon> = {
   shirt: Shirt, users: Users, megaphone: Megaphone, brain: Brain, layout: LayoutTemplate, layers: Layers, play: Play, pause: Pause, wallet: Wallet, 'user-plus': UserPlus, expand: Maximize2, shrink: Minimize2, minus: Minus, download: Download,
   // Account › signed-in devices (plan 2026-12-05-session-list).
   phone: Smartphone, monitor: Monitor, print: Printer,
+  // Home promises strip: exchanges (owner, 09/12/2026).
+  refresh: RefreshCw,
+  // A row's quick actions in the admin lists (plan 2026-12-09-admin-reference-ui).
+  more: EllipsisVertical,
 };
 
 const BRAND_PATHS: Record<string, string> = {

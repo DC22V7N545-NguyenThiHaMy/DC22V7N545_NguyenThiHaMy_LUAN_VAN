@@ -15,8 +15,21 @@ export function MonoTitle({ title }: { title: string }) {
   return <>{before}{italic && <> <em>{italic}</em></>}{after && <> {after}</>}</>;
 }
 
-export function A({ href, children, onClick, ...rest }: AnchorHTMLAttributes<HTMLAnchorElement> & { href: string }) {
+// Links typed in the admin (articles, banners) may hold raw spaces or Vietnamese letters, e.g. "/san-pham?style=Tối giản".
+// The URL parser percent-encodes them the way the browser would, and leaves "%20" or "+" that are already there alone.
+export function internalHref(href: string) {
+  if (!href.startsWith('/') || href.startsWith('//')) return href;
+  try {
+    const url = new URL(href, 'http://hyma.local');
+    return url.pathname + url.search + url.hash;
+  } catch {
+    return href;
+  }
+}
+
+export function A({ href: raw, children, onClick, ...rest }: AnchorHTMLAttributes<HTMLAnchorElement> & { href: string }) {
   const { go } = useApp();
+  const href = internalHref(raw);
   return (
     <a
       {...rest}

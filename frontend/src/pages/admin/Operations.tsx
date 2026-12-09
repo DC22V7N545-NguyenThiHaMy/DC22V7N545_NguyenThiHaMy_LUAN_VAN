@@ -68,7 +68,7 @@ export function StockMovementsSection() {
 type ReviewStatus = 'published' | 'pending' | 'rejected';
 interface AdminReview { id: number; product_id: number; product_name: string; thumbnail: string; user: string; email: string; rating: number; comment: string; image: string | null; simulated: boolean; created_at: string; status: ReviewStatus; reports: number }
 interface ReviewReport { id: number; review_id: number; reason: string; reason_label: string; note: string; by: string; created_at: string }
-const REVIEW_STATUS: Record<ReviewStatus, [label: string, pill: string]> = { published: ['Đã công khai', 'completed'], pending: ['Chờ duyệt', 'warning'], rejected: ['Bị ẩn', 'failed'] };
+const REVIEW_STATUS: Record<ReviewStatus, [label: string, pill: string]> = { published: ['Đã công khai', 'completed'], pending: ['Chờ duyệt', 'warning'], rejected: ['Bị ẩn', ''] };
 const REVIEW_TABS: { key: string; label: string; test: (r: AdminReview) => boolean; urgent?: boolean }[] = [
   { key: 'tat-ca', label: 'Tất cả đánh giá', test: () => true },
   { key: 'cho-duyet', label: 'Chờ duyệt', test: r => r.status === 'pending', urgent: true },
@@ -184,7 +184,7 @@ export function SegmentsSection() {
       <Table cards key={tab} empty="Nhóm này chưa có khách nào." headers={['Khách hàng', 'Nhóm', 'Đơn chưa hủy', 'Chi tiêu', 'Mua gần nhất', 'Loại']}
         searchLabel="Tên, email" search={shown.map(u => `${u.name} ${u.email}`)}
         rows={shown.map(u => [sortCell(u.name, <span className="admin-product-name">{u.name}<small>{u.email}</small></span>),
-          <span className="segment-pills">{groupsOf(u).map(k => <span key={k} className={`status-pill ${k === 'vip' ? 'completed' : k === 'lau-khong-quay-lai' ? 'warning' : ''}`}>{SEGMENTS[k]}</span>)}</span>,
+          <span className="segment-pills">{groupsOf(u).map(k => <span key={k} className={`status-pill ${k === 'vip' ? 'special' : k === 'lau-khong-quay-lai' ? 'warning' : ''}`}>{SEGMENTS[k]}</span>)}</span>,
           sortCell(u.kept_orders ?? 0, num(u.kept_orders ?? 0)), sortCell(u.spent ?? 0, money(u.spent ?? 0)), sortDateCell(u.last_order_at), sortCell(u.simulated ? 'Mô phỏng' : 'Thật')])} />
     </>
   );

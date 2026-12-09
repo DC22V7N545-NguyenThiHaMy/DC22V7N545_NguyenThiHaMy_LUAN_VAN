@@ -8,8 +8,8 @@ from datetime import datetime, time
 from fastapi import HTTPException
 from sqlalchemy import func, select, update
 
-from app.models import Product, ProductVariant, StockIssue, StockIssueItem, Stocktake, StocktakeItem, StockReceipt, StockReceiptItem, User, now
-from app.services.local_time import local_today
+from app.models import Order, OrderItem, Product, ProductVariant, StockIssue, StockIssueItem, Stocktake, StocktakeItem, StockReceipt, StockReceiptItem, User, now
+from app.services.local_time import day_start_utc, local_date, local_today
 
 OPENING_NOTE = 'Tồn đầu kỳ (mô phỏng): tồn kho có sẵn khi bắt đầu ghi phiếu nhập; giá nhập ước tính 50% giá bán.'
 FIRST_NOTE = 'Nhập lần đầu khi tạo sản phẩm.'
@@ -31,7 +31,8 @@ def serialize_receipt(r):
     return {'id': r.id, 'product_id': r.product_id, 'product_name': r.product.name if r.product else '', 'thumbnail': r.product.thumbnail if r.product else '',
             'received_at': r.received_at.isoformat(), 'by': r.created_by_name, 'cost_price': r.cost_price, 'sale_price': r.sale_price,
             'note': r.note, 'simulated': r.simulated, 'items': [{'size': i.size, 'quantity': i.quantity} for i in r.items],
-            'quantity': sum(i.quantity for i in r.items), 'supplier_id': r.supplier_id, 'supplier': r.supplier_name or ''}
+            'quantity': sum(i.quantity for i in r.items), 'supplier_id': r.supplier_id, 'supplier': r.supplier_name or '',
+            'received_by': r.received_by_name or ''}
 
 
 def receive(db, product, actor, payload, note=None, supplier=None):
@@ -48,7 +49,8 @@ def receive(db, product, actor, payload, note=None, supplier=None):
     receipt = StockReceipt(product_id=product.id, received_at=received_datetime(payload.received_at), created_by=actor.id if actor else None,
                            created_by_name=actor.full_name if actor else 'Hệ thống', cost_price=payload.cost_price, sale_price=payload.sale_price,
                            note=(payload.note or '').strip() if note is None else note,
-                           supplier_id=supplier.id if supplier else None, supplier_name=supplier.name if supplier else '')
+                           supplier_id=supplier.id if supplier else None, supplier_name=supplier.name if supplier else '',
+                           received_by_name=getattr(payload, 'received_by', '') or '')
     for item in payload.items:
         variant = sizes[item.size]
         variant.stock += item.quantity
@@ -126,6 +128,26 @@ def stock_by_product(db):
     return {pid: int(stock) for pid, stock in db.execute(
         select(Product.id, func.coalesce(func.sum(ProductVariant.stock), 0)).outerjoin(
             ProductVariant, (ProductVariant.product_id == Product.id) & ProductVariant.hidden.is_(False)).where(Product.active.is_(True)).group_by(Product.id))}
+
+
+def monthly_flow(db, months=12):
+    """Kho › "Nhập và bán theo tháng" (plan 2026-12-09-admin-reference-ui, FR7): units received on goods-in slips and units
+    sold on orders not cancelled, by Việt Nam month, the last `months` months with this one last. The simulated opening
+    slips ("Tồn đầu kỳ") are stock the shop already had, not goods bought in, so they are left out."""
+    today = local_today()
+    index = today.year * 12 + today.month - 1
+    firsts = [datetime(i // 12, i % 12 + 1, 1).date() for i in range(index - months + 1, index + 1)]
+    since = day_start_utc(firsts[0])
+    received, sold = {}, {}
+    for at, units in db.execute(select(StockReceipt.received_at, StockReceiptItem.quantity).join(StockReceiptItem, StockReceiptItem.receipt_id == StockReceipt.id)
+                                .where(StockReceipt.received_at >= since, StockReceipt.note != OPENING_NOTE)):
+        key = local_date(at).strftime('%Y-%m')
+        received[key] = received.get(key, 0) + units
+    for at, units in db.execute(select(Order.created_at, OrderItem.quantity).join(OrderItem, OrderItem.order_id == Order.id)
+                                .where(Order.created_at >= since, Order.status != 'Đã hủy')):
+        key = local_date(at).strftime('%Y-%m')
+        sold[key] = sold.get(key, 0) + units
+    return [{'month': key, 'received': received.get(key, 0), 'sold': sold.get(key, 0)} for key in (d.strftime('%Y-%m') for d in firsts)]
 
 
 MOVEMENT_LIMIT = 2000

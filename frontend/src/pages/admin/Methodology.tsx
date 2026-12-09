@@ -8,7 +8,7 @@ import { REC_GLOSSARY } from '../../recGlossary';
 import type { Confidence, EvalResult, GlobalSplit, Leakage, Methodology, ShortHistory } from '../../types';
 import { AdminHead, downloadFile, Fold, methodLabels, sortCell, Table, Tabs, type TabDef } from './adminUi';
 
-const STATUS: Record<string, [string, string]> = { ok: ['Đạt', 'completed'], warn: ['Cần chú ý', 'running'], error: ['Lỗi', 'failed'], info: ['Thông tin', ''] };
+const STATUS: Record<string, [string, string]> = { ok: ['Đạt', 'completed'], warn: ['Cần chú ý', 'warning'], error: ['Lỗi', 'failed'], info: ['Thông tin', 'info'] };
 const ORDER = ['collaborative', 'als', 'ease', 'rp3beta', 'clip', 'hybrid', 'popular'];
 const KS = ['5', '10', '20'];
 const pct = (value: number | null | undefined) => (value == null ? '—' : (value * 100).toFixed(2).replace('.', ',') + '%');

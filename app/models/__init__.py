@@ -392,6 +392,9 @@ class StockReceipt(Base):
     # slip still names the supplier after it is renamed or deleted. Empty on the slips written before.
     supplier_id: Mapped[int | None] = mapped_column(ForeignKey('suppliers.id', ondelete='SET NULL'), nullable=True, index=True)
     supplier_name: Mapped[str] = mapped_column(String(120), default='', server_default='')
+    # Who took delivery and checked the goods (revision 0035, plan 2026-12-09-receipt-received-by), typed on the slip because
+    # it may not be the account that entered it. Empty on the slips written before and when not given.
+    received_by_name: Mapped[str] = mapped_column(String(100), default='', server_default='')
     product: Mapped[Product] = relationship()
     items: Mapped[list['StockReceiptItem']] = relationship(cascade='all, delete-orphan', order_by='StockReceiptItem.id')
 

@@ -3,8 +3,8 @@ import csv
 import io
 from collections import Counter, defaultdict
 from datetime import date, datetime, timedelta
-from sqlalchemy import func, select
-from app.models import Brand, Category, Interaction, ModelEvaluation, Order, OrderItem, Product, ProductVariant, RecEvent, User, now
+from sqlalchemy import case, func, select
+from app.models import Brand, Category, Interaction, ModelEvaluation, Order, OrderItem, Product, ProductVariant, RecEvent, Review, User, now
 from app.repositories.interactions import public_rec_events, shopper_only
 from app.services.local_time import OFFSET, day_start_utc, local_date
 
@@ -71,6 +71,49 @@ def shop_analytics(db, days=30):
         'payments': dict(payments), 'vouchers': dict(vouchers.most_common()),
         'recommendation_revenue': attributed, 'recommendation_share': attributed / revenue if revenue else 0.0, 'recommendation_by_slot': dict(by_slot),
         'simulated': any(u for u, in db.execute(select(User.simulated).join(Order, Order.user_id == User.id).where(Order.created_at >= since, User.simulated.is_(True)).limit(1))),
+        **revenue_board(db, since),
+    }
+
+
+TARGET_MONTHS = 6
+
+
+def revenue_board(db, since):
+    """Thống kê › Doanh thu (plan 2026-12-09-admin-reference-ui, G2): the five customers who spent most since `since`, the five
+    latest orders, the shop in three figures, and the last six months (Việt Nam time) against the owner's monthly target.
+    Admin accounts are left out of the customer figures, as on Khách hàng; cancelled orders never count."""
+    from app.services.reviews import PUBLISHED, delivered_purchase
+    from app.services.store_settings import thresholds
+    kept = Order.status != 'Đã hủy'
+    customer = User.role != 'admin'
+    spent = func.sum(Order.total_amount)
+    top = db.execute(select(User.id, User.full_name, User.email, User.simulated, func.count(Order.id), spent).join(Order, Order.user_id == User.id)
+                     .where(Order.created_at >= since, kept, customer).group_by(User.id, User.full_name, User.email, User.simulated)
+                     .order_by(spent.desc(), User.id).limit(5)).all()
+    recent = db.execute(select(Order.id, Order.full_name, Order.total_amount, Order.status, Order.payment_method, Order.created_at)
+                        .order_by(Order.id.desc()).limit(5)).all()
+    # Returning customers: of the customers with an order kept, the share with two or more (FR5, the Khách hàng tile's rule).
+    per_customer = select(func.count(Order.id).label('orders')).join(User, User.id == Order.user_id).where(kept, customer).group_by(Order.user_id).subquery()
+    buyers, returning = db.execute(select(func.count(), func.coalesce(func.sum(case((per_customer.c.orders >= 2, 1), else_=0)), 0)).select_from(per_customer)).one()
+    rating, reviews = db.execute(select(func.avg(Review.rating), func.count(Review.id))
+                                 .where(PUBLISHED, delivered_purchase(Review.user_id, Review.product_id))).one()
+    today = local_date(now())
+    index = today.year * 12 + today.month - 1
+    months = [date(i // 12, i % 12 + 1, 1) for i in range(index - TARGET_MONTHS + 1, index + 1)]
+    by_month = Counter()
+    for created, total in db.execute(select(Order.created_at, Order.total_amount).where(kept, Order.created_at >= day_start_utc(months[0]))):
+        by_month[local_date(created).strftime('%Y-%m')] += total
+    target = thresholds(db)['revenue_target_monthly']
+    return {
+        'top_customers': [{'id': uid, 'name': name, 'email': email, 'simulated': simulated, 'orders': orders, 'revenue': int(total)}
+                          for uid, name, email, simulated, orders, total in top],
+        'recent_orders': [{'id': oid, 'full_name': name, 'total': total, 'status': status, 'payment_method': method or 'cod', 'created_at': created.isoformat()}
+                          for oid, name, total, status, method, created in recent],
+        'store_summary': {'products_on_sale': db.scalar(select(func.count(Product.id)).where(Product.active.is_(True))) or 0,
+                          'average_rating': round(float(rating), 2) if rating is not None else None, 'reviews': reviews,
+                          'buyers': buyers, 'returning': returning, 'returning_rate': returning / buyers if buyers else None},
+        'monthly_revenue': [{'month': m.strftime('%Y-%m'), 'total': by_month[m.strftime('%Y-%m')]} for m in months],
+        'revenue_target': target or None,
     }
 
 def order_export_rows(db, *conditions, include_simulated=False):
@@ -190,6 +233,21 @@ def product_sales_query(since, until):
             .group_by(ProductVariant.product_id))
 
 
+def recent_activity(db, days=30):
+    """{product id: (units sold, shopper views)} over the last `days` days, for the admin product list (plan
+    2026-12-09-admin-reference-ui, FR3): units on orders not cancelled; views are 'view' interactions of shoppers, the
+    admin's own left out. Products with neither are absent."""
+    since, until = now() - timedelta(days=days), now() + timedelta(minutes=1)
+    activity = defaultdict(lambda: [0, 0])
+    for pid, quantity, _ in db.execute(product_sales_query(since, until)):
+        activity[pid][0] = int(quantity)
+    views = select(Interaction.product_id, func.count(Interaction.id)).where(
+        Interaction.interaction_type == 'view', Interaction.created_at >= since).group_by(Interaction.product_id)
+    for pid, count in db.execute(shopper_only(views)):
+        activity[pid][1] = int(count)
+    return {pid: tuple(values) for pid, values in activity.items()}
+
+
 def product_sales(db, start, end):
     from app.services.inventory import stock_by_product
 
@@ -223,7 +281,7 @@ def product_summary(db, start, end, low):
 
 def sales_stats(db, start, end, low=5, limit=20):
     """The seller's own report (plan 2026-12-01-stock-receipts-and-sales-stats) for the days start..end (Việt Nam dates,
-    plan 2026-12-02-report-days-in-vietnam-time): totals, revenue by day, best sellers by units, and what is running out at the seller's threshold.
+    plan 2026-12-02-report-days-in-vietnam-time): totals, revenue and gross profit by day, best sellers by units, and what is running out at the seller's threshold.
     Cost is estimated from the goods-in slips' weighted average cost price; products without one are left out of it."""
     from app.services.inventory import average_costs, receipts_between, stock_by_product
     since, until = day_start_utc(start), day_start_utc(end + timedelta(days=1))
@@ -241,7 +299,21 @@ def sales_stats(db, start, end, low=5, limit=20):
     sold = {pid: (int(q), int(r)) for pid, q, r in db.execute(product_sales_query(since, until))}
     costs = average_costs(db, list(sold))
     stock = stock_by_product(db)
-    products = {p.id: p for p in db.scalars(select(Product).where(Product.id.in_(list(sold) + [pid for pid, s in stock.items() if s <= low])))}
+    # Slow sellers (plan 2026-12-09-slow-sellers): designs on sale with stock left, fewest units sold in the window first,
+    # those that sold none included; then the longest on the shelf, then the most money tied up in stock, then the name.
+    on_shelf = [pid for pid, left in stock.items() if left > 0]
+    shelf_costs = average_costs(db, on_shelf)
+    listed = {pid: (name, created or now()) for pid, name, created in db.execute(select(Product.id, Product.name, Product.created_at).where(Product.id.in_(on_shelf)))}
+
+    def stock_value(pid):
+        return round(stock[pid] * shelf_costs[pid]) if pid in shelf_costs else None
+
+    slow_ids = sorted(on_shelf, key=lambda pid: (sold.get(pid, (0, 0))[0], listed[pid][1], -(stock_value(pid) or 0), listed[pid][0], pid))[:limit]
+    last_sold = dict(db.execute(
+        select(ProductVariant.product_id, func.max(Order.created_at)).join(OrderItem, OrderItem.product_variant_id == ProductVariant.id)
+        .join(Order, Order.id == OrderItem.order_id).where(ProductVariant.product_id.in_(slow_ids), Order.created_at < until, Order.status != 'Đã hủy')
+        .group_by(ProductVariant.product_id)).all()) if slow_ids else {}
+    products = {p.id: p for p in db.scalars(select(Product).where(Product.id.in_(list(sold) + [pid for pid, s in stock.items() if s <= low] + slow_ids)))}
 
     def cost_of(pid):
         return round(sold[pid][0] * costs[pid]) if pid in costs else None
@@ -249,6 +321,22 @@ def sales_stats(db, start, end, low=5, limit=20):
     goods = sum(r for _, r in sold.values())
     costed = [pid for pid in sold if pid in costs]
     cost_total = sum(cost_of(pid) for pid in costed)
+    # Gross profit by Việt Nam day for the chart in the "Lợi nhuận" tab: the products with a cost price, as in gross_profit.
+    day_sales = defaultdict(lambda: [0, 0])
+    for created, pid, quantity, price in db.execute(
+            select(Order.created_at, ProductVariant.product_id, OrderItem.quantity, OrderItem.unit_price)
+            .join(OrderItem, OrderItem.order_id == Order.id).join(ProductVariant, ProductVariant.id == OrderItem.product_variant_id).where(*window)):
+        if pid in costs:
+            day_sales[local_date(created), pid][0] += quantity
+            day_sales[local_date(created), pid][1] += quantity * price
+    profit_days = defaultdict(lambda: [0, 0])
+    running = Counter()
+    for (day, pid), (quantity, line_revenue) in sorted(day_sales.items()):
+        # Rounded on the running quantity, so a product's days add up exactly to its rounded cost (cost_of).
+        before = running[pid]
+        running[pid] += quantity
+        profit_days[day][0] += line_revenue
+        profit_days[day][1] += round(running[pid] * costs[pid]) - round(before * costs[pid])
     ranked = sorted(sold, key=lambda pid: (-sold[pid][0], -sold[pid][1], pid))[:limit]
 
     def card(pid):
@@ -266,6 +354,8 @@ def sales_stats(db, start, end, low=5, limit=20):
         running.append({**card(pid), 'sold': quantity, 'per_day': round(rate, 2), 'days_left': round(left / rate, 1) if rate else None})
     # Out of stock first, then fewest days of sales left, then fewest units.
     running.sort(key=lambda r: (r['stock'] > 0, r['days_left'] if r['days_left'] is not None else float('inf'), r['stock'], r['name']))
+    slow = [{**card(pid), 'quantity': sold.get(pid, (0, 0))[0], 'last_sold': last_sold[pid].isoformat() if pid in last_sold else None,
+             'listed': local_date(listed[pid][1]).isoformat(), 'stock_value': stock_value(pid)} for pid in slow_ids]
     goods_in = receipts_between(db, since, until, limit=0)
     return {
         'start': start.isoformat(), 'end': end.isoformat(), 'days': days, 'low': low,
@@ -275,6 +365,8 @@ def sales_stats(db, start, end, low=5, limit=20):
         'cost_estimate': cost_total, 'gross_profit': sum(sold[pid][1] for pid in costed) - cost_total, 'uncosted_products': len(sold) - len(costed),
         'receipts': goods_in['count'], 'units_received': goods_in['units'],
         'revenue_by_day': [{'date': str(day), 'total': int(total), 'orders': n} for day, total, n in by_day],
+        'profit_by_day': [{'date': str(day), 'revenue': int(r), 'cost': int(c), 'profit': int(r - c)} for day, (r, c) in sorted(profit_days.items())],
         'best_sellers': best, 'running_low': running, 'running_low_count': len(running),
+        'slow_sellers': slow, 'unsold_count': sum(pid not in sold for pid in on_shelf),
         'simulated': any(u for u, in db.execute(select(User.simulated).join(Order, Order.user_id == User.id).where(*window, User.simulated.is_(True)).limit(1))),
     }

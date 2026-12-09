@@ -1,0 +1,1 @@
+import{Ct as e,Et as t}from"./chunk-B2CPO2-g.js";var n=t(e(),1);function r(){let e=`(max-width: 700px)`,[t,r]=(0,n.useState)(()=>typeof window<`u`&&window.matchMedia(e).matches);return(0,n.useEffect)(()=>{let t=window.matchMedia(e),n=()=>r(t.matches);return t.addEventListener(`change`,n),()=>t.removeEventListener(`change`,n)},[]),t}export{r as t};

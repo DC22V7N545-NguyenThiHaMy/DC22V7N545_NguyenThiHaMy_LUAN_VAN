@@ -2,15 +2,15 @@ import { useState, type FormEvent } from 'react';
 import { api, errorMessage } from '../../api';
 import { A, ErrorState, LoadError, SectionLoading } from '../../components/common';
 import { useApp } from '../../context';
-import { formatDate, money, num, orderCode, percent } from '../../format';
+import { formatDate, formatTime, money, num, orderCode, percent } from '../../format';
 import { useAsync } from '../../hooks/useAsync';
 import { Icon } from '../../icons';
 import { orderStatusLabel } from '../../orderStatuses';
 import type { AdminEvent, AdminOrder, AdminUser, InteractionSummary, NewsletterSubscriber } from '../../types';
-import { AdminHead, BarChart, ColumnChart, eventLabels, FilterTabs, holds, IconAction, sortCell, sortDateCell, Table, Tabs, useFilterTab } from './adminUi';
+import { AdminHead, BarChart, ColumnChart, eventLabels, FilterTabs, holds, IconAction, sortCell, sortDateCell, StatTiles, Table, Tabs, useFilterTab, useUrlQuery } from './adminUi';
 import { FUNNEL_LABELS } from './Dashboard';
 import { useSection } from './hooks';
-import { segmentsOf, VIP_SPEND } from './segments';
+import { customerKpis, DORMANT_DAYS, NEW_CUSTOMER_DAYS, SEGMENTS, segmentsOf, VIP_SPEND } from './segments';
 
 /** Create or edit an account (plan 2026-12-01). The password is required for a new account; on an existing one it is
  *  optional and, when set, signs the person out everywhere. Passwords are never shown. */
@@ -35,7 +35,7 @@ function UserForm({ account, onSaved }: { account: AdminUser | null; onSaved: ()
   }
   return (
     <form className="admin-form user-form" onSubmit={submit}>
-      <h2>{account ? `Sửa tài khoản ${account.name}` : 'Thêm người dùng'}</h2>
+      <h2>{account ? `Sửa tài khoản ${account.name}` : 'Thêm khách hàng'}</h2>
       {account?.simulated && <p className="admin-note">Đây là khách mô phỏng thuộc dữ liệu luận văn: sửa được thông tin, nhưng không xóa được.</p>}
       <div className="field"><label htmlFor="u-name">Họ tên</label><input id="u-name" name="full_name" defaultValue={account?.name} required minLength={2} maxLength={100} /></div>
       <div className="field"><label htmlFor="u-email">Email</label><input id="u-email" name="email" type="email" defaultValue={account?.email} required maxLength={200} /></div>
@@ -44,9 +44,13 @@ function UserForm({ account, onSaved }: { account: AdminUser | null; onSaved: ()
         <div className="field"><label htmlFor="u-phone">Số điện thoại</label><input id="u-phone" name="phone" type="tel" placeholder="Không bắt buộc" defaultValue={account?.phone ?? ''} pattern="0[0-9]{9,10}" title="10–11 chữ số, bắt đầu bằng 0" /></div>
       </div>
       <div className="field-row">
-        <div className="field"><label htmlFor="u-role">Vai trò</label><select id="u-role" name="role" defaultValue={pendingReview ? '' : account?.role ?? 'user'}>
-          {pendingReview && <option value="">Giữ vai trò cũ ({account?.stored_role})</option>}
-          <option value="user">Khách hàng</option><option value="admin">Quản trị viên</option></select></div>
+        {/* One shop, one admin (D3, plan 2026-12-09-admin-reference-ui): the server refuses a second one, so the form offers none.
+            The admin editing their own account keeps the role. */}
+        {account?.role === 'admin' ? <input type="hidden" name="role" value="admin" />
+          : <div className="field"><label htmlFor="u-role">Vai trò</label><select id="u-role" name="role" defaultValue={pendingReview ? '' : 'user'}>
+            {pendingReview && <option value="">Giữ vai trò cũ ({account?.stored_role})</option>}
+            <option value="user">Khách hàng</option></select>
+            <small className="form-hint">Cửa hàng chỉ có một quản trị viên là chủ cửa hàng.</small></div>}
         <div className="field"><label htmlFor="u-password">{account ? 'Mật khẩu mới' : 'Mật khẩu'}</label>
           <input id="u-password" name="password" type="password" autoComplete="new-password" minLength={8} maxLength={128} required={!account} placeholder={account ? 'Để trống nếu giữ nguyên' : 'Ít nhất 8 ký tự'} /></div>
       </div>
@@ -88,6 +92,19 @@ function AccountLockForm({ account, onSaved }: { account: AdminUser; onSaved: ()
       <button className="button primary" type="submit" disabled={busy} aria-busy={busy || undefined}>{busy ? 'Đang lưu…' : `Xác nhận ${action.toLowerCase()}`}</button>
     </form>
   );
+}
+
+/** Six tiles on top of the customers list (plan 2026-12-09-admin-reference-ui, G1), the admin left out. */
+function CustomerTiles({ shoppers, now }: { shoppers: AdminUser[]; now: number }) {
+  const k = customerKpis(shoppers, now);
+  return <StatTiles items={[
+    { label: 'Tổng khách hàng', value: num(k.total), note: `${num(k.buyers)} khách đã mua` },
+    { label: 'Chi tiêu TB mỗi khách', value: money(k.averageSpend), note: 'Trên khách đã có đơn chưa hủy' },
+    { label: 'Tỷ lệ mua lại', value: percent(k.repeatRate), note: 'Khách có từ 2 đơn chưa hủy' },
+    { label: 'Khách VIP', value: num(k.vip), note: `Chi tiêu từ ${money(VIP_SPEND)}` },
+    { label: 'Có nguy cơ rời bỏ', value: num(k.atRisk), note: `Đơn gần nhất cách đây hơn ${DORMANT_DAYS} ngày` },
+    { label: `Khách mới ${NEW_CUSTOMER_DAYS} ngày`, value: num(k.newShoppers), note: 'Theo ngày đăng ký' },
+  ]} />;
 }
 
 /** Why an account cannot be deleted (the server checks the same rules), or '' when it can. */
@@ -164,6 +181,7 @@ function CustomerProfile({ customer }: { customer: AdminUser }) {
 export function UsersSection() {
   const { user: me, showModal, closeModal, toast } = useApp();
   const tab = useFilterTab('tat-ca');
+  const tableQuery = useUrlQuery();   // ?tim= from the header search opens the list already filtered
   const [now] = useState(Date.now);
   const { data: all, error, reload } = useSection('nguoi-dung', () => api<AdminUser[]>('/admin/users'));
   if (error) return <ErrorState error={error} onRetry={reload} />;
@@ -188,8 +206,9 @@ export function UsersSection() {
   return (
     <>
       <AdminHead title={customerView ? 'Khách hàng' : 'Người dùng'} detail={`${num(customerView ? shoppers.length : all.length)} tài khoản`}
-        action={<button className="button primary small" data-action="admin-add-user" onClick={() => edit(null)}><Icon name="plus" /> Thêm người dùng</button>} />
+        action={<button className="button primary small" data-action="admin-add-user" onClick={() => edit(null)}><Icon name="plus" /> Thêm khách hàng</button>} />
       <p className="admin-note">Tài khoản mô phỏng không thể xóa.</p>
+      {customerView && <CustomerTiles shoppers={shoppers} now={now} />}
       {customerView && <nav className="admin-section-tools customer-tools" aria-label="Quản lý khách hàng">
         {CUSTOMER_TABS.map(t => (
           <A key={t.key} href={t.key === 'tat-ca' ? CUSTOMER_PATH : `${CUSTOMER_PATH}?loc=${t.key}`} aria-current={customerTab.key === t.key ? 'page' : undefined}>
@@ -206,20 +225,30 @@ export function UsersSection() {
       {(!customerView || customerTab.key === 'tat-ca') && <FilterTabs label="Lọc người dùng" current={current.key} tabs={USER_TABS.map(t => ({
         key: t.key, label: t.label, count: (customerView && t.key !== 'quan-tri' ? shoppers : all).filter(t.test).length,
       }))} />}
-      <Table cards key={tab} headers={[customerView ? 'Khách hàng' : 'Người dùng', customerView ? 'Điện thoại' : 'Vai trò', 'Nhóm', 'Trạng thái', 'Đơn hàng', 'Ngày đăng ký', 'Thao tác']}
-        searchLabel={customerView ? 'Tên, email hoặc điện thoại' : 'Tìm theo tên hoặc email'}
-        search={users.map(u => `${u.name} ${u.email} ${u.username ?? ''} ${customerView ? u.phone ?? '' : ''}`)} rows={users.map(u => {
+      {/* Phone, address, role and the time of sign-up as their own columns (owner, 09/12/2026, after a reference list). */}
+      {/* Total spent and the last order (plan 2026-12-09-admin-reference-ui, G1); the customer groups sit under the name. */}
+      <Table cards queryState={tableQuery} key={tab} headers={[customerView ? 'Khách hàng' : 'Người dùng', 'SĐT', 'Địa chỉ', 'Vai trò', 'Trạng thái', 'Đơn', 'Tổng chi', 'Mua gần nhất', 'Ngày tạo', 'Thao tác']}
+        searchLabel="Tên, email, điện thoại hoặc địa chỉ"
+        search={users.map(u => `${u.name} ${u.email} ${u.username ?? ''} ${u.phone ?? ''} ${u.province ?? ''} ${u.address ?? ''}`)} rows={users.map(u => {
         const blocked = deleteBlock(u, me?.id);
+        const groups = u.role === 'admin' ? [] : segmentsOf(u.kept_orders ?? 0, u.spent ?? 0, u.last_order_at ?? null, now);
         return [
           // Initials for the avatar (the admin list carries no photo), the e-mail under the name (owner, 02/12/2026).
-          sortCell(u.name || u.email, <span className="user-cell"><span className="user-avatar" aria-hidden="true">{initials(u.name || u.email)}</span><span><b>{u.name}</b><small>{u.email}</small></span></span>),
-          customerView ? sortCell(u.phone ?? '', u.phone || '—') : 'Quản trị viên',
-          u.simulated ? <span className="status-pill">Mô phỏng</span> : 'Đăng ký thật',
-          <span className="user-status">{u.account_state === 'pending_review' ? <span className="status-pill">Chờ xét duyệt</span>
-            : u.locked ? <span className="status-pill" title={u.locked_reason ?? undefined}>Đã khóa</span>
-            : u.email_verified ? <span className="status-pill completed">Đã xác minh email</span> : <span className="status-pill">Chưa xác minh</span>}
+          sortCell(u.name || u.email, <span className="user-cell"><span className="user-avatar" aria-hidden="true">{initials(u.name || u.email)}</span><span><b>{u.name}</b><small>{u.email}</small>
+            {groups.length > 0 && <small className="user-groups" data-user-groups>{groups.map(g => SEGMENTS[g]).join(' · ')}</small>}</span></span>),
+          sortCell(u.phone ?? '', u.phone || '—'),
+          sortCell(`${u.province ?? ''} ${u.address ?? ''}`.trim(), u.province || u.address
+            ? <span className="user-address" title={[u.address, u.province].filter(Boolean).join(', ')}>{u.province ? <><b>{u.province}</b><small>{u.address}</small></> : <small>{u.address}</small>}</span>
+            : '—'),
+          sortCell(u.role, <span className={`role-pill ${u.role === 'admin' ? 'is-admin' : 'is-user'}`}>{u.role === 'admin' ? 'Quản trị viên' : 'Khách hàng'}</span>),
+          // The group (simulated or a real sign-up) sits under the status, so the wider list still fits a 1440px screen.
+          <span className="user-status">{u.simulated ? <span className="status-pill">Mô phỏng</span> : <small>Đăng ký thật</small>}{u.account_state === 'pending_review' ? <span className="status-pill special">Chờ xét duyệt</span>
+            : u.locked ? <span className="status-pill failed" title={u.locked_reason ?? undefined}>Đã khóa</span>
+            : u.email_verified ? <span className="status-pill completed" title="Đã xác minh email">Đã xác minh</span> : <span className="status-pill warning">Chưa xác minh</span>}
             {(u.google_linked || u.facebook_linked) && <small>{[u.google_linked && 'Google', u.facebook_linked && 'Facebook'].filter(Boolean).join(' · ')}</small>}</span>,
-          sortCell(u.orders ?? 0, num(u.orders ?? 0)), sortDateCell(u.created_at),
+          sortCell(u.orders ?? 0, num(u.orders ?? 0)), sortCell(u.spent ?? 0, u.kept_orders ? money(u.spent ?? 0) : '—'),
+          sortDateCell(u.last_order_at),
+          sortDateCell(u.created_at, <span className="user-created">{formatDate(u.created_at)}<small>{formatTime(u.created_at)}</small></span>),
           <>{customerView && <IconAction kind="view" label={`Xem hồ sơ ${u.email}`} onClick={() => showModal(<CustomerProfile customer={u} />, false, 'Hồ sơ khách hàng')} />}
             <IconAction kind="edit" label={`Sửa tài khoản ${u.email}`} data-edit-user={u.id} onClick={() => edit(u)} />
             {u.role === 'user' && u.account_state !== 'pending_review' && (

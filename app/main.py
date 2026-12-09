@@ -33,6 +33,7 @@ async def lifespan(app):
         from app.services.points import ensure_backfill
         ensure_backfill(db)
     if settings.clip_warmup:
+        threading.Thread(target=warm_up_recommenders, daemon=True).start()
         threading.Thread(target=warm_up_clip, daemon=True).start()
     stop = threading.Event()
     if settings.payment_timeout_minutes > 0:
@@ -50,6 +51,22 @@ def sweep_unpaid_orders(stop, every=60):
                     logging.getLogger(__name__).info('Cancelled %s unpaid order(s) past the payment deadline', cancelled)
         except Exception:
             logging.getLogger(__name__).exception('Unpaid-order sweep failed')
+
+def warm_up_recommenders():
+    # The first page after a restart used to wait about 6 s while the behaviour models were fitted (and sklearn, which the
+    # recommenders now import only when they need it, was loaded): fit them here, behind the open port, for a guest's home
+    # page and a viewing session. Nothing is written (log=False); a failure only means the first request fits them itself.
+    from app.ai.hybrid_recommender import recommend, session_recommend
+    from app.repositories.catalog import active_products
+    try:
+        with SessionLocal() as db:
+            products = active_products(db)
+            if products:
+                recommend(db, None, 'hybrid', k=8, log=False)
+                session_recommend(db, [products[0].id], k=8)
+                logging.getLogger(__name__).info('Recommender warm-up finished')
+    except Exception:
+        logging.getLogger(__name__).exception('Recommender warm-up failed')
 
 def warm_up_clip():
     # Only worth it when embeddings exist; failures are logged and the first request simply loads the model itself.
@@ -114,6 +131,22 @@ app.include_router(auth.router)
 app.include_router(api.router)
 app.include_router(admin.router)
 app.include_router(storefront.router)
+@app.get('/thumb/{width}/{folder}/{name}', include_in_schema=False)
+def thumb(width: int, folder: str, name: str, request: Request):
+    """A smaller WebP of a product photo or an outfit cut-out (app/services/thumbnails.py), for <Img>'s srcset. Like the
+    photos it revalidates by ETag (no-cache), so a replaced photo shows at once."""
+    from fastapi.responses import FileResponse, Response
+    from app.services.thumbnails import WIDTHS, source_for, thumbnail
+    source = source_for(folder, name) if width in WIDTHS else None
+    if source is None:
+        raise StarletteHTTPException(404, 'Không tìm thấy ảnh.')
+    path = thumbnail(source, folder, width)
+    stat = path.stat()
+    headers = {'ETag': f'"{stat.st_mtime_ns:x}-{stat.st_size:x}"', 'Cache-Control': 'no-cache'}
+    if request.headers.get('if-none-match') == headers['ETag']:
+        return Response(status_code=304, headers=headers)
+    return FileResponse(path, media_type='image/webp', headers=headers)
+
 app.mount('/static', StaticFiles(directory=ROOT / 'app/static'), name='static')
 templates = Jinja2Templates(directory=ROOT / 'app/templates')
 

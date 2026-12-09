@@ -30,7 +30,6 @@ Kế hoạch triển khai trước khi code. Đây là **quy ước của dự �
 
 | Plan | Status |
 | --- | --- |
-| [2026-12-06-assistant-conversation.md](2026-12-06-assistant-conversation.md) | done |
 | [2026-10-25-auth-redesign.md](2026-10-25-auth-redesign.md) | done |
 | [2026-10-26-modernization.md](2026-10-26-modernization.md) | done |
 | [2026-11-02-postgresql-migration.md](2026-11-02-postgresql-migration.md) | done (pytest PG chờ đổi chủ schema `hyma_test`) |
@@ -40,24 +39,45 @@ Kế hoạch triển khai trước khi code. Đây là **quy ước của dự �
 | [2026-12-01-admin-delete-and-users.md](2026-12-01-admin-delete-and-users.md) | done |
 | [2026-12-01-stock-receipts-and-sales-stats.md](2026-12-01-stock-receipts-and-sales-stats.md) | done |
 | [2026-12-01-unslop-polish.md](2026-12-01-unslop-polish.md) | done |
+| [2026-12-02-admin-redesign.md](2026-12-02-admin-redesign.md) | done |
+| [2026-12-02-frontend-libraries.md](2026-12-02-frontend-libraries.md) | done |
+| [2026-12-02-home-layout.md](2026-12-02-home-layout.md) | reverted (bố cục hiện hành: 2026-12-06-home-layout) |
+| [2026-12-02-product-page-buybox.md](2026-12-02-product-page-buybox.md) | done |
 | [2026-12-02-report-days-in-vietnam-time.md](2026-12-02-report-days-in-vietnam-time.md) | done |
 | [2026-12-02-shop-assistant-chatbot.md](2026-12-02-shop-assistant-chatbot.md) | done |
-| [2026-12-02-frontend-libraries.md](2026-12-02-frontend-libraries.md) | done |
-| [2026-12-03-admin-dashboard-charts.md](2026-12-03-admin-dashboard-charts.md) | done |
-| [2026-12-03-account-small-apis.md](2026-12-03-account-small-apis.md) | done (05/12/2026) |
+| [2026-12-02-signature-features-and-pages.md](2026-12-02-signature-features-and-pages.md) | done |
+| [2026-12-02-type-system.md](2026-12-02-type-system.md) | done |
 | [2026-12-03-account-addresses-returns-points.md](2026-12-03-account-addresses-returns-points.md) | done (A, B, C, 05/12/2026) |
-| [2026-12-05-admin-backlog.md](2026-12-05-admin-backlog.md) | done (#16 ẩn) |
+| [2026-12-03-account-small-apis.md](2026-12-03-account-small-apis.md) | done (05/12/2026) |
+| [2026-12-03-admin-dashboard-charts.md](2026-12-03-admin-dashboard-charts.md) | done |
 | [2026-12-05-admin-backlog-m.md](2026-12-05-admin-backlog-m.md) | done |
+| [2026-12-05-admin-backlog.md](2026-12-05-admin-backlog.md) | done (#16 ẩn) |
 | [2026-12-05-admin-l1-stock-reviews.md](2026-12-05-admin-l1-stock-reviews.md) | done |
 | [2026-12-05-admin-l2-categories-collections.md](2026-12-05-admin-l2-categories-collections.md) | done |
 | [2026-12-05-admin-l3-sales-campaigns.md](2026-12-05-admin-l3-sales-campaigns.md) | done |
 | [2026-12-05-admin-l4-site-content.md](2026-12-05-admin-l4-site-content.md) | done |
 | [2026-12-05-admin-l5-roles.md](2026-12-05-admin-l5-roles.md) | done |
-| [2026-12-05-admin-settings-reconciliation.md](2026-12-05-admin-settings-reconciliation.md) | done |
 | [2026-12-05-admin-l6-suppliers-menu-pages.md](2026-12-05-admin-l6-suppliers-menu-pages.md) | done |
-| [2026-12-05-change-email.md](2026-12-05-change-email.md) | done |
-| [2026-12-05-session-list.md](2026-12-05-session-list.md) | done |
+| [2026-12-05-admin-settings-reconciliation.md](2026-12-05-admin-settings-reconciliation.md) | done |
 | [2026-12-05-assistant-claude-api.md](2026-12-05-assistant-claude-api.md) | done (chưa thử với khóa thật) |
+| [2026-12-05-change-email.md](2026-12-05-change-email.md) | done |
 | [2026-12-05-multi-process.md](2026-12-05-multi-process.md) | draft (chỉ đánh giá) |
-| [2026-12-07-two-roles-compact.md](2026-12-07-two-roles-compact.md) | approved (D1–D7 đã chốt, đã kiểm thử cô lập, chờ duyệt ghi vào `hyma`) |
-| [2026-12-07-two-roles-acceptance-follow-up.md](2026-12-07-two-roles-acceptance-follow-up.md) | approved (Q1–Q3, P0–P4 đã kiểm thử cô lập, chờ duyệt ghi vào `hyma`) |
+| [2026-12-05-session-list.md](2026-12-05-session-list.md) | done |
+| [2026-12-06-android-app.md](2026-12-06-android-app.md) | done |
+| [2026-12-06-assistant-conversation.md](2026-12-06-assistant-conversation.md) | done |
+| [2026-12-06-home-layout.md](2026-12-06-home-layout.md) | done |
+| [2026-12-07-admin-order-details.md](2026-12-07-admin-order-details.md) | draft |
+| [2026-12-07-inventory-and-warranty.md](2026-12-07-inventory-and-warranty.md) | done |
+| [2026-12-07-points-redemption-and-product-sales.md](2026-12-07-points-redemption-and-product-sales.md) | done |
+| [2026-12-07-two-roles-acceptance-follow-up.md](2026-12-07-two-roles-acceptance-follow-up.md) | approved (đã kiểm thử cô lập; kiểm tra chỉ đọc 09/12/2026: `hyma` đã chạy các revision tới 0035 và có ModelRun #45; chưa đánh dấu lại từng tiêu chí) |
+| [2026-12-07-two-roles-compact.md](2026-12-07-two-roles-compact.md) | approved (đã kiểm thử cô lập; kiểm tra chỉ đọc 09/12/2026: `hyma` đã chạy các revision tới 0035 và có ModelRun #45, nên các bước ghi DB coi như đã áp dụng; chưa đánh dấu lại từng tiêu chí) |
+| [2026-12-08-android-oauth.md](2026-12-08-android-oauth.md) | done |
+| [2026-12-08-android-storefront.md](2026-12-08-android-storefront.md) | done |
+| [2026-12-08-android-web-parity.md](2026-12-08-android-web-parity.md) | done |
+| [2026-12-08-cart-selection.md](2026-12-08-cart-selection.md) | done |
+| [2026-12-08-confirmation-dialogs.md](2026-12-08-confirmation-dialogs.md) | done |
+| [2026-12-08-render-demo-https.md](2026-12-08-render-demo-https.md) | done |
+| [2026-12-09-admin-header-tools.md](2026-12-09-admin-header-tools.md) | done |
+| [2026-12-09-admin-reference-ui.md](2026-12-09-admin-reference-ui.md) | done (G0–G2, 09/12/2026; G3 doanh thu theo khu vực để plan riêng) |
+| [2026-12-09-receipt-received-by.md](2026-12-09-receipt-received-by.md) | done (revision 0035, 09/12/2026) |
+| [2026-12-09-slow-sellers.md](2026-12-09-slow-sellers.md) | done (web, 09/12/2026; câu trong luận văn làm cùng hình luận văn) |

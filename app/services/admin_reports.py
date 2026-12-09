@@ -36,6 +36,8 @@ class ReportOptions:
     gender: str = ''
     clip: str = ''
     q: str = ''
+    price_min: int | None = None
+    price_max: int | None = None
     product_id: int | None = None
 
     def bounds(self):
@@ -153,6 +155,11 @@ def _products(db, options):
                               (options.style, P.style), (options.color, P.color), (options.gender, P.gender)]:
             if value:
                 conditions.append(column == value)
+        # The list's "Khoảng giá" filter (plan 2026-12-09-admin-reference-ui): the listed selling price, both ends included.
+        if options.price_min is not None:
+            conditions.append(P.price >= options.price_min)
+        if options.price_max is not None:
+            conditions.append(P.price <= options.price_max)
         if options.tab == 'clip' or options.clip:
             from app.ai.content_recommender import load_embeddings
             from app.repositories.catalog import active_products
@@ -220,7 +227,8 @@ def _slips(db, options, kind):
     if kind == 'receipts':
         R, I = m.StockReceipt, m.StockReceiptItem
         stamp, slip_id = R.received_at, I.receipt_id
-        detail = [('Số lượng', 'count', I.quantity), ('Nhà cung cấp', 'text', R.supplier_name), ('Giá nhập (đ)', 'money', R.cost_price),
+        detail = [('Số lượng', 'count', I.quantity), ('Nhà cung cấp', 'text', R.supplier_name), ('Người nhận hàng', 'text', R.received_by_name),
+                  ('Giá nhập (đ)', 'money', R.cost_price),
                   ('Giá bán (đ)', 'money', R.sale_price), ('Mô phỏng', 'center', R.simulated)]
         name = 'Phiếu nhập'
     elif kind == 'issues':
@@ -568,13 +576,19 @@ def _statistics(db, options):
         fields = [('Sản phẩm', 'text'), ('Danh mục', 'text'), ('Tồn còn', 'count'), ('Đã bán', 'count'), ('Bán/ngày', 'weight'), ('Còn đủ bán (ngày)', 'weight')]
         keys = ('name', 'category', 'stock', 'sold', 'per_day', 'days_left')
         return _sheet('Thống kê tồn kho', fields, (tuple(r[k] for k in keys) for r in data['running_low']), subtitle)
+    if options.panel == 'ban-chay' and options.tab == 'slow':
+        # Plan 2026-12-09-slow-sellers: designs on sale with stock left, fewest sold in the period first (none sold included).
+        fields = [('Sản phẩm', 'text'), ('Danh mục', 'text'), ('Tồn còn', 'count'), ('Đã bán', 'count'), ('Bán gần nhất', 'datetime'),
+                  ('Lên kệ', 'date'), ('Vốn tồn (đ)', 'money')]
+        rows = ((r['name'], r['category'], r['stock'], r['quantity'], datetime.fromisoformat(r['last_sold']) + OFFSET if r['last_sold'] else None,
+                 date.fromisoformat(r['listed']), r['stock_value']) for r in data['slow_sellers'])
+        return _sheet('Sản phẩm bán chậm', fields, rows, f'{subtitle} | {data["unsold_count"]} mẫu còn hàng chưa bán được chiếc nào')
     if options.panel in ('ban-chay', 'loi-nhuan'):
         fields = [('Sản phẩm', 'text'), ('Danh mục', 'text'), ('Đã bán', 'count'), ('Doanh thu (đ)', 'money'), ('Giá vốn (đ)', 'money'),
                   ('Lãi gộp (đ)', 'money'), ('Tồn còn', 'count')]
         keys = ('name', 'category', 'quantity', 'revenue', 'cost', 'profit', 'stock')
-        products = reversed(data['best_sellers']) if options.panel == 'ban-chay' and options.tab == 'slow' else data['best_sellers']
         name = 'Giá vốn và lãi gộp' if options.panel == 'loi-nhuan' else 'Thống kê sản phẩm'
-        return _sheet(name, fields, (tuple(r[k] for k in keys) for r in products), subtitle)
+        return _sheet(name, fields, (tuple(r[k] for k in keys) for r in data['best_sellers']), subtitle)
     if options.panel == 'danh-muc':
         quantities, revenues = Counter(), Counter()
         for product in data['best_sellers']:

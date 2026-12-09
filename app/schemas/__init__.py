@@ -426,6 +426,13 @@ class ReceiptIn(BaseModel):
     items: list[ReceiptItemIn] = Field(min_length=1, max_length=20)
     # One of the shop's suppliers in use (plan 2026-12-05-admin-l6-suppliers-menu-pages); left out: none recorded.
     supplier_id: int | None = None
+    # Who took delivery of the goods (plan 2026-12-09-receipt-received-by): a name typed on the slip, not an account.
+    received_by: str = Field(default='', max_length=100)
+
+    @field_validator('received_by')
+    @classmethod
+    def clean_received_by(cls, name):
+        return ' '.join(name.split())
 # ---- Admin backlog, round M (plan 2026-12-05-admin-backlog-m) ----
 class NoticeIn(BaseModel):
     """An in-app notice to a group of shoppers (#13). No email is sent."""
@@ -757,6 +764,13 @@ class NoticeSettingsIn(BaseModel):
     favorite_email: StrictBool
     review_result: StrictBool
     contact_email: StrictBool
+
+class ThresholdsIn(BaseModel):
+    """Cài đặt › Ngưỡng và mục tiêu (plan 2026-12-09-admin-reference-ui, G2). A size is "sắp hết" with 1 to
+    `low_stock_size` left; a design is "tổng tồn thấp" with at most `low_stock_product` left; 0 means no revenue target."""
+    low_stock_product: int = Field(ge=0, le=1000)
+    low_stock_size: int = Field(ge=1, le=100)
+    revenue_target_monthly: int = Field(ge=0, le=100_000_000_000)
 # ---- Suppliers (#20) and information pages (#24), plan 2026-12-05-admin-l6-suppliers-menu-pages ----
 class SupplierIn(BaseModel):
     name: str = Field(min_length=2, max_length=120)

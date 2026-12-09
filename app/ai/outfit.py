@@ -136,10 +136,15 @@ def shop_the_look(db, who=None, limit=8, stage=False, lineup='home'):
     pairing). Only photos in the requested line-up are shown."""
     catalog = active_products(db)
     if stage:
+        # Only the line-up's photos and their STAGE_PIECES are read for stock: touching every product's variants cost one
+        # query per product (about 700, the slowest call of the home page, 09/12/2026).
+        lineup_stems = LINEUPS[lineup]
+        wanted = set(lineup_stems) | {piece for stem in lineup_stems for piece in STAGE_PIECES.get(stem, ())}
         by_photo = {}
         for product in catalog:
-            if any(v.stock > 0 and not v.hidden for v in product.variants):
-                by_photo.setdefault(Path(product.thumbnail).stem, product)
+            stem = Path(product.thumbnail).stem
+            if stem in wanted and stem not in by_photo and any(v.stock > 0 and not v.hidden for v in product.variants):
+                by_photo[stem] = product
         order = [by_photo[stem] for stem in LINEUPS[lineup] if stem in by_photo and cutout_for(by_photo[stem].thumbnail)
                  and (who is None or audience(by_photo[stem]) in (who, 'Unisex'))]
     else:

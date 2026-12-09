@@ -90,16 +90,27 @@ def test_create_edit_and_delete_an_account(admin):
     assert staff.get('/api/auth/me').json()['email'] == 'nhanvien@hyma.vn'
     assert staff.post('/api/admin/users', json={'full_name': 'X', 'email': 'x@hyma.vn', 'password': 'MatKhau@123'}).status_code == 403
 
-    edited = admin.put(f'/api/admin/users/{account["id"]}', json={'full_name': 'Nhân viên kho', 'email': 'nhanvien@hyma.vn', 'username': '',
+    # One shop, one admin (D3, plan 2026-12-09-admin-reference-ui): no account is raised to admin or created as one.
+    raised = admin.put(f'/api/admin/users/{account["id"]}', json={'full_name': 'Nhân viên kho', 'email': 'nhanvien@hyma.vn', 'username': '',
                                                                   'phone': '', 'role': 'admin', 'password': 'MatKhauMoi@1'})
+    assert raised.status_code == 409 and 'một quản trị viên' in raised.json()['detail']
+    second = admin.post('/api/admin/users', json={'full_name': 'Quản trị thứ hai', 'email': 'quantri2@hyma.vn', 'role': 'admin', 'password': 'MatKhau@123'})
+    assert second.status_code == 409
+    edited = admin.put(f'/api/admin/users/{account["id"]}', json={'full_name': 'Nhân viên kho', 'email': 'nhanvien@hyma.vn', 'username': '',
+                                                                  'phone': '', 'role': 'user', 'password': 'MatKhauMoi@1'})
     assert edited.status_code == 200, edited.text
-    assert edited.json()['role'] == 'admin' and edited.json()['username'] is None and edited.json()['phone'] is None
+    assert edited.json()['role'] == 'user' and edited.json()['username'] is None and edited.json()['phone'] is None
     assert staff.get('/api/auth/me').json() is None            # a new password ends the old sessions
-    promoted = login('nhanvien@hyma.vn', 'MatKhauMoi@1')
-    assert promoted.get('/api/admin/users').status_code == 200   # the new role works
+    renamed = login('nhanvien@hyma.vn', 'MatKhauMoi@1')
+    assert renamed.get('/api/admin/users').status_code == 403   # still a shopper
+    with SessionLocal() as db:
+        assert db.scalar(select(func.count(User.id)).where(User.email == 'quantri2@hyma.vn')) == 0
+    # The admin still edits their own account, role unchanged.
+    mine = next(u for u in admin.get('/api/admin/users').json() if u['email'] == 'admin@hyma.vn')
+    same = admin.put(f'/api/admin/users/{mine["id"]}', json={'full_name': mine['name'], 'email': mine['email'], 'username': mine['username'],
+                                                              'phone': mine['phone'], 'role': 'admin'})
+    assert same.status_code == 200 and same.json()['role'] == 'admin'
 
-    # Demoting an admin is fine while another admin remains; then the account goes.
-    assert admin.put(f'/api/admin/users/{account["id"]}', json={'full_name': 'Nhân viên kho', 'email': 'nhanvien@hyma.vn', 'role': 'user'}).json()['role'] == 'user'
     assert admin.delete(f'/api/admin/users/{account["id"]}').status_code == 200
     assert TestClient(app).post('/api/auth/login', json={'email': 'nhanvien@hyma.vn', 'password': 'MatKhauMoi@1'}).status_code == 401
     assert admin.delete(f'/api/admin/users/{account["id"]}').status_code == 404

@@ -1,8 +1,8 @@
 import json
 import threading
 import numpy as np
-from sqlalchemy import select
-from app.models import Interaction, Product, Setting, RecommendationLog
+from sqlalchemy import func, select
+from app.models import Interaction, Product, ProductVariant, Setting, RecommendationLog
 from app.config import settings
 from app.repositories.catalog import active_products, serialize_product
 from app.repositories.interactions import interaction_version, shopper_only
@@ -35,6 +35,11 @@ def preference_matches(preferences, product):
     if preferences.get('budget') and product.price <= preferences['budget']:
         hits.append('dưới ' + f"{int(preferences['budget']):,}".replace(',', '.') + 'đ')
     return hits
+
+def stock_by_product(db):
+    """Units in stock per product id over all its sizes, as `sum(v.stock for v in product.variants)` counts them, in one
+    query: reading each product's variants one by one cost about 430 queries per list (1.2 s, 09/12/2026)."""
+    return dict(db.execute(select(ProductVariant.product_id, func.sum(ProductVariant.stock)).group_by(ProductVariant.product_id)).all())
 
 _fitted = {'version': None, 'interactions': [], 'models': {}}
 _fitted_lock = threading.Lock()
@@ -118,7 +123,8 @@ def also_interested(db, product, k=8):
         return {'items': [], 'status': 'none', 'message': 'Thiết kế này không còn trong catalog.'}
     _, cf = behaviour(db, {**get_config(db), 'engine': 'collaborative'}, 'hybrid', ids)
     row = np.asarray(cf.similarity[ids.index(product.id)], dtype=np.float32).ravel()
-    ranked = sorted((i for i in range(len(products)) if row[i] > 0 and products[i].id != product.id and sum(v.stock for v in products[i].variants)),
+    stock = stock_by_product(db)
+    ranked = sorted((i for i in range(len(products)) if row[i] > 0 and products[i].id != product.id and stock.get(products[i].id)),
                     key=lambda i: (-float(row[i]), products[i].id))[:k]
     if not ranked:
         return {'items': [], 'status': 'none', 'message': 'Chưa đủ lượt xem, lưu và mua chung để tìm những thiết kế được quan tâm cùng.'}
@@ -158,10 +164,10 @@ def session_recommend(db, recent_ids, k=8, exclude=frozenset()):
     behaviour_part, visual_part = share * scale_scores(item_behaviour.sum(0)), (1 - share) * scale_scores(visual.sum(0))
     sequence_part = config['markov_weight'] * scale_scores(chain.sum(0))
     scores = behaviour_part + visual_part + sequence_part
-    results = []
+    results, stock = [], stock_by_product(db)
     for i in sorted(range(len(products)), key=lambda i: (-float(scores[i]), products[i].id)):
         product = products[i]
-        if i in recent or scores[i] <= 0 or product.id in exclude or not sum(v.stock for v in product.variants):
+        if i in recent or scores[i] <= 0 or product.id in exclude or not stock.get(product.id):
             continue
         if sequence_part[i] > max(behaviour_part[i], visual_part[i]):
             row = int(np.argmax(chain[:, i]))
@@ -249,9 +255,11 @@ def recommend(db, user=None, method='hybrid', k=12, gender=None, max_price=None,
     behaviour_part, visual_part = effective * scale_scores(cf_scores), (1 - effective) * scale_scores(clip_scores)
     last_product = db.get(Product, sequence.last_product(user_id)) if sequence and sequence.last_product(user_id) else None
     ranked = sorted(range(len(products)), key=lambda i: (-float(scores[i]), products[i].id))
+    stock = stock_by_product(db)
+    in_size = set(db.scalars(select(ProductVariant.product_id).where(ProductVariant.size == size, ProductVariant.stock > 0))) if size else None
     eligible = [i for i in ranked if not (products[i].id in purchased or products[i].id in exclude or (gender and products[i].gender != gender)
                 or (max_price and products[i].price > max_price) or (color and products[i].color != color)
-                or not sum(v.stock for v in products[i].variants) or (size and not any(v.size == size and v.stock > 0 for v in products[i].variants)))]
+                or not stock.get(products[i].id) or (size and products[i].id not in in_size))]
     mmr_lambda = float(config.get('mmr_lambda', 1.0))
     if mmr_lambda < 1 and len(eligible) > 1:
         # Diversify only the head of the already filtered list; the rest keeps its order (app/ai/diversity.py).

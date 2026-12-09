@@ -76,8 +76,8 @@ function campaignState(v: Voucher): { label: string; pill: string; tone: string 
   if (!v.active) return { label: 'Tạm dừng', pill: '', tone: 'off' };
   if (left !== null && left <= 0) return { label: 'Hết hạn', pill: 'failed', tone: 'off' };
   if (v.usage_limit && v.used_count >= v.usage_limit) return { label: 'Hết lượt', pill: 'failed', tone: 'off' };
-  if (v.usage_limit && v.used_count >= v.usage_limit * 0.8) return { label: 'Sắp hết lượt', pill: 'running', tone: 'warn' };
-  if (left !== null && left <= 7) return { label: 'Sắp hết hạn', pill: 'running', tone: 'warn' };
+  if (v.usage_limit && v.used_count >= v.usage_limit * 0.8) return { label: 'Sắp hết lượt', pill: 'warning', tone: 'warn' };
+  if (left !== null && left <= 7) return { label: 'Sắp hết hạn', pill: 'warning', tone: 'warn' };
   return { label: 'Đang áp dụng', pill: 'completed', tone: 'on' };
 }
 

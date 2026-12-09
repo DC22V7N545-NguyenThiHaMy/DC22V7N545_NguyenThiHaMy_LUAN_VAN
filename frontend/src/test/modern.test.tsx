@@ -1,6 +1,7 @@
 import { act, render, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Img } from '../components/Img';
+import { internalHref } from '../components/common';
 import { formatDay, num } from '../format';
 import { navigateWithTransition } from '../hooks/transition';
 import { useTheme } from '../hooks/useTheme';
@@ -14,6 +15,21 @@ describe('number formatting for the admin charts', () => {
   });
   it('turns ISO dates into dd/mm/yyyy', () => {
     expect(formatDay('2026-09-24')).toBe('24/09/2026');
+  });
+});
+
+describe('internalHref', () => {
+  it('percent-encodes raw spaces and Vietnamese letters in shop links', () => {
+    expect(internalHref('/san-pham?style=Tối giản')).toBe('/san-pham?style=T%E1%BB%91i%20gi%E1%BA%A3n');
+    expect(internalHref('/san-pham?gender=Phụ kiện#top')).toBe('/san-pham?gender=Ph%E1%BB%A5%20ki%E1%BB%87n#top');
+  });
+
+  it('leaves encoded, external and plain links as they are', () => {
+    expect(internalHref('/san-pham?style=T%E1%BB%91i%20gi%E1%BA%A3n')).toBe('/san-pham?style=T%E1%BB%91i%20gi%E1%BA%A3n');
+    expect(internalHref('/san-pham?browse=style&style=Thanh+l%E1%BB%8Bch')).toBe('/san-pham?browse=style&style=Thanh+l%E1%BB%8Bch');
+    expect(internalHref('/san-pham?category=23')).toBe('/san-pham?category=23');
+    expect(internalHref('https://example.com/a b')).toBe('https://example.com/a b');
+    expect(internalHref('//example.com/x')).toBe('//example.com/x');
   });
 });
 
@@ -35,10 +51,18 @@ describe('<Img> responsive images', () => {
     expect(new Set(widths).size).toBe(widths.length);
   });
 
-  it('uses a plain <img> for uploads and previews that have no generated variants', () => {
-    const { container } = render(<Img src="/static/uploads/abc.jpg" alt="upload" />);
+  it('uses a plain <img> for uploads and previews; product photos get the server-made copies', () => {
+    const { container } = render(<Img src="/static/uploads/abc.jpg" alt="upload" sizes="200px" />);
     expect(container.querySelector('picture')).toBeNull();
     expect(container.querySelector('img')).toHaveAttribute('src', '/static/uploads/abc.jpg');
+    expect(container.querySelector('img')?.getAttribute('srcset')).toContain('/thumb/240/uploads/abc.jpg 240w');
+    expect(container.querySelector('img')).toHaveAttribute('sizes', '200px');
+    const review = render(<Img src="/static/uploads/reviews/abc.jpg" alt="review" />);
+    expect(review.container.querySelector('img')).not.toHaveAttribute('srcset');
+    const cutout = render(<Img src="/static/images/cutout/sp1-1.webp" alt="" />);
+    expect(cutout.container.querySelector('img')?.getAttribute('srcset')).toContain('/thumb/960/cutout/sp1-1.webp 960w');
+    const full = render(<Img src="/static/uploads/abc.jpg" alt="zoom" original />);
+    expect(full.container.querySelector('img')).not.toHaveAttribute('srcset');
     const blob = render(<Img src="blob:http://localhost/1" alt="preview" />);
     expect(blob.container.querySelector('picture')).toBeNull();
   });

@@ -18,6 +18,7 @@ import { RibbonBackdrop } from './RibbonBackdrop';
 import { onFirstPageReady } from '../hooks/transition';
 import { allow3D } from '../three/support';
 import { Img } from './Img';
+import { AdminBell, AdminSearchPanel } from './AdminHeaderTools';
 import { PaymentLogo } from './PaymentLogo';
 import { SearchDiscovery } from './SearchDiscovery';
 import { rememberSearch } from '../searchHistory';
@@ -284,7 +285,8 @@ function Header({ scrolled, admin, android, showTabs, mobileMenu, setMobileMenu 
   const accountName = user?.full_name || user?.email;
   const isAdmin = user?.role === 'admin';
   const roleLabel = isAdmin ? 'Quản trị viên' : 'Khách hàng';
-  const notifications = (user || showTabs) && (
+  // In the admin pages the bell counts the work waiting there (AdminBell); elsewhere it opens the shopper's inbox.
+  const notifications = admin && user ? <AdminBell /> : (user || showTabs) && (
     <A className="icon-btn bell-nav" href="/thong-bao" aria-label={unread ? `Thông báo, ${unread} chưa đọc` : 'Thông báo'} title="Thông báo">
       <Icon name="bell" />{unread > 0 && <span className="cart-count bell-count">{unread > 9 ? '9+' : unread}</span>}
     </A>
@@ -297,19 +299,31 @@ function Header({ scrolled, admin, android, showTabs, mobileMenu, setMobileMenu 
         <span className="header-account" aria-hidden="true">
           {user.avatar ? <img className="header-avatar" src={user.avatar} alt="" width={36} height={36} /> : <span className="header-initial">{initial || <Icon name="user" />}</span>}
         </span>
-        <span className="header-account-label"><strong>{accountName}</strong><small>{roleLabel}</small></span>
-        <Icon name="chevron-down" className="header-account-chevron" />
       </button>
       <div className="header-account-panel" id="header-account-panel" hidden={!accountOpen}>
+        {/* A small identity card: avatar, name, email and a role tag (owner, 09/12/2026: "chỉnh lại cho đẹp"). */}
         <div className="header-account-summary">
-          <strong>{isAdmin ? roleLabel : accountName}</strong>
-          <small>{isAdmin ? 'HỲ.MA' : roleLabel}</small>
+          <span className="header-account-avatar" aria-hidden="true">
+            {user.avatar ? <img src={user.avatar} alt="" width={44} height={44} /> : initial || <Icon name="user" />}
+          </span>
+          <span className="header-account-who">
+            <strong>{accountName}</strong>
+            {user.full_name && user.email && <small>{user.email}</small>}
+            <em className="header-account-role">{isAdmin ? <><Icon name="shield" /> Quyền quản trị</> : roleLabel}</em>
+          </span>
         </div>
-        <A href="/tai-khoan" aria-current={location.pathname === '/tai-khoan' ? 'page' : undefined}><Icon name="user" /> Thông tin tài khoản</A>
-        {!admin && isAdmin && <A href="/quan-tri"><Icon name="grid" /> Quản trị website</A>}
+        <A href="/tai-khoan" aria-current={location.pathname === '/tai-khoan' ? 'page' : undefined}><Icon name="user" /><span>Thông tin tài khoản</span><Icon name="arrow" className="header-account-go" /></A>
+        {!admin && isAdmin && (
+          <A href="/quan-tri" className="header-admin-link" aria-label="Quản trị website">
+            <Icon name="grid" />
+            <span className="header-admin-copy"><small>Dành cho quản trị viên</small><strong>Quản trị website</strong></span>
+            <Icon name="arrow" className="header-admin-arrow" />
+            <span className="header-admin-badge" aria-hidden="true">ADMIN</span>
+          </A>
+        )}
         <hr className="header-account-divider" />
         <button type="button" className="header-account-logout" aria-disabled={signingOut} onClick={() => { if (!signingOut) void signOut(); }}>
-          <Icon name="logout" /> {signingOut ? 'Đang đăng xuất…' : 'Đăng xuất'}
+          <Icon name="logout" /><span>{signingOut ? 'Đang đăng xuất…' : 'Đăng xuất'}</span>
         </button>
       </div>
     </div>
@@ -437,6 +451,7 @@ function Header({ scrolled, admin, android, showTabs, mobileMenu, setMobileMenu 
           {!android && mobileMenuButton}
         </div>
       </div>
+      {admin ? <AdminSearchPanel open={searchOpen} onClose={() => setSearchOpen(false)} /> : (
       <div className="search-panel" id="search-panel" hidden={!searchOpen}>
         <form id="search-form" onSubmit={submit}>
           <Icon name="search" />
@@ -470,6 +485,7 @@ function Header({ scrolled, admin, android, showTabs, mobileMenu, setMobileMenu 
           </div>
         </div>
       </div>
+      )}
       {android ? (
         <dialog id="android-shop-menu" className="android-menu-drawer" ref={androidMenu} aria-labelledby="android-menu-title"
           onCancel={event => { event.preventDefault(); setMobileMenu(null); }}

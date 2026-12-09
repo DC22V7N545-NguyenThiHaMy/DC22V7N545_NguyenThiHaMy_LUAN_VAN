@@ -2,7 +2,8 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, type FormEvent }
 import { useLocation } from 'react-router';
 import { api } from '../api';
 import { ClothesLine, lineTitle } from '../components/ClothesLine';
-import { hasCategoryBoard, hasPolaroidBoard, PolaroidBoard, SeasonPolaroidBoard } from '../components/PolaroidBoard';
+import { FlashSaleBand } from '../components/FlashSaleBand';
+import { boardFor, BrowsePolaroidBoard, categoryBoard, hasCategoryBoard, PolaroidBoard } from '../components/PolaroidBoard';
 import { Breadcrumb, EmptyState, ErrorState, MonoTitle, PageLoading, ProductGrid } from '../components/common';
 import { useQuickView } from '../components/ProductDetail';
 import { useApp } from '../context';
@@ -54,8 +55,9 @@ function pageHead(params: URLSearchParams, categoryName?: string): PageHead {
   const style = params.get('style');
   if (style) return { title: `Phong cách ${style.toLowerCase()}`, motto: 'Mặc điều bạn yêu, yêu điều bạn mặc' };
   if (params.get('sale') === 'true') return { title: 'Đang ưu đãi', motto: 'Gu vẫn vậy, giá dễ thương hơn' };
-  if (params.get('browse') === 'season') return { title: 'Tất cả các mùa' };
-  if (params.get('browse') === 'style') return { title: 'Tất cả phong cách' };
+  // Its motto stands beside the title as on "Tất cả áo" (owner, 09/12/2026: the season page like that one).
+  if (params.get('browse') === 'season') return { title: 'Tất cả các mùa', motto: 'Mặc đúng mùa, đẹp đúng lúc' };
+  if (params.get('browse') === 'style') return { title: 'Tất cả phong cách', motto: 'Mỗi người một gu riêng' };
   switch (params.get('sort')) {
     case 'featured': return { title: 'Sản phẩm nổi bật', motto: 'Toàn bộ sản phẩm theo thứ tự trưng bày' };
     case 'newest': return { title: 'Hàng mới về', motto: 'Vừa cập bến HỲ.MA' };
@@ -91,8 +93,12 @@ export default function Catalog() {
   const sidebar = useRef<HTMLElement>(null);
   const keepSidebar = useRef<number | null>(null);
   const q = params.get('q') || '';
-  const group = params.get('group') || '';
-  const showSeasonBoard = browseField === 'season' && [...params].every(([key, value]) => key === 'browse' || key === 'sort' || !value);
+  const board = boardFor(params, category);
+  // The offers page (owner, 09/12/2026: "sửa lại trang sale"): the running sale's countdown under the title, its table of
+  // deepest cuts, and its grid sorted by the cut unless another order is picked.
+  const onSale = params.get('sale') === 'true';
+  // "Tất cả các mùa" and "Tất cả phong cách" open on their table of polaroids while nothing else is picked (09/12/2026).
+  const showBrowseBoard = !!browseField && [...params].every(([key, value]) => key === 'browse' || key === 'sort' || !value);
   const semantic = params.get('ai') === '1' && q.length >= 2;
   const { data, error, reload, loading } = useAsync(async (): Promise<ProductPage & { meaning?: SemanticResult }> => {
     if (semantic) {
@@ -104,6 +110,7 @@ export default function Catalog() {
     apiParams.delete('browse');
     apiParams.set('limit', '12');
     if (lineMode && !apiParams.get('sort')) apiParams.set('sort', 'newest');
+    if (onSale && !apiParams.get('sort')) apiParams.set('sort', 'discount');
     return api<ProductPage>('/products?' + apiParams);
   }, [search]);
   // The admin's keyword chart counts a search once its words have settled and its results are shown (FR3 of the plan).
@@ -189,7 +196,7 @@ export default function Catalog() {
   const sortBar = (inline: boolean) => (
     <div className={`line-shop-bar${inline ? ' is-inline' : ''}`}>
       <label className="line-shop-sort"><span>Sắp xếp</span>
-        <select id="catalog-sort" value={params.get('sort') || (lineMode ? 'newest' : 'featured')} onChange={event => updateQuery({ sort: event.target.value, page: '' })}>
+        <select id="catalog-sort" value={params.get('sort') || (lineMode ? 'newest' : onSale ? 'discount' : 'featured')} onChange={event => updateQuery({ sort: event.target.value, page: '' })}>
           {LINE_SORTS.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
         </select>
       </label>
@@ -216,8 +223,9 @@ export default function Catalog() {
         <h1 className="catalog-serif-title"><MonoTitle title={head.title} /></h1>
         {head.motto && <p><span className="catalog-intro-motto">{head.motto}</span></p>}
       </div>
-      {showSeasonBoard && <SeasonPolaroidBoard search={search} />}
-      {browseField && !showSeasonBoard && (
+      {onSale && <FlashSaleBand here />}
+      {showBrowseBoard && browseField && <BrowsePolaroidBoard field={browseField} search={search} />}
+      {browseField && !showBrowseBoard && (
         <div className="active-filters catalog-browse" role="group" aria-label={browseField === 'season' ? 'Lọc theo mùa' : 'Lọc theo phong cách'}>
           {['', ...(browseField === 'season' ? SEASONS : STYLES)].map(value => (
             <button key={value} type="button" className="filter-chip" aria-pressed={(params.get(browseField) || '') === value}
@@ -227,11 +235,11 @@ export default function Catalog() {
       )}
       {/* Clothing categories open with their clothesline (owner, 23/11/2026); not bags, shoes or accessories, not a search. */}
       {/* "Đầm dự tiệc" and "Set đồ & Áo dài" open on the polaroid table of "Tất cả áo" instead (owner, 06/12/2026). */}
-      {lineMode && category && !hasCategoryBoard(category.name) && <ClothesLine categoryId={category.id} categoryName={category.name} />}
-      {category && hasCategoryBoard(category.name) && !q && <PolaroidBoard category={category} />}
-      {/* The group pages (Tất cả áo / quần / đầm & váy, Túi & phụ kiện) open on a table of polaroids (owner's sample,
-          28/11/2026); not while searching or filtering by category. */}
-      {hasPolaroidBoard(group) && !q && !category && <PolaroidBoard group={group} />}
+      {lineMode && category && !hasCategoryBoard(category.name) && <ClothesLine categoryId={category.id} categoryName={category.name}
+        fallback={<PolaroidBoard spec={categoryBoard(category)} />} />}
+      {/* Every other catalogue page opens on the table of polaroids of "Tất cả áo" (owner's sample 28/11/2026; all pages
+          without a clothesline since 09/12/2026); not a search. boardFor in PolaroidBoard.tsx says which. */}
+      {board && <PolaroidBoard key={board.filter + board.sort} spec={board} />}
       {/* Under the clothesline only the bar changes (owner, 23/11/2026: "vẫn giữ bộ lọc y cũ, phần thanh đó chỉ chỉnh như ảnh"):
           Sắp xếp + the order in capitals, the count in the middle, two grid sizes on the right; filters and grid as before. */}
       <div className="catalog-layout" id="catalog-results">

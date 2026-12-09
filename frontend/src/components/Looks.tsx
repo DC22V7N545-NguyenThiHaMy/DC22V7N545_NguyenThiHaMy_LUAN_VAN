@@ -236,7 +236,7 @@ export function LookStage({ looks }: { looks: Look[] }) {
                 style={{ left: `${place.left}%`, zIndex: place.z, opacity: place.opacity, filter: place.blur > 0.3 ? `blur(${place.blur.toFixed(1)}px)` : 'none',
                   transform: `translateX(-50%) translateY(-${place.lift.toFixed(2)}%) scale(${place.scale.toFixed(3)})` }}>
                 {l.cutout
-                  ? <img src={l.cutout} alt="" loading="eager" decoding="async" />
+                  ? <Img src={l.cutout} alt="" loading="eager" decoding="async" sizes="(max-width: 700px) 58vw, (max-width: 1100px) 38vw, 30vw" />
                   : <Img src={l.items[0].thumbnail} alt="" width={600} height={800} sizes="(max-width: 700px) 60vw, 26vw" loading="eager" />}
               </button>
             );

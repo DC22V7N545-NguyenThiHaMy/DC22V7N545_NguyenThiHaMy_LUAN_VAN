@@ -1,4 +1,4 @@
-import { useEffect, useState, type CSSProperties } from 'react';
+import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import { api } from '../api';
 import { type CategoryGroup, categoryGroup, money, priceNow, saleOff, titleParts } from '../format';
 import { useAsync } from '../hooks/useAsync';
@@ -75,13 +75,14 @@ function spots(count: number, open: number) {
   return Array.from({ length: count }, (_, i) => { const room = (i === open ? OPEN : 1) * unit; const x = left + room / 2; left += room; return x; });
 }
 
-export function ClothesLine({ categoryId, categoryName }: { categoryId: number; categoryName: string }) {
+/** `fallback` takes the wire's place when fewer than three designs have a clean hanger shot (09/12/2026: the table). */
+export function ClothesLine({ categoryId, categoryName, fallback }: { categoryId: number; categoryName: string; fallback?: ReactNode }) {
   const { data } = useAsync(() => api<ProductPage>(`/products?category=${categoryId}&sort=newest&limit=60`), [categoryId]);
   const phone = usePhone();
   const items = (data?.items || []).filter(p => SHAPES[second(p)]).slice(0, phone ? NARROW : WIDE);
   const [selected, setSelected] = useState(-1);
   useEffect(() => setSelected(-1), [categoryId]);
-  if (items.length < 3) return null;
+  if (items.length < 3) return data ? fallback ?? null : null;
   const open = selected < 0 || selected >= items.length ? Math.floor((items.length - 1) / 2) : selected;
   const step = (by: number) => setSelected((open + by + items.length) % items.length);
   const xs = spots(items.length, open);

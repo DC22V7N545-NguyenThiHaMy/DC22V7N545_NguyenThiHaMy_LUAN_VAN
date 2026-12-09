@@ -51,6 +51,9 @@ def test_voucher_rules_and_usage_limit(admin):
 def test_shipping_depends_on_the_province(user):
     zones = user.get('/api/shipping/zones').json()
     assert sum(len(z['provinces']) for z in zones['zones']) == 34
+    assert zones['return_days'] == 30  # the policy page reads both instead of fixed text (09/12/2026)
+    low, high = zones['warranty_days']['min'], zones['warranty_days']['max']  # None while no design on sale has a warranty
+    assert (low is None and high is None) or 0 < low <= high
     fill_cart(user, 1)
     cheap = user.get('/api/cart').json()['total']
     if cheap < 999000:

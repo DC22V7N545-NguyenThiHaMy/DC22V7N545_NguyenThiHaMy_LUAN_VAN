@@ -1,16 +1,16 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { Fragment, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { api, errorMessage } from '../../api';
 import { A, EmptyState, ErrorState, SectionLoading } from '../../components/common';
 import { useApp } from '../../context';
-import { catalogCategoryColumns, categoryGroup, categoryTree, COLOR_CHOICES, formatDate, GENDERS, genderLabel, money, motionAllowed, num, SEASONS, seasonLabel, STYLES } from '../../format';
+import { catalogCategoryColumns, categoryGroup, categoryTree, COLOR_CHOICES, formatDate, GENDERS, genderLabel, money, motionAllowed, num, productSku, SEASONS, seasonLabel, STYLES } from '../../format';
 import { Img } from '../../components/Img';
 import { useAsync } from '../../hooks/useAsync';
 import { usePageReady } from '../../hooks/usePageReady';
 import { Icon } from '../../icons';
 import type { Named, Product } from '../../types';
-import { AdminHead, canDownload, FilterTabs, IconAction, plain, ProductCell, sortCell, sortDateCell, Table, useFilterTab } from './adminUi';
+import { AdminHead, canDownload, FilterTabs, IconAction, plain, ProductCell, sortCell, sortDateCell, Table, useFilterTab, useUrlQuery } from './adminUi';
 import { CsvImport } from './Dataset';
-import { useSection } from './hooks';
+import { useSection, useThresholds } from './hooks';
 import { ReceiptForm, ReceiptsList } from './Stock';
 
 /** A design taken off sale, with what still refers to it (GET /admin/products?archived=1, plan 2026-12-01). */
@@ -46,13 +46,26 @@ function useProductActions(onChanged: () => void) {
 /** "Đã ngừng bán": put a design back on sale, or delete it for good when nothing in the shop's history refers to it. */
 function ArchivedProducts({ items, onChanged }: { items: ArchivedProduct[]; onChanged: () => void }) {
   const { restore, purge } = useProductActions(onChanged);
+  const [picked, setPicked] = useState<Picked>(() => new Set());
+  const [query, setQuery] = useState('');
+  const sale = useBulkSale(() => { setPicked(new Set()); onChanged(); });
   if (!items.length) return <p className="admin-note">Chưa có thiết kế nào ngừng bán.</p>;
+  const text = (p: ArchivedProduct) => `${p.name} ${p.category} ${p.brand}`;
+  // The rows the table's own search box leaves, so "Chọn tất cả" ticks only what is on screen.
+  const shown = query.trim() ? items.filter(p => plain(text(p)).includes(plain(query.trim()))) : items;
   return (
     <>
-      <Table cards headers={['Sản phẩm', 'Danh mục', 'Giá bán', 'Dữ liệu liên quan', 'Thao tác']} searchLabel="Tìm sản phẩm đã ngừng bán" search={items.map(p => `${p.name} ${p.category} ${p.brand}`)} rows={items.map(p => {
+      <BulkBar shown={shown} picked={picked} onPick={setPicked} busy={sale.busy}>
+        <button type="button" className="button primary small" data-bulk-restore disabled={sale.busy} aria-busy={sale.busy || undefined}
+          onClick={() => void sale.run(shown.filter(p => picked.has(p.id)), false)}>Mở bán lại</button>
+      </BulkBar>
+      <Table cards headers={['Sản phẩm', 'Trạng thái', 'Danh mục', 'Giá bán', 'Dữ liệu liên quan', 'Thao tác']} searchLabel="Tìm sản phẩm đã ngừng bán" queryState={[query, setQuery]}
+        search={items.map(text)} rows={items.map(p => {
         const used = usageText(p.usage);
         return [
-          sortCell(p.name, <ProductCell thumbnail={p.thumbnail} name={p.name} />), sortCell(p.category), sortCell(p.price, money(p.price)), used || 'Chưa có',
+          sortCell(p.name, <div className="product-pick"><PickBox item={p} picked={picked} onPick={setPicked} /><ProductCell thumbnail={p.thumbnail} name={p.name} meta={productSku(p.id)} /></div>),
+          <SaleSelect item={p} onSale={false} busy={sale.busy} onChange={() => void sale.run([p], false)} />,
+          sortCell(p.category), sortCell(p.price, money(p.price)), used || 'Chưa có',
           <><IconAction kind="restore" label="Bán lại" data-restore-product={p.id} onClick={() => restore(p)} />
             <IconAction kind="delete" label="Xóa vĩnh viễn" data-purge-product={p.id} disabled={!!used} reason={used ? `không xóa được vì đã có ${used}` : undefined} onClick={() => purge(p)} /></>,
         ];
@@ -258,7 +271,7 @@ function ProductForm({ product, onDone, codes = [] }: { product: (Product & { cl
     <form id="admin-product-form" className="admin-form product-form is-page" data-id={p?.id || ''} onSubmit={submit}>
       <header className="product-form-head">
         <A href="/quan-tri/san-pham" className="product-form-back"><Icon name="arrow" /> Sản phẩm</A>
-        <span className="product-form-kicker">{p ? `HYMA-${String(p.id).padStart(5, '0')}` : 'THIẾT KẾ MỚI'}</span>
+        <span className="product-form-kicker">{p ? productSku(p.id) : 'THIẾT KẾ MỚI'}</span>
         <h1>{p ? 'Chỉnh sửa thiết kế' : 'Thêm thiết kế mới'}</h1>
       </header>
       <div className="product-form-page">
@@ -287,7 +300,7 @@ function ProductForm({ product, onDone, codes = [] }: { product: (Product & { cl
             <label htmlFor="product-warranty-days">Thời hạn bảo hành (ngày)</label>
             <input id="product-warranty-days" name="warranty_days" type="number" min={0} max={3650} step={1}
               defaultValue={p?.warranty_days ?? ''} inputMode="numeric" aria-describedby="product-warranty-hint" />
-            <small id="product-warranty-hint" className="form-hint">Tính từ lúc giao thành công. Nhập 0 nếu không bảo hành. Để trống nếu chưa có dữ liệu.</small>
+            <small id="product-warranty-hint" className="form-hint">Tính từ lúc giao thành công. Thường dùng: quần áo, phụ kiện 30 · giày, thắt lưng 90 · túi xách 180. Nhập 0 nếu không bảo hành.</small>
           </div>
           <div className="field-row">
             <div className="field"><label htmlFor="product-category">Danh mục</label><select id="product-category" name="category_id" value={categoryId} onChange={event => setCategoryId(event.target.value)} required>{pick('Chọn danh mục')}{categories.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}</select></div>
@@ -391,8 +404,6 @@ export function ProductEditorPage({ id }: { id: number | null }) {
   return <ProductForm product={product} codes={codes} onDone={() => go('/quan-tri/san-pham')} />;
 }
 
-const LOW_STOCK = 5; // same limit as the dashboard's running-out list (app/routes/admin.py)
-
 /** The product list's filters (owner, 25/11/2026: "thêm nút lọc… theo danh mục, theo mùa…"). Empty = no filter. */
 type ProductFilters = { category: string; season: string; style: string; color: string; gender: string; brand: string; clip: string };
 const NO_FILTERS: ProductFilters = { category: '', season: '', style: '', color: '', gender: '', brand: '', clip: '' };
@@ -405,55 +416,140 @@ const valuesOf = (values: string[], preferred: readonly string[] = []) => {
 /** Sizes of a design, a sold-out one marked (owner, 01/12/2026: "cảnh báo size hết hàng"). */
 const sizesCell = (variants: Product['variants']) => (variants.length ? <span className="admin-sizes">{variants.flatMap((v, i) => [i > 0 ? ', ' : '',
   v.stock ? v.size : <span key={v.id} className="size-out" title={`Size ${v.size} đã hết hàng`}>{v.size}<span className="visually-hidden"> (hết hàng)</span></span>])}</span> : '—');
-/** At least one size sold out while another is left; a design out of every size is in "Sắp hết hàng" already. */
+/** At least one size sold out while another is left; a design out of every size is in "Tổng tồn thấp" already. */
 const hasSizeOut = (p: Product) => p.stock > 0 && p.variants.some(v => !v.stock);
-const stockCell = (stock: number) => (stock > LOW_STOCK ? stock : <span className={`stock-pill${stock ? '' : ' is-out'}`}>{stock ? `Còn ${stock}` : 'Hết hàng'}</span>);
+/** Units left across all sizes; at or under the "tổng tồn thấp" limit (Cài đặt › Ngưỡng) it reads as a warning. */
+const stockCell = (stock: number, low: number) => (stock > low ? num(stock) : <span className={`stock-pill${stock ? '' : ' is-out'}`}>{stock ? `Còn ${stock}` : 'Hết hàng'}</span>);
+/** Stock with the sizes on a second line (a sold-out size struck through): one column instead of two, so the name keeps
+ *  room on a 1440px screen once the two 30-day columns came in (plan 2026-12-09-admin-reference-ui). */
+const stockSizesCell = (stock: number, variants: Product['variants'], low: number) => sortCell(stock,
+  <span className="stock-sizes">{stockCell(stock, low)}{variants.length > 0 && <small>{sizesCell(variants)}</small>}</span>);
+/** SKU · category · season under the name, breaking only between the parts: the SKU never splits at its hyphen. */
+const metaLine = (parts: (string | null | undefined)[]) => parts.filter(Boolean).map((part, i) =>
+  <Fragment key={i}>{i > 0 && ' · '}<span className="meta-part">{part}</span></Fragment>);
+/** GET /admin/products also gives the CLIP state, the latest slip and the last 30 days (plan 2026-12-09-admin-reference-ui, FR3). */
+type ListedProduct = ArchivedProduct & { clip_text?: string; embedding?: 'ok' | 'stale' | 'missing'; last_receipt?: { received_at: string; by: string } | null; sold_30d?: number; views_30d?: number };
+type PriceRange = { min: string; max: string };
+const NO_PRICE: PriceRange = { min: '', max: '' };
+/** A price box: empty is no bound. */
+const bound = (value: string) => (value.trim() === '' || !Number.isFinite(Number(value)) ? null : Math.max(0, Number(value)));
+const thirtyDays = (value?: number) => sortCell(value ?? null, value == null ? '—' : num(value));
+type Picked = ReadonlySet<number>;
+
+/** Take designs off sale or put them back, one after another with the endpoints the single buttons use (plan
+ *  2026-12-09-admin-reference-ui, FR6): one confirmation before, one toast after saying how many went through. */
+function useBulkSale(onChanged: () => void) {
+  const { confirmAction, toast } = useApp();
+  const [busy, setBusy] = useState(false);
+  const run = async (items: { id: number; name: string }[], stop: boolean) => {
+    if (!items.length || busy) return;
+    const many = items.length > 1;
+    const confirmed = await confirmAction(stop
+      ? { title: many ? `Ngừng bán ${num(items.length)} thiết kế đã chọn?` : `Ngừng bán “${items[0].name}”?`, confirmLabel: 'Ngừng bán', danger: true,
+          description: 'Thiết kế được lưu trữ để giữ nguyên lịch sử đơn hàng và mở bán lại được ở mục “Đã ngừng bán”.' }
+      : { title: many ? `Mở bán lại ${num(items.length)} thiết kế đã chọn?` : `Mở bán lại “${items[0].name}”?`, confirmLabel: 'Mở bán lại',
+          description: 'Thiết kế hiện lại trên cửa hàng với giá và tồn kho đang lưu.' });
+    if (!confirmed) return;
+    setBusy(true);
+    let done = 0;
+    const failed: { name: string; error: string }[] = [];
+    for (const item of items) {
+      try { await api(stop ? `/admin/products/${item.id}` : `/admin/products/${item.id}/restore`, { method: stop ? 'DELETE' : 'POST' }); done += 1; }
+      catch (err) { failed.push({ name: item.name, error: errorMessage(err) }); }
+    }
+    setBusy(false);
+    const verb = stop ? 'ngừng bán' : 'mở bán lại';
+    if (!many) toast(failed.length ? `Chưa ${verb} được: ${failed[0].error}` : stop ? 'Đã ngừng bán thiết kế. Xem lại ở mục “Đã ngừng bán”.' : 'Đã mở bán lại thiết kế.', failed.length > 0);
+    else toast(`${stop ? 'Ngừng bán' : 'Mở bán lại'}: thành công ${num(done)}, lỗi ${num(failed.length)}${failed.length
+      ? ` (${failed.slice(0, 3).map(f => f.name).join(', ')}${failed.length > 3 ? '…' : ''})` : ''}.`, failed.length > 0);
+    onChanged();
+  };
+  return { busy, run };
+}
+
+/** A row's checkbox, in its first cell so a phone's card keeps the product as its title. */
+function PickBox({ item, picked, onPick }: { item: { id: number; name: string }; picked: Picked; onPick: (next: Picked) => void }) {
+  return <input type="checkbox" className="row-pick" checked={picked.has(item.id)} aria-label={`Chọn ${item.name}`} data-pick-product={item.id}
+    onChange={event => { const next = new Set(picked); if (event.target.checked) next.add(item.id); else next.delete(item.id); onPick(next); }} />;
+}
+
+/** The checkboxes' bar: tick every row the filters show, then act on the ticked ones at once. */
+function BulkBar({ shown, picked, onPick, busy, children }: { shown: { id: number }[]; picked: Picked; onPick: (next: Picked) => void; busy: boolean; children: ReactNode }) {
+  const chosen = shown.filter(p => picked.has(p.id)).length;
+  const all = shown.length > 0 && chosen === shown.length;
+  return (
+    <div className={`bulk-bar${chosen ? ' is-active' : ''}`} role="group" aria-label="Chọn nhiều sản phẩm" data-bulk-bar>
+      <label className="bulk-pick-all">
+        <input type="checkbox" checked={all} disabled={!shown.length || busy} ref={box => { if (box) box.indeterminate = chosen > 0 && !all; }}
+          onChange={event => onPick(event.target.checked ? new Set(shown.map(p => p.id)) : new Set())} />
+        <span aria-live="polite">{chosen ? `Đã chọn ${num(chosen)} / ${num(shown.length)}` : `Chọn tất cả ${num(shown.length)}`}</span>
+      </label>
+      {chosen > 0 && <div className="bulk-actions">{children}
+        <button type="button" className="button outline small" disabled={busy} onClick={() => onPick(new Set())}>Bỏ chọn</button></div>}
+    </div>
+  );
+}
+
+/** "Đang bán" / "Ngừng bán" right in the row (plan 2026-12-09-admin-reference-ui): choosing the other one asks first. */
+function SaleSelect({ item, onSale, busy, onChange }: { item: { id: number; name: string }; onSale: boolean; busy: boolean; onChange: () => void }) {
+  return (
+    // The order list's status cell: green dot for on sale, slate for taken off sale (the owner's six status colours).
+    <span className="order-status-cell sale-status" data-tone={onSale ? 'done' : undefined}>
+      <select value={onSale ? 'on' : 'off'} disabled={busy} aria-label={`Trạng thái bán của ${item.name}`}
+        data-product-sale={item.id} onChange={event => { if ((event.target.value === 'on') !== onSale) onChange(); }}>
+        <option value="on">Đang bán</option>
+        <option value="off">Ngừng bán</option>
+      </select>
+    </span>
+  );
+}
 
 export function ProductsSection() {
-  const { user, showModal, closeModal, toast, go } = useApp();
+  const { user, showModal, go } = useApp();
   const tab = useFilterTab('tat-ca');
   const [filters, setFilters] = useState<ProductFilters>(NO_FILTERS);
-  const [query, setQuery] = useState('');
-  const [filtersOpen, setFiltersOpen] = useState(false);   // phones only: the seven selects fold away
-  const { data: all, error, reload } = useSection('san-pham', () => api<(ArchivedProduct & { clip_text?: string; embedding?: 'ok' | 'stale' | 'missing'; last_receipt?: { received_at: string; by: string } | null })[]>('/admin/products'));
+  const [price, setPrice] = useState<PriceRange>(NO_PRICE);
+  const [picked, setPicked] = useState<Picked>(() => new Set());
+  const [query, setQuery] = useUrlQuery();   // the header search's "Xem tất cả" opens the list already filtered
+  const [filtersOpen, setFiltersOpen] = useState(false);   // phones only: the filters fold away
+  const { low_stock_product: lowLimit } = useThresholds();
+  const { data: all, error, reload } = useSection('san-pham', () => api<ListedProduct[]>('/admin/products'));
   const { data: archived, reload: reloadArchived } = useAsync(() => api<ArchivedProduct[]>('/admin/products?archived=1'), []);
   const reloadBoth = () => { reload(); reloadArchived(); };
   const { purge } = useProductActions(reloadBoth);
+  const sale = useBulkSale(() => { setPicked(new Set()); reloadBoth(); });
   if (error) return <ErrorState error={error} onRetry={reload} />;
   if (!all) return <SectionLoading />;
-  const low = all.filter(p => p.stock <= LOW_STOCK);
+  const low = all.filter(p => p.stock <= lowLimit);
   const sizeOut = all.filter(hasSizeOut);
   const stale = all.filter(p => p.embedding && p.embedding !== 'ok');
   const tabbed = tab === 'sap-het' ? low : tab === 'het-size' ? sizeOut : tab === 'clip' ? stale : all;
+  const [priceFrom, priceTo] = [bound(price.min), bound(price.max)];
   const products = tabbed.filter(p => (!filters.category || p.category === filters.category) && (!filters.season || p.season === filters.season)
     && (!filters.style || p.style === filters.style) && (!filters.color || p.color === filters.color) && (!filters.gender || p.gender === filters.gender)
     && (!filters.brand || p.brand === filters.brand) && (!filters.clip || (p.embedding || 'missing') === filters.clip)
-    && (!query.trim() || plain(`${p.name} ${p.category} ${seasonLabel(p.season)} ${p.brand}`).includes(plain(query.trim()))));
-  const filtered = Object.values(filters).some(Boolean) || !!query.trim();
+    && (priceFrom === null || p.price >= priceFrom) && (priceTo === null || p.price <= priceTo)
+    && (!query.trim() || plain(`${p.name} ${p.category} ${seasonLabel(p.season)} ${p.brand} ${productSku(p.id)}`).includes(plain(query.trim()))));
+  const filterCount = Object.values(filters).filter(Boolean).length + (priceFrom !== null || priceTo !== null ? 1 : 0);
+  const filtered = filterCount > 0 || !!query.trim();
   const choose = (key: keyof ProductFilters) => (event: { target: { value: string } }) => setFilters(current => ({ ...current, [key]: event.target.value }));
   const filterSelect = (key: keyof ProductFilters, label: string, options: [string, string][]) => (
     <label className={`admin-filter${filters[key] ? ' is-set' : ''}`}><span>{label}</span>
       <select value={filters[key]} onChange={choose(key)} data-admin-filter={key}><option value="">Tất cả</option>{options.map(([value, text]) => <option key={value} value={value}>{text}</option>)}</select>
     </label>
   );
+  const priceBox = (key: keyof PriceRange, label: string) => (
+    <input type="number" min={0} step={10000} inputMode="numeric" placeholder={label} aria-label={`Giá bán ${label.toLowerCase()} (đồng)`} value={price[key]}
+      data-admin-price={key} onChange={event => setPrice(current => ({ ...current, [key]: event.target.value }))} />
+  );
   // Quick edit in a drawer from the right (owner, 02/12/2026: "chỉnh sửa nhanh"): the same form, the list stays behind it.
   // Add and edit open a page of their own (owner, 02/12/2026: "chỉnh thành 1 trang mới").
-  const edit = (p: (typeof products)[number] | null) => go(p ? `/quan-tri/san-pham/${p.id}/sua` : '/quan-tri/san-pham/moi');
-  const receive = (p: (typeof products)[number]) => showModal(<ReceiptForm product={p} onSaved={reload} />, true);
-  const archive = (id: number) => showModal(
-    <>
-      <h2>Ngừng bán thiết kế này?</h2>
-      <p className="modal-note" style={{ marginBottom: 25 }}>Thiết kế sẽ được lưu trữ để giữ nguyên lịch sử đơn hàng.</p>
-      <button className="button primary" data-confirm-archive={id} onClick={async event => {
-        // Locked while the request runs (no second request from a double click); unlocked again only if it failed.
-        const button = event.currentTarget; button.disabled = true; button.setAttribute('aria-busy', 'true');
-        try { await api('/admin/products/' + id, { method: 'DELETE' }); closeModal(); toast('Đã ngừng bán thiết kế. Xem lại ở mục “Đã ngừng bán”.'); reloadBoth(); }
-        catch (err) { button.disabled = false; button.removeAttribute('aria-busy'); toast(`Chưa ngừng bán được: ${errorMessage(err)}`, true); }
-      }}>Xác nhận ngừng bán</button>
-    </>, true);
+  const edit = (p: ListedProduct | null) => go(p ? `/quan-tri/san-pham/${p.id}/sua` : '/quan-tri/san-pham/moi');
+  const receive = (p: ListedProduct) => showModal(<ReceiptForm product={p} onSaved={reload} />, true);
+  const excel = { ...filters, q: query.trim().slice(0, 200), low: lowLimit, price_min: priceFrom ?? '', price_max: priceTo ?? '' };
   return (
     <>
-      <AdminHead title="Sản phẩm" detail={`${all.length} sản phẩm`} excel={tab === 'phieu-nhap' ? false : { ...filters, q: query.trim().slice(0, 200), low: LOW_STOCK }} action={
+      <AdminHead title="Sản phẩm" detail={`${all.length} sản phẩm`} excel={tab === 'phieu-nhap' ? false : excel} action={
         <div className="admin-head-actions">
           {tab === 'tat-ca' && !filtered && canDownload(user, 'products') &&
             <a className="button outline small" href="/api/admin/export/products" title="Gồm cả sản phẩm đã ngừng bán" download>Tải CSV</a>}
@@ -462,20 +558,21 @@ export function ProductsSection() {
           </button>
           <button className="button primary small" data-action="admin-add-product" onClick={() => edit(null)}><Icon name="plus" /> Thêm sản phẩm</button>
         </div>} />
-      <FilterTabs label="Lọc sản phẩm" current={tab} tabs={[{ key: 'tat-ca', label: 'Tất cả', count: all.length }, { key: 'sap-het', label: `Sắp hết hàng (≤ ${LOW_STOCK})`, count: low.length, urgent: true },
+      {/* Two limits with two names (Q1, 09/12/2026): "Tổng tồn thấp" counts all sizes of a design here; Kho counts each size. */}
+      <FilterTabs label="Lọc sản phẩm" current={tab} tabs={[{ key: 'tat-ca', label: 'Tất cả', count: all.length }, { key: 'sap-het', label: `Tổng tồn thấp (≤ ${lowLimit})`, count: low.length, urgent: true },
         { key: 'het-size', label: 'Có size hết hàng', count: sizeOut.length, urgent: true },
         { key: 'clip', label: 'Cần cập nhật CLIP', count: stale.length, urgent: true }, { key: 'ngung-ban', label: 'Đã ngừng bán', count: archived?.length ?? 0 }, { key: 'phieu-nhap', label: 'Phiếu nhập' }]} />
       {tab === 'phieu-nhap' ? <ReceiptsList /> : tab === 'ngung-ban' ? (archived ? <ArchivedProducts items={archived} onChanged={reloadBoth} /> : <SectionLoading />) : <>
       {/* One panel (owner, 25/11/2026: "có lớn quá không… số lượng sản phẩm hiện 2 chỗ"): the search and one count on top,
-          the seven filters on one row below; the table below no longer has its own search box or count. */}
+          the filters on one row below; the table below no longer has its own search box or count. */}
       <div className="admin-filters" role="search" aria-label="Tìm và lọc sản phẩm">
         <div className="admin-filters-top">
           <input className="admin-table-search" type="search" value={query} placeholder="Tìm tên, danh mục, mùa, thương hiệu" aria-label="Tìm sản phẩm" onChange={event => setQuery(event.target.value)} />
           <button type="button" className="admin-filters-toggle" aria-expanded={filtersOpen} aria-controls="admin-filters-row" onClick={() => setFiltersOpen(open => !open)}>
-            <Icon name="filter" /> Bộ lọc{Object.values(filters).filter(Boolean).length ? ` (${Object.values(filters).filter(Boolean).length})` : ''}
+            <Icon name="filter" /> Bộ lọc{filterCount ? ` (${filterCount})` : ''}
           </button>
           <p className="admin-filters-count" aria-live="polite"><b>{products.length}</b> / {tabbed.length} sản phẩm
-            {filtered && <IconAction kind="clear" label="Xóa bộ lọc" data-admin-filter-clear onClick={() => { setFilters(NO_FILTERS); setQuery(''); }} />}</p>
+            {filtered && <IconAction kind="clear" label="Xóa bộ lọc" data-admin-filter-clear onClick={() => { setFilters(NO_FILTERS); setPrice(NO_PRICE); setQuery(''); }} />}</p>
         </div>
         <div className={`admin-filters-row${filtersOpen ? ' is-open' : ''}`} id="admin-filters-row">
         {filterSelect('category', 'Danh mục', valuesOf(all.map(p => p.category)).map(v => [v, v]))}
@@ -485,20 +582,34 @@ export function ProductsSection() {
         {filterSelect('gender', 'Loại', valuesOf(all.map(p => p.gender), GENDERS).map(v => [v, genderLabel(v)]))}
         {filterSelect('brand', 'Thương hiệu', valuesOf(all.map(p => p.brand)).map(v => [v, v]))}
         {filterSelect('clip', 'CLIP', CLIP_STATES)}
+        <div className={`admin-filter admin-price-filter${priceFrom !== null || priceTo !== null ? ' is-set' : ''}`} role="group" aria-label="Khoảng giá bán">
+          <span>Khoảng giá (đ)</span>
+          <div className="admin-price-inputs">{priceBox('min', 'Từ')}<span aria-hidden="true">–</span>{priceBox('max', 'Đến')}</div>
+        </div>
         </div>
       </div>
-      <Table cards key={tab + JSON.stringify(filters) + query} empty={filtered ? 'Không có sản phẩm nào khớp bộ lọc. Bấm nút xóa bộ lọc (phễu gạch chéo) cạnh số sản phẩm để xem lại tất cả.' : undefined} headers={['Sản phẩm', 'Trạng thái', 'Giá bán', 'Tồn kho', 'Biến thể', 'Nhập gần nhất', 'CLIP', 'Thao tác']} rows={products.map(p => [
-        // Category and season read as the product's second line (unslop, 02/12/2026), not as two narrow columns that wrapped.
-        sortCell(p.name, <ProductCell thumbnail={p.thumbnail} name={p.name} meta={[p.category, p.season].filter(Boolean).join(' · ')} />),
-        saleStatus(p), sortCell(p.price, money(p.price)), sortCell(p.stock, stockCell(p.stock)), sizesCell(p.variants),
+      <BulkBar shown={products} picked={picked} onPick={setPicked} busy={sale.busy}>
+        <button type="button" className="button primary small" data-bulk-stop disabled={sale.busy} aria-busy={sale.busy || undefined}
+          onClick={() => void sale.run(products.filter(p => picked.has(p.id)), true)}>Ngừng bán</button>
+      </BulkBar>
+      {/* A head never breaks onto two lines (owner, 09/12/2026), so the 30 days are said once here, not in two long heads. */}
+      <p className="form-hint product-table-note">Cột Đã bán và Lượt xem tính trong 30 ngày gần nhất: đã bán gồm đơn không bị hủy, lượt xem không tính tài khoản quản trị.</p>
+      <div className="product-table">
+      <Table cards key={tab + JSON.stringify(filters) + JSON.stringify(price) + query} empty={filtered ? 'Không có sản phẩm nào khớp bộ lọc. Bấm nút xóa bộ lọc (phễu gạch chéo) cạnh số sản phẩm để xem lại tất cả.' : undefined}
+        headers={['Sản phẩm', 'Trạng thái', 'Giá bán', 'Tồn kho', 'Đã bán', 'Lượt xem', 'Nhập gần nhất', 'CLIP', 'Thao tác']} rows={products.map(p => [
+        // The SKU on the product's second line (plan 2026-12-09-admin-reference-ui, FR2), then category and season.
+        sortCell(p.name, <div className="product-pick"><PickBox item={p} picked={picked} onPick={setPicked} />
+          <ProductCell thumbnail={p.thumbnail} name={p.name} meta={metaLine([productSku(p.id), p.category, p.season])} /></div>),
+        <SaleSelect item={p} onSale busy={sale.busy} onChange={() => void sale.run([p], true)} />,
+        sortCell(p.price, money(p.price)), stockSizesCell(p.stock, p.variants, lowLimit), thirtyDays(p.sold_30d), thirtyDays(p.views_30d),
         sortDateCell(p.last_receipt?.received_at, p.last_receipt ? <span className="last-receipt">{formatDate(p.last_receipt.received_at)}<small>{p.last_receipt.by}</small></span> : '—'),
         sortCell(embeddingLabel(p.embedding), <span className={`status-pill ${p.embedding === 'ok' ? 'completed' : p.embedding === 'stale' ? 'warning' : ''}`.trim()}>{embeddingLabel(p.embedding)}</span>),
         <><IconAction kind="receive" label="Nhập hàng" data-receive-product={p.id} disabled={!p.variants.length} reason={p.variants.length ? undefined : 'chưa có size nào'} onClick={() => receive(p)} />
           <IconAction kind="edit" label="Chỉnh sửa" data-edit-product={p.id} onClick={() => edit(p)} />
-          <IconAction kind="archive" label="Ngừng bán" data-archive-product={p.id} onClick={() => archive(p.id)} />
           {(() => { const used = p.usage ? usageText(p.usage) : ''; return (
             <IconAction kind="delete" label="Xóa vĩnh viễn" data-purge-product={p.id} disabled={!!used} reason={used ? `không xóa được vì đã có ${used} — dùng Ngừng bán` : undefined} onClick={() => purge(p)} />); })()}</>,
       ])} />
+      </div>
       </>}
     </>
   );
@@ -555,14 +666,6 @@ function TaxonomyForm({ kind, item, list, onSaved }: { kind: string; item: Named
   );
 }
 
-/** On sale, running low (at most 5 left, the dashboard's limit), sold out, or with some sizes sold out. */
-function saleStatus(p: Product) {
-  const [label, tone] = !p.stock ? ['Hết hàng', 'failed']
-    : p.stock <= LOW_STOCK ? ['Sắp hết', 'warning']
-    : hasSizeOut(p) ? ['Thiếu size', 'warning']
-    : ['Đang bán', 'completed'];
-  return sortCell(label, <span className={`status-pill ${tone}`}>{label}</span>);
-}
 const embeddingLabel = (state?: string) => state === 'ok' ? 'Hợp lệ' : state === 'stale' ? 'Đã cũ' : 'Chưa tạo';
 
 const GROUP_NAMES: Record<string, string> = { top: 'Áo', outer: 'Áo khoác', bottom: 'Quần', skirt: 'Chân váy', dress: 'Đầm & váy', set: 'Set đồ', shoes: 'Giày', accessory: 'Túi & phụ kiện', other: 'Khác' };

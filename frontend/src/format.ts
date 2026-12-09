@@ -16,6 +16,8 @@ export const decimal = (value: number, digits?: number) => (digits === undefined
 export const formatDay = (iso: string) => iso.split('-').reverse().join('/');
 
 export const orderCode = (id: number) => 'HYMA' + String(id).padStart(5, '0');
+/** A design's SKU, as on its product page and in the admin header search: HYMA-00012 for product 12. */
+export const productSku = (id: number) => 'HYMA-' + String(id).padStart(5, '0');
 /** How an order is paid, in the words of the orders page and the order confirmation. */
 export const PAYMENT_LABEL: Record<string, string> = { cod: 'Thanh toán khi nhận hàng', vietqr: 'Chuyển khoản VietQR', payos: 'payOS' };
 

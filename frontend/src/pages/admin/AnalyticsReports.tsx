@@ -1,12 +1,14 @@
 import { useState } from 'react';
 import { api } from '../../api';
-import { ErrorState, SectionLoading } from '../../components/common';
+import { A, ErrorState, SectionLoading } from '../../components/common';
 import { useApp } from '../../context';
-import { formatDay, localDay, money, num, percent } from '../../format';
+import { decimal, formatDate, formatDay, localDay, money, num, orderCode, percent } from '../../format';
 import { useAsync } from '../../hooks/useAsync';
 import type { AdminCampaign, Analytics, EvalResult, ModelRun, OnlineMetrics, Order, Overview, Product, ReturnRequest } from '../../types';
 import { BarChart, ChartView, ColumnChart, holds, methodLabels, ReportButton, reportUrl, sortCell, sortDateCell, StatTiles, Table } from './adminUi';
 import type { SalesStats } from './Statistics';
+import { MonthlyRevenue, STATUS_PILL } from './adminCharts';
+import { orderStatusLabel } from '../../orderStatuses';
 
 const STAGES = [
   ['session', 'Truy cập website'],
@@ -16,18 +18,18 @@ const STAGES = [
   ['purchase', 'Mua hàng'],
 ] as const;
 
-function PurchaseJourney({ days }: { days: number }) {
+type Loaded<T> = { data?: T; error?: Error; reload: () => void };
+
+/** `board`: GET /admin/analytics for the same days, loaded once by RevenueAnalytics for this and the blocks below it. */
+function PurchaseJourney({ days, board }: { days: number; board: Loaded<Analytics> }) {
   const { user } = useApp();
   const canCompare = holds(user, 'tong-quan') && [7, 30, 90].includes(days);
-  const { data, error, reload } = useAsync(async () => {
-    const [analytics, overview] = await Promise.all([
-      api<Analytics>(`/admin/analytics?days=${days}`), canCompare ? api<Overview>(`/admin/overview?days=${days}`) : Promise.resolve(null),
-    ]);
-    return { analytics, overview };
-  }, [days, canCompare]);
+  const compare = useAsync(() => canCompare ? api<Overview>(`/admin/overview?days=${days}`) : Promise.resolve(null), [days, canCompare]);
+  const error = board.error ?? compare.error;
+  const data = board.data && compare.data !== undefined ? { analytics: board.data, overview: compare.data } : null;
   return <section className="admin-panel analytics-section" aria-labelledby="analytics-journey">
     <h2 id="analytics-journey">Phễu chuyển đổi mua hàng</h2>
-    {error ? <ErrorState error={error} onRetry={reload} /> : !data || data.analytics.days !== days ? <SectionLoading /> : (() => {
+    {error ? <ErrorState error={error} onRetry={() => { board.reload(); compare.reload(); }} /> : !data || data.analytics.days !== days ? <SectionLoading /> : (() => {
       const counts = new Map(data.analytics.funnel.map(stage => [stage.stage, stage.users]));
       const max = Math.max(counts.get('view') ?? 0, counts.get('cart') ?? 0, counts.get('purchase') ?? 0, 1);
       const conversion = data.overview?.kpis.conversion.value;
@@ -64,6 +66,8 @@ type RefundRecord = { order_id: number; amount: number };
 
 export function RevenueAnalytics({ stats }: { stats: SalesStats }) {
   const { start, end } = stats;
+  const days = Math.min(stats.days, 365);
+  const board = useAsync(() => api<Analytics>(`/admin/analytics?days=${days}`), [days]);
   const { data, error, reload } = useAsync(async () => {
     const [orders, reconciliation] = await Promise.all([
       api<Order[]>('/admin/orders'), api<{ refunds: RefundRecord[] }>(`/admin/reconciliation?start=${start}&end=${end}`),
@@ -96,7 +100,52 @@ export function RevenueAnalytics({ stats }: { stats: SalesStats }) {
           data.series.length ? <ColumnChart label="Doanh thu thuần theo ngày" items={data.series} format={money} /> :
           <p className="form-hint">Không có đơn phù hợp trong kỳ.</p>}
       </section>
-      <PurchaseJourney days={Math.min(stats.days, 365)} />
+      <PurchaseJourney days={days} board={board} />
+    </div>
+    {board.error ? null : !board.data || board.data.days !== days ? <SectionLoading /> : <RevenueBoard days={days} board={board.data} />}
+  </>;
+}
+
+/** Thống kê › Doanh thu (plan 2026-12-09-admin-reference-ui, G2): the five customers who spent most and the five latest
+ *  orders, the shop in three figures, and six months of revenue against the monthly target set in Cài đặt. */
+function RevenueBoard({ days, board }: { days: number; board: Analytics }) {
+  if (!board.top_customers || !board.recent_orders || !board.store_summary || !board.monthly_revenue)
+    return <p className="form-hint" data-revenue-board="old-server">Máy chủ đang chạy bản cũ chưa có Top khách hàng, đơn gần đây và mục tiêu doanh thu. Hãy khởi động lại máy chủ rồi tải lại trang.</p>;
+  const summary = board.store_summary;
+  const target = board.revenue_target ?? null;
+  return <>
+    <div className="analytics-grid revenue-board" data-revenue-board>
+      <section className="admin-panel analytics-section" aria-labelledby="revenue-top-customers">
+        <h2 id="revenue-top-customers">Top 5 khách theo doanh thu</h2>
+        <p className="form-hint">Đơn không bị hủy trong {num(days)} ngày gần nhất; không tính tài khoản quản trị.</p>
+        <Table headers={['Khách hàng', 'Đơn', 'Doanh thu']} empty="Chưa có khách mua trong kỳ." rows={board.top_customers.map(c => [
+          sortCell(c.name, <span className="customer-cell"><span>{c.name}</span><small>{c.email}{c.simulated ? ' · mô phỏng' : ''}</small></span>),
+          sortCell(c.orders, num(c.orders)), sortCell(c.revenue, money(c.revenue))])} />
+      </section>
+      <section className="admin-panel analytics-section" aria-labelledby="revenue-recent-orders">
+        <h2 id="revenue-recent-orders">5 đơn gần đây</h2>
+        <Table headers={['Mã đơn', 'Người nhận', 'Tổng tiền', 'Trạng thái']} empty="Chưa có đơn hàng." rows={board.recent_orders.map(o => [
+          sortCell(o.id, <span className="customer-cell"><A href="/quan-tri/don-hang">#{orderCode(o.id)}</A><small>{formatDate(o.created_at)}</small></span>),
+          sortCell(o.full_name), sortCell(o.total, money(o.total)),
+          sortCell(orderStatusLabel(o.status), <span className={`status-pill ${STATUS_PILL[o.status] ?? ''}`.trim()}>{orderStatusLabel(o.status)}</span>)])} />
+      </section>
+    </div>
+    <div className="analytics-grid revenue-board">
+      <section className="admin-panel analytics-section" aria-labelledby="revenue-store-summary">
+        <h2 id="revenue-store-summary">Tóm tắt cửa hàng</h2>
+        <dl className="store-summary">
+          <div><dt>Sản phẩm đang bán</dt><dd>{num(summary.products_on_sale)}</dd></div>
+          <div><dt>Điểm đánh giá trung bình</dt><dd>{summary.average_rating === null ? '—' : `${decimal(summary.average_rating)} / 5`}<small>{num(summary.reviews)} đánh giá đã đăng</small></dd></div>
+          <div><dt>Tỷ lệ khách quay lại</dt><dd>{summary.returning_rate === null ? '—' : percent(summary.returning_rate, 1)}<small>{num(summary.returning)} / {num(summary.buyers)} khách có từ 2 đơn</small></dd></div>
+        </dl>
+        <p className="form-hint">Tính trên toàn bộ dữ liệu hiện có, gồm khách và đánh giá mô phỏng; không tính tài khoản quản trị.</p>
+      </section>
+      <section className="admin-panel analytics-section" aria-labelledby="revenue-target">
+        <h2 id="revenue-target">Doanh thu tháng so với mục tiêu</h2>
+        <MonthlyRevenue data={board.monthly_revenue} target={target} />
+        <p className="form-hint">{target ? `Mục tiêu ${money(target)} mỗi tháng. ` : 'Chưa đặt mục tiêu doanh thu nên chưa có đường mục tiêu. '}
+          Đổi ở <A href="/quan-tri/cai-dat#nguong">Cài đặt › Ngưỡng & mục tiêu</A>. Doanh thu gồm phí giao hàng, không tính đơn bị hủy.</p>
+      </section>
     </div>
   </>;
 }

@@ -14,7 +14,7 @@ vi.mock('../context', async () => {
 const reviewPath = '/quan-tri/danh-gia-khach';
 
 beforeEach(() => {
-  vi.stubGlobal('matchMedia', () => ({ matches: true }));
+  vi.stubGlobal('matchMedia', () => ({ matches: true, addEventListener: vi.fn(), removeEventListener: vi.fn() }));
   vi.mocked(api).mockImplementation(async path => {
     if (path === '/admin/review-moderation') return { on: false };
     if (path === '/admin/orders/pending-count') return { count: 0 };

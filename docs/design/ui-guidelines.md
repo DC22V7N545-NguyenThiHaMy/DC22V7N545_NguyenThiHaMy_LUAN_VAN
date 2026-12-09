@@ -45,6 +45,7 @@ Token bổ sung cho chế độ tối và chữ trên nền màu: `--hyma-primar
 
 **Trang quản trị** (`app/static/css/admin.css`, chỉ áp cho `body.route-admin`): cỡ chữ 28 / 16 / 14 / 13 / 12 px, ô nhập và nút cao 40 px (34 px trong bảng), khoảng cách 20 px, số canh phải bằng chữ số đều. Không có thanh thông báo và chân trang của shop. Menu chia nhóm Bán hàng, Khách hàng, Gợi ý AI, Hệ thống. **Từ 02/12/2026 trang quản trị theo hướng Modern SaaS Dashboard, tách khỏi phong cách biên tập của cửa hàng** (lớp cuối của `app/static/css/editorial.css`, mục "Admin as a modern SaaS dashboard"):
   - **màu theo bản quản trị gốc** (ảnh 02/12/2026 lúc 09:59): header và sidebar đen `#111`, chữ trắng; mục đang xem là dòng trắng chữ đen; nền trang trắng; thẻ trắng viền xám, bo 12 px; sidebar rộng 264 px, mỗi dòng menu cao 32 px;
+  - Từ 701 px, nút mũi tên thu gọn thanh bên thành cột biểu tượng rộng 64 px để nhường chỗ cho nội dung. Bấm lại để mở rộng hoặc bấm một biểu tượng để mở nhóm tương ứng. Trình duyệt ghi nhớ lựa chọn. Đến 700 px, dùng nút Menu quản trị ở trên trang.
   - đầu bảng đen chữ trắng, dòng kẻ sọc xám `#f3f3f3`; tab lọc đang chọn là viên đen chữ trắng; nút chính đen, nút phụ viền đen; nút thao tác viền xanh két `#0b7d87`, nút xóa đỏ đặc; nhãn trạng thái theo mẫu của chủ dự án: viên nền nhạt không viền, chữ đậm trung tính, chấm màu báo trạng thái (hoàn tất / đã giao xanh ô liu `#7cb83a`, đang giao xanh lá `#3fa45b`, chờ / cảnh báo / đang chạy vàng `#f5b301`, lỗi / đã hủy đỏ `#ef4444`, còn lại xám); ô chọn trạng thái đơn hàng cũng nằm trong viên đó. Giao diện tối: header và sidebar `#050505`, đầu bảng `#2a2a2d`;
   - chanh `#c6f432` của thương hiệu (trước đây là `#b8f23a`) dùng cho điểm nhấn dữ liệu: ngày doanh thu cao nhất, dòng đứng đầu bảng xếp hạng, số việc cần xử lý, số đếm trên tab gấp, số thông báo trên header. Lớp cuối của `editorial.css`, mục "the original colours with the new lime". Hình khối, chữ và bố cục vẫn theo lượt SaaS và unslop;
   - số đếm trên tab là nhãn mono nhỏ có viền mảnh; nhãn trạng thái có chấm tròn cùng màu chữ;
@@ -952,6 +953,7 @@ Danh sách 10 điểm chủ dự án duyệt sau buổi đánh giá màu. CSS �
    - Cùng ngày: "Mua trọn bộ phối" bớt khoảng trắng phía trên (khoảng đệm còn clamp(12px, 1,4vw, 24px)) và sân khấu trên máy tính cao thêm khoảng 56px; "Góc phong cách" lớn hơn: 3 cột từ 701px trở lên (trước là 6 cột trên máy tính), cột giữa vẫn thấp hơn, nhãn và chú thích to theo; điện thoại giữ 2 cột.
    - “Gợi ý phối đồ” dùng kiểu chữ chung của các tiêu đề khối. Tiêu đề nằm trong sân khấu và giữ màu mực trên nền sáng của sân khấu ở cả hai giao diện. Ghi chú và liên kết “Xem tất cả bộ phối” nằm dưới sân khấu.
    - Dải cam kết trên chân trang: 4 ô (giao hàng miễn phí từ 999.000đ, ghi "mô phỏng"; đổi trả 30 ngày; COD, VietQR, payOS; bảng size), mỗi ô mở trang chính sách, rê chuột nền chanh. Không làm khối ảnh khách hàng vì shop không có ảnh khách thật.
+   - Từ 09/12/2026 dải cam kết theo mẫu của chủ dự án: 4 mục, mỗi mục là một cột căn giữa (biểu tượng trong nền tròn, tên cam kết in đậm, một dòng phụ màu xám): Giao hàng toàn quốc (nhanh chóng, tiện lợi), Đổi trả 30 ngày (an tâm mua sắm), Bảo hành từ 30 ngày (đối với lỗi sản xuất), Hỗ trợ khách hàng (tư vấn tận tâm). Ba mục đầu mở đúng phần trên trang Giao hàng & đổi trả (`#giao-nhan`, `#doi-tra`, `#bao-hanh`), mục cuối mở trang Liên hệ. Số ngày theo chính sách đang áp dụng (đổi trả 30 ngày; bảo hành 30 ngày quần áo, 90 giày và thắt lưng, 180 túi), không theo con số 7 ngày trong ảnh mẫu.
    - Ngày 03/12/2026 khối này được đặt trong tab bìa hồ sơ và khung trắng, xem mục "Khối Hàng mới về / Bán chạy nhất dạng bìa hồ sơ" bên dưới.
 
 10. **Một nền ảnh cho thẻ sản phẩm:** ảnh đặt trên nền `--hy-paper` (xám nhạt), hòa trộn kiểu multiply, nên ảnh tách nền trắng và ảnh chụp studio cùng một nền giấy. Chỉ áp dụng cho giao diện sáng; giao diện tối giữ ảnh gốc.
@@ -1021,7 +1023,7 @@ Chi tiết: [.claude/plans/2026-12-02-admin-redesign.md](../../.claude/plans/202
   - `Tabs`: tab ARIA, phím mũi tên / Home / End, nhớ tab bằng `#id`;
   - `FilterTabs` xếp nhãn và số lượng trên một hàng. Khi thiếu chỗ, thanh cuộn ngang để hiện bộ lọc đang chọn trong `?loc=`.
   - `Fold`: khối mở rộng có dòng tóm tắt;
-  - `StatTiles`: thẻ KPI.
+  - `StatTiles`: thẻ KPI. Con số trong ô (cả `.metric-card`) co theo bề rộng ô: 12% bề rộng, từ 15px đến 28px. Nhờ vậy số tiền 14 ký tự như 1.479.549.000₫ vừa một dòng trong ô nửa hàng trên điện thoại từ 360px và trong cột hẹp trên laptop; số dài hơn xuống dòng trong ô, không tràn ra ngoài. Trên điện thoại (≤ 600px), mỗi hàng hai ô, đệm 14px. Ô lẻ cuối chiếm cả hàng, nhưng số cùng cỡ với các ô bên cạnh (09/12/2026).
 - **Bảng quản trị:** đầu bảng nền nhạt (`--adm-zebra`), chữ mực, kẻ `--adm-line`. Bảng ở cửa hàng giữ đầu đen.
 - **Drawer:** bọc nội dung `showModal` trong `.admin-drawer` để mở từ bên phải (đang dùng cho chi tiết đơn hàng và form sản phẩm).
 - **Chi tiết đơn hàng quản trị** mở từ nút xem trên danh sách. Trạng thái đơn nằm ở Tổng quan, trạng thái thanh toán nằm ở Thanh toán, từng yêu cầu và trạng thái tương ứng nằm ở Đổi trả & hoàn tiền. Lịch sử ghi loại sự kiện ở mỗi mốc. Thao tác đổi trạng thái đơn và xác nhận tiền cập nhật cả drawer lẫn danh sách. “In đơn” chỉ in phiếu của đơn đang mở.
@@ -1051,6 +1053,42 @@ Khung kính mờ (06/12/2026, theo ảnh mẫu chủ dự án gửi; khối "Ass
 - **Đang trả lời:** ba chấm nhấp nháy (`role="status"`, chữ "Trợ lý đang trả lời…" cho trình đọc màn hình); tắt chuyển động khi `prefers-reduced-motion`.
 - **Ô nhập:** viên trắng cao 56px, chữ gợi ý "Hỏi bất kỳ điều gì…", tự cao đến 4 dòng; Enter gửi, Shift+Enter xuống dòng, không gửi khi bộ gõ tiếng Việt đang ghép chữ (`isComposing`). Nút gửi màu chanh khi có chữ. Gần giới hạn 500 ký tự thì hiện bộ đếm ở dòng ghi chú. Ô này được loại khỏi luật tô xám ô nhập chung (nó đã nằm trong khung riêng).
 - **Điện thoại:** khung phủ toàn màn hình, chừa vùng an toàn (`env(safe-area-inset-*)`), không có nút phóng to.
+
+### Bảng màu trạng thái quản trị (09/12/2026)
+
+Chủ dự án chọn bảng 6 màu cho mọi nhãn trạng thái trong trang quản trị (khối "Status colours of 09/12/2026" trong `editorial.css`); thay cho tông của mục 03/12 bên dưới:
+
+| Màu | Mã | Ý nghĩa | Lớp `.status-pill` / `data-tone` đơn |
+| --- | --- | --- | --- |
+| Xanh lá | `#16A34A` | Thành công, hoàn thành, đang hoạt động | `completed` / `done` |
+| Xanh dương | `#2563EB` | Đang xử lý, đang vận chuyển, thông tin | `moving`, `running`, `info` / `moving` |
+| Vàng | `#D97706` | Chờ xử lý, sắp hết hàng, cần chú ý | `warning` / `due` |
+| Đỏ | `#DC2626` | Đã hủy, thất bại, hết hàng, lỗi, tài khoản bị khóa | `failed` / `off` |
+| Tím | `#7C3AED` | Chờ xác nhận, trạng thái đặc biệt (VIP, chờ xét duyệt, chuyển khoản chờ xác nhận) | `special` / `special` |
+| Xám | `#64748B` | Không hoạt động, đã ẩn, tạm ngưng, bản nháp, nhãn "Mô phỏng" | không lớp |
+
+- Đơn hàng: Chờ xác nhận tím; Đã xác nhận, Đang chuẩn bị, Đang giao xanh dương; Đã giao xanh lá; Giao thất bại, Đã hủy đỏ. Đổi trả: Chờ duyệt vàng, Đã duyệt và Đã nhận hàng trả xanh dương.
+- Chấm tròn là đúng mã màu. Nền là 13% màu đó trên trắng; chữ cùng tông nhưng đậm hơn cho đủ ít nhất 5:1 trên nền (xanh lá và vàng nguyên mã chỉ khoảng 3:1, không đạt AA cho chữ). Giao diện tối dùng nền đặc cùng tông, chữ sáng hơn, ít nhất 5:1.
+- Rê chuột trong danh sách chọn trạng thái đơn: sáng thêm 6% màu chấm (thấp nhất 4,6:1), tối làm nền tối thêm 30% (thấp nhất 5,8:1), giữ viền 2px.
+- Nhãn đơn đã kết thúc (Đã giao, Đã hủy) không có danh sách chọn: chữ mang màu trạng thái, cỡ 12px như ô chọn.
+- Biểu đồ tròn "Trạng thái đơn hàng" (Tổng quan) dùng cùng bảng màu: Hoàn thành xanh lá, Đang giao xanh dương, Đang xử lý xanh dương nhạt `#93C5FD`, Chờ xác nhận tím, Đã hủy đỏ, Giao hàng thất bại đỏ sẫm `#991B1B` (giao diện tối: đỏ nhạt `#FCA5A5`), Khác xám. Hai cặp cùng màu dùng sắc đậm/nhạt để phân biệt; chú thích và bảng số liệu của biểu đồ vẫn ghi tên từng nhóm.
+
+### Quản trị theo file 5 nhóm chức năng (09/12/2026)
+
+Theo [plan 2026-12-09-admin-reference-ui](../../.claude/plans/2026-12-09-admin-reference-ui.md). Ảnh mẫu của chủ dự án chỉ là hướng bố cục; màu vẫn là màu quản trị HỲ.MA, trừ nhãn trạng thái (bảng 6 màu ở trên). CSS nằm ở khối "Admin after the owner's five-group brief" cuối `editorial.css`.
+
+- **Hai ngưỡng, hai tên**: "Tổng tồn thấp (≤ n)" là cả thiết kế còn tối đa n chiếc (Sản phẩm, Tổng quan, Thống kê); "Size sắp hết (còn 1–n)" là một size còn 1 đến n chiếc (Kho, Biến thể, chuông). Không dùng lại tên chung "Sắp hết hàng". n lấy từ Cài đặt › Ngưỡng & mục tiêu (`useThresholds()` trong `pages/admin/hooks.ts`, mặc định 5 và 2).
+- **Bảng sản phẩm** vừa màn 1440 px có thanh bên (đo 09/12/2026: khung 1110 px, nội dung 1110 px), tiêu đề vẫn không xuống dòng:
+  - 10 cột: STT, Sản phẩm, Trạng thái, Giá bán, Tồn kho, Đã bán, Lượt xem, Nhập gần nhất, CLIP, Thao tác. Ô trong bảng này đệm ngang 8 px, nút thao tác 30 px.
+  - "30 ngày" ghi một lần ở dòng chú thích ngay trên bảng thay vì trong hai tiêu đề dài.
+  - Danh sách size nằm dưới số tồn, size hết hàng gạch ngang màu đỏ, thay cho cột "Biến thể" riêng, để cột tên còn khoảng 230 px.
+  - Dòng phụ dưới tên: mã `HYMA-` + 5 chữ số của id (`productSku` trong `format.ts`; `design_code` là mã nhóm màu, thường trống) · danh mục · mùa. Dòng chỉ ngắt giữa các phần, mã không bị tách ở dấu gạch.
+- **Ô Đang bán / Ngừng bán** dùng viên chọn của ô trạng thái đơn (`.order-status-cell`): chấm xanh lá là đang bán, xám là ngừng bán. Đổi có hộp xác nhận và toast.
+- **Chọn nhiều dòng**: thanh `[data-bulk-bar]` phía trên bảng có ô "Chọn tất cả n" (trạng thái lửng khi mới chọn một phần) và nút Ngừng bán / Mở bán lại. Một hộp xác nhận, các yêu cầu chạy lần lượt, một toast tổng kết "thành công x, lỗi y".
+- **Menu ⋮ của dòng** (`RowMenu` trong `adminUi.tsx`, đang dùng ở Đơn hàng): rộng 184 px, đặt cố định theo nút; gần đáy màn hình thì mở lên trên; đóng khi cuộn hoặc đổi kích thước cửa sổ. Mục nguy hiểm (Hủy đơn) chữ đỏ.
+- **Biểu đồ Kho "Nhập và bán theo tháng"**: hai cột mỗi tháng, Nhập màu xám `--adm-ctl`, Bán màu mực `--adm-ink`, chú thích bằng ô màu kèm chữ, có bảng số liệu (`ChartView`). Phiếu tồn đầu kỳ mô phỏng không tính là hàng nhập.
+- **Đường mục tiêu doanh thu** (Thống kê › Doanh thu): nét đứt xám `--adm-hint` 1,5 px, nhãn "Mục tiêu …". Trục tự nới để luôn thấy đường; chưa đặt mục tiêu thì không vẽ. Bảng số liệu có thêm cột "Đạt mục tiêu".
+- Kiểm tra 09/12/2026 trên server cô lập 8012: 64/64 mục ở sáng/tối × 1440/390 px, không lỗi JavaScript; thẻ sản phẩm ở 390 px không cuộn ngang.
 
 ### Nhãn trạng thái quản trị đậm hơn (03/12/2026)
 
@@ -1134,7 +1172,7 @@ Mã ở `frontend/src/pages/admin/Reports.tsx`; CSS là khối "Admin backlog sc
 
 - **Nhật ký hoạt động** (`/quan-tri/nhat-ky`): bảng thời điểm, khu vực (link tới trang xử lý), thay đổi, người thực hiện. Tab lọc theo khu vực chỉ hiện khu vực có dữ liệu.
 - **Giao dịch** (`/quan-tri/giao-dich`): 4 thẻ số tiền (Đã thu, Chờ thanh toán, Thu khi giao, Đơn hủy đã thu tiền) và tab cùng tên. Viên trạng thái dùng màu sẵn có: xanh = đã thu, vàng = chờ, xám = thu khi giao, đỏ = đã hủy.
-- **Biến thể sản phẩm** (`/quan-tri/bien-the`): một dòng cho mỗi size. Size còn ≤ 2 hiện viên "Còn n", size hết hiện "Hết hàng". Ngưỡng 5 của trang Sản phẩm vẫn tính cho cả thiết kế.
+- **Biến thể sản phẩm** (`/quan-tri/bien-the`): một dòng cho mỗi size. Size còn ≤ 2 hiện viên "Còn n", size hết hiện "Hết hàng". Ngưỡng 5 của trang Sản phẩm vẫn tính cho cả thiết kế. Từ 09/12/2026 hai ngưỡng này có tên riêng và chỉnh được, xem mục "Quản trị theo file 5 nhóm chức năng".
 - **Thống kê › Đơn hàng / Khách hàng** (`#don-hang`, `#khach-hang`): theo cùng khoảng ngày của trang, tính theo ngày giờ Việt Nam. Thống kê trạng thái dùng các bước của luồng đơn. Hoàn thành tương ứng với giá trị `Đã giao` trong dữ liệu. Thời gian dưới 1 giờ ghi bằng phút.
 - Tab quản trị và sidebar đổi theo cả `#` gõ tay trên thanh địa chỉ, không chỉ khi bấm link.
 ### Đợt M của backlog quản trị (05/12/2026)
@@ -1172,7 +1210,7 @@ Mã ở `frontend/src/pages/admin/StockOps.tsx` và phần đánh giá của `Op
 
 - Mở **Quản trị → Phân tích → Báo cáo và thống kê** (`/quan-tri/thong-ke`). Có mười tab theo nghiệp vụ và thanh thời gian với kỳ 7, 30, 90 ngày, tháng hiện tại hoặc khoảng ngày nhập tay theo giờ Việt Nam. Chỉ tải chi tiết khi mở tab. Các thẻ chỉ số, bảng xếp hạng và bộ lọc dùng bố cục của quản trị HỲ.MA. [Shopify Analytics](https://help.shopify.com/en/manual/reports-and-analytics/shopify-reports/overview-dashboard/using-the-overview-dashboard) · [WooCommerce Analytics](https://woocommerce.com/document/woocommerce-analytics/)
 - **Doanh thu** hiển thị tiền hàng trước voucher, giảm giá của đơn, hoàn tiền mô phỏng và doanh thu thuần. Doanh thu thuần lấy tổng tiền các đơn chưa hủy, trừ phí giao hàng và khoản đã hoàn, nhóm theo ngày đặt. **Phễu mua hàng** hiển thị tài khoản ở từng bước trong kỳ gần nhất có cùng số ngày. Truy cập website và bắt đầu thanh toán hiển thị “Chưa thu thập”. Tỷ lệ xem rồi mua lấy từ số liệu Tổng quan khi có quyền và ở mốc 7, 30 hoặc 90 ngày. [Phễu mua hàng GA4](https://support.google.com/analytics/answer/13128171?hl=en)
-- **Lợi nhuận** ghi rõ lãi gộp theo giá vốn bình quân và phạm vi các thiết kế có giá nhập. **Tồn kho** theo giá niêm yết hiện tại và mức cảnh báo. Chi phí vận hành, chi phí quảng cáo và vòng quay tồn kho hiện dấu gạch khi thiếu dữ liệu. **Sản phẩm** có xếp hạng bán chạy, bán ít trong danh sách đã bán và tỷ lệ đổi trả dựa trên món đã giao khi có quyền Bán hàng. Bảng sản phẩm và nhóm danh mục dùng tối đa 100 thiết kế theo lượng bán.
+- **Lợi nhuận** ghi rõ lãi gộp theo giá vốn bình quân và phạm vi các thiết kế có giá nhập. Biểu đồ **Lãi lỗ theo ngày** (09/12/2026) có hai ô chung trục ngày như “Tương tác theo ngày”: cột tiền hàng (xám) và giá vốn (xám đậm) ở trên, đường lãi gộp ở dưới với vạch 0. Ngày lỗ có chấm đỏ và được đếm ở chú giải. Bảng theo sản phẩm gắn nhãn “Lỗ” cho dòng lãi âm. **Tồn kho** theo giá niêm yết hiện tại và mức cảnh báo. Chi phí vận hành, chi phí quảng cáo và vòng quay tồn kho hiện dấu gạch khi thiếu dữ liệu. **Sản phẩm** có xếp hạng bán chạy, bán ít trong danh sách đã bán và tỷ lệ đổi trả dựa trên món đã giao khi có quyền Bán hàng. Bảng sản phẩm và nhóm danh mục dùng tối đa 100 thiết kế theo lượng bán.
 - **Marketing** hiển thị hiệu quả mã đi kèm email mô phỏng theo ngày gửi. **Đề xuất AI** hiển thị doanh thu theo lượt nhấp gợi ý và CTR khi có quyền AI, cạnh kết quả đánh giá mô hình gần nhất. Doanh thu từ gợi ý và CTR dùng kỳ gần nhất tính đến hiện tại.
 - **Báo cáo tùy chỉnh** lọc nhóm chỉ số và chọn cột cần xem trong kỳ đã chọn. Excel dùng dữ liệu tab hoặc tập chỉ số đã chọn. [Peel Insights Explore](https://help.peelinsights.com/docs/explore)
 

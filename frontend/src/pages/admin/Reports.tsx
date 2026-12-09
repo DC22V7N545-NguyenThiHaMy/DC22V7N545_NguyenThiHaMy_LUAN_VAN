@@ -8,7 +8,7 @@ import { ORDER_STATUSES, ORDER_TRANSITIONS, orderStatusLabel } from '../../order
 import type { AdminOrder, AdminUser, AuditEntry, Order, Product, ReturnRequest } from '../../types';
 import { AdminHead, BarChart, ColumnChart, FilterTabs, IconAction, PaymentTabs, PERMISSIONS, ProductCell, sortCell, sortDateCell, Table, useFilterTab } from './adminUi';
 import { AUDIT_AREAS } from './Dashboard';
-import { useSection } from './hooks';
+import { useSection, useThresholds } from './hooks';
 
 /* The five small screens of the admin backlog (plan 2026-12-05-admin-backlog, items 1–5), built only on data the admin
    API already returns: the audit log, the order list, the user list and the product list. No endpoint or table is new.
@@ -206,7 +206,8 @@ export function TransactionsSection() {
           const failed = payState(o) === 'failed';
           const payment = failed ? paymentExpired(o) ? 'Hết hạn thanh toán' : 'Thanh toán chưa thành công'
             : o.payment_status || (o.payment_method && o.payment_method !== 'cod' ? 'Chờ thanh toán' : PAYMENT_LABEL.cod);
-          const tone = failed ? 'failed' : payment === 'Đã thanh toán' ? 'completed' : payment === PAYMENT_LABEL.cod ? '' : 'warning';
+          const tone = failed ? 'failed' : payment === 'Đã thanh toán' ? 'completed' : payment === PAYMENT_LABEL.cod ? ''
+            : payment === 'Chờ xác nhận chuyển khoản' ? 'special' : 'warning';
           const reference = o.transaction_code || o.payment_link_code;
           return [sortCell(reference, o.transaction_code || (o.payment_link_code ? <span className="return-cell">{o.payment_link_code}<small>Mã liên kết payOS</small></span> : '—')),
             sortCell(o.id, '#' + orderCode(o.id)), sortDateCell(o.created_at, <span>{formatDate(o.created_at)}<small className="cell-sub">{formatTime(o.created_at)}</small></span>),
@@ -217,26 +218,27 @@ export function TransactionsSection() {
 }
 
 /* ---- 5. Biến thể sản phẩm ---- */
-/** A size with this many or fewer left is "Còn ít" (the product list's own limit, 5, is for all sizes together). */
-export const SIZE_LOW = 2;
 export const variantRows = (products: Product[]) => products.flatMap(p => p.variants.map(v => ({ product: p, variant: v })));
 
 export function VariantsSection() {
   const { go } = useApp();
   const tab = useFilterTab('tat-ca');
+  // A size with 1 to this many left is "Size sắp hết" (Cài đặt › Ngưỡng, 2 by default); the product list's "Tổng tồn thấp"
+  // counts all sizes together (two names for two limits, Q1 of plan 2026-12-09-admin-reference-ui).
+  const { low_stock_size: sizeLow } = useThresholds();
   const { data: products, error, reload } = useSection('bien-the', () => api<Product[]>('/admin/products'));
   if (error) return <ErrorState error={error} onRetry={reload} />;
   if (!products) return <SectionLoading />;
   const all = variantRows(products);
   const out = all.filter(r => !r.variant.stock);
-  const low = all.filter(r => r.variant.stock > 0 && r.variant.stock <= SIZE_LOW);
+  const low = all.filter(r => r.variant.stock > 0 && r.variant.stock <= sizeLow);
   const shown = tab === 'het-hang' ? out : tab === 'con-it' ? low : all;
-  const stock = (n: number) => (n > SIZE_LOW ? num(n) : <span className={`stock-pill${n ? '' : ' is-out'}`}>{n ? `Còn ${n}` : 'Hết hàng'}</span>);
+  const stock = (n: number) => (n > sizeLow ? num(n) : <span className={`stock-pill${n ? '' : ' is-out'}`}>{n ? `Còn ${n}` : 'Hết hàng'}</span>);
   return (
     <>
       <AdminHead title="Biến thể sản phẩm" />
       <FilterTabs label="Lọc biến thể" current={tab} tabs={[{ key: 'tat-ca', label: 'Tất cả', count: all.length }, { key: 'het-hang', label: 'Hết hàng', count: out.length, urgent: true },
-        { key: 'con-it', label: `Còn ít (≤ ${SIZE_LOW})`, count: low.length, urgent: true }]} />
+        { key: 'con-it', label: `Size sắp hết (còn 1–${sizeLow})`, count: low.length, urgent: true }]} />
       <Table cards key={tab} headers={['Sản phẩm', 'Màu', 'Size', 'Tồn kho', 'Sửa']} searchLabel="Tên, màu, size, danh mục"
         search={shown.map(r => `${r.product.name} ${r.variant.color || r.product.color} ${r.variant.size} ${r.product.category} ${r.product.brand}`)}
         rows={shown.map(r => [sortCell(r.product.name, <ProductCell thumbnail={r.product.thumbnail} name={r.product.name} meta={`${r.product.category} · ${r.product.brand}`} />),

@@ -5,7 +5,7 @@ import { A, ErrorState, SectionLoading } from '../../components/common';
 import { useApp } from '../../context';
 import { formatDate, formatTime, num, orderCode } from '../../format';
 import type { OrderWarranty, WarrantyRequest, WarrantyRequestStatus } from '../../types';
-import { REQUEST_LABEL, WARRANTY_LABEL, WARRANTY_TONE, warrantyTerm } from '../../warranty';
+import { REQUEST_LABEL, WARRANTY_TONE, warrantyLabel, warrantyTerm } from '../../warranty';
 import { AdminHead, FilterTabs, IconAction, sortCell, sortDateCell, Table, useFilterTab } from './adminUi';
 import { useSection } from './hooks';
 
@@ -22,7 +22,7 @@ const FILTERS = [
   { key: 'active', label: 'Còn hạn', test: (row: WarrantyRow) => row.status === 'active' },
   { key: 'expired', label: 'Hết hạn', test: (row: WarrantyRow) => row.status === 'expired' },
   { key: 'none', label: 'Không bảo hành', test: (row: WarrantyRow) => row.status === 'none' },
-  { key: 'unknown', label: 'Chưa có dữ liệu', test: (row: WarrantyRow) => row.status === 'unknown' },
+  { key: 'unknown', label: 'Chưa tính hạn', test: (row: WarrantyRow) => row.status === 'unknown' },
   { key: 'cho-xu-ly', label: 'Yêu cầu chờ xử lý', test: (row: WarrantyRow) => row.requests.some(awaiting), urgent: true },
   { key: 'yeu-cau', label: 'Tất cả yêu cầu', test: (row: WarrantyRow) => row.requests.length > 0 },
 ];
@@ -75,7 +75,7 @@ function WarrantyDetail({ row, onChange }: { row: WarrantyRow; onChange: () => v
       <div><dt>Thời hạn</dt><dd>{warrantyTerm(row.warranty_days)}</dd></div>
       <div><dt>Bắt đầu bảo hành</dt><dd>{when(row.expires_at ? row.delivered_at : null)}</dd></div>
       <div><dt>Hết hạn</dt><dd>{when(row.expires_at)}</dd></div>
-      <div><dt>Còn lại</dt><dd>{row.days_left == null ? '—' : `${num(row.days_left)} ngày`} · {WARRANTY_LABEL[row.status]}</dd></div>
+      <div><dt>Còn lại</dt><dd>{row.days_left == null ? '—' : `${num(row.days_left)} ngày`} · {warrantyLabel(row)}</dd></div>
     </dl>
     <h3>Yêu cầu bảo hành</h3>
     {requests.length ? requests.map(request => <section key={request.id} className="admin-panel">
@@ -122,7 +122,7 @@ export function WarrantiesSection() {
         sortCell(row.product_name, <span className="return-cell"><b>{row.product_name}</b><small className="cell-sub">{row.size} · {row.color} · {num(row.purchased_quantity)} chiếc</small></span>),
         sortDateCell(row.purchased_at), sortDateCell(row.expires_at),
         sortCell(row.days_left, row.days_left == null ? '—' : `${num(row.days_left)} ngày`),
-        sortCell(WARRANTY_LABEL[row.status], <span className="return-cell"><span className={`status-pill ${WARRANTY_TONE[row.status]}`}>{WARRANTY_LABEL[row.status]}</span>
+        sortCell(warrantyLabel(row), <span className="return-cell"><span className={`status-pill ${WARRANTY_TONE[row.status]}`}>{warrantyLabel(row)}</span>
           {row.requests.some(awaiting) && <small className="cell-sub">Có yêu cầu đang mở</small>}</span>),
         <IconAction kind="view" label={`Xem bảo hành của ${row.product_name} · #${orderCode(row.order_id)}`}
           onClick={() => showModal(<WarrantyDetail row={row} onChange={reload} />, true, 'Chi tiết bảo hành')} />,

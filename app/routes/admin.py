@@ -10,9 +10,9 @@ from sqlalchemy.orm import selectinload
 from app.database import get_db, SessionLocal
 from app.models import Product, ProductVariant, ProductImage, User, Order, OrderItem, ReturnRequest, Interaction, ProductEmbedding, ModelRun, ModelEvaluation, Setting, Category, Brand, NewsletterSubscriber, VietQRReconciliation, now
 from app.schemas import NoticeSettingsIn, PointAdjustIn, ReturnUpdate, ProductIn, TaxonomyIn, AISettings, OrderStatus, Experiment, ModelSettings, VoucherIn, PaymentConfirm, AdminUserIn, AdminUserUpdate, ReceiptIn, NoticeIn, StoreInfoIn, SeoIn, IssueIn, StocktakeIn, ReviewModerationIn, CollectionIn, CollectionProductsIn, SiteContentIn, ArticleIn, ArticleCategoryIn, SaleProgramIn, CampaignIn, StaticPageIn, SupplierIn
-from app.services import admin_ops, audit, inventory
+from app.services import admin_lookup, admin_ops, audit, inventory
 from app.services.auth import account_block, account_role, admin_user, hasher, revoke_sessions
-from app.schemas import UserLockIn, WarrantyUpdate
+from app.schemas import ThresholdsIn, UserLockIn, WarrantyUpdate
 from app.services.permissions import KEYS, allow, permissions_of
 from app.services.seasons import guess_season
 from app.services.local_time import day_start_utc, local_date, local_today
@@ -48,10 +48,17 @@ def dashboard(db=Depends(get_db)):
             'conversion_30d': view_to_purchase(db)}
 
 @router.get('/overview', dependencies=allow('tong-quan'))
-def overview(days: int = Query(30), db=Depends(get_db)):
+def overview(days: int = Query(30), start: date | None = None, end: date | None = None, db=Depends(get_db)):
     """The overview charts: six figures against the period before, daily series, months, categories, best seller, most
-    viewed designs and most searched keywords (plan 2026-12-03-admin-dashboard-charts). `days`: 7, 30 or 90."""
-    from app.services.overview import PERIODS, overview as build
+    viewed designs and most searched keywords (plan 2026-12-03-admin-dashboard-charts). `days`: 7, 30 or 90; or a range
+    `start`–`end` (both included, Việt Nam dates) up to a year long, ending today at the latest (09/12/2026)."""
+    from app.services.overview import MAX_RANGE_DAYS, PERIODS, overview as build
+    if start or end:
+        if not (start and end): raise HTTPException(422, 'Vui lòng chọn cả ngày bắt đầu và ngày kết thúc.')
+        if start > end: raise HTTPException(422, 'Ngày bắt đầu phải trước hoặc bằng ngày kết thúc.')
+        if end > local_today(): raise HTTPException(422, 'Ngày kết thúc không được sau hôm nay.')
+        if (end - start).days + 1 > MAX_RANGE_DAYS: raise HTTPException(422, f'Khoảng thời gian dài tối đa {MAX_RANGE_DAYS} ngày.')
+        return build(db, start=start, end=end)
     if days not in PERIODS: raise HTTPException(422, 'Khoảng thời gian chỉ có thể là 7, 30 hoặc 90 ngày.')
     return build(db, days)
 
@@ -82,8 +89,6 @@ def recommender_summary(db):
     return {'embeddings': len(load_embeddings(db, products)), 'products': len(products), 'evaluation': evaluation, 'failed_runs_today': failed,
             'experiment': {'enabled': experiment['enabled'], 'name': experiment.get('name') or '', 'a': experiment['a'], 'b': experiment['b']}}
 
-LOW_STOCK = 5  # units left across all sizes
-
 def sizes_out(db, limit=5):
     """Designs still on sale with at least one size sold out while another size is left (owner, 01/12/2026: "cảnh báo size
     hết hàng"). A design out of every size is already in the running-out list, so it is not repeated here."""
@@ -102,14 +107,16 @@ def attention(db):
     """What the shop owner should act on today: orders to hand to the carrier, transfers to confirm, designs running out,
     designs the CLIP recommenders cannot use yet."""
     from app.ai.content_recommender import load_embeddings
+    from app.services.store_settings import thresholds
     products = active_products(db)
+    limit = thresholds(db)['low_stock_product']  # units left across all sizes (Cài đặt › Ngưỡng, 5 by default)
     stock = func.coalesce(func.sum(ProductVariant.stock), 0)
-    low = select(Product.id, Product.name, Product.thumbnail, stock.label('stock')).outerjoin(ProductVariant, ProductVariant.product_id == Product.id)         .where(Product.active.is_(True)).group_by(Product.id).having(stock <= LOW_STOCK)
+    low = select(Product.id, Product.name, Product.thumbnail, stock.label('stock')).outerjoin(ProductVariant, ProductVariant.product_id == Product.id)         .where(Product.active.is_(True)).group_by(Product.id).having(stock <= limit)
     return {'to_ship': admin_ops.pending_order_count(db),
             'transfers': db.scalar(select(func.count(Order.id)).where(Order.status != 'Đã hủy', Order.payment_status == 'Chờ xác nhận chuyển khoản')),
             'low_stock_count': db.scalar(select(func.count()).select_from(low.subquery())),
             'low_stock': [{'id': i, 'name': n, 'thumbnail': t, 'stock': int(q)} for i, n, t, q in db.execute(low.order_by(stock, Product.name).limit(5))],
-            'low_stock_limit': LOW_STOCK, **sizes_out(db),
+            'low_stock_limit': limit, **sizes_out(db),
             'embeddings_missing': len(products) - len(load_embeddings(db, products))}
 
 @router.get('/products', dependencies=allow('san-pham', 'marketing'))
@@ -128,7 +135,11 @@ def products(archived: bool = False, db=Depends(get_db)):
     usage = admin_ops.product_usage_map(db, [p.id for p in catalog])
     # ok: CLIP can use it; stale: image, text or model changed since it was made; missing: never made.
     last = inventory.last_receipts(db, [p.id for p in catalog])
+    # Units sold and shopper views of the last 30 days (plan 2026-12-09-admin-reference-ui, FR3).
+    from app.services.analytics import recent_activity
+    activity = recent_activity(db, 30)
     return [{**serialize_product(p), 'clip_text': p.clip_text, 'usage': usage[p.id], 'last_receipt': last.get(p.id),
+             'sold_30d': activity.get(p.id, (0, 0))[0], 'views_30d': activity.get(p.id, (0, 0))[1],
              'embedding': 'ok' if p.id in vectors else 'stale' if p.id in stored else 'missing'} for p in catalog]
 
 def product_images(thumbnail, extras):
@@ -173,6 +184,11 @@ def receive_stock(product_id: int, payload: ReceiptIn, db=Depends(get_db), user=
     db.commit()
     return {**inventory.serialize_receipt(receipt), 'notified': notified, 'stock': sum(v.stock for v in product.variants if not v.hidden), 'price': product.price}
 
+def low_limit(db, low):
+    """The "tổng tồn thấp" limit a report asked for, else the one set in Cài đặt › Ngưỡng."""
+    from app.services.store_settings import thresholds
+    return low if low is not None else thresholds(db)['low_stock_product']
+
 def date_window(start, end, default_days=30, longest=366):
     """The report's days: both ends included, the last 30 days when left out."""
     end = end or local_today()  # Việt Nam's today, not UTC's
@@ -181,6 +197,11 @@ def date_window(start, end, default_days=30, longest=366):
     if (end - start).days + 1 > longest: raise HTTPException(422, f'Chỉ xem được tối đa {longest} ngày một lần.')
     return start, end
 
+@router.get('/inventory/flow', dependencies=allow('san-pham'))
+def inventory_flow(months: int = Query(12, ge=1, le=24), db=Depends(get_db)):
+    """Units received and sold by Việt Nam month, the last `months` months (plan 2026-12-09-admin-reference-ui, FR7)."""
+    return inventory.monthly_flow(db, months)
+
 @router.get('/receipts', dependencies=allow('san-pham'))
 def receipts(start: date | None = None, end: date | None = None, supplier_id: int | None = None, db=Depends(get_db)):
     start, end = date_window(start, end)
@@ -188,11 +209,12 @@ def receipts(start: date | None = None, end: date | None = None, supplier_id: in
             **inventory.receipts_between(db, day_start_utc(start), day_start_utc(end + timedelta(days=1)), supplier_id=supplier_id)}
 
 @router.get('/stats', dependencies=allow('phan-tich'))
-def stats(start: date | None = None, end: date | None = None, low: int = Query(5, ge=0, le=1000), limit: int = Query(20, ge=1, le=100), db=Depends(get_db)):
-    """The seller's report for the days they choose: totals, best sellers and what is running out."""
+def stats(start: date | None = None, end: date | None = None, low: int | None = Query(None, ge=0, le=1000), limit: int = Query(20, ge=1, le=100), db=Depends(get_db)):
+    """The seller's report for the days they choose: totals, best sellers and what is running out (`low`: the design limit
+    of Cài đặt › Ngưỡng when left out)."""
     from app.services.analytics import sales_stats
     start, end = date_window(start, end)
-    return sales_stats(db, start, end, low, limit)
+    return sales_stats(db, start, end, low_limit(db, low), limit)
 
 
 @router.get('/stats/products', dependencies=allow('phan-tich'))
@@ -225,10 +247,10 @@ def process_warranty(request_id: int, payload: WarrantyUpdate, db=Depends(get_db
 
 
 @router.get('/stats/product-summary', dependencies=allow('phan-tich'))
-def product_summary(start: date | None = None, end: date | None = None, low: int = Query(5, ge=0, le=1000), db=Depends(get_db)):
+def product_summary(start: date | None = None, end: date | None = None, low: int | None = Query(None, ge=0, le=1000), db=Depends(get_db)):
     from app.services.analytics import product_summary as summarize_products
     start, end = date_window(start, end)
-    return summarize_products(db, start, end, low)
+    return summarize_products(db, start, end, low_limit(db, low))
 
 @router.put('/products/{product_id}', dependencies=allow('san-pham'))
 def edit_product(product_id: int, payload: ProductIn, db=Depends(get_db), user=Depends(admin_user)):
@@ -357,7 +379,7 @@ def delete_taxonomy(kind: str, item_id: int, db=Depends(get_db)):
     db.delete(item); db.commit()
     return {'ok': True}
 
-def serialize_admin_user(u, orders=0, kept_orders=0, spent=0, last_order_at=None):
+def serialize_admin_user(u, orders=0, kept_orders=0, spent=0, last_order_at=None, contact=('', '')):
     # orders counts every order (deleting an account needs it); kept_orders, spent and last_order_at only the ones not
     # cancelled (customer groups, plan 2026-12-05-admin-backlog-m).
     block = account_block(u)
@@ -368,14 +390,17 @@ def serialize_admin_user(u, orders=0, kept_orders=0, spent=0, last_order_at=None
             'account_state': 'pending_review' if block == 'pending' else block or 'active',
             'stored_role': u.role if block == 'pending' else None,
             'simulated': u.simulated, 'created_at': u.created_at.isoformat(), 'orders': orders,
-            'kept_orders': kept_orders, 'spent': spent, 'last_order_at': last_order_at.isoformat() if last_order_at else None}
+            'kept_orders': kept_orders, 'spent': spent, 'last_order_at': last_order_at.isoformat() if last_order_at else None,
+            'province': contact[0], 'address': contact[1]}
 
 @router.get('/users', dependencies=allow('khach-hang', 'he-thong', 'marketing', 'phan-tich'))
 def users(db=Depends(get_db)):
     # The order count tells the page whether an account can be deleted (plan 2026-12-01).
     counts = dict(db.execute(select(Order.user_id, func.count(Order.id)).group_by(Order.user_id)).all())
     totals = admin_ops.order_totals(db)
-    return [serialize_admin_user(u, counts.get(u.id, 0), *totals.get(u.id, (0, 0, None))) for u in db.scalars(select(User).order_by(User.id))]
+    contacts = admin_ops.contact_addresses(db)
+    return [serialize_admin_user(u, counts.get(u.id, 0), *totals.get(u.id, (0, 0, None)), contacts.get(u.id, ('', '')))
+            for u in db.scalars(select(User).order_by(User.id))]
 
 def check_unique_login(db, payload, user_id=None):
     """Email and username identify an account at sign-in: no two accounts may share one."""
@@ -388,7 +413,8 @@ def check_unique_login(db, payload, user_id=None):
 
 @router.post('/users', dependencies=allow('khach-hang', 'he-thong'), status_code=201)
 def create_user(payload: AdminUserIn, db=Depends(get_db), user=Depends(admin_user)):
-    """An account made by the admin: verified, never simulated, signs in with the password set here."""
+    """An account made by the admin: verified, never simulated, signs in with the password set here. Never a second admin."""
+    admin_ops.check_no_new_admin(None, payload.role)
     check_unique_login(db, payload)
     account = User(full_name=payload.full_name, email=payload.email, username=payload.username, phone=payload.phone,
                    role=payload.role,
@@ -415,6 +441,7 @@ def edit_user(user_id: int, payload: AdminUserUpdate, db=Depends(get_db), user=D
     check_unique_login(db, payload, user_id)
     previous_role = account.role
     new_role = payload.role or previous_role
+    admin_ops.check_no_new_admin(account, new_role)
     admin_ops.check_role_change(db, user, account, new_role)
     if new_role == 'admin' and new_role != previous_role and account.locked_at is not None:
         raise HTTPException(409, 'Hãy mở khóa tài khoản trước khi chuyển thành quản trị viên.')
@@ -518,6 +545,15 @@ def orders(db=Depends(get_db)):
 def pending_orders(db=Depends(get_db)):
     return {'count': admin_ops.pending_order_count(db)}
 
+# The admin header's search box and bell (owner, 09/12/2026): app/services/admin_lookup.py.
+@router.get('/search', dependencies=allow('ban-hang', 'khach-hang', 'san-pham'))
+def admin_search(q: str = Query('', max_length=100), db=Depends(get_db)):
+    return admin_lookup.search(db, q)
+
+@router.get('/alerts', dependencies=allow('tong-quan', 'ban-hang', 'khach-hang', 'san-pham'))
+def admin_alerts(db=Depends(get_db)):
+    return admin_lookup.alerts(db)
+
 @router.patch('/orders/{order_id}', dependencies=allow('ban-hang'))
 def update_order(order_id: int, payload: OrderStatus, db=Depends(get_db)):
     from app.services.commerce import advance_order, close_payos_link, order_for_update
@@ -612,10 +648,11 @@ def analytics(days: int = Query(30, ge=1, le=365), db=Depends(get_db)):
 def report(
     days: int = Query(30, ge=1, le=365), kind: str = Query('', max_length=32), tab: str = Query('', max_length=40),
     panel: str = Query('', max_length=40), start: date | None = None, end: date | None = None,
-    low: int = Query(5, ge=0, le=1000), supplier_id: int | None = Query(None, ge=1), group: int = Query(0, ge=-1),
+    low: int | None = Query(None, ge=0, le=1000), supplier_id: int | None = Query(None, ge=1), group: int = Query(0, ge=-1),
     category: str = Query('', max_length=100), brand: str = Query('', max_length=100), season: str = Query('', max_length=20),
     style: str = Query('', max_length=100), color: str = Query('', max_length=50), gender: str = Query('', max_length=20),
     clip: str = Query('', pattern='^(|ok|stale|missing)$'), q: str = Query('', max_length=200), product_id: int | None = Query(None, ge=1),
+    price_min: int | None = Query(None, ge=0, le=1_000_000_000), price_max: int | None = Query(None, ge=0, le=1_000_000_000),
     db=Depends(get_db), user=Depends(admin_user),
 ):
     from fastapi.responses import Response
@@ -629,9 +666,9 @@ def report(
     if kind in ('statistics', 'reconciliation', 'receipts', 'stock_movements', 'issues', 'stocktakes') and (start or end):
         start, end = date_window(start, end, default_days=days)
     if start and end and start > end: raise HTTPException(422, 'Ngày bắt đầu phải trước hoặc bằng ngày kết thúc.')
-    options = ReportOptions(days=days, tab=tab, panel=panel, start=start, end=end, low=low, supplier_id=supplier_id,
+    options = ReportOptions(days=days, tab=tab, panel=panel, start=start, end=end, low=low_limit(db, low), supplier_id=supplier_id,
                             group=group, category=category, brand=brand, season=season, style=style, color=color, gender=gender,
-                            clip=clip, q=q, product_id=product_id)
+                            clip=clip, q=q, product_id=product_id, price_min=price_min, price_max=price_max)
     name = kind.replace('_', '-') if kind else f'bao-cao-{days}-ngay'
     return Response(report_xlsx(db, kind, options, permissions), media_type='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
                     headers={'Content-Disposition': f'attachment; filename="hyma-{name}-{local_today():%Y%m%d}.xlsx"'})
@@ -1066,6 +1103,21 @@ def save_notification_settings(payload: NoticeSettingsIn, db=Depends(get_db), us
     before = ss.notice_settings(db)
     after = ss.save(db, ss.NOTICE_KEY, payload.model_dump())
     audit.record(db, user, 'settings', 'Cập nhật cài đặt thông báo', before, after)
+    db.commit()
+    return after
+
+@router.get('/thresholds', dependencies=allow('tong-quan', 'san-pham', 'phan-tich', 'he-thong'))
+def stock_thresholds(db=Depends(get_db)):
+    """The stock limits and the monthly revenue target (plan 2026-12-09-admin-reference-ui, G2): read by Sản phẩm, Kho, Thống kê."""
+    from app.services.store_settings import thresholds as read_thresholds
+    return read_thresholds(db)
+
+@router.put('/thresholds', dependencies=allow('he-thong'))
+def save_thresholds(payload: ThresholdsIn, db=Depends(get_db), user=Depends(admin_user)):
+    from app.services import store_settings as ss
+    before = ss.thresholds(db)
+    after = ss.save(db, ss.THRESHOLD_KEY, payload.model_dump())
+    audit.record(db, user, 'settings', 'Cập nhật ngưỡng tồn kho và mục tiêu doanh thu', before, after)
     db.commit()
     return after
 

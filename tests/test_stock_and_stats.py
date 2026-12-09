@@ -1,12 +1,13 @@
 """Goods-in slips and the seller's statistics (plan 2026-12-01-stock-receipts-and-sales-stats)."""
-from datetime import timedelta
+from datetime import datetime, timedelta
 
 from sqlalchemy import func, select
 
 from app.database import SessionLocal
-from app.models import Order, ProductVariant, StockReceipt, now
+from app.models import Order, Product, ProductVariant, StockReceipt, now
 from app.services.local_time import day_start_utc, local_today
 from tests.test_admin_manage import login
+from tests.test_admin_reports import read_sheet
 from tests.test_commerce import ADDRESS
 
 PRODUCT = {'name': 'Áo nhập kho thử', 'description': 'Sản phẩm dùng để kiểm thử phiếu nhập hàng và thống kê.', 'price': 400000,
@@ -46,10 +47,15 @@ def test_a_slip_adds_stock_and_records_who_and_when(admin):
     day = (now() - timedelta(days=3)).date()
     slip = admin.post(f'/api/admin/products/{pid}/receipts', json={'received_at': day.isoformat(), 'cost_price': 150000, 'sale_price': 400000,
                                                                      'note': 'Lô tháng 12', 'items': [{'size': 'M', 'quantity': 5}],
+                                                                     'received_by': '  Trần   Thị  Kho ',
                                                                      'created_by': 999, 'created_by_name': 'Người khác'})
     assert slip.status_code == 201, slip.text
     body = slip.json()
     assert body['by'] == 'Quản trị HỲ.MA' and body['received_at'][:10] == day.isoformat() and body['quantity'] == 5 and body['stock'] == 9
+    # Who took delivery is typed on the slip (plan 2026-12-09-receipt-received-by); who entered it still comes from the session.
+    assert body['received_by'] == 'Trần Thị Kho'
+    too_long = {'sale_price': 400000, 'items': [{'size': 'M', 'quantity': 1}], 'received_by': 'x' * 101}
+    assert admin.post(f'/api/admin/products/{pid}/receipts', json=too_long).status_code == 422
     assert stock_of(pid) == {'S': 2, 'M': 7}
     history = admin.get(f'/api/admin/products/{pid}/receipts').json()
     # Newest received first: the slip dated three days ago comes after the starting stock entered today.
@@ -142,6 +148,89 @@ def test_report_days_follow_vietnam_time(admin):
     stats, quantity = sold(day, day)
     assert quantity == 1 and [d['date'] for d in stats['revenue_by_day']] == [day.isoformat()]
     assert sold(day - timedelta(days=1), day - timedelta(days=1))[1] == 0
+
+
+def test_profit_by_day_adds_up_and_shows_a_loss(admin):
+    """The "Lợi nhuận" chart: goods revenue, cost and gross profit per Việt Nam day. The days add up to the tiles' cost and
+    gross profit to the đồng, and a day sold below cost is a loss."""
+    created = admin.post('/api/admin/products', json={**PRODUCT, 'name': 'Áo lãi lỗ thử', 'stock': 3, 'sizes': ['M'], 'cost_price': 300000}).json()
+    pid, variant = created['id'], created['variants'][0]['id']
+    # A second lot at 300.002đ makes the average cost 300.000,8đ a piece: rounding each day on its own would drift by 1đ.
+    lot = {'cost_price': 300002, 'sale_price': 400000, 'items': [{'size': 'M', 'quantity': 2}]}
+    assert admin.post(f'/api/admin/products/{pid}/receipts', json=lot).status_code == 201
+    assert admin.post('/api/admin/users', json={'full_name': 'Khách lãi lỗ', 'email': 'lailo@hyma.vn', 'password': 'MatKhau@123'}).status_code == 201
+    shopper = login('lailo@hyma.vn', 'MatKhau@123')
+
+    def buy_one():
+        assert shopper.post('/api/cart', json={'variant_id': variant, 'quantity': 1}).status_code == 201
+        placed = shopper.post('/api/orders', json=ADDRESS)
+        assert placed.status_code == 201, placed.text
+        return placed.json()['id']
+
+    orders = [buy_one(), buy_one()]
+    # Marked down below cost (a slip without a cost price changes only the selling price), then sold once more.
+    assert admin.post(f'/api/admin/products/{pid}/receipts', json={'sale_price': 250000, 'items': [{'size': 'M', 'quantity': 1}]}).status_code == 201
+    orders.append(buy_one())
+    first = local_today() - timedelta(days=300)  # far from the seeded orders (last 30 days)
+    days = [first + timedelta(days=n) for n in range(3)]
+    with SessionLocal() as db:
+        for order_id, day in zip(orders, days):
+            db.get(Order, order_id).created_at = day_start_utc(day) + timedelta(hours=9)
+        db.commit()
+
+    stats = admin.get('/api/admin/stats', params={'start': days[0].isoformat(), 'end': days[-1].isoformat()}).json()
+    assert stats['profit_by_day'] == [
+        {'date': days[0].isoformat(), 'revenue': 400000, 'cost': 300001, 'profit': 99999},
+        {'date': days[1].isoformat(), 'revenue': 400000, 'cost': 300001, 'profit': 99999},
+        {'date': days[2].isoformat(), 'revenue': 250000, 'cost': 300000, 'profit': -50000},
+    ]
+    assert sum(d['cost'] for d in stats['profit_by_day']) == stats['cost_estimate'] == 900002
+    assert sum(d['profit'] for d in stats['profit_by_day']) == stats['gross_profit'] == 149998
+    mine = next(b for b in stats['best_sellers'] if b['id'] == pid)
+    assert mine['cost'] == 900002 and mine['profit'] == 149998
+
+
+def test_slow_sellers_include_designs_that_sold_nothing(admin):
+    """Plan 2026-12-09-slow-sellers: designs on sale with stock left, fewest sold first, those that sold none included and
+    counted; sold out and stopped designs are left out; a cancelled order sells nothing."""
+    def make(name, **extra):
+        return admin.post('/api/admin/products', json={**PRODUCT, 'name': name, 'sizes': ['M'], 'cost_price': 200000, **extra}).json()
+    sold_one, unsold, sold_out, stopped = make('Áo bán chậm một chiếc'), make('Áo chưa bán chiếc nào', stock=3), make('Áo đã hết', stock=0), make('Áo ngừng bán')
+    assert admin.delete(f'/api/admin/products/{stopped["id"]}').status_code == 200
+    assert admin.post('/api/admin/users', json={'full_name': 'Khách bán chậm', 'email': 'banchamm@hyma.vn', 'password': 'MatKhau@123'}).status_code == 201
+    shopper = login('banchamm@hyma.vn', 'MatKhau@123')
+
+    def buy(product):
+        assert shopper.post('/api/cart', json={'variant_id': product['variants'][0]['id'], 'quantity': 1}).status_code == 201
+        placed = shopper.post('/api/orders', json=ADDRESS)
+        assert placed.status_code == 201, placed.text
+        return placed.json()['id']
+
+    kept, cancelled = buy(sold_one), buy(unsold)
+    day = local_today() - timedelta(days=200)  # a window no other test sells in
+    with SessionLocal() as db:
+        for order_id in (kept, cancelled):
+            db.get(Order, order_id).created_at = day_start_utc(day) + timedelta(hours=10)
+        db.get(Order, cancelled).status = 'Đã hủy'
+        # On the shelf longest; 20:00 UTC is already the next day in Việt Nam.
+        db.get(Product, unsold['id']).created_at = datetime(2015, 3, 1, 20, 0)
+        db.commit()
+
+    stats = admin.get('/api/admin/stats', params={'start': day.isoformat(), 'end': day.isoformat(), 'limit': 100}).json()
+    slow = stats['slow_sellers']
+    ids = [r['id'] for r in slow]
+    assert sold_out['id'] not in ids and stopped['id'] not in ids
+    assert [r['quantity'] for r in slow] == sorted(r['quantity'] for r in slow)
+    first = slow[0]
+    assert first['id'] == unsold['id'] and first['quantity'] == 0 and first['last_sold'] is None and first['stock'] == 2
+    assert first['stock_value'] == 2 * 200000 and first['listed'] == '2015-03-02'
+    mine = next(r for r in slow if r['id'] == sold_one['id'])
+    assert mine['quantity'] == 1 and mine['last_sold'] == (day_start_utc(day) + timedelta(hours=10)).isoformat()
+    assert stats['unsold_count'] == sum(r['quantity'] == 0 for r in slow) and stats['unsold_count'] >= 1
+    rows = read_sheet(admin.get('/api/admin/report.xlsx', params={'kind': 'statistics', 'panel': 'ban-chay', 'tab': 'slow',
+                                                                  'start': day.isoformat(), 'end': day.isoformat()}), 'Sản phẩm bán chậm')
+    assert rows[0] == ['Sản phẩm', 'Danh mục', 'Tồn còn', 'Đã bán', 'Bán gần nhất', 'Lên kệ', 'Vốn tồn (đ)']
+    assert rows[1][0] == 'Áo chưa bán chiếc nào' and rows[1][4] == '' and len(rows) == len(slow) + 1
 
 
 def test_dashboard_warns_about_a_sold_out_size(admin):

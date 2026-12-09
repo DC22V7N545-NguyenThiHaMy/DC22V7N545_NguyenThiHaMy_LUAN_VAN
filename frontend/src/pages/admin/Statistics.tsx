@@ -2,9 +2,10 @@ import { useState } from 'react';
 import { useLocation } from 'react-router';
 import { api } from '../../api';
 import { A, ErrorState, SectionLoading } from '../../components/common';
-import { formatDay, localDay, money, num } from '../../format';
+import { formatDate, formatDay, localDay, money, num } from '../../format';
 import { useAsync } from '../../hooks/useAsync';
 import { warrantyTerm } from '../../warranty';
+import { ProfitByDay, type ProfitDay } from './adminCharts';
 import { AdminHead, plain, ProductCell, sortCell, StatTiles, Table, Tabs } from './adminUi';
 import { CategoryAnalytics, CustomAnalytics, InventoryValue, MarketingAnalytics, ProductPerformance, RecommendationAnalytics, RevenueAnalytics } from './AnalyticsReports';
 import { useSection } from './hooks';
@@ -21,12 +22,21 @@ export interface SalesStats {
   units: number; goods_revenue: number; products_sold: number; cost_estimate: number; gross_profit: number; uncosted_products: number;
   receipts: number; units_received: number; simulated: boolean;
   revenue_by_day: { date: string; total: number; orders: number }[];
+  /** Days with sales of products that have a cost price: goods revenue, cost and gross profit, as in cost_estimate / gross_profit.
+      Missing from a server process started before 09/12/2026 until it restarts; the chart is then left out. */
+  profit_by_day?: ProfitDay[];
   best_sellers: (StatProduct & { quantity: number; revenue: number; cost: number | null; profit: number | null })[];
   running_low: (StatProduct & { sold: number; per_day: number; days_left: number | null })[];
   running_low_count: number;
+  /** Plan 2026-12-09-slow-sellers: designs on sale with stock left, fewest units sold in the period first (none sold included).
+      Missing from a server process started before the change until it restarts. */
+  slow_sellers?: (StatProduct & { quantity: number; last_sold: string | null; listed: string; stock_value: number | null })[];
+  unsold_count?: number;
 }
 
 const stockText = (stock: number | null) => (stock === null ? 'Ngừng bán' : stock ? num(stock) : <span className="stock-pill is-out">Hết hàng</span>);
+const profitText = (profit: number | null) => (profit === null ? '—' : profit < 0
+  ? <span className="profit-cell">{money(profit)}<span className="status-pill failed">Lỗ</span></span> : money(profit));
 const daysLeft = (r: SalesStats['running_low'][number]) => (!r.stock ? 'Đã hết' : r.days_left === null ? 'Chưa bán trong kỳ' : `~${num(r.days_left)} ngày`);
 
 const backFrom = (day: string, days: number) => new Date(Date.parse(day) - days * 86_400_000).toISOString().slice(0, 10);
@@ -34,7 +44,19 @@ const backFrom = (day: string, days: number) => new Date(Date.parse(day) - days 
 function ProductSalesTable({ products }: { products: SalesStats['best_sellers'] }) {
   return <Table cards empty="Chưa bán được sản phẩm nào trong khoảng ngày này." headers={['Sản phẩm', 'Danh mục', 'Đã bán', 'Doanh thu gộp', 'Giá vốn', 'Lãi gộp', 'Tồn còn']}
     rows={products.map(p => [sortCell(p.name, <ProductCell thumbnail={p.thumbnail} name={p.name} />), sortCell(p.category), sortCell(p.quantity, num(p.quantity)), sortCell(p.revenue, money(p.revenue)),
-      sortCell(p.cost, p.cost === null ? '—' : money(p.cost)), sortCell(p.profit, p.profit === null ? '—' : money(p.profit)), sortCell(p.stock, stockText(p.stock))])} />;
+      sortCell(p.cost, p.cost === null ? '—' : money(p.cost)), sortCell(p.profit, profitText(p.profit)), sortCell(p.stock, stockText(p.stock))])} />;
+}
+
+function SlowSellersTable({ products, unsold }: { products: NonNullable<SalesStats['slow_sellers']>; unsold: number }) {
+  return <>
+    <p className="form-hint" data-stats="unsold-count">{unsold
+      ? `${num(unsold)} mẫu còn hàng chưa bán được chiếc nào trong kỳ.`
+      : 'Mẫu nào còn hàng cũng đã bán được ít nhất một chiếc trong kỳ.'} Xếp theo số đã bán tăng dần; bằng nhau thì mẫu lên kệ sớm hơn đứng trước.</p>
+    <Table cards empty="Không có mẫu nào đang bán và còn hàng." headers={['Sản phẩm', 'Danh mục', 'Tồn còn', 'Đã bán', 'Bán gần nhất', 'Lên kệ', 'Vốn tồn']}
+      rows={products.map(p => [sortCell(p.name, <ProductCell thumbnail={p.thumbnail} name={p.name} />), sortCell(p.category), sortCell(p.stock, stockText(p.stock)),
+        sortCell(p.quantity, num(p.quantity)), sortCell(p.last_sold ?? '', p.last_sold ? formatDate(p.last_sold) : 'Chưa bán'),
+        sortCell(p.listed, formatDay(p.listed)), sortCell(p.stock_value, p.stock_value === null ? '—' : money(p.stock_value))])} />
+  </>;
 }
 
 interface ProductSalesRow { id: number; name: string; code: string | null; active: boolean; quantity: number; stock: number | null; warranty_days: number | null }
@@ -53,7 +75,7 @@ function ProductInventorySummary({ start, end, low, showWarranty = false }: { st
     <StatTiles items={[
       { label: 'Tổng số mẫu sản phẩm', value: num(data.total_products), note: 'Gồm mẫu đã ngừng bán' },
       { label: 'Tổng hàng tồn kho', value: num(data.total_stock), note: 'Số chiếc còn, gồm mẫu đã ngừng bán' },
-      { label: 'Sản phẩm sắp hết hàng', value: num(data.low_stock), note: `Ngưỡng đang đặt là ${num(low)} chiếc` },
+      { label: 'Tổng tồn thấp', value: num(data.low_stock), note: `Mẫu đang bán còn từ 1 đến ${num(low)} chiếc, mọi size cộng lại` },
       { label: 'Sản phẩm đã hết hàng', value: num(data.out_of_stock), note: 'Mẫu đang bán còn 0 chiếc' },
     ]} />
     {showWarranty && <>
@@ -134,7 +156,7 @@ export function StatisticsSection() {
         </div>
         <DateRange key={`${s.start}-${s.end}`} start={s.start} end={s.end} onChange={(range, form) =>
           setParams(`&start=${range.start}&end=${range.end}&low=${form.get('low') || s.low}`)}>
-          {panel === 'sap-het' && <label>Sắp hết khi còn ≤<input type="number" name="low" min={0} max={1000} defaultValue={s.low} required data-range-low /></label>}
+          {panel === 'sap-het' && <label>Tổng tồn thấp khi còn ≤<input type="number" name="low" min={0} max={1000} defaultValue={s.low} required data-range-low /></label>}
         </DateRange>
       </div>
       {s.simulated && <p className="admin-note admin-note-inline"><span className="status-pill">Dữ liệu thử nghiệm</span> Có đơn từ tài khoản mô phỏng trong khoảng này; giá nhập của phiếu “Tồn đầu kỳ” là ước tính (50% giá bán) nên lãi gộp chỉ mang tính minh họa.</p>}
@@ -146,6 +168,10 @@ export function StatisticsSection() {
             { label: 'Lãi gộp ước tính', value: money(s.gross_profit), note: 'Tiền hàng có giá vốn, trước voucher, hoàn tiền và chi phí vận hành' },
             { label: 'Chi phí vận hành', value: '—', note: 'Chưa có số liệu để tính lợi nhuận ròng' },
           ]} />
+          {s.profit_by_day && <article className="admin-panel stats-block" data-stats="profit-by-day">
+            <h2>Lãi lỗ theo ngày</h2>
+            <ProfitByDay key={`${s.start}-${s.end}`} start={s.start} end={s.end} rows={s.profit_by_day} uncosted={s.uncosted_products} />
+          </article>}
           <article className="admin-panel stats-block">
             <h2>Giá vốn và lãi gộp theo sản phẩm</h2>
             {s.uncosted_products > 0 && <p className="form-hint">{num(s.uncosted_products)} thiết kế chưa có giá nhập.</p>}
@@ -161,10 +187,14 @@ export function StatisticsSection() {
             <ProductPerformance key={`${s.start}-${s.end}`} stats={s} />
             <div className="admin-segmented" role="group" aria-label="Xếp hạng sản phẩm">
               <button type="button" aria-pressed={productSort === 'best'} onClick={() => setProductSort('best')}>Bán chạy</button>
-              <button type="button" aria-pressed={productSort === 'slow'} onClick={() => setProductSort('slow')}>Bán ít</button>
+              <button type="button" aria-pressed={productSort === 'slow'} onClick={() => setProductSort('slow')}>Bán chậm</button>
             </div>
-            {s.products_sold > s.best_sellers.length && <p className="form-hint">Đang xem {num(s.best_sellers.length)} thiết kế bán nhiều nhất trong kỳ.</p>}
-            <ProductSalesTable products={productSort === 'best' ? s.best_sellers : [...s.best_sellers].reverse()} />
+            {productSort === 'best' ? <>
+              {s.products_sold > s.best_sellers.length && <p className="form-hint">Đang xem {num(s.best_sellers.length)} thiết kế bán nhiều nhất trong kỳ.</p>}
+              <ProductSalesTable products={s.best_sellers} />
+            </> : s.slow_sellers
+              ? <SlowSellersTable products={s.slow_sellers} unsold={s.unsold_count ?? 0} />
+              : <p className="form-hint">Máy chủ đang chạy bản cũ chưa có danh sách bán chậm. Hãy khởi động lại máy chủ rồi tải lại trang.</p>}
           </article>
         ) },
         { id: 'danh-muc', label: 'Danh mục', content: () => <CategoryAnalytics stats={s} /> },
@@ -173,7 +203,7 @@ export function StatisticsSection() {
           <InventoryValue />
           <ProductInventorySummary start={s.start} end={s.end} low={s.low} />
           <article className="admin-panel stats-block" data-stats="running-low">
-            <h2>Sắp hết hàng · {num(s.running_low_count)} thiết kế còn ≤ {num(s.low)}</h2>
+            <h2>Tổng tồn thấp · {num(s.running_low_count)} thiết kế còn ≤ {num(s.low)}</h2>
             <Table cards empty={`Không có thiết kế nào còn ≤ ${s.low} sản phẩm.`} headers={['Sản phẩm', 'Danh mục', 'Tồn còn', 'Đã bán', 'Bán/ngày', 'Còn đủ bán']}
               rows={s.running_low.map(p => [sortCell(p.name, <ProductCell thumbnail={p.thumbnail} name={p.name} />), sortCell(p.category), sortCell(p.stock, stockText(p.stock)),
                 sortCell(p.sold, num(p.sold)), sortCell(p.per_day, num(p.per_day)), sortCell(p.stock ? p.days_left : 0, daysLeft(p))])} />

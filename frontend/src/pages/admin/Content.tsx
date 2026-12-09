@@ -411,7 +411,7 @@ export function ArticlesSection() {
                 sortCell(a.title, <span className="collection-cell"><span className="collection-cell-cover"><Img src={journalImage(a.image)} alt="" sizes="56px" /></span>
                   <span><b>{a.title}</b><small className="cell-sub">/cam-hung/{a.slug} · {a.minutes} phút đọc</small></span></span>),
                 sortCell(a.category),
-                sortCell(a.status === 'published' ? 'Đã đăng' : 'Bản nháp', a.status === 'published' ? <span className="status-pill completed">Đã đăng</span> : <span className="status-pill warning">Bản nháp</span>),
+                sortCell(a.status === 'published' ? 'Đã đăng' : 'Bản nháp', a.status === 'published' ? <span className="status-pill completed">Đã đăng</span> : <span className="status-pill">Bản nháp</span>),
                 sortDateCell(a.updated_at, <span>{formatDate(a.updated_at)}<small className="cell-sub">{a.published_at ? `Đăng ${formatDate(a.published_at)}` : a.created_by_name}</small></span>),
                 <>
                   <IconAction kind="edit" label="Sửa" data-edit-article={a.id} onClick={() => form(a)} />
@@ -473,7 +473,7 @@ export interface AdminPage {
 type PageDraft = { title: string; slug: string; intro: string; sections: [string, string][] };
 
 const PAGE_STATUS: Record<AdminPage['status'], [label: string, pill: string]> = {
-  designed: ['Thiết kế riêng', ''], original: ['Bản gốc', ''], edited: ['Đã sửa', 'completed'], draft: ['Bản nháp', 'warning'], published: ['Đang hiển thị', 'completed'],
+  designed: ['Thiết kế riêng', ''], original: ['Bản gốc', ''], edited: ['Đã sửa', 'completed'], draft: ['Bản nháp', ''], published: ['Đang hiển thị', 'completed'],
 };
 
 /** The page as the shop shows a rewritten one (its own classes): title, opening paragraph, headed sections. */

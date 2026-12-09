@@ -100,7 +100,7 @@ export function SearchDiscovery({ open, categories, season }: { open: boolean; c
         <section className="search-explore-block" aria-labelledby="search-keywords-title">
           <h2 id="search-keywords-title">Từ khóa gợi ý</h2>
           <div className="search-keywords">
-            {keywords.map(c => <A key={c.id} href={`/san-pham?q=${encodeURIComponent(c.name)}`}>{c.name}</A>)}
+            {keywords.map(c => <A key={c.id} href={`/san-pham?category=${c.id}`}>{c.name}</A>)}
           </div>
         </section>
       )}

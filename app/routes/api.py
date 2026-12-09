@@ -365,10 +365,16 @@ def remove_cart_selection(payload: CartRemoveSelected, user=Depends(current_user
     return cart_payload(db, user.id)
 
 @router.get('/shipping/zones')
-def shipping_zones():
+def shipping_zones(db: Session = Depends(get_db)):
     from app.services.commerce import FREE_SHIPPING_FROM, ZONES
-    return {'free_from': FREE_SHIPPING_FROM, 'zones': [{'key': key, 'label': label, 'fee': fee, 'days': days, 'provinces': provinces}
-                                                       for key, (label, fee, days, provinces) in ZONES.items()]}
+    from app.services.returns import WINDOW_DAYS
+    # The policy page's facts (owner, 09/12/2026): the return window and the shortest and longest warranty of the designs on
+    # sale, so the page follows the terms instead of repeating them in its own text.
+    low, high = db.execute(select(func.min(Product.warranty_days), func.max(Product.warranty_days))
+                           .where(Product.active.is_(True), Product.warranty_days > 0)).one()
+    return {'free_from': FREE_SHIPPING_FROM, 'return_days': WINDOW_DAYS, 'warranty_days': {'min': low, 'max': high},
+            'zones': [{'key': key, 'label': label, 'fee': fee, 'days': days, 'provinces': provinces}
+                      for key, (label, fee, days, provinces) in ZONES.items()]}
 
 @router.get('/cart/voucher')
 def voucher_preview(code: str = Query(min_length=1, max_length=30), province: str = Query('', max_length=40),

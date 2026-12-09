@@ -3,13 +3,13 @@ import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxi
 import { api } from '../../api';
 import { A, ErrorState, SectionLoading } from '../../components/common';
 import { useApp } from '../../context';
-import { localDay, money, num } from '../../format';
+import { localDay, money, num, productSku } from '../../format';
 import { useAsync } from '../../hooks/useAsync';
 import { Icon } from '../../icons';
 import type { Product, Variant } from '../../types';
 import { AdminHead, ChartBarGradient, ChartView, ProductCell, sortCell, Table, Tabs, useFilterTab } from './adminUi';
-import { useSection } from './hooks';
-import { SIZE_LOW, variantRows } from './Reports';
+import { useSection, useThresholds } from './hooks';
+import { variantRows } from './Reports';
 import { ReceiptForm, ReceiptsList } from './Stock';
 import { ProductPicker } from './StockOps';
 
@@ -57,13 +57,66 @@ function StockByCategory({ products }: { products: Product[] }) {
   </div></ChartView>;
 }
 
-function InventoryTable({ rows, isOld, restock }: { rows: StockRow[]; isOld: (product: Product) => boolean; restock: (product: Product) => void }) {
+type FlowMonth = { month: string; received: number; sold: number };
+const monthName = (ym: string) => `Tháng ${Number(ym.slice(5))}/${ym.slice(0, 4)}`;
+
+/** "Nhập và bán theo tháng" (plan 2026-12-09-admin-reference-ui, FR7): units on goods-in slips against units sold, the last
+ *  12 Việt Nam months. Grey for what came in, ink for what went out; the legend reads the hovered month, else the total. */
+function StockFlow() {
+  const { data, error, reload } = useAsync(() => api<FlowMonth[]>('/admin/inventory/flow?months=12'), []);
+  const [hover, setHover] = useState<number | null>(null);
+  if (error) return <ErrorState error={error} onRetry={reload} />;
+  if (!data) return <SectionLoading />;
+  const total = data.reduce((sum, m) => ({ ...sum, received: sum.received + m.received, sold: sum.sold + m.sold }), { month: '', received: 0, sold: 0 });
+  if (!total.received && !total.sold) return <p className="form-hint">Chưa có phiếu nhập hay đơn bán trong 12 tháng qua.</p>;
+  const shown = hover === null ? total : data[hover];
+  const track = (state: { activeTooltipIndex?: number | string | null } | undefined) => setHover(state?.activeTooltipIndex == null ? null : Number(state.activeTooltipIndex));
+  return <ChartView label="Nhập và bán theo tháng" headers={['Tháng', 'Nhập', 'Bán']} rows={data.map(m => [monthName(m.month), num(m.received), num(m.sold)])}>
+    <figure className="overview-figure flow-figure">
+      <div className="overview-legend" aria-live="polite">
+        <span><i className="legend-swatch is-received" />Nhập <b>{num(shown.received)}</b></span>
+        <span><i className="legend-swatch is-sold" />Bán <b>{num(shown.sold)}</b></span>
+        <small>{hover === null ? '12 tháng gần nhất' : monthName(data[hover].month)}</small>
+      </div>
+      <div className="inventory-chart flow-plot is-recharts" role="img" aria-label={`Nhập và bán 12 tháng gần nhất: nhập ${num(total.received)}, bán ${num(total.sold)} sản phẩm`}>
+        <ResponsiveContainer width="100%" height="100%">
+          <BarChart data={data} margin={{ top: 8, right: 8, bottom: 5, left: 0 }} barCategoryGap="22%" barGap={2} onMouseMove={track} onMouseLeave={() => setHover(null)}>
+            <CartesianGrid vertical={false} stroke="var(--adm-soft)" />
+            <XAxis dataKey="month" tickFormatter={(ym: string) => `T${Number(ym.slice(5))}`} tickLine={false} axisLine={false} interval={0} tickMargin={8} />
+            <YAxis allowDecimals={false} width={44} tickFormatter={num} tickLine={false} axisLine={false} />
+            <Tooltip isAnimationActive={false} cursor={{ fill: 'var(--adm-hover)' }} content={() => null} />
+            <Bar dataKey="received" name="Nhập" className="flow-bar is-received" fill="currentColor" radius={[4, 4, 0, 0]} maxBarSize={18} isAnimationActive={false} />
+            <Bar dataKey="sold" name="Bán" className="flow-bar is-sold" fill="currentColor" radius={[4, 4, 0, 0]} maxBarSize={18} isAnimationActive={false} />
+          </BarChart>
+        </ResponsiveContainer>
+      </div>
+      <figcaption className="form-hint">Nhập: sản phẩm trên phiếu nhập, không tính phiếu tồn đầu kỳ (mô phỏng). Bán: sản phẩm trong đơn không bị hủy, kể cả đơn mô phỏng.</figcaption>
+    </figure>
+  </ChartView>;
+}
+
+/** "Cần chú ý" (plan 2026-12-09-admin-reference-ui, G2): each design with a size sold out or at the size limit, its SKU,
+ *  what is left, the limit and a button that opens its goods-in slip. */
+function NeedsAttention({ products, sizeLow, restock }: { products: Product[]; sizeLow: number; restock: (product: Product) => void }) {
+  const rows = products.map(product => ({ product, short: product.variants.filter(v => v.stock <= sizeLow) }))
+    .filter(row => row.short.length).sort((a, b) => b.short.length - a.short.length || a.product.stock - b.product.stock || a.product.name.localeCompare(b.product.name, 'vi'));
+  return <Table cards headers={['Sản phẩm', 'Tồn kho', 'Ngưỡng', 'Size cần nhập', 'Thao tác']} searchLabel="Tên sản phẩm, SKU, size" empty="Chưa có sản phẩm cần nhập bổ sung."
+    search={rows.map(({ product: p, short }) => `${p.name} ${productSku(p.id)} ${short.map(v => v.size).join(' ')}`)}
+    rows={rows.map(({ product: p, short }) => [
+      sortCell(p.name, <ProductCell thumbnail={p.thumbnail} name={p.name} meta={`${productSku(p.id)} · ${p.category}`} />),
+      sortCell(p.stock, num(p.stock)), `≤ ${num(sizeLow)} mỗi size`,
+      sortCell(short.length, <span className="attention-sizes">{short.map(v => <span key={v.id} className={`stock-pill${v.stock ? '' : ' is-out'}`}>{v.size}: {v.stock ? `còn ${v.stock}` : 'hết'}</span>)}</span>),
+      <button type="button" className="button outline small" data-restock-product={p.id} aria-label={`Nhập hàng ${p.name}`} onClick={() => restock(p)}><Icon name="receive" /> Nhập hàng</button>,
+    ])} />;
+}
+
+function InventoryTable({ rows, isOld, restock, sizeLow }: { rows: StockRow[]; isOld: (product: Product) => boolean; restock: (product: Product) => void; sizeLow: number }) {
   return <Table cards headers={['Sản phẩm', 'Mã SKU nội bộ', 'Màu', 'Size', 'Tồn khả dụng', 'Trạng thái', 'Nhập kho']}
     searchLabel="Tên sản phẩm, SKU, màu, size" empty="Không có biến thể nào trong mục này."
     search={rows.map(({ product: p, variant: v }) => `${p.name} ${p.design_code ?? ''} ${sku(v)} ${v.color || p.color} ${v.size} ${p.category}`)}
     rows={rows.map(({ product: p, variant: v }) => {
       const old = v.stock > 0 && isOld(p);
-      const status = v.stock === 0 ? 'Hết hàng' : v.stock <= SIZE_LOW ? 'Sắp hết' : old ? 'Tồn lâu' : 'Còn hàng';
+      const status = v.stock === 0 ? 'Hết hàng' : v.stock <= sizeLow ? 'Sắp hết' : old ? 'Tồn lâu' : 'Còn hàng';
       const tone = v.stock === 0 ? 'failed' : status === 'Còn hàng' ? 'completed' : 'warning';
       return [sortCell(p.name, <ProductCell thumbnail={p.thumbnail} name={p.name} meta={p.design_code || p.category} />),
         sortCell(sku(v)), sortCell(v.color || p.color), sortCell(v.size), sortCell(v.stock, num(v.stock)),
@@ -78,6 +131,7 @@ export function InventorySection() {
   const view = TOOLS.find(tool => tool.view === selected)?.view ?? 'tong-quan';
   const [warning, setWarning] = useState<AlertType>('all');
   const [today] = useState(() => Date.now());
+  const { low_stock_size: sizeLow } = useThresholds();   // a size with 1 to this many left (Cài đặt › Ngưỡng, 2 by default)
   const lastDay = localDay(new Date(today).toISOString());
   const since = localDay(new Date(today - (AGE_DAYS - 1) * 864e5).toISOString());
   const { data: products, error, reload } = useSection('kho-hang', () => api<Product[]>('/admin/products'));
@@ -86,21 +140,19 @@ export function InventorySection() {
   if (error) return <ErrorState error={error} onRetry={reload} />;
   if (!products) return <SectionLoading />;
   const rows = variantRows(products);
-  const low = rows.filter(({ variant }) => variant.stock > 0 && variant.stock <= SIZE_LOW);
+  const low = rows.filter(({ variant }) => variant.stock > 0 && variant.stock <= sizeLow);
   const out = rows.filter(({ variant }) => variant.stock === 0);
-  const needed = new Map<number, { product: Product; count: number }>();
-  for (const { product } of [...out, ...low]) needed.set(product.id, { product, count: (needed.get(product.id)?.count ?? 0) + 1 });
   const recentOrders = activity.data && !activity.data.truncated && !activity.error
     ? new Set(activity.data.rows.filter(row => row.kind === 'sale').map(row => row.product_id)) : null;
   const isOld = (product: Product) => !!recentOrders && !recentOrders.has(product.id) && localDay(product.created_at) < since;
   const old = rows.filter(({ product, variant }) => variant.stock > 0 && isOld(product));
   const alerts = [...new Set([...out, ...low, ...old])];
   const restock = (product: Product) => showModal(<ReceiptForm product={product} onSaved={reload} />, true, 'Nhập kho');
-  const inventoryTable = (items: StockRow[]) => <InventoryTable rows={items} isOld={isOld} restock={restock} />;
+  const inventoryTable = (items: StockRow[]) => <InventoryTable rows={items} isOld={isOld} restock={restock} sizeLow={sizeLow} />;
   const metrics = [
     { label: 'Tổng tồn khả dụng', value: num(products.reduce((sum, p) => sum + p.stock, 0)), icon: 'layers', detail: `${num(rows.length)} biến thể đang bán` },
     { label: 'Giá trị hàng tồn', value: money(products.reduce((sum, p) => sum + p.stock * p.price, 0)), icon: 'wallet', detail: 'Tính theo giá bán niêm yết' },
-    { label: 'Sắp hết hàng', value: num(low.length), icon: 'alert', detail: `Biến thể còn từ 1 đến ${SIZE_LOW}` },
+    { label: 'Size sắp hết', value: num(low.length), icon: 'alert', detail: `Size còn từ 1 đến ${num(sizeLow)} sản phẩm` },
     { label: 'Hết hàng', value: num(out.length), icon: 'box', detail: 'Biến thể còn 0 sản phẩm' },
   ];
   return <>
@@ -116,18 +168,15 @@ export function InventorySection() {
         {metrics.map(metric => <article key={metric.label} className="metric-card"><Icon name={metric.icon} /><span className="small-label">{metric.label}</span><strong>{metric.value}</strong><p>{metric.detail}</p></article>)}
       </div>
       <div className="inventory-panels">
+        <section className="admin-panel" aria-labelledby="inventory-flow-heading"><h2 id="inventory-flow-heading">Nhập và bán theo tháng</h2><StockFlow /></section>
         <section className="admin-panel" aria-labelledby="inventory-category-heading"><h2 id="inventory-category-heading">Tồn kho theo danh mục</h2><StockByCategory products={products} /></section>
-        <section className="admin-panel" aria-labelledby="inventory-reorder-heading">
-          <h2 id="inventory-reorder-heading">Cần nhập bổ sung <small>{num(needed.size)} sản phẩm</small></h2>
-          {needed.size ? <ul className="inventory-reorder">
-            {[...needed.values()].sort((a, b) => b.count - a.count || a.product.stock - b.product.stock).slice(0, 5).map(({ product, count }) => <li key={product.id}>
-              <ProductCell thumbnail={product.thumbnail} name={product.name} meta={`${num(count)} biến thể sắp hết hoặc hết hàng`} />
-              <button type="button" className="button outline small" aria-label={`Nhập bổ sung ${product.name}`} onClick={() => restock(product)}>Nhập</button>
-            </li>)}
-          </ul> : <p className="form-hint">Chưa có sản phẩm cần nhập bổ sung.</p>}
-          <A className="underlined" href={`${PATH}?loc=canh-bao`}>Xem tất cả cảnh báo</A>
-        </section>
       </div>
+      <section className="admin-panel" aria-labelledby="inventory-attention-heading" data-inventory-attention>
+        <h2 id="inventory-attention-heading">Cần chú ý</h2>
+        <p className="form-hint">Thiết kế có size đã hết hoặc còn từ 1 đến {num(sizeLow)} sản phẩm. Đổi ngưỡng ở <A href="/quan-tri/cai-dat#nguong">Cài đặt</A>.</p>
+        <NeedsAttention products={products} sizeLow={sizeLow} restock={restock} />
+        <A className="underlined" href={`${PATH}?loc=canh-bao`}>Xem tất cả cảnh báo</A>
+      </section>
       <section className="admin-panel" aria-labelledby="inventory-alert-preview"><h2 id="inventory-alert-preview">Cảnh báo tồn kho</h2>{inventoryTable(alerts.slice(0, 8))}</section>
     </>}
     {view === 'ton-kho' && <>
@@ -140,7 +189,7 @@ export function InventorySection() {
     ]} />}
     {view === 'canh-bao' && <>
       <div className="admin-segmented inventory-warning" role="group" aria-label="Lọc cảnh báo tồn kho">
-        {([{ key: 'all', label: 'Tất cả', rows: alerts }, { key: 'low', label: 'Sắp hết', rows: low },
+        {([{ key: 'all', label: 'Tất cả', rows: alerts }, { key: 'low', label: 'Size sắp hết', rows: low },
           { key: 'out', label: 'Hết hàng', rows: out }, { key: 'old', label: 'Tồn lâu', rows: old }] as const).map(option =>
           <button key={option.key} type="button" aria-pressed={warning === option.key} disabled={option.key === 'old' && !recentOrders}
             onClick={() => setWarning(option.key)}>{option.label}{option.key === 'old' && !recentOrders ? '' : ` (${num(option.rows.length)})`}</button>)}

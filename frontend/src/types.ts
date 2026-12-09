@@ -137,7 +137,17 @@ export interface Analytics {
   top_products: { id: number; name: string; quantity: number; revenue: number }[];
   payments: Record<string, number>; vouchers: Record<string, number>; recommendation_revenue: number; recommendation_share: number;
   recommendation_by_slot: Record<string, number>; simulated: boolean;
+  /** Thống kê › Doanh thu (plan 2026-12-09-admin-reference-ui, G2). Admin accounts are never among the customers. Older servers lack these. */
+  top_customers?: { id: number; name: string; email: string; simulated: boolean; orders: number; revenue: number }[];
+  recent_orders?: { id: number; full_name: string; total: number; status: string; payment_method: string; created_at: string }[];
+  store_summary?: { products_on_sale: number; average_rating: number | null; reviews: number; buyers: number; returning: number; returning_rate: number | null };
+  /** The last six Việt Nam months, this one last; `revenue_target` is null when the owner has set none. */
+  monthly_revenue?: { month: string; total: number }[];
+  revenue_target?: number | null;
 }
+
+/** Cài đặt › Ngưỡng và mục tiêu (GET /api/admin/thresholds): 0 as the target means none. */
+export interface Thresholds { low_stock_product: number; low_stock_size: number; revenue_target_monthly: number }
 
 export interface Storefront {
   total: number; genders: Record<string, number>; categories: { id: number; name: string; count: number }[];
@@ -257,9 +267,9 @@ export interface Overview {
   revenue_by_category: { name: string; total: number }[];
   best_seller: { id: number; name: string; thumbnail: string; price: number; sold: number; revenue: number; stock: number } | null;
   business?: {
-    net_revenue: Pick<OverviewFigure, 'value' | 'previous'>;
-    orders: Pick<OverviewFigure, 'value' | 'previous'>;
-    new_customers: Pick<OverviewFigure, 'value' | 'previous'>;
+    net_revenue: OverviewFigure;
+    orders: OverviewFigure;
+    new_customers: OverviewFigure;
     monthly_net_revenue: Overview['monthly_revenue'];
     order_statuses: { status: string; count: number }[];
     best_sellers: { id: number; name: string; sold: number }[];
@@ -272,7 +282,9 @@ export interface NewsletterSubscriber { id: number; email: string; user_id: numb
 export interface AdminUser { id: number; name: string; email: string; username: string | null; phone: string | null; email_verified: boolean; google_linked: boolean; facebook_linked: boolean; role: User['role']; simulated: boolean; created_at: string; orders?: number;
   locked?: boolean; locked_at?: string | null; locked_reason?: string | null; account_state?: 'active' | 'locked' | 'pending_review'; stored_role?: string | null;
   /** Orders not cancelled, their money and the last of them (customer groups, plan 2026-12-05-admin-backlog-m). */
-  kept_orders?: number; spent?: number; last_order_at?: string | null }
+  kept_orders?: number; spent?: number; last_order_at?: string | null;
+  /** Default saved address, else the latest order's delivery line (province then empty). Owner, 09/12/2026. */
+  province?: string; address?: string }
 export interface AdminEvent {
   id: number; user: string; product: string; type: string; weight: number; simulated: boolean; internal?: boolean; created_at: string;
   source?: string | null; order_id?: number | null; purchase_order_code?: string | null;

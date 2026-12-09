@@ -74,7 +74,8 @@ with sync_playwright() as p:
     check('hero: các ảnh chiến dịch thay nhau, một tiêu đề và một nút chính', slides >= 1 and pg.locator('.campaign-hero .campaign-hero-photo').count() == slides
           and pg.locator('.campaign-hero h1').count() == 1 and pg.locator('.campaign-hero .campaign-hero-cta').count() == 1, f'{slides} ảnh')
     check('trang chủ: dải cam kết là khối cuối, ngay sau "Tạp chí thời trang"', index('home-promises') == len(order) - 1 and index('home-stories') == len(order) - 2
-          and pg.locator('.home-promises .home-promise[href^="/thong-tin/"]').count() == 4)
+          and pg.locator('.home-promises .home-promise').count() == 4
+          and pg.locator('.home-promises .home-promise:is([href^="/thong-tin/"], [href="/lien-he"])').count() == 4)
     check('trang chủ: đã bỏ quiz, sale, bốn mùa, cảm hứng, khối cam kết cũ, "vừa xem", khối bán chạy cũ', pg.locator(REMOVED).count() == 0)
     status = pg.locator('.home-foryou [data-foryou-status]').get_attribute('data-foryou-status')
     check('dành cho bạn: khách chưa đăng nhập thấy danh sách phổ biến, ghi rõ chưa cá nhân hóa, có link xem tất cả', status in ('popular_fallback', 'preferences')

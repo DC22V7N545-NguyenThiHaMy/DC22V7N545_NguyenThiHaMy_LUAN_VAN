@@ -1,5 +1,6 @@
-import { useId, useState, type ReactNode } from 'react';
-import { Area, AreaChart, Bar, BarChart as RBarChart, CartesianGrid, Cell, Line, LineChart, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import { useId, useMemo, useState, type ReactNode } from 'react';
+import { Area, AreaChart, Bar, BarChart as RBarChart, CartesianGrid, Cell, Line, LineChart, Pie, PieChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis,
+  type ActiveDotProps, type DotItemDotProps } from 'recharts';
 import { api } from '../../api';
 import { A, LoadError, SectionLoading } from '../../components/common';
 import { formatDate, formatDay, money, num, orderCode, percent } from '../../format';
@@ -16,7 +17,7 @@ const shortDay = (iso: string) => formatDay(iso).slice(0, 5);  // "03/12"
 const monthLabel = (ym: string) => `T${Number(ym.slice(5))}/${ym.slice(2, 4)}`;  // "T12/26"
 const monthTick = (ym: string) => `T${Number(ym.slice(5))}`;  // axis: "T12" (the year is in the label above and the summary)
 
-type PeriodFigure = Pick<OverviewFigure, 'value' | 'previous'>;
+type PeriodFigure = Pick<OverviewFigure, 'value' | 'previous'> & { series?: number[] };
 const NO_FIGURE: PeriodFigure = { value: null, previous: null };
 
 /** Compare with the preceding period of the same length. Rates change in percentage points. */
@@ -32,20 +33,38 @@ function change(figure: PeriodFigure, points = false): { text: string; tone?: 'u
   return { text: `${ratio >= 0 ? '+' : '−'}${percent(Math.abs(ratio))}`, tone: ratio > 0 ? 'up' : ratio < 0 ? 'down' : undefined };
 }
 
-function KpiTile({ icon, label, value, note, tone, description }: { icon: string; label: string; value: string; note: string; tone?: 'up' | 'down'; description?: string }) {
+/** A small line of the daily values under a figure; no axes, the tile already carries the numbers. */
+export function Sparkline({ values }: { values: number[] }) {
+  if (values.length < 2) return null;
+  const high = Math.max(...values), low = Math.min(...values), span = high - low || 1;
+  const points = values.map((v, i) => `${(i / (values.length - 1) * 100).toFixed(2)},${(26 - (v - low) / span * 24).toFixed(2)}`);
   return (
-    <div className="kpi-tile" title={description}>
-      <span className="kpi-icon" aria-hidden="true"><Icon name={icon} /></span>
-      <span className="kpi-label">{label}</span>
-      <b className="kpi-value">{value}</b>
-      <small className={`kpi-delta${tone ? ` is-${tone}` : ''}`}><span>{note}</span></small>
-    </div>
+    <svg className="kpi-spark" viewBox="0 0 100 28" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+      <polyline points={points.join(' ')} vectorEffect="non-scaling-stroke" />
+    </svg>
   );
 }
 
-function PeriodKpi({ icon, label, figure, format, description, points }: { icon: string; label: string; figure: PeriodFigure; format: (value: number) => string; description: string; points?: boolean }) {
+function KpiTile({ icon, label, value, note, tone, description, href, previous, series }: {
+  icon: string; label: string; value: string; note: string; tone?: 'up' | 'down'; description?: string; href?: string; previous?: string; series?: number[];
+}) {
+  const body = <>
+    <span className="kpi-icon" aria-hidden="true"><Icon name={icon} /></span>
+    <span className="kpi-label">{label}</span>
+    <b className="kpi-value">{value}</b>
+    <small className={`kpi-delta${tone ? ` is-${tone}` : ''}`}><span>{note}</span>{previous && <span className="kpi-previous">Kỳ trước {previous}</span>}</small>
+    {series && <Sparkline values={series} />}
+  </>;
+  return href
+    ? <A className="kpi-tile is-link" href={href} title={description}>{body}</A>
+    : <div className="kpi-tile" title={description}>{body}</div>;
+}
+
+function PeriodKpi({ icon, label, figure, format, description, points, href }: { icon: string; label: string; figure: PeriodFigure; format: (value: number) => string; description: string; points?: boolean; href?: string }) {
   const delta = change(figure, points);
-  return <KpiTile icon={icon} label={label} value={figure.value === null ? '—' : format(figure.value)} note={delta.text} tone={delta.tone} description={description} />;
+  // "Kỳ trước chưa có số liệu" already says the period before had nothing, so its 0 is not repeated.
+  return <KpiTile icon={icon} label={label} value={figure.value === null ? '—' : format(figure.value)} note={delta.text} tone={delta.tone} description={description}
+    href={href} previous={figure.previous === null || (!points && !figure.previous && figure.value) ? undefined : format(figure.previous)} series={figure.series} />;
 }
 
 function Panel({ title, meta, children }: { title: string; meta?: ReactNode; children: ReactNode }) {
@@ -136,19 +155,105 @@ function DailyActivity({ data }: { data: Overview['daily'] }) {
   );
 }
 
-function MonthlyRevenue({ data }: { data: Overview['monthly_revenue'] }) {
+export interface ProfitDay { date: string; revenue: number; cost: number; profit: number }
+
+/** Every day from start to end (yyyy-mm-dd, both included); a day without sales counts as 0. */
+function everyDay(start: string, end: string, rows: ProfitDay[]): ProfitDay[] {
+  const byDate = new Map(rows.map(row => [row.date, row]));
+  const days: ProfitDay[] = [];
+  for (let time = Date.parse(start); time <= Date.parse(end); time += 86_400_000) {
+    const date = new Date(time).toISOString().slice(0, 10);
+    days.push(byDate.get(date) ?? { date, revenue: 0, cost: 0, profit: 0 });
+  }
+  return days;
+}
+
+/**
+ * Gross profit by day for the "Lợi nhuận" tab, built like "Tương tác theo ngày": goods revenue and cost as columns above,
+ * gross profit as a line below with its own scale and the zero line. The opening slips cost half the selling price, so a
+ * profit line drawn over the cost columns would run along their tops. A day sold below cost gets a red dot under the zero line.
+ */
+export function ProfitByDay({ start, end, rows, uncosted }: { start: string; end: string; rows: ProfitDay[]; uncosted: number }) {
+  const data = useMemo(() => everyDay(start, end, rows), [start, end, rows]);
+  const [hover, setHover] = useState<number | null>(null);
+  if (!rows.length) return <p className="form-hint">Chưa bán được thiết kế có giá nhập trong khoảng ngày này.</p>;
+  const total = data.reduce((sum, d) => ({ ...sum, revenue: sum.revenue + d.revenue, cost: sum.cost + d.cost, profit: sum.profit + d.profit }),
+    { date: '', revenue: 0, cost: 0, profit: 0 });
+  const losses = data.filter(d => d.profit < 0).length;
+  const shown = hover === null ? total : data[hover];
+  const track = (state: { activeTooltipIndex?: number | string | null } | undefined) => setHover(state?.activeTooltipIndex == null ? null : Number(state.activeTooltipIndex));
+  const isLoss = (index: number) => (data[index]?.profit ?? 0) < 0;
+  const lossDot = ({ cx, cy, index }: DotItemDotProps) => isLoss(index) && cx != null && cy != null
+    ? <circle key={`loss-${index}`} cx={cx} cy={cy} r={4} className="profit-dot is-loss" /> : null;
+  const activeDot = ({ cx, cy, index }: ActiveDotProps) => cx != null && cy != null
+    ? <circle cx={cx} cy={cy} r={5} className={`profit-dot${isLoss(index) ? ' is-loss' : ''}`} /> : null;
   return (
-    <ChartView label="Doanh thu 6 tháng" headers={['Tháng', 'Doanh thu']} rows={data.map(m => [monthLabel(m.month), money(m.total)])}>
+    <ChartView label="Lãi lỗ theo ngày" headers={['Ngày', 'Tiền hàng', 'Giá vốn', 'Lãi gộp']}
+      rows={rows.map(d => [formatDay(d.date), money(d.revenue), money(d.cost), d.profit < 0 ? `${money(d.profit)} (lỗ)` : money(d.profit)])}>
+    <figure className="overview-figure profit-figure">
+      <div className="overview-legend" aria-live="polite">
+        <span><i className="legend-swatch is-revenue" />Tiền hàng <b>{money(shown.revenue)}</b></span>
+        <span><i className="legend-swatch is-cost" />Giá vốn <b>{money(shown.cost)}</b></span>
+        <span><i className="legend-line" />Lãi gộp <b className={shown.profit < 0 ? 'is-loss' : undefined}>{money(shown.profit)}</b></span>
+        {losses > 0 && <span><i className="legend-dot is-loss" />Ngày lỗ <b>{num(losses)}</b></span>}
+        <small>{hover === null ? `Cả kỳ · ${num(data.length)} ngày` : formatDay(data[hover].date)}</small>
+      </div>
+      <div className="overview-plot is-recharts profit-plot is-columns" role="img"
+        aria-label={`Tiền hàng và giá vốn theo ngày: tiền hàng ${money(total.revenue)}, giá vốn ${money(total.cost)}`}>
+        <ResponsiveContainer width="100%" height="100%">
+          <RBarChart data={data} margin={{ top: 4, right: 8, bottom: 0, left: 0 }} barCategoryGap="20%" barGap={2} syncId="profit" onMouseMove={track} onMouseLeave={() => setHover(null)}>
+            <CartesianGrid vertical={false} className="overview-grid" />
+            <XAxis dataKey="date" hide />
+            <YAxis tickFormatter={compact} tickLine={false} axisLine={false} width={52} tickCount={3} />
+            <Tooltip cursor={{ fill: 'var(--adm-hover)', stroke: 'none' }} content={() => null} isAnimationActive={false} />
+            <Bar dataKey="revenue" className="profit-bar is-revenue" fill="currentColor" maxBarSize={12} radius={[3, 3, 0, 0]} isAnimationActive={false} />
+            <Bar dataKey="cost" className="profit-bar is-cost" fill="currentColor" maxBarSize={12} radius={[3, 3, 0, 0]} isAnimationActive={false} />
+          </RBarChart>
+        </ResponsiveContainer>
+      </div>
+      <div className="overview-plot is-recharts profit-plot is-line" role="img"
+        aria-label={`Lãi gộp theo ngày: cả kỳ ${money(total.profit)}, ${losses ? `${num(losses)} ngày lỗ` : 'không có ngày lỗ'}`}>
+        <ResponsiveContainer width="100%" height="100%">
+          <LineChart data={data} margin={{ top: 8, right: 8, bottom: 0, left: 0 }} syncId="profit" onMouseMove={track} onMouseLeave={() => setHover(null)}>
+            <CartesianGrid vertical={false} className="overview-grid" />
+            <XAxis dataKey="date" tickFormatter={shortDay} tickLine={false} axisLine={false} minTickGap={28} tickMargin={6} />
+            <YAxis tickFormatter={compact} tickLine={false} axisLine={false} width={52} tickCount={3} />
+            <ReferenceLine y={0} className="profit-zero" ifOverflow="extendDomain" />
+            <Tooltip cursor={{ className: 'overview-cursor' }} content={() => null} isAnimationActive={false} />
+            {/* Straight segments: a smoothed curve could dip under zero between two profitable days. */}
+            <Line type="linear" dataKey="profit" className="profit-line" stroke="currentColor" strokeWidth={2} isAnimationActive={false} dot={lossDot} activeDot={activeDot} />
+          </LineChart>
+        </ResponsiveContainer>
+      </div>
+      <figcaption className="form-hint">
+        Tiền hàng của các thiết kế có giá nhập, trước voucher và hoàn tiền; giá vốn theo giá nhập bình quân; ngày không bán được tính là 0.
+        {uncosted > 0 && ` Không tính ${num(uncosted)} thiết kế chưa có giá nhập.`}{losses ? '' : ' Không có ngày lỗ trong kỳ.'}
+      </figcaption>
+    </figure>
+    </ChartView>
+  );
+}
+
+/** Six months of revenue. With `target` (Cài đặt › Ngưỡng & mục tiêu, plan 2026-12-09-admin-reference-ui) a dashed, named
+ *  reference line marks the monthly target and the table and tooltip say how much of it each month reached. */
+export function MonthlyRevenue({ data, target = null }: { data: Overview['monthly_revenue']; target?: number | null }) {
+  const reached = (total: number) => (target ? ` · đạt ${percent(total / target, 0)} mục tiêu` : '');
+  return (
+    <ChartView label="Doanh thu 6 tháng" headers={target ? ['Tháng', 'Doanh thu', 'Đạt mục tiêu'] : ['Tháng', 'Doanh thu']}
+      rows={data.map(m => [monthLabel(m.month), money(m.total), ...(target ? [percent(m.total / target, 0)] : [])])}>
     <figure className="overview-figure">
-      <div className="overview-plot business-trend is-recharts" role="img" aria-label={`Doanh thu 6 tháng: ${data.map(m => `${monthLabel(m.month)} ${money(m.total)}`).join(', ')}`}>
+      <div className="overview-plot business-trend is-recharts" role="img"
+        aria-label={`Doanh thu 6 tháng${target ? `, mục tiêu ${money(target)} mỗi tháng` : ''}: ${data.map(m => `${monthLabel(m.month)} ${money(m.total)}${reached(m.total)}`).join(', ')}`}>
         <ResponsiveContainer width="100%" height="100%">
           <LineChart data={data} margin={{ top: 12, right: 18, bottom: 2, left: 0 }}>
             <CartesianGrid vertical={false} className="overview-grid" strokeDasharray="4 4" />
             <XAxis dataKey="month" tickFormatter={monthTick} tickLine={false} axisLine={false} tickMargin={10} interval={0} />
             <YAxis tickFormatter={compact} tickLine={false} axisLine={false} width={54} tickCount={5} />
+            {target ? <ReferenceLine y={target} className="target-line" ifOverflow="extendDomain" strokeDasharray="6 4"
+              label={{ value: `Mục tiêu ${compact(target)}`, position: 'insideTopLeft', className: 'target-label' }} /> : null}
             <Tooltip isAnimationActive={false} cursor={{ className: 'overview-cursor' }} content={({ active, payload }) => {
               const row = active ? payload?.[0]?.payload as Overview['monthly_revenue'][number] | undefined : undefined;
-              return row ? <div className="overview-tip"><span>{monthLabel(row.month)}</span><b>{money(row.total)}</b></div> : null;
+              return row ? <div className="overview-tip"><span>{monthLabel(row.month)}</span><b>{money(row.total)}</b>{target ? <span>Đạt {percent(row.total / target, 0)} mục tiêu</span> : null}</div> : null;
             }} />
             <Line dataKey="total" className="business-trend-line" stroke="currentColor" strokeWidth={2} isAnimationActive={false}
               dot={{ r: 4, className: 'business-trend-dot' }} activeDot={{ r: 6, className: 'business-trend-dot' }} />
@@ -274,7 +379,7 @@ function TopSearches({ data }: { data: Overview['searches'] }) {
   );
 }
 
-const STATUS_PILL: Record<string, string> = { 'Đã giao': 'completed', 'Đang giao': 'moving', 'Chờ xác nhận': 'warning', 'Đã xác nhận': 'warning', 'Đang chuẩn bị': 'warning', 'Giao hàng thất bại': 'failed', 'Đã hủy': 'failed' };
+export const STATUS_PILL: Record<string, string> = { 'Đã giao': 'completed', 'Đang giao': 'moving', 'Chờ xác nhận': 'special', 'Đã xác nhận': 'moving', 'Đang chuẩn bị': 'moving', 'Giao hàng thất bại': 'failed', 'Đã hủy': 'failed' };
 
 function RecentOrders({ orders }: { orders: Overview['recent_orders'] }) {
   return (
@@ -287,8 +392,45 @@ function RecentOrders({ orders }: { orders: Overview['recent_orders'] }) {
   );
 }
 
-export function OverviewBoard({ days, onDaysChange, attention }: { days: number; onDaysChange: (days: number) => void; attention: Dashboard['attention'] }) {
-  const { data: o, error, reload } = useAsync(() => api<Overview>(`/admin/overview?days=${days}`), [days]);
+/** The overview's period: the last 7/30/90 days, or a range of days chosen by hand ("Tùy chọn"). */
+export type OverviewPeriod = { days: number } | { start: string; end: string };
+const MAX_RANGE_DAYS = 366;
+const isoDay = (day: Date) => `${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, '0')}-${String(day.getDate()).padStart(2, '0')}`;
+const daysBetween = (start: string, end: string) => Math.round((Date.parse(end) - Date.parse(start)) / 86_400_000) + 1;
+const periodQuery = (period: OverviewPeriod) => 'days' in period ? `days=${period.days}` : `start=${period.start}&end=${period.end}`;
+const showsPeriod = (o: Overview, period: OverviewPeriod) => 'days' in period ? o.days === period.days : o.from === period.start && o.to === period.end;
+
+function PeriodPicker({ period, onChange }: { period: OverviewPeriod; onChange: (period: OverviewPeriod) => void }) {
+  const [today] = useState(() => isoDay(new Date()));  // the page is reloaded often enough that a stale "today" does not matter
+  const [custom, setCustom] = useState('start' in period);
+  const [start, setStart] = useState(() => 'start' in period ? period.start : isoDay(new Date(Date.now() - 29 * 86_400_000)));
+  const [end, setEnd] = useState('start' in period ? period.end : today);
+  const problem = !start || !end ? 'Chọn cả hai ngày.' : start > end ? 'Ngày bắt đầu phải trước ngày kết thúc.' : end > today ? 'Ngày kết thúc không được sau hôm nay.'
+    : daysBetween(start, end) > MAX_RANGE_DAYS ? `Tối đa ${MAX_RANGE_DAYS} ngày.` : '';
+  const applied = 'start' in period && period.start === start && period.end === end;
+  return (
+    <div className="period-picker">
+      <select aria-label="Khoảng thời gian tổng quan" value={custom ? 'tuy-chon' : 'days' in period ? period.days : 'tuy-chon'}
+        onChange={event => {
+          if (event.target.value === 'tuy-chon') { setCustom(true); return; }
+          setCustom(false); onChange({ days: Number(event.target.value) });
+        }}>
+        {PERIODS.map(d => <option key={d} value={d}>{d} ngày gần nhất</option>)}
+        <option value="tuy-chon">Tùy chọn…</option>
+      </select>
+      {custom && <form className="period-range" onSubmit={event => { event.preventDefault(); if (!problem) onChange({ start, end }); }}>
+        <label><span>Từ</span><input type="date" value={start} max={end || today} onChange={event => setStart(event.target.value)} required /></label>
+        <label><span>Đến</span><input type="date" value={end} min={start} max={today} onChange={event => setEnd(event.target.value)} required /></label>
+        <button type="submit" className="button primary small" disabled={!!problem || applied}>Xem</button>
+        {problem && <small className="period-problem" role="alert">{problem}</small>}
+      </form>}
+    </div>
+  );
+}
+
+export function OverviewBoard({ period, onPeriodChange, attention }: { period: OverviewPeriod; onPeriodChange: (period: OverviewPeriod) => void; attention: Dashboard['attention'] }) {
+  const query = periodQuery(period);
+  const { data: o, error, reload } = useAsync(() => api<Overview>(`/admin/overview?${query}`), [query]);
   const [detailsOpen, setDetailsOpen] = useState(false);
   const b = o?.business;
   return (
@@ -296,19 +438,17 @@ export function OverviewBoard({ days, onDaysChange, attention }: { days: number;
       <div className="admin-panel business-overview">
         <header className="business-head">
           <h2 id="business-title">Tổng quan kinh doanh</h2>
-          <select aria-label="Khoảng thời gian tổng quan" value={days} onChange={event => onDaysChange(Number(event.target.value))}>
-            {PERIODS.map(d => <option key={d} value={d}>{d} ngày gần nhất</option>)}
-          </select>
+          <PeriodPicker period={period} onChange={onPeriodChange} />
         </header>
-        {error ? <LoadError what="số liệu tổng quan" error={error} onRetry={reload} /> : !o || o.days !== days ? <SectionLoading label="Đang tải tổng quan…" /> : (
+        {error ? <LoadError what="số liệu tổng quan" error={error} onRetry={reload} /> : !o || !showsPeriod(o, period) ? <SectionLoading label="Đang tải tổng quan…" /> : (
           <>
             <div className="kpi-tiles" aria-label={`${formatDay(o.from)} – ${formatDay(o.to)}`}>
-              <PeriodKpi icon="wallet" label="Doanh thu thuần" figure={b?.net_revenue ?? NO_FIGURE} format={money} description="So với kỳ trước cùng độ dài. Tính theo ngày đặt đơn chưa hủy, sau giảm giá và các khoản đã hoàn, trừ phí vận chuyển." />
-              <PeriodKpi icon="bag" label="Tổng đơn hàng" figure={b?.orders ?? NO_FIGURE} format={num} description="Gồm các đơn đã hủy. So với kỳ trước cùng độ dài." />
-              <PeriodKpi icon="users" label="Khách hàng mới" figure={b?.new_customers ?? o.kpis.new_users} format={num} description="So với kỳ trước cùng độ dài." />
-              <PeriodKpi icon="trend" label="Tỷ lệ chuyển đổi" figure={o.kpis.conversion} format={value => percent(value, 2)} description="Tỷ lệ khách đã đăng nhập xem sản phẩm và có lượt mua trong cùng kỳ. Chênh lệch so với kỳ trước tính bằng điểm phần trăm." points />
-              <KpiTile icon="clock" label="Đơn chờ xử lý" value={num(attention.to_ship)} note={attention.to_ship ? 'Cần xử lý' : 'Không có đơn chờ'} description="Đơn từ Checkout đang chờ xác nhận, đã xác nhận hoặc đang chuẩn bị." />
-              <KpiTile icon="box" label="Sản phẩm sắp hết" value={num(attention.low_stock_count)} note={attention.low_stock_count ? 'Cần kiểm tra' : 'Không có sản phẩm sắp hết'} description={`Thiết kế đang bán còn tối đa ${attention.low_stock_limit} sản phẩm.`} />
+              <PeriodKpi icon="wallet" label="Doanh thu thuần" figure={b?.net_revenue ?? NO_FIGURE} format={money} href="/quan-tri/thong-ke" description="So với kỳ trước cùng độ dài. Tính theo ngày đặt đơn chưa hủy, sau giảm giá và các khoản đã hoàn, trừ phí vận chuyển." />
+              <PeriodKpi icon="bag" label="Tổng đơn hàng" figure={b?.orders ?? NO_FIGURE} format={num} href="/quan-tri/don-hang" description="Gồm các đơn đã hủy. So với kỳ trước cùng độ dài." />
+              <PeriodKpi icon="users" label="Khách hàng mới" figure={b?.new_customers ?? o.kpis.new_users} format={num} href="/quan-tri/nguoi-dung?loc=moi" description="So với kỳ trước cùng độ dài." />
+              <PeriodKpi icon="trend" label="Tỷ lệ chuyển đổi" figure={o.kpis.conversion} format={value => percent(value, 2)} href="/quan-tri/tuong-tac" description="Tỷ lệ khách đã đăng nhập xem sản phẩm và có lượt mua trong cùng kỳ. Chênh lệch so với kỳ trước tính bằng điểm phần trăm." points />
+              <KpiTile icon="clock" label="Đơn chờ xử lý" href="/quan-tri/don-hang?loc=cho-giao" value={num(attention.to_ship)} note={attention.to_ship ? 'Cần xử lý' : 'Không có đơn chờ'} description="Đơn từ Checkout đang chờ xác nhận, đã xác nhận hoặc đang chuẩn bị." />
+              <KpiTile icon="box" label="Tổng tồn thấp" href="/quan-tri/san-pham?loc=sap-het" value={num(attention.low_stock_count)} note={attention.low_stock_count ? 'Cần kiểm tra' : 'Không có thiết kế tồn thấp'} description={`Thiết kế đang bán còn tối đa ${attention.low_stock_limit} sản phẩm, mọi size cộng lại.`} />
             </div>
             <div className="business-chart-pair is-primary">
               <section className="business-chart" aria-labelledby="business-order-title">
@@ -334,7 +474,7 @@ export function OverviewBoard({ days, onDaysChange, attention }: { days: number;
           </>
         )}
       </div>
-      {o && o.days === days && !error && <details className="admin-panel business-insights" onToggle={event => setDetailsOpen(event.currentTarget.open)}>
+      {o && showsPeriod(o, period) && !error && <details className="admin-panel business-insights" onToggle={event => setDetailsOpen(event.currentTarget.open)}>
         <summary>Phân tích chi tiết <Icon name="chevron-down" /></summary>
         {detailsOpen && <>
           <div className="business-chart-pair">

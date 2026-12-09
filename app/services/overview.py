@@ -16,6 +16,7 @@ from app.services.local_time import day_start_utc, local_date, local_today
 from app.services.search_log import top_searches
 
 PERIODS = (7, 30, 90)
+MAX_RANGE_DAYS = 366  # the longest custom range ("Tùy chọn")
 MONTHS = 6
 TOP_CATEGORIES = 5
 TOP_SELLERS = 4
@@ -27,10 +28,15 @@ def _month_start(day: date, back: int) -> date:
     return date(index // 12, index % 12 + 1, 1)
 
 
-def overview(db, days: int = 30) -> dict:
-    today = local_today()
-    first = today - timedelta(days=days - 1)
-    since, until = day_start_utc(first), day_start_utc(today + timedelta(days=1))
+def overview(db, days: int = 30, start: date | None = None, end: date | None = None) -> dict:
+    """The last `days` days, or the days from `start` to `end` both included (the "Tùy chọn" range, 09/12/2026)."""
+    if start and end:
+        first, last = start, end
+        days = (end - start).days + 1
+    else:
+        last = local_today()
+        first = last - timedelta(days=days - 1)
+    since, until = day_start_utc(first), day_start_utc(last + timedelta(days=1))
     before = day_start_utc(first - timedelta(days=days))  # start of the period before
     dates = [first + timedelta(days=i) for i in range(days)]
     slot = {d: i for i, d in enumerate(dates)}
@@ -70,14 +76,16 @@ def overview(db, days: int = 30) -> dict:
         elif kind == 'purchase':
             buyers.add(user_id); buyers_day[i].add(user_id)
 
-    users_day = [0] * days
+    users_day, customers_day = [0] * days, [0] * days
     prev_users = customers = prev_customers = 0
     for created, role in db.execute(select(User.created_at, User.role).where(User.created_at >= before, User.created_at < until)):
         if created < since: prev_users += 1
         else: users_day[slot[local_date(created)]] += 1
         if role == 'user':
             if created < since: prev_customers += 1
-            else: customers += 1
+            else:
+                customers += 1
+                customers_day[slot[local_date(created)]] += 1
 
     sales = [(user_id, product_id, created, quantity * price) for _, user_id, created, _, product_id, quantity, price in lines]
     rec_day, rec_prev = [0] * days, 0
@@ -130,19 +138,21 @@ def overview(db, days: int = 30) -> dict:
                    for pid, count in views_by_product.most_common(8) if pid in products]
 
     # Count all placed orders by status. Net sales use their placement date and subtract completed refunds on those orders.
-    start = _month_start(today, MONTHS - 1)
-    months = [_month_start(today, back).strftime('%Y-%m') for back in range(MONTHS - 1, -1, -1)]
+    month_start = _month_start(last, MONTHS - 1)
+    months = [_month_start(last, back).strftime('%Y-%m') for back in range(MONTHS - 1, -1, -1)]
     refunds = (select(ReturnRequest.order_id, func.sum(ReturnRequest.refund_amount).label('amount'))
                .where(ReturnRequest.kind == 'refund', ReturnRequest.status == 'Đã hoàn tiền', ReturnRequest.updated_at < until)
                .group_by(ReturnRequest.order_id).subquery())
     by_month, net_by_month, statuses = Counter(), Counter(), Counter()
     prev_order_count = net_revenue = prev_net_revenue = 0
+    net_day, placed_day = [0] * days, [0] * days  # the business figures' daily lines (the tiles' sparklines)
     rows = (select(Order.created_at, Order.status, Order.total_amount, Order.shipping_fee, refunds.c.amount)
             .outerjoin(refunds, refunds.c.order_id == Order.id)
-            .where(Order.created_at >= min(before, day_start_utc(start)), Order.created_at < until))
+            .where(Order.created_at >= min(before, day_start_utc(month_start)), Order.created_at < until))
     for created, status, total, shipping, refunded in db.execute(rows):
         if created >= since:
             statuses[status] += 1
+            placed_day[slot[local_date(created)]] += 1
         elif created >= before:
             prev_order_count += 1
         if status == 'Đã hủy':
@@ -153,6 +163,7 @@ def overview(db, days: int = 30) -> dict:
         net_by_month[month] += net
         if created >= since:
             net_revenue += net
+            net_day[slot[local_date(created)]] += net
         elif created >= before:
             prev_net_revenue += net
 
@@ -161,13 +172,13 @@ def overview(db, days: int = 30) -> dict:
         bool(db.scalar(shopper_only(select(Interaction.id).where(Interaction.created_at >= since, Interaction.created_at < until, Interaction.simulated.is_(True)).limit(1))))
     recent = db.scalars(select(Order).order_by(Order.id.desc()).limit(6)).all()
     return {
-        'days': days, 'from': first.isoformat(), 'to': today.isoformat(), 'kpis': kpis, 'daily': daily,
+        'days': days, 'from': first.isoformat(), 'to': last.isoformat(), 'kpis': kpis, 'daily': daily,
         'monthly_revenue': [{'month': m, 'total': by_month[m]} for m in months], 'revenue_by_category': categories,
         'best_seller': best, 'most_viewed': most_viewed, 'searches': top_searches(db, since, until), 'simulated': simulated,
         'business': {
-            'net_revenue': {'value': net_revenue, 'previous': prev_net_revenue},
-            'orders': {'value': sum(statuses.values()), 'previous': prev_order_count},
-            'new_customers': {'value': customers, 'previous': prev_customers},
+            'net_revenue': {'value': net_revenue, 'previous': prev_net_revenue, 'series': net_day},
+            'orders': {'value': sum(statuses.values()), 'previous': prev_order_count, 'series': placed_day},
+            'new_customers': {'value': customers, 'previous': prev_customers, 'series': customers_day},
             'monthly_net_revenue': [{'month': m, 'total': net_by_month[m]} for m in months],
             'order_statuses': [{'status': status, 'count': statuses[status]} for status in sorted(statuses)],
             'best_sellers': [{'id': pid, 'name': products[pid].name, 'sold': sold[pid]} for pid in sellers],

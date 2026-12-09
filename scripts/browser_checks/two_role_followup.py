@@ -73,7 +73,9 @@ with sync_playwright() as playwright:
             expect(evidence.get_by_text('Invalid Date')).to_have_count(0)
             # Reload and reopen the detail to verify what was actually persisted.
             admin.reload()
-            admin.locator(f'[data-order-detail="{oid}"]').click()
+            # The row's ⋮ menu holds "Xem chi tiết" since plan 2026-12-09-admin-reference-ui.
+            admin.locator(f'[data-order-actions="{oid}"] summary').click()
+            admin.locator(f'[data-order-actions="{oid}"]').get_by_role('button', name='Xem chi tiết').click()
             expect(evidence.get_by_text(reference, exact=True)).to_be_visible()
             owned = next(row for row in buyer.request.get(BASE + '/api/orders').json() if row['id'] == oid)
             assert owned['payment_status'] == 'Đã thanh toán' and 'payment_evidence' not in owned

@@ -50,3 +50,13 @@ EMAIL_SWITCH = {'order': 'order_email', 'price_drop': 'favorite_email', 'back_in
 
 def notice_settings(db):
     return read(db, NOTICE_KEY, NOTICE_DEFAULT)
+
+# Cài đặt › Ngưỡng và mục tiêu (plan 2026-12-09-admin-reference-ui, G2): one settings row holding when a design counts as
+# low in total stock (Sản phẩm, Tổng quan), when one size counts as running out (Kho, chuông báo), and the monthly revenue
+# target drawn on Thống kê › Doanh thu (0: no target, so no target line). The defaults are the limits the site always used.
+THRESHOLD_KEY = 'admin_thresholds'
+THRESHOLD_DEFAULT = {'low_stock_product': 5, 'low_stock_size': 2, 'revenue_target_monthly': 0}
+
+
+def thresholds(db):
+    return read(db, THRESHOLD_KEY, THRESHOLD_DEFAULT)

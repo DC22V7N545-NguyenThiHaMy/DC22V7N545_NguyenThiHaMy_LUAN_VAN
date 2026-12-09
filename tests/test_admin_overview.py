@@ -87,6 +87,27 @@ def test_overview_shape_and_periods(admin):
     assert admin.get('/api/admin/overview', params={'days': 14}).status_code == 422
 
 
+def test_overview_custom_range_and_card_series(admin):
+    from app.services.local_time import local_today
+    today = local_today()
+    start, end = today - timedelta(days=13), today - timedelta(days=4)
+    data = admin.get('/api/admin/overview', params={'start': start.isoformat(), 'end': end.isoformat()}).json()
+    assert data['days'] == 10 and data['from'] == start.isoformat() and data['to'] == end.isoformat() and len(data['daily']) == 10
+    for key in ('net_revenue', 'orders', 'new_customers'):
+        figure = data['business'][key]
+        assert len(figure['series']) == 10
+    assert sum(data['business']['orders']['series']) == data['business']['orders']['value']
+    assert sum(data['business']['new_customers']['series']) == data['business']['new_customers']['value']
+    assert abs(sum(data['business']['net_revenue']['series']) - data['business']['net_revenue']['value']) < 1
+    one_day = admin.get('/api/admin/overview', params={'start': today.isoformat(), 'end': today.isoformat()}).json()
+    assert one_day['days'] == 1 and len(one_day['daily']) == 1
+    for params in ({'start': start.isoformat()}, {'start': end.isoformat(), 'end': start.isoformat()},
+                   {'start': today.isoformat(), 'end': (today + timedelta(days=1)).isoformat()},
+                   {'start': (today - timedelta(days=366)).isoformat(), 'end': today.isoformat()}, {'start': 'hom-qua', 'end': today.isoformat()}):
+        assert admin.get('/api/admin/overview', params=params).status_code == 422, params
+    assert admin.get('/api/admin/overview', params={'start': (today - timedelta(days=365)).isoformat(), 'end': today.isoformat()}).status_code == 200
+
+
 def test_overview_counts_orders_and_leaves_cancelled_ones_out(admin):
     from app.models import Order, OrderItem, ProductVariant, User
     with SessionLocal() as db:  # one delivered order placed a few minutes ago, removed again at the end

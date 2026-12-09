@@ -19,7 +19,8 @@ export function countdown(ms: number) {
   return days ? `${days} ngày ${clock}` : clock;
 }
 
-export function FlashSaleBand() {
+/** `here`: drawn on the offers page itself (09/12/2026), so it has no link to that page and sits inside the page's column. */
+export function FlashSaleBand({ here = false }: { here?: boolean }) {
   // A plain fetch, not useAsync: the band must not hold the page's loading bar, and a failure just leaves it hidden.
   const [data, setData] = useState<CurrentSale[]>();
   useEffect(() => {
@@ -39,12 +40,12 @@ export function FlashSaleBand() {
   const open = sale.running || utc(sale.starts_at) <= at;
   const target = utc(open ? sale.ends_at : sale.starts_at);
   return (
-    <aside className={`flash-band${open ? ' is-open' : ''}`} aria-label={sale.kind === 'flash' ? 'Flash Sale' : 'Chương trình giảm giá'} data-flash-band>
-      <div className="container flash-band-inner">
+    <aside className={`flash-band${open ? ' is-open' : ''}${here ? ' is-here' : ''}`} aria-label={sale.kind === 'flash' ? 'Flash Sale' : 'Chương trình giảm giá'} data-flash-band>
+      <div className={`${here ? '' : 'container '}flash-band-inner`}>
         <b className="flash-band-kind"><span className="shop-emoji" aria-hidden="true">🔥</span> {sale.kind === 'flash' ? 'Flash Sale' : 'Đang giảm giá'}</b>
         <span className="flash-band-name">{sale.name} <em>−{sale.percent}%</em></span>
         <span className="flash-band-clock">{open ? 'Kết thúc sau' : 'Mở sau'} <time dateTime={new Date(target).toISOString()}>{countdown(target - at)}</time></span>
-        <A className="flash-band-link" href="/san-pham?sale=true">{open ? `Xem ${sale.products} thiết kế` : 'Xem thiết kế đang ưu đãi'} <Icon name="arrow" /></A>
+        {!here && <A className="flash-band-link" href="/san-pham?sale=true">{open ? `Xem ${sale.products} thiết kế` : 'Xem thiết kế đang ưu đãi'} <Icon name="arrow" /></A>}
       </div>
     </aside>
   );

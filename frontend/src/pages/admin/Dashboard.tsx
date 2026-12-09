@@ -6,7 +6,7 @@ import { formatDate, formatTime, money, num, orderCode, percent } from '../../fo
 import { useAsync } from '../../hooks/useAsync';
 import { Icon } from '../../icons';
 import type { Analytics, AuditEntry, Dashboard } from '../../types';
-import { OverviewBoard } from './adminCharts';
+import { OverviewBoard, type OverviewPeriod } from './adminCharts';
 import { AdminHead, BarChart, canDownload, ColumnChart, eventLabels, holds, ProductCell, ReportButton, reportUrl, RunList, runLabels, sortCell, statusLabels, Table, Tabs } from './adminUi';
 import { shortName, signedPoints } from './Evaluation';
 import { useSection } from './hooks';
@@ -14,7 +14,7 @@ import { useSection } from './hooks';
 /* Tổng quan: the dashboard and the shop analytics. */
 export function Dashboard() {
   const { user } = useApp();
-  const [days, setDays] = useState(30);
+  const [period, setPeriod] = useState<OverviewPeriod>({ days: 30 });
   const [salesDays, setSalesDays] = useState(30);
   const { data: d, error, reload } = useSection('', () => api<Dashboard>('/admin/dashboard'));
   if (error) return <ErrorState error={error} onRetry={reload} />;
@@ -31,9 +31,9 @@ export function Dashboard() {
   const due = tasks.filter(t => t.count);
   return (
     <>
-      <AdminHead title="Tổng quan" excel={{ days }} />
+      <AdminHead title="Tổng quan" excel={'days' in period ? period : false} />
       <p className="admin-note admin-note-inline"><span className="status-pill">Dữ liệu thử nghiệm</span> {num(d.simulated_interactions)} tương tác được mô phỏng; đơn hàng và doanh thu là mô phỏng</p>
-      <OverviewBoard days={days} onDaysChange={setDays} attention={a} />
+      <OverviewBoard period={period} onPeriodChange={setPeriod} attention={a} />
       <div className="dashboard-side dashboard-side-row">
         <section className="admin-panel attention-panel" aria-labelledby="attention-title">
           <h2 id="attention-title">Cần xử lý <span className="attention-total">{due.length ? `${due.length} việc` : 'Không có việc chờ'}</span></h2>
@@ -55,7 +55,7 @@ export function Dashboard() {
         { id: 'ton-kho', label: 'Tồn kho', count: a.low_stock_count + a.size_out_count, content: () => (
           <div className="admin-panels">
             <article className="admin-panel">
-              <h2>Sắp hết hàng</h2>
+              <h2>Tổng tồn thấp</h2>
               {holds(user, 'san-pham') && <ReportButton label="Xuất tồn kho Excel" url={reportUrl('stock')} />}
               {a.low_stock.length ? (
                 <ul className="stock-list">

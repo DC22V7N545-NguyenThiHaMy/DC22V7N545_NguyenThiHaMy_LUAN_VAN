@@ -43,6 +43,7 @@ const WELCOME: Message = {
 };
 // The first questions in the row over the field; after an answer the row holds the server's follow-ups.
 const FIRST_CHIPS = ['Đơn hàng của tôi', 'Đổi trả thế nào?', 'Phí giao hàng', 'Đầm dưới 1 triệu', 'Áo khoác màu be', 'Gợi ý cho tôi'];
+const WELCOME_CATEGORIES = ['Đầm dạo phố', 'Quần jeans', 'Túi'];  // the welcome polaroids: a dress, a top with jeans, a bag
 
 function loadConversation(owner: number | null): Conversation {
   try {
@@ -80,7 +81,8 @@ function AssistantPanel({ owner }: { owner: number | null }) {
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
   const [hint, setHint] = useState(false);
-  // The welcome screen's photos: the three most viewed designs, fetched the first time the panel opens.
+  // The welcome screen's photos, fetched the first time the panel opens: the most viewed dress, jeans (worn with a top) and
+  // bag, so the greeting shows clothes and a bag (owner, 09/12/2026); the most viewed designs fill any gap.
   const [picks, setPicks] = useState<Product[]>([]);
   const input = useRef<HTMLTextAreaElement>(null);
   const launcher = useRef<HTMLButtonElement>(null);
@@ -90,7 +92,7 @@ function AssistantPanel({ owner }: { owner: number | null }) {
   const inFlight = useRef(false);
   // The launcher hides while the panel is open, so focus goes back to it once it shows again.
   const returnFocus = useRef(false);
-  const { favorites, toggleFavorite, providers, user } = useApp();
+  const { favorites, toggleFavorite, providers, user, categories } = useApp();
   const provider = providers.assistant_provider ?? (providers.assistant_llm ? 'gemini' : 'rules');
   const openQuick = useQuickView();
   // Only the greeting so far: the welcome screen with the starters stands in for the conversation.
@@ -108,13 +110,20 @@ function AssistantPanel({ owner }: { owner: number | null }) {
   // A link followed from the chat opens its page; on a phone the full-screen chat would hide it, so it closes.
   useEffect(() => { setOpen(false); }, [pathname]);
   useEffect(() => {
-    if (!open || picks.length) return;
+    if (!open || picks.length || !categories.length) return;  // the categories come with the app's first load
     let alive = true;
-    api<ProductPage>('/products?sort=popular&limit=3')
-      .then(page => { if (alive) setPicks(page.items.filter(p => p.thumbnail).slice(0, 3)); })
-      .catch(() => { /* no photos: the greeting stands alone */ });
+    const ids = WELCOME_CATEGORIES.map(name => categories.find(c => c.name === name)?.id).filter((id): id is number => id !== undefined);
+    const top = (query: string) => api<ProductPage>(`/products?sort=popular&${query}`).then(page => page.items.filter(p => p.thumbnail)).catch(() => [] as Product[]);
+    Promise.all([...ids.map(id => top(`category=${id}&limit=3`)), top('limit=6')])
+      .then(lists => {
+        if (!alive) return;
+        const chosen: Product[] = [];
+        for (const list of lists.slice(0, -1)) { const p = list.find(item => !chosen.some(c => c.id === item.id)); if (p) chosen.push(p); }
+        for (const p of lists[lists.length - 1]) if (chosen.length < 3 && !chosen.some(c => c.id === p.id)) chosen.push(p);
+        setPicks(chosen.slice(0, 3));
+      });
     return () => { alive = false; };
-  }, [open, picks.length]);
+  }, [open, picks.length, categories]);
   useEffect(() => {
     let off = false;
     try { off = sessionStorage.getItem(HINT_OFF) === '1'; } catch { /* storage blocked: show it */ }

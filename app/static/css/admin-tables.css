@@ -9,8 +9,8 @@ body.route-admin .admin-table :is(th, td).admin-table-index {
 body.route-admin .admin-table .admin-table-sort {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 8px;
+  justify-content: flex-start;
+  gap: 6px;
   width: 100%;
   min-height: 28px;
   padding: 0;
@@ -23,6 +23,10 @@ body.route-admin .admin-table .admin-table-sort {
   cursor: pointer;
 }
 body.route-admin .admin-table .admin-table-sort:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+/* The arrows sit right after the label (owner, 09/12/2026: the head bar looked scattered), on the right for number
+   columns, and a head never breaks onto two lines. */
+body.route-admin .admin-table thead :is(th, .admin-table-sort) { white-space: nowrap; vertical-align: middle; }
+body.route-admin .admin-table th.num .admin-table-sort { justify-content: flex-end; }
 body.route-admin .admin-table-sort-arrows { display: grid; flex: none; gap: 2px; }
 body.route-admin .admin-table-sort-arrows::before,
 body.route-admin .admin-table-sort-arrows::after {

@@ -79,6 +79,7 @@ Lint chỉ bắt lỗi, không đổi style. Không có formatter: **không ch�
 | `prepare_fashion_dataset.py`, `download_images.py` | Tải từ Internet, ghi đè ảnh trong `app/static/images/` |
 | `*_qa.py`, `final_snapshots.py` | Cần server đang chạy + Chrome; ghi đè ảnh trong `artifacts/` (có commit) |
 | `assign_seasons.py` | Mặc định chỉ đọc, ghi `data/seasons-<ngày>.csv`; `--apply <csv>` ghi cột `products.season` vào database đang dùng |
+| `assign_warranty.py` | Mặc định chỉ đọc, ghi `data/warranty-<ngày>.csv` (30 ngày quần áo và phụ kiện, 90 giày và thắt lưng, 180 túi); `--apply <csv>` ghi cột `products.warranty_days` vào database đang dùng; `--orders` (đọc) / `--orders --apply <csv>` điền `order_items.warranty_days` còn trống bằng thời hạn của sản phẩm |
 | `simulate_searches.py` | Mặc định chỉ đọc, in số lượt tìm sẽ tạo; `--apply` xóa rồi ghi lại các dòng `search_logs` mô phỏng (giữ lượt tìm thật) vào database đang dùng |
 | `init_db.py`, `export_catalog.py`, `preprocess.py` | Ít rủi ro (create_all / xuất CSV) |
 

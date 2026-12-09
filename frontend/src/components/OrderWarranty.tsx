@@ -46,7 +46,12 @@ function WarrantyForm({ orderId, itemId, name, quantity, onSaved }: {
 export function OrderWarranty({ orderId, item, onSaved }: { orderId: number; item: OrderItem; onSaved: () => void }) {
   const { showModal } = useApp();
   const warranty = item.warranty;
-  if (!warranty) return <p className="form-hint">Bảo hành · Chưa có dữ liệu</p>;
+  if (!warranty) return null;
+  // 'unknown' means either the order is not delivered yet (the term is known, the clock has not started)
+  // or the line was bought before terms were recorded. Say which, rather than "no data".
+  if (warranty.status === 'unknown') return <p className="form-hint">{warranty.warranty_days
+    ? <><strong>Bảo hành {warrantyTerm(warranty.warranty_days)}</strong> · bắt đầu tính từ ngày giao thành công</>
+    : <>Bảo hành · Đơn đặt trước khi áp dụng chính sách bảo hành, cần hỗ trợ vui lòng liên hệ cửa hàng</>}</p>;
   const eligible = warranty.status === 'active' || warranty.status === 'expiring';
   const open = warranty.requests.some(request => request.status === 'pending' || request.status === 'processing');
   const itemId = item.id;

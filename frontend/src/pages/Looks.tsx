@@ -139,7 +139,7 @@ export default function Looks() {
               <button type="button" aria-label="Bộ phối trước" onClick={() => go(open! - 1)}><Icon name="chevron-down" /></button>
               <button type="button" aria-label="Bộ phối sau" onClick={() => go(open! + 1)}><Icon name="chevron-down" /></button>
             </span>
-            <span className="lb-thumb"><img src={look.cutout!} alt="" /></span>
+            <span className="lb-thumb"><Img src={look.cutout!} alt="" sizes="24px" /></span>
           </>
         ) : (
           <><b>Sổ phối đồ</b><span className="lb-muted">Thu Đông 2026 · {count} bộ phối</span></>
@@ -161,7 +161,7 @@ export default function Looks() {
           return (
             <button key={item.id} type="button" className={`lb-model${open === i ? ' is-current' : ''}${at.fade ? ' is-faded' : ''}`} style={style}
               aria-label={`Bộ phối ${pad(i + 1)}: ${cleanName(item.items[0].name)}`} aria-pressed={open === i} onClick={() => (open === i ? setOpen(null) : go(i))}>
-              <img src={item.cutout!} alt="" loading={i < 6 ? 'eager' : 'lazy'} decoding="async" />
+              <Img src={item.cutout!} alt="" loading={i < 6 ? 'eager' : 'lazy'} decoding="async" sizes="170px" />
               <span className="lb-model-number">{pad(i + 1)}</span>
             </button>
           );
@@ -206,7 +206,7 @@ export default function Looks() {
               <div>
                 {looks.map((other, i) => (
                   <button key={other.id} type="button" className={i === open ? 'is-current' : undefined} aria-label={`Bộ phối ${pad(i + 1)}`} aria-pressed={i === open} onClick={() => go(i)}>
-                    <img src={other.cutout!} alt="" />
+                    <Img src={other.cutout!} alt="" sizes="24px" />
                   </button>
                 ))}
               </div>

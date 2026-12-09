@@ -1,6 +1,5 @@
 import numpy as np
 from scipy.sparse import csr_matrix, diags
-from sklearn.metrics.pairwise import cosine_similarity
 
 class CollaborativeFiltering:
     """Item-based implicit CF. Repeated user/item/action events are capped per UTC day.
@@ -42,6 +41,7 @@ class CollaborativeFiltering:
         return self
 
     def item_similarity(self):
+        from sklearn.metrics.pairwise import cosine_similarity  # sklearn takes seconds to import: only when a model is fitted
         return cosine_similarity(self.matrix.T, dense_output=True)
 
     def profile(self, user_id):

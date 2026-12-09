@@ -136,3 +136,25 @@ def test_revision_adds_the_address_table_to_an_existing_database(tmp_path):
         raise AssertionError('a second default was accepted')
     except Exception as error:
         assert 'UNIQUE' in str(error).upper()
+
+
+def test_admin_user_list_shows_default_address_else_latest_order(client):
+    # The admin's user list has an "Địa chỉ" column (owner, 09/12/2026): the default saved address wins, and an account
+    # without one shows its latest order's delivery line (province empty, the order keeps it as one line).
+    shopper('cotdiachi@hyma.vn')
+    with SessionLocal() as db:
+        uid = db.scalar(select(User.id).where(User.email == 'cotdiachi@hyma.vn'))
+        db.execute(delete(Order).where(Order.user_id == uid))
+        db.add(Order(user_id=uid, full_name='Khách sổ địa chỉ', phone='0909000111', address='5 Lê Lợi, Phường Bến Thành, TP. Hồ Chí Minh', total_amount=0))
+        db.commit()
+    login(client, 'admin@hyma.vn')
+    row = lambda: next(u for u in client.get('/api/admin/users').json() if u['email'] == 'cotdiachi@hyma.vn')
+    assert (row()['province'], row()['address']) == ('', '5 Lê Lợi, Phường Bến Thành, TP. Hồ Chí Minh')
+
+    login(client, 'cotdiachi@hyma.vn')
+    saved = entry(client, 7)
+    assert client.post('/api/addresses', json=saved).status_code == 201
+    login(client, 'admin@hyma.vn')
+    assert (row()['province'], row()['address']) == (saved['province'], saved['address'])
+    with SessionLocal() as db:
+        db.execute(delete(Order).where(Order.user_id == uid)); db.commit()

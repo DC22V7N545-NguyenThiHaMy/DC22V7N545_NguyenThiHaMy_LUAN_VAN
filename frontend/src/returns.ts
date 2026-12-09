@@ -18,4 +18,5 @@ export const returnStatusLabel = (status: string) => (status === 'Đã hoàn ti�
 
 /** status-pill tone (admin) / data-tone (shop). */
 export const returnTone = (status: string) =>
-  status === 'Đã hoàn tiền' || status === 'Đã đổi hàng' ? 'completed' : status === 'Từ chối' ? 'failed' : status === 'Đã rút' ? '' : 'warning';
+  status === 'Đã hoàn tiền' || status === 'Đã đổi hàng' ? 'completed' : status === 'Từ chối' ? 'failed' : status === 'Đã rút' ? ''
+    : status === 'Đã duyệt' || status === 'Đã nhận hàng trả' ? 'moving' : 'warning';

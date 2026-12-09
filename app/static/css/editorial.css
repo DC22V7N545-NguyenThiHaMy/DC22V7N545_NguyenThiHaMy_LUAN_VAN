@@ -193,30 +193,45 @@
 }
 :root .header .header-account-toggle .header-account { flex: none; margin-inline-start: 0; }
 :root .header-account-toggle:focus-visible { outline: 2px solid var(--hy-on-dark); outline-offset: 3px; }
-:root .header-account-chevron { flex: none; width: 14px; height: 14px; transition: transform .2s ease; }
-:root .header-account-toggle[aria-expanded="true"] .header-account-chevron { transform: rotate(180deg); }
-:root .header-account-label { display: none; }
 :root .header-account-panel {
   --account-panel-gap: 8px;
   position: absolute; z-index: 8; inset-block-start: calc(100% + var(--account-panel-gap)); inset-inline-end: 0;
-  display: grid; gap: 2px; width: min(254px, calc(100vw - 90px)); padding: 6px;
-  border: 1px solid var(--hy-divider); border-radius: 10px; background: var(--hyma-bg); color: var(--hyma-text);
-  box-shadow: 0 12px 28px rgb(0 0 0 / .18);
+  display: grid; gap: 2px; width: min(296px, calc(100vw - 24px)); padding: 8px;
+  border: 1px solid var(--hy-divider); border-radius: 14px; background: var(--hyma-bg); color: var(--hyma-text);
+  box-shadow: 0 18px 40px -12px rgb(0 0 0 / .28), 0 2px 6px rgb(0 0 0 / .06);
 }
 /* Keep the pointer inside the menu as it crosses the gap below the button. */
 :root .header-account-panel::before { content: ''; position: absolute; inset-inline: 0; inset-block-end: 100%; block-size: calc(var(--account-panel-gap) + 1px); }
 :root .header-account-panel[hidden] { display: none; }
-:root .header-account-summary { display: grid; gap: 2px; padding: 8px 10px; border-bottom: 1px solid var(--hy-divider); text-align: center; }
-:root .header-account-menu :is(.header-account-label, .header-account-summary) strong {
+/* Identity card on top of the menu (09/12/2026): avatar, name, email, role tag on the quiet grey surface. */
+:root .header-account-summary {
+  display: grid; grid-template-columns: 44px minmax(0, 1fr); align-items: center; gap: 12px;
+  margin-block-end: 6px; padding: 12px; border-radius: 10px; background: var(--hy-paper); text-align: start;
+}
+:root .header-account-avatar {
+  display: grid; place-items: center; width: 44px; height: 44px; overflow: hidden; border-radius: 50%;
+  background: var(--hy-accent); color: var(--hy-on-accent); font-size: 18px; font-weight: 700; line-height: 1;
+}
+:root .header-account-avatar img { width: 100%; height: 100%; object-fit: cover; }
+:root .header-account-panel .header-account-avatar svg { width: 20px; height: 20px; }
+:root .header-account-who { display: grid; gap: 2px; min-width: 0; }
+:root .header-account-menu .header-account-summary strong { font-size: 15px; font-weight: 700; line-height: 1.3; }
+:root .header-account-menu .header-account-summary small { overflow: hidden; font-family: inherit; font-size: 13px; text-overflow: ellipsis; white-space: nowrap; }
+:root .header-account-role {
+  display: inline-flex; align-items: center; gap: 4px; justify-self: start; margin-block-start: 4px; padding: 3px 8px;
+  border: 1px solid var(--hy-accent); border-radius: 999px; color: var(--hyma-text);
+  font-size: 11px; font-style: normal; font-weight: 700; letter-spacing: .02em; line-height: 1.2;
+}
+:root .header-account-panel .header-account-role svg { width: 12px; height: 12px; }
+:root .header-account-menu .header-account-summary strong {
   overflow: hidden; color: inherit; font-size: 13px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap;
 }
-:root .header-account-menu :is(.header-account-label, .header-account-summary) small { font-size: 11px; line-height: 1.25; }
-:root .header-account-label small { overflow: hidden; opacity: .82; text-overflow: ellipsis; white-space: nowrap; }
-:root .header-account-summary small { color: var(--hyma-muted); overflow-wrap: anywhere; }
-:root .header-account-divider { align-self: stretch; margin: 4px 6px; border: 0; border-block-start: 1px solid var(--hy-divider); }
+:root .header-account-menu .header-account-summary small { font-size: 11px; line-height: 1.25; }
+:root .header-account-summary small { color: var(--hyma-muted); }
+:root .header-account-divider { align-self: stretch; margin: 6px 8px; border: 0; border-block-start: 1px solid var(--hy-divider); }
 :root .header-account-panel :is(a, button) {
-  display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 8px 10px;
-  border: 0; border-radius: 6px; background: transparent; color: inherit; font: inherit; font-size: 13px; text-align: start; cursor: pointer;
+  display: flex; align-items: center; gap: 12px; min-height: 46px; padding: 8px 12px;
+  border: 0; border-radius: 8px; background: transparent; color: inherit; font: inherit; font-size: 14px; font-weight: 500; text-align: start; cursor: pointer;
   transition: background-color .16s ease, color .16s ease;
 }
 :root .header-account-panel a[aria-current="page"] { background: color-mix(in oklab, var(--hyma-text) 13%, var(--hyma-bg)); }
@@ -231,11 +246,29 @@
   :root .header-account-panel :is(a, button) { transition: none; }
 }
 :root .header-account-panel button[aria-disabled="true"] { opacity: .6; cursor: wait; }
-:root .header-account-panel svg { flex: none; width: 16px; height: 16px; }
-@media (min-width: 1600px) {
-  :root .header-account-label { display: grid; gap: 2px; max-width: 110px; }
-  :root .header-account-summary { display: none; }
+:root .header-account-panel svg { flex: none; width: 18px; height: 18px; }
+:root .header-account-panel :is(a, button) > span { flex: 1; }
+/* The small arrow slides in on hover, like the other links of the site. */
+:root .header-account-panel .header-account-go { width: 16px; height: 16px; opacity: 0; transform: translateX(-4px); transition: opacity .16s ease, transform .16s ease; }
+:root .header-account-panel a:is(:hover, :focus-visible) .header-account-go { opacity: 1; transform: none; }
+@media (prefers-reduced-motion: reduce) { :root .header-account-panel .header-account-go { transition: none; transform: none; } }
+:root .header-account-panel .header-admin-link {
+  --hy-hover-bg: color-mix(in srgb, var(--hy-ink) 83%, var(--hy-on-dark));
+  --hy-hover-ink: var(--hy-on-dark);
+  position: relative; margin-block-start: 8px; min-height: 60px; padding: 12px 14px; border-radius: 10px;
+  background: color-mix(in srgb, var(--hy-ink) 95%, var(--hy-on-dark)); color: var(--hy-on-dark);
+  box-shadow: 0 3px 10px rgb(0 0 0 / .12);
 }
+:root .header-admin-copy { display: grid; min-width: 0; gap: 2px; line-height: 1.25; }
+:root .header-admin-copy small { font-size: 12px; }
+:root .header-admin-copy strong { font-size: 14px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
+:root .header-account-panel .header-admin-arrow { width: 16px; height: 16px; opacity: .8; }
+:root .header-admin-badge {
+  position: absolute; inset-block-start: -8px; inset-inline-end: 10px; padding: 1px 6px; border: 1px solid var(--hy-ink);
+  background: var(--hy-on-dark); color: var(--hy-ink); font-size: 11px; font-weight: 700; letter-spacing: .05em; line-height: 1.2;
+}
+/* Signing out turns red on hover: the one brand red, white text 4.6:1. */
+:root .header-account-panel .header-account-logout:not([aria-disabled="true"]):is(:hover, :focus-visible) { background: var(--hy-red); color: #ffffff; }
 
 /* The category panel under TẤT CẢ and the search panel stay white with black type, like the rest of the page. */
 :root:root:root:root body.studio .header :is(.mega-panel, .search-panel, .mobile-nav) { background: var(--hyma-bg, #ffffff); color: var(--hyma-text, #111111); }
@@ -940,7 +973,7 @@ body.studio .glow-ring-pedestal linearGradient[id$="-fill"] stop:nth-child(3) { 
 :root:root:root:root body.studio .catalog-intro h1.catalog-serif-title.is-long { font-size: clamp(30px, 3.8vw, 64px); line-height: 1.12; }
 /* "Shop *by* Category" (owner, 26/11/2026): the mono words stay upright; the one linking word is a high-contrast italic
    serif (Playfair Display italic, which has the Vietnamese letters; Instrument Serif's italic does not), a touch larger. */
-:root:root:root:root body.studio :is(.catalog-intro h1.catalog-serif-title, .clothes-line-title, .editorial-section-title, .home-section-title, .home-rails-label) em {
+:root:root:root:root body.studio :is(.catalog-intro h1.catalog-serif-title, .clothes-line-title, .editorial-section-title, .home-section-title) em {
   font-family: 'Playfair Display', 'Times New Roman', serif; font-style: italic; font-weight: 400; font-size: 1.08em; letter-spacing: -0.01em; line-height: 0; }
 /* One title size on every catalogue page and on the clothesline (owner, 26/11/2026: "cỡ chữ của các trang cũng phải giống
    nhau"); long titles wrap instead of shrinking. */
@@ -976,7 +1009,7 @@ body.studio .glow-ring-pedestal linearGradient[id$="-fill"] stop:nth-child(3) { 
   --mono: 'JetBrains Mono', ui-monospace, monospace;
 }
 html body, html body :where(*:not(.wordmark, .wordmark *, .preloader-logo, .preloader-logo *, .veil-mark, .veil-mark *,
-    .page-mono-title em, .catalog-serif-title em, .clothes-line-title em, .editorial-section-title em, .home-section-title em, .home-rails-label em, .brand-marquee i, .muse-sheet-ink,
+    .page-mono-title em, .catalog-serif-title em, .clothes-line-title em, .editorial-section-title em, .home-section-title em, .brand-marquee i, .muse-sheet-ink,
     .look-stage-head p)) {
   font-family: 'Be Vietnam Pro', system-ui, sans-serif !important;
 }
@@ -1608,7 +1641,7 @@ html body :is(.detail-sku, .gift-code, .campaign-hero-count, .drop-side, .drop-b
 :root:root:root:root:root:root body:is(.studio, .route-admin) h1 { font-weight: 700; letter-spacing: -0.02em; line-height: 1.12; }
 :root:root:root:root:root:root body:is(.studio, .route-admin) h2 { font-weight: 600; letter-spacing: -0.01em; line-height: 1.2; }
 :root:root:root:root:root:root body:is(.studio, .route-admin) h3 { font-weight: 600; letter-spacing: 0; }
-:root:root:root:root:root:root body.studio :is(.catalog-intro h1.catalog-serif-title, .catalog-intro h1.catalog-serif-title.is-long, .clothes-line-title, h1.page-mono-title:where(:not(.for-you-hero *)), .editorial-section-title, .home-section-title, .home-rails-tab) {
+:root:root:root:root:root:root body.studio :is(.catalog-intro h1.catalog-serif-title, .catalog-intro h1.catalog-serif-title.is-long, .clothes-line-title, h1.page-mono-title:where(:not(.for-you-hero *)), .editorial-section-title, .home-section-title) {
   font-weight: 700; font-size: var(--editorial-title-size, clamp(40px, 3.9vw, 56px)); line-height: 1.1; letter-spacing: -0.02em; }
 :root:root:root:root:root:root body.studio .editorial-section-title { color: var(--hyma-text); }
 :root:root:root:root:root:root body.studio .detail-copy h1 { font-weight: 700; font-size: clamp(32px, 2.8vw, 40px); line-height: 1.15; letter-spacing: -0.02em; }
@@ -1619,9 +1652,9 @@ html body :is(.detail-sku, .gift-code, .campaign-hero-count, .drop-side, .drop-b
    running strip and the category cards): 28px up to about 720 px wide, about 40px at 1440, 48px from 1920. Later that day
    (owner, after hades.vn's "Shop by Category", about 56px at 1920): clamp(28px, 1rem + 2.1vw, 56px), 46px at 1440. */
 /* Serif accents in headings and the home product tabs. */
-:root:root:root:root:root:root body.studio :is(.catalog-serif-title, .clothes-line-title, .page-mono-title, .shop-cat-title, .editorial-section-title) em, :root:root:root:root:root:root body.studio .home-rails-label em {
+:root:root:root:root:root:root body.studio :is(.catalog-serif-title, .clothes-line-title, .page-mono-title, .shop-cat-title, .editorial-section-title) em {
   font-family: 'Playfair Display', 'Times New Roman', serif; font-style: italic; font-weight: 400; letter-spacing: 0; }
-:root:root:root:root:root:root body.studio :is(.catalog-serif-title, .clothes-line-title, .page-mono-title, .shop-cat-title, .editorial-section-title, .home-rails-label) em { font-size: 1.12em; }
+:root:root:root:root:root:root body.studio :is(.catalog-serif-title, .clothes-line-title, .page-mono-title, .shop-cat-title, .editorial-section-title) em { font-size: 1.12em; }
 :root:root:root:root:root:root body.studio .home-section-title em { margin-inline: 0; }
 
 /* Body, product names and prices. */
@@ -2160,6 +2193,17 @@ html body .voucher-code { font-family: var(--mono) !important; }
 :root:root:root:root body.route-admin .user-cell b { font-weight: 500; }
 :root:root:root:root body.route-admin .user-cell small, :root:root:root:root body.route-admin .user-status small { font-size: 12px; color: var(--adm-hint); }
 :root:root:root:root body.route-admin .user-status { display: grid; gap: 4px; justify-items: start; }
+/* Users: address (province over the street line), role pill, sign-up time under the date (owner, 09/12/2026). Ink and grey
+   only, like the rest of the admin's data marks. */
+:root:root:root:root body.route-admin .user-address { display: grid; gap: 2px; min-width: 124px; max-width: 200px; white-space: normal; }
+:root:root:root:root body.route-admin .user-address b { font-weight: 500; }
+:root:root:root:root body.route-admin .user-address small { overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; font-size: 12px; line-height: 1.4; color: var(--adm-hint); }
+:root:root:root:root body.route-admin .role-pill { display: inline-flex; align-items: center; min-height: 24px; padding: 2px 10px; border: 1px solid var(--adm-ink); border-radius: 999px;
+  font-size: 12px; font-weight: 600; white-space: nowrap; }
+:root:root:root:root body.route-admin .role-pill.is-admin { background: var(--adm-ink); color: var(--adm-paper); }
+:root:root:root:root body.route-admin .role-pill.is-user { background: var(--adm-paper); color: var(--adm-ink); border-color: var(--adm-soft); }
+:root:root:root:root body.route-admin .user-created { display: grid; gap: 2px; white-space: nowrap; }
+:root:root:root:root body.route-admin .user-created small { font-size: 12px; color: var(--adm-hint); }
 
 /* Settings: how many outside services are configured, beside the group's title */
 :root:root:root:root body.route-admin .settings-count { margin-left: 8px; font-family: var(--mono) !important; font-size: 12px; font-weight: 400; color: var(--adm-hint); }
@@ -2170,9 +2214,8 @@ html body .voucher-code { font-family: var(--mono) !important; }
   :root:root:root:root:root body.route-admin .modal:has(> .admin-drawer) { padding: 24px 16px; }
 }
 @media (max-width: 600px) {
-  :root:root:root:root:root body.route-admin .admin-stat-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-  :root:root:root:root:root body.route-admin .admin-stat-tile { padding: 14px; }
-  :root:root:root:root:root body.route-admin .admin-stat-tile > b { font-size: 22px; }
+  /* Padding and number size on phones: with the other figure rules under "Figures" further down. */
+  :root:root:root:root:root body.route-admin .admin-stat-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
 /* Admin delete as a red trash can on an outlined button (owner, 02/12/2026, from a sample; it was a filled red ×): the icon
@@ -2569,6 +2612,7 @@ html body .receipt-slip-sizes li > span { font-family: var(--mono) !important; }
 @media (min-width: 701px) {
   :root body.route-admin { --adm-sidebar-width: 204px; }
   :root:root:root:root:root:root:root body.route-admin .admin-wrapper { grid-template-columns: var(--adm-sidebar-width) minmax(0, 1fr); }
+  body.route-admin .admin-wrapper.is-sidebar-collapsed { --adm-sidebar-width: 64px; }
 }
 @media (min-width: 1001px) {
   :root body.route-admin { --adm-sidebar-width: 208px; }
@@ -2606,11 +2650,13 @@ html body .receipt-slip-sizes li > span { font-family: var(--mono) !important; }
 :root:root:root:root:root:root:root:root body.route-admin :is(.brand-card-body h2, .voucher-value, .product-form-head h2, .product-form.is-page .product-form-head h1) { font-weight: 600; }
 :root:root:root:root:root:root:root body.route-admin .admin-panel { padding: 24px; }
 
-/* Figures: a label, the number, what it is measured against; one padding, one size. */
+/* Figures: a label, the number, what it is measured against; one padding, one size. The number scales with its tile
+   (12% of its width, 15px to 28px), so an amount like 1.479.549.000₫ fits a half-width tile on a phone or a narrow laptop
+   column; anything longer wraps inside the tile (09/12/2026). */
 :root:root:root:root:root:root:root:root body.route-admin .admin-stat-tiles { gap: 16px; margin: 0 0 24px; }
 :root:root:root:root:root:root:root body.route-admin .admin-tabpanel .admin-stat-tiles, :root:root:root:root:root:root:root body.route-admin .admin-head + .admin-stat-tiles { margin-top: 0; }
-:root:root:root:root:root:root:root:root body.route-admin :is(.admin-stat-tile, .metric-card) { padding: 20px; gap: 8px; }
-:root:root:root:root:root:root:root:root body.route-admin :is(.admin-stat-tile > b, .metric-card strong) { font-size: 28px; line-height: 1.1; margin: 0; }
+:root:root:root:root:root:root:root:root body.route-admin :is(.admin-stat-tile, .metric-card) { padding: 20px; gap: 8px; container-type: inline-size; }
+:root:root:root:root:root:root:root:root body.route-admin :is(.admin-stat-tile > b, .metric-card strong) { font-size: 28px; font-size: clamp(15px, 12cqi, 28px); line-height: 1.1; margin: 0; overflow-wrap: anywhere; }
 :root:root:root:root:root:root:root:root body.route-admin :is(.admin-stat-tile > small, .metric-card p) { font-size: 13px; color: var(--adm-hint); }
 
 /* Tổng quan: the revenue chart wide, the work waiting and the recent activity in the column beside it. */
@@ -2618,8 +2664,14 @@ html body .receipt-slip-sizes li > span { font-family: var(--mono) !important; }
 :root:root:root:root:root:root:root body.route-admin .dashboard-side { display: grid; gap: 24px; min-width: 0; }
 :root:root:root:root:root:root:root body.route-admin .dashboard-side > .admin-panel, :root:root:root:root:root:root:root body.route-admin .dashboard-chart { margin: 0; }
 @media (max-width: 1100px) { :root:root:root:root:root:root:root body.route-admin .dashboard-grid { grid-template-columns: minmax(0, 1fr); } }
-/* Two figures a row on phones: an odd last one takes the whole row instead of standing alone in half of it. */
-@media (max-width: 600px) { :root:root:root:root:root:root:root:root body.route-admin .admin-stat-tile:last-child:nth-child(odd) { grid-column: 1 / -1; } }
+/* Two figures a row on phones, on a tighter padding (it must come after the 20px above to apply): an odd last one takes
+   the whole row instead of standing alone in half of it, its number at the size of the half-width ones beside it (their
+   width is the whole width less the 16px gap, two 14px paddings and two 1px borders, halved). */
+@media (max-width: 600px) {
+  :root:root:root:root:root:root:root:root body.route-admin :is(.admin-stat-tile, .metric-card) { padding: 14px; }
+  :root:root:root:root:root:root:root:root body.route-admin .admin-stat-tile:last-child:nth-child(odd) { grid-column: 1 / -1; }
+  :root:root:root:root:root:root:root:root body.route-admin .admin-stat-tile:last-child:nth-child(odd):not(:only-child) > b { font-size: clamp(15px, calc((100cqi - 46px) * .06), 28px); }
+}
 
 /* Work waiting: one line each, the count in a tag (lime when there is work), the line itself the link to the list. */
 :root:root:root:root:root:root:root:root body.route-admin .attention-panel > h2 { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
@@ -2746,7 +2798,7 @@ html body .attention-count { font-family: var(--mono) !important; }
 :root:root:root:root:root:root:root:root:root body.route-admin :is(.header, .header-inner) { background: var(--adm-chrome); color: var(--adm-on-chrome); border-color: var(--adm-chrome-line); }
 @media (min-width: 701px) {
   :root:root:root:root:root:root:root:root:root body.route-admin .header-inner {
-    background-image: linear-gradient(var(--adm-chrome-line), var(--adm-chrome-line));
+    background-image: var(--adm-header-divider, linear-gradient(var(--adm-chrome-line), var(--adm-chrome-line)));
     background-position: calc(var(--adm-sidebar-width) - 1px) top;
     background-repeat: no-repeat;
     background-size: 1px 100%;
@@ -2758,8 +2810,9 @@ html body .attention-count { font-family: var(--mono) !important; }
 :root:root:root:root:root:root:root:root:root body.route-admin .header .header-initial { background: var(--adm-chrome-active); color: var(--adm-on-chrome-active); }
 :root body.route-admin .admin-breadcrumb-slot:empty { display: none; }
 :root body.route-admin .header-inner:has(> .admin-breadcrumb-slot:not(:empty)) {
-  display: grid; grid-template-columns: calc(var(--adm-sidebar-width) - var(--page-edge)) minmax(0, 1fr) auto; gap: 0;
+  display: grid; grid-template-columns: var(--adm-header-brand-width, calc(var(--adm-sidebar-width) - var(--page-edge))) minmax(0, 1fr) auto; gap: 0;
 }
+body.route-admin:has(.admin-wrapper.is-sidebar-collapsed) { --adm-header-divider: none; --adm-header-brand-width: auto; }
 :root body.route-admin .header-inner:has(> .admin-breadcrumb-slot:not(:empty)) > .wordmark { justify-self: start; }
 :root body.route-admin .admin-brand { display: grid; justify-items: center; justify-self: start; flex: none; gap: 2px; translate: 0 2px; }
 :root body.route-admin .admin-brand > small { color: var(--adm-chrome-hint); font: 500 12px/1.2 var(--sans); white-space: nowrap; }
@@ -2800,10 +2853,6 @@ html body .attention-count { font-family: var(--mono) !important; }
 :root body.route-admin .header-storefront svg { flex: none; width: 20px; height: 20px; stroke-width: 1.8; }
 :root body.route-admin .header-storefront .header-storefront-external { width: 15px; height: 15px; opacity: .6; }
 :root body.route-admin .header :is(.header-storefront, .header-account-toggle):focus-visible { outline: 2px solid var(--adm-on-chrome); outline-offset: 2px; }
-:root body.route-admin .header-account-toggle { gap: 8px; }
-:root body.route-admin .header-account-label { display: grid; gap: 1px; min-width: 0; max-width: min(15vw, 170px); }
-:root body.route-admin .header-account-label strong { font-size: 15px; font-weight: 550; line-height: 1.15; }
-:root body.route-admin .header-account-label small { color: var(--adm-chrome-hint); font-size: 12px; line-height: 1.15; opacity: 1; }
 @media (hover: hover) and (pointer: fine) {
   :root body.route-admin .header-storefront:hover {
     background: color-mix(in srgb, var(--adm-on-chrome-active) 5%, var(--hy-on-dark)); box-shadow: 0 2px 5px rgb(0 0 0 / .22);
@@ -2817,15 +2866,6 @@ html body .attention-count { font-family: var(--mono) !important; }
   :root body.route-admin .header-storefront { min-height: 34px; padding-inline: 7px; font-size: 12px; }
   :root body.route-admin .header-storefront svg { width: 17px; height: 17px; }
   :root body.route-admin .header-account-menu { flex: 0 1 auto; min-width: 0; }
-  :root body.route-admin .header-account-toggle { gap: 5px; max-width: 100%; }
-  :root body.route-admin .header-account-label { max-width: 128px; }
-  :root body.route-admin .header-account-label strong { font-size: 12px; }
-  :root body.route-admin .header-account-label small { font-size: 11px; }
-}
-@media (max-width: 600px) {
-  :root body.route-admin .header-account-label :is(strong, small) {
-    display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; overflow-wrap: anywhere;
-  }
 }
 @media (max-width: 500px) {
   :root body.route-admin .header-storefront { min-width: 34px; }
@@ -3104,24 +3144,6 @@ html body .attention-count { font-family: var(--mono) !important; }
 :root:root:root:root:root:root:root:root:root:root body.studio .detail-chip:not(.is-active):hover { background: var(--hy-hover-bg); color: var(--hy-hover-ink); }
 :root:root:root:root:root:root:root:root:root:root body.studio .detail-perk-note { background: var(--hy-paper); }
 
-:root:root body.studio .season-polaroid-board .polaroid-table { aspect-ratio: 1680 / 780; }
-:root:root body.studio .season-polaroid-board .polaroid-word { --x: 24%; --y: 6%; --r: -5deg; }
-:root:root body.studio .season-polaroid-board .polaroid-photo picture { display: contents; }
-@media (max-width: 700px) {
-  :root:root body.studio .season-polaroid-board .polaroid-table {
-    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: center;
-    gap: 18px 14px; aspect-ratio: auto; padding-inline: 8px;
-  }
-  :root:root:root body.studio .season-polaroid-board .polaroid-word {
-    position: static; grid-column: 1 / -1; transform: none;
-  }
-  :root:root:root body.studio .season-polaroid-board .polaroid {
-    position: relative; inset: auto; width: auto; padding: 8px 8px 0;
-  }
-  :root:root:root body.studio .season-polaroid-board .polaroid:not(:hover, :focus-visible) { transform: rotate(calc(var(--r) * .55)); }
-  :root:root:root body.studio .season-polaroid-board .polaroid:last-child { grid-column: 1 / -1; justify-self: center; width: calc(50% - 7px); }
-}
-
 /* -- Outfit and lookbook: the anchor on cream, the set summary under a lime band. */
 :root:root:root:root:root:root:root:root:root:root body.studio .outfit-piece.outfit-anchor { background: var(--hy-paper); }
 :root:root:root:root:root:root:root:root:root:root body.studio .outfit-summary { box-shadow: inset 0 4px 0 var(--hy-accent); }
@@ -3384,9 +3406,23 @@ html body .attention-count { font-family: var(--mono) !important; }
 :root:root:root:root:root:root:root:root:root:root body.route-admin .kpi-value { grid-column: 1 / -1; color: var(--adm-ink); font-size: 24px; font-weight: 700; line-height: 1.15; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 :root:root:root:root:root:root:root:root:root:root body.route-admin .kpi-delta { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 2px 4px; color: var(--adm-hint); font-size: 12px; line-height: 1.35; font-variant-numeric: tabular-nums; }
 :root:root:root:root:root:root:root:root:root:root body.route-admin .kpi-delta > span:first-of-type { color: var(--adm-body); font-weight: 600; }
-:root:root:root:root:root:root:root:root:root:root body.route-admin .kpi-delta:is(.is-up, .is-down) > span { padding: 2px 7px; border-radius: 999px; }
-:root:root:root:root:root:root:root:root:root:root body.route-admin .kpi-delta.is-up > span { color: var(--ov-up); background: var(--adm-ok-bg); }
-:root:root:root:root:root:root:root:root:root:root body.route-admin .kpi-delta.is-down > span { color: var(--ov-down); background: var(--adm-bad-bg); }
+:root:root:root:root:root:root:root:root:root:root body.route-admin .kpi-delta:is(.is-up, .is-down) > span:first-of-type { padding: 2px 7px; border-radius: 999px; }
+:root:root:root:root:root:root:root:root:root:root body.route-admin .kpi-delta.is-up > span:first-of-type { color: var(--ov-up); background: var(--adm-ok-bg); }
+:root:root:root:root:root:root:root:root:root:root body.route-admin .kpi-delta.is-down > span:first-of-type { color: var(--ov-down); background: var(--adm-bad-bg); }
+/* Each tile opens the list behind its figure (09/12/2026); the daily line sits under the numbers. */
+:root:root:root:root:root:root:root:root:root:root body.route-admin .kpi-tile.is-link { color: inherit; text-decoration: none; transition: border-color .15s ease, box-shadow .15s ease; }
+:root:root:root:root:root:root:root:root:root:root body.route-admin .kpi-tile.is-link:hover { border-color: var(--adm-ink); }
+:root:root:root:root:root:root:root:root:root:root body.route-admin .kpi-tile.is-link:focus-visible { outline: 2px solid var(--adm-ink); outline-offset: 2px; }
+:root:root:root:root:root:root:root:root:root:root body.route-admin .kpi-previous { color: var(--adm-hint); }
+:root:root:root:root:root:root:root:root:root:root body.route-admin .kpi-spark { grid-column: 1 / -1; display: block; width: 100%; height: 28px; margin-top: 2px; overflow: visible;
+  fill: none; stroke: color-mix(in srgb, var(--adm-ink) 55%, var(--adm-paper)); stroke-width: 1.5; stroke-linejoin: round; stroke-linecap: round; }
+:root:root:root:root:root:root:root:root:root:root body.route-admin .kpi-tile:first-child .kpi-spark { stroke: var(--adm-ink); }
+:root:root:root:root:root:root:root:root:root:root body.route-admin .period-picker { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; }
+:root:root:root:root:root:root:root:root:root:root body.route-admin .period-range { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0; }
+:root:root:root:root:root:root:root:root:root:root body.route-admin .period-range label { display: flex; align-items: center; gap: 6px; margin: 0; color: var(--adm-body); font-size: 13px; }
+:root:root:root:root:root:root:root:root:root:root body.route-admin .period-range input { min-height: 36px; padding: 4px 8px; color: var(--adm-body); background: var(--adm-paper); border: 1px solid var(--adm-line); border-radius: 8px; font: inherit; }
+:root:root:root:root:root:root:root:root:root:root body.route-admin .period-problem { flex-basis: 100%; color: var(--ov-down); font-size: 12px; text-align: end; }
+@media (prefers-reduced-motion: reduce) { :root:root:root:root:root:root:root:root:root:root body.route-admin .kpi-tile.is-link { transition: none; } }
 
 /* Panels and their grids: the revenue area is the largest chart on the page. */
 :root:root:root:root:root:root:root body.route-admin .admin-chart-view { position: relative; min-width: 0; padding-top: 34px; }
@@ -3463,6 +3499,25 @@ html body .attention-count { font-family: var(--mono) !important; }
 :root:root:root:root:root:root:root:root:root:root body.route-admin .overview-legend i { display: inline-block; margin-right: 6px; vertical-align: middle; }
 :root:root:root:root:root:root:root:root:root:root body.route-admin .legend-bar { width: 10px; height: 10px; border-radius: 2px; background: var(--chart-stock); }
 :root:root:root:root:root:root:root:root:root:root body.route-admin .legend-line { width: 16px; height: 2px; border-radius: 1px; background: var(--adm-ink); }
+
+/* "Lãi lỗ theo ngày" (Thống kê › Lợi nhuận, 09/12/2026): grey goods revenue and darker cost columns above, the gross profit
+   line in ink below with a solid zero line. A loss is the admin's "down" red, and the legend always names it. */
+:root:root:root:root:root:root:root:root:root:root body.route-admin .overview-plot.profit-plot.is-columns { height: 150px; }
+:root:root:root:root:root:root:root:root:root:root body.route-admin .overview-plot.profit-plot.is-line { height: 120px; }
+:root:root:root:root:root:root:root:root:root:root body.route-admin .is-recharts .profit-bar.is-revenue { color: var(--adm-ctl); }
+:root:root:root:root:root:root:root:root:root:root body.route-admin .is-recharts .profit-bar.is-cost { color: var(--adm-body); }
+:root:root:root:root:root:root:root:root:root:root body.route-admin .profit-plot .recharts-bar-rectangle .recharts-rectangle { stroke: none; }
+:root:root:root:root:root:root:root:root:root:root body.route-admin .is-recharts .profit-line { color: var(--adm-ink); }
+:root:root:root:root:root:root:root:root:root:root body.route-admin .is-recharts :is(line.profit-zero, .profit-zero line) { stroke: var(--adm-ctl); stroke-width: 1; }
+:root:root:root:root:root:root:root:root:root:root body.route-admin .is-recharts .profit-dot { fill: var(--adm-ink); stroke: var(--adm-paper); stroke-width: 2; }
+:root:root:root:root:root:root:root:root:root:root body.route-admin .is-recharts .profit-dot.is-loss { fill: var(--ov-down); }
+:root:root:root:root:root:root:root:root:root:root body.route-admin .legend-swatch { width: 10px; height: 10px; border-radius: 2px; }
+:root:root:root:root:root:root:root:root:root:root body.route-admin .legend-swatch.is-revenue { background: var(--adm-ctl); }
+:root:root:root:root:root:root:root:root:root:root body.route-admin .legend-swatch.is-cost { background: var(--adm-body); }
+:root:root:root:root:root:root:root:root:root:root body.route-admin .legend-dot { width: 8px; height: 8px; border-radius: 50%; }
+:root:root:root:root:root:root:root:root:root:root body.route-admin .legend-dot.is-loss { background: var(--ov-down); }
+:root:root:root:root:root:root:root:root:root:root body.route-admin .overview-legend b.is-loss { color: var(--ov-down); }
+:root:root:root:root:root:root:root:root:root:root body.route-admin .profit-cell { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
 
 /* Order status with a keyed legend and counts. */
 :root:root:root:root:root:root:root:root:root:root body.route-admin .ring-figure { grid-template-columns: minmax(0, 1fr); justify-items: center; }
@@ -3647,6 +3702,69 @@ html body .attention-count { font-family: var(--mono) !important; }
 :root:root:root:root:root:root:root:root:root:root body.route-admin .order-status-cell select option[data-tone=due] { background: var(--st-wait-bg); color: var(--st-wait-fg); }
 :root:root:root:root:root:root:root:root:root:root body.route-admin .order-status-cell select option[data-tone=off] { background: var(--st-off-bg); color: var(--st-off-fg); }
 
+/* ==== Status colours of 09/12/2026 (owner's table) ======================================================================
+   One meaning per colour across the admin: green #16A34A done / active, blue #2563EB in progress / shipping / information,
+   amber #D97706 waiting / running low / needs attention, red #DC2626 cancelled / failed / sold out / error, purple #7C3AED
+   awaiting confirmation / special, slate #64748B inactive / hidden / paused. The dot is the colour itself; the tint is 13%
+   of it on white, and the type is the same hue darkened until it reads at least 5:1 on the tint (the bright green and amber
+   alone stay near 3:1, below AA for text). Dark: a solid tint on the dark surface with the hue lightened to 5:1.
+   Pill classes: completed = green, moving / running / info = blue, warning = amber, failed = red, special = purple, none =
+   slate. Order select data-tone: done, moving, due, off, special. */
+:root:root:root:root:root:root:root:root:root:root body.route-admin {
+  --st-done-bg: #e1f3e7; --st-done-fg: #107535; --st-done-dot: #16a34a; --st-done-line: #96d6ae;
+  --st-ship-bg: #e3ebfc; --st-ship-fg: #225ad6; --st-ship-dot: #2563eb; --st-ship-line: #9db9f6;
+  --st-wait-bg: #faeddf; --st-wait-fg: #985304; --st-wait-dot: #d97706; --st-wait-line: #eec28f;
+  --st-off-bg: #fae3e3; --st-off-fg: #bd2121; --st-off-dot: #dc2626; --st-off-line: #ef9d9d;
+  --st-special-bg: #eee5fd; --st-special-fg: #7738e4; --st-special-dot: #7c3aed; --st-special-line: #c4a6f7;
+  --st-none-bg: #ebedf0; --st-none-fg: #576579; --st-none-dot: #64748b; --st-none-line: #b9c0cb;
+}
+:root:root:root:root:root:root:root:root:root:root[data-theme="dark"] body.route-admin {
+  --st-done-bg: #1b3c29; --st-done-fg: #53bb79; --st-done-dot: #39b165; --st-done-line: #196034;
+  --st-ship-bg: #1e2d4f; --st-ship-fg: #769df2; --st-ship-dot: #467aee; --st-ship-line: #204084;
+  --st-wait-bg: #493218; --st-wait-fg: #e29842; --st-wait-dot: #df8b2b; --st-wait-line: #7a4a12;
+  --st-off-bg: #4a1e20; --st-off-fg: #ea7b7b; --st-off-dot: #e14747; --st-off-line: #7c2122;
+  --st-special-bg: #332350; --st-special-fg: #af87f4; --st-special-dot: #9058f0; --st-special-line: #4c2b86;
+  --st-none-bg: #2d3138; --st-none-fg: #97a2b1; --st-none-dot: #7b899c; --st-none-line: #404854;
+}
+@media (prefers-color-scheme: dark) {
+  :root:root:root:root:root:root:root:root:root:root:not([data-theme="light"]) body.route-admin {
+    --st-done-bg: #1b3c29; --st-done-fg: #53bb79; --st-done-dot: #39b165; --st-done-line: #196034;
+    --st-ship-bg: #1e2d4f; --st-ship-fg: #769df2; --st-ship-dot: #467aee; --st-ship-line: #204084;
+    --st-wait-bg: #493218; --st-wait-fg: #e29842; --st-wait-dot: #df8b2b; --st-wait-line: #7a4a12;
+    --st-off-bg: #4a1e20; --st-off-fg: #ea7b7b; --st-off-dot: #e14747; --st-off-line: #7c2122;
+    --st-special-bg: #332350; --st-special-fg: #af87f4; --st-special-dot: #9058f0; --st-special-line: #4c2b86;
+    --st-none-bg: #2d3138; --st-none-fg: #97a2b1; --st-none-dot: #7b899c; --st-none-line: #404854;
+  }
+}
+/* Running jobs and plain information are "in progress" blue now, no longer amber. */
+:root:root:root:root:root:root:root:root:root:root body.route-admin :is(.status-pill.running, .status-pill.info, .pipeline-step .status-pill.running) {
+  --st-bg: var(--st-ship-bg); --st-dot: var(--st-ship-dot); --st-ink: var(--st-ship-fg); --st-line: var(--st-ship-line);
+  border: 0; background: var(--st-bg); color: var(--st-ink); }
+:root:root:root:root:root:root:root:root:root:root body.route-admin :is(.status-pill.special, .order-status-cell[data-tone=special]) {
+  --st-bg: var(--st-special-bg); --st-dot: var(--st-special-dot); --st-ink: var(--st-special-fg); --st-line: var(--st-special-line); }
+:root:root:root:root:root:root:root:root:root:root body.route-admin .status-pill.special { border: 0; background: var(--st-bg); color: var(--st-ink); }
+/* The order status ring (Tổng quan) in the same six colours: done green, shipping blue, waiting for confirmation purple,
+   cancelled red, anything else slate. Its seven groups share two hues, so each pair takes a second shade of its colour:
+   "Đang xử lý" (confirmed, preparing) a light blue beside the blue of "Đang giao", and a failed delivery a deep red beside
+   the red of "Đã hủy" (light red on the dark theme, where a deep red would vanish). The legend and the table view name
+   every slice, so the shade is never the only cue. */
+:root:root:root:root:root:root:root:root:root:root body.route-admin { --ring-processing: #93c5fd; --ring-failed: #991b1b; }
+:root:root:root:root:root:root:root:root:root:root[data-theme="dark"] body.route-admin { --ring-failed: #fca5a5; }
+@media (prefers-color-scheme: dark) { :root:root:root:root:root:root:root:root:root:root:not([data-theme="light"]) body.route-admin { --ring-failed: #fca5a5; } }
+:root:root:root:root:root:root:root:root:root:root body.route-admin :is(.ring-slice, .ring-key) { --ring-color: var(--st-none-dot); }
+:root:root:root:root:root:root:root:root:root:root body.route-admin :is(.ring-slice, .ring-key).is-completed { --ring-color: var(--st-done-dot); }
+:root:root:root:root:root:root:root:root:root:root body.route-admin :is(.ring-slice, .ring-key).is-moving { --ring-color: var(--st-ship-dot); }
+:root:root:root:root:root:root:root:root:root:root body.route-admin :is(.ring-slice, .ring-key).is-processing { --ring-color: var(--ring-processing); }
+:root:root:root:root:root:root:root:root:root:root body.route-admin :is(.ring-slice, .ring-key).is-waiting { --ring-color: var(--st-special-dot); }
+:root:root:root:root:root:root:root:root:root:root body.route-admin :is(.ring-slice, .ring-key).is-cancelled { --ring-color: var(--st-off-dot); }
+:root:root:root:root:root:root:root:root:root:root body.route-admin :is(.ring-slice, .ring-key).is-failed-delivery { --ring-color: var(--ring-failed); }
+/* A finished order (delivered, cancelled) has no list to open: its label sits in the cell as text, so the cell carries the
+   state's ink and the select's size, else "Đã hủy" read in the page's grey at a larger size. */
+:root:root:root:root:root:root:root:root:root:root body.route-admin .order-status-cell { min-height: 28px; padding-right: 10px; color: var(--st-ink); font-size: 12px; font-weight: 600; }
+:root:root:root:root:root:root:root:root:root:root body.route-admin .order-status-cell:has(select) { padding-right: 4px; }
+:root:root:root:root:root:root:root:root:root:root body.route-admin .order-status-cell select option[data-tone=special] {
+  --opt-bg: var(--st-special-bg); --opt-fg: var(--st-special-fg); --opt-dot: var(--st-special-dot); background: var(--st-special-bg); color: var(--st-special-fg); }
+
 /* ==== Order status list: a pointer state and one focus ring (owner, 03/12/2026) =======================================
    The coloured choices had no hover: a native list drops its highlight once an option has a background. Where the browser
    can style the list itself (appearance: base-select, Chrome / Edge 135+), the list becomes a small menu: each choice keeps
@@ -3679,6 +3797,13 @@ html body .attention-count { font-family: var(--mono) !important; }
   :root:root:root:root:root:root:root:root:root:root body.route-admin .order-status-cell select option:is(:hover, :focus-visible) { outline: 0; background: color-mix(in srgb, var(--opt-bg), var(--opt-dot) 20%);
     box-shadow: inset 0 0 0 2px var(--opt-fg); }
   @media (prefers-reduced-motion: reduce) { :root:root:root:root:root:root:root:root:root:root body.route-admin .order-status-cell select option { transition: none; } }
+  /* The 09/12/2026 colours: 20% of the dot under the pointer dropped the type below 4.5:1, so light mode adds only 6% of
+     it (4.6:1 at worst) and dark mode darkens the tint instead (5.8:1 at worst); the 2px ring still marks the choice. */
+  :root:root:root:root:root:root:root:root:root:root:root body.route-admin .order-status-cell select option:is(:hover, :focus-visible) { background: color-mix(in srgb, var(--opt-bg), var(--opt-dot) 6%); }
+  :root:root:root:root:root:root:root:root:root:root:root[data-theme="dark"] body.route-admin .order-status-cell select option:is(:hover, :focus-visible) { background: color-mix(in srgb, var(--opt-bg), #000000 30%); }
+  @media (prefers-color-scheme: dark) {
+    :root:root:root:root:root:root:root:root:root:root:root:not([data-theme="light"]) body.route-admin .order-status-cell select option:is(:hover, :focus-visible) { background: color-mix(in srgb, var(--opt-bg), #000000 30%); }
+  }
 }
 
 /* ==== Import / Export and the chosen sidebar item (owner, 03/12/2026) ================================================
@@ -3791,18 +3916,18 @@ html body .attention-count { font-family: var(--mono) !important; }
 :root:root:root:root:root:root:root:root:root:root:root body.studio .catalog-search input { background: transparent; }
 :root:root:root:root:root:root:root:root:root:root:root body.studio .catalog-search > svg { color: var(--hy-icon-2); }
 
-/* Home product tabs and shared carousel. */
-:root body.studio .home-rails-tabs {
-  display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 4px clamp(8px, 4vw, 64px);
-  padding-bottom: clamp(8px, 1.2vw, 18px); border-bottom: 1px solid var(--hy-divider);
-}
+/* Home product tabs (09/12/2026, owner: the three tab titles at heading size were too big). A section title like the other
+   home blocks with three pill tabs on its right (under it on narrow screens). The chosen pill is ink with white text (the
+   reverse in dark mode), and the others take the same ink on hover, as the site's other tabs and buttons do. */
+:root body.studio .home-rails-head { align-items: center; flex-wrap: wrap; gap: 16px 32px; }
+:root body.studio .home-rails-tabs { display: flex; flex-wrap: wrap; gap: 8px; }
 :root body.studio .home-rails-tab {
-  display: inline-flex; align-items: center; gap: .3em; margin: 0; padding: 8px clamp(3px, .7vw, 12px);
-  border: 0; border-bottom: 4px solid transparent; border-radius: 0; background: transparent;
-  color: var(--hyma-muted); text-transform: none; white-space: nowrap; cursor: pointer;
-  transition: background-color .2s ease, color .2s ease, border-color .2s ease;
+  display: inline-flex; align-items: center; gap: 8px; min-height: 44px; margin: 0; padding: 0 20px;
+  border: 1px solid var(--hy-divider); border-radius: 999px; background: transparent;
+  color: var(--hyma-text); font: 600 15px/1 'Be Vietnam Pro', system-ui, sans-serif; letter-spacing: 0; text-transform: none;
+  white-space: nowrap; cursor: pointer; transition: background-color .2s ease, color .2s ease, border-color .2s ease;
 }
-:root body.studio .home-rails-tab svg { width: .78em; height: .78em; flex: none; stroke-width: 1.75; }
+:root body.studio .home-rails-tab svg { width: 17px; height: 17px; flex: none; stroke-width: 1.75; }
 :root body.studio .home-rails { --home-rails-clock-color: light-dark(#2859b5, #8bb7ff); }
 :root body.studio #home-rails-tab-new > svg { color: var(--home-rails-clock-color); }
 :root body.studio #home-rails-tab-trend > svg { color: var(--hyma-success); }
@@ -3810,26 +3935,39 @@ html body .attention-count { font-family: var(--mono) !important; }
   font-family: 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', emoji !important;
   font-weight: normal; letter-spacing: normal; line-height: 1; flex: none;
 }
-:root body.studio .home-rails-tab .shop-emoji { font-size: .78em; }
-:root body.studio .home-rails-tab:not([aria-selected="true"]):hover { background: color-mix(in srgb, var(--hyma-text) 5%, transparent); }
-:root body.studio .home-rails-tab[aria-selected="true"] { color: var(--hyma-text); border-bottom-color: var(--hy-accent); }
-:root body.studio .home-rails-tab:focus-visible { outline: 2px solid var(--hyma-text); outline-offset: -4px; }
+:root body.studio .home-rails-tab .shop-emoji { font-size: 16px; }
+:root body.studio .home-rails .home-rails-tab:is(:hover, [aria-selected="true"]) { background: var(--hy-accent); border-color: var(--hy-accent); color: var(--hy-on-accent); }
+/* On the ink pill the coloured icons would be too dark (blue clock) or clash: they take the pill's text colour. */
+:root body.studio .home-rails .home-rails-tab:is(:hover, [aria-selected="true"]) > svg { color: currentColor; }
+:root body.studio .home-rails-tab:focus-visible { outline: 2px solid var(--hyma-text); outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) {
   :root body.studio .home-rails-tab { transition: none; }
 }
-:root body.studio .home-rails-panel { padding-top: clamp(20px, 2.4vw, 38px); background: var(--hyma-surface); }
+:root body.studio .home-rails-panel { padding-top: 0; background: transparent; }  /* sits right under the title row (09/12/2026); a surface box split it off in dark mode */
 :root body.studio .home-rails-intro {
   display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
   gap: 12px 24px; margin: 0 0 clamp(20px, 2.4vw, 32px);
 }
-:root body.studio .home-rails-intro h3 { margin: 0; color: var(--hyma-text); font: 700 clamp(18px, 1.6vw, 22px)/1.25 'Be Vietnam Pro', system-ui, sans-serif; letter-spacing: -.005em; text-transform: none; }
+:root body.studio .home-rails-intro h3 { margin: 0; color: var(--hyma-muted); font: 500 15px/1.4 'Be Vietnam Pro', system-ui, sans-serif; letter-spacing: 0; text-transform: none; }  /* a quiet caption under the section title (09/12/2026) */
 :root:root:root:root body.studio .home-rails .home-rails-all { margin: 0 0 0 auto; }
-@media (max-width: 900px) {
-  :root body.studio .home-rails-tab { --editorial-title-size: clamp(16px, 4.6vw, 40px); }
+/* Quiet notes under the "Dành riêng cho bạn" and "Khám phá phong cách" titles (09/12/2026): a caption close under the title
+   instead of a framed box, led by a small pill naming what the list is (ink-filled only for the real Hybrid list). */
+:root:root:root body.studio :is(.home-foryou, .style-corner) > .shop-cat-head { margin-bottom: 20px; }
+:root:root:root:root:root:root:root:root:root:root:root body.studio main :is(.home-foryou, .style-corner) > .list-basis {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 0 0 clamp(22px, 2.2vw, 32px); padding: 0;
+  border: 0; background: transparent; color: var(--hyma-muted); font: 500 15px/1.45 'Be Vietnam Pro', system-ui, sans-serif;
 }
+:root:root:root body.studio .home-badge {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 30px; padding: 0 12px; border: 1px solid var(--hy-accent);
+  border-radius: 999px; color: var(--hyma-text); font: 700 12px/1 'Be Vietnam Pro', system-ui, sans-serif; letter-spacing: .04em;
+  text-transform: uppercase; white-space: nowrap;
+}
+:root:root:root body.studio .home-badge svg { width: 14px; height: 14px; flex: none; }
+:root:root:root body.studio .home-badge[data-source="hybrid"] { background: var(--hy-accent); color: var(--hy-on-accent); }
+/* Phones: the three pills share the row evenly. */
 @media (max-width: 600px) {
-  :root body.studio .home-rails-tabs { column-gap: clamp(8px, 3vw, 18px); }
-  :root body.studio .home-rails-tab { min-height: 44px; }
+  :root body.studio .home-rails-tabs { flex-wrap: nowrap; width: 100%; gap: 6px; }
+  :root body.studio .home-rails-tab { flex: 1 1 0; justify-content: center; gap: 6px; padding: 0 10px; font-size: 14px; }
 }
 
 /* Account forms and the winter portrait. */
@@ -4073,8 +4211,30 @@ body.studio .notification-list li small { display: block; }
    13px menu text, so the menu uses the same red lightened 15%, #e0563e (5.0:1). It stays red on hover and when active. */
 :root:root:root:root:root:root:root:root:root:root:root body .header [data-nav="sale"], :root:root:root:root:root:root:root:root:root:root:root body .header [data-nav="sale"]:is(:hover, :focus-visible, .active) { color: #e0563e; }
 
-/* ==== Admin navigation: search stays above the accordion on desktop. */
-:root body.route-admin .admin-sidebar { scroll-padding-block: 68px 12px; }
+/* ==== Admin navigation: the sidebar toggle sits at the edge, above the scrolling menu. */
+@media (min-width: 701px) {
+  :root:root:root:root:root:root:root body.route-admin .admin-sidebar:has(> .admin-sidebar-controls) {
+    display: flex; flex-direction: column; overflow: hidden; padding: 16px 0 0;
+  }
+  body.route-admin .admin-sidebar > .admin-nav-tree {
+    flex: 1 1 auto; min-height: 0; align-content: start; overflow-y: auto;
+    padding: 0 12px 16px; scroll-padding-block: 64px 12px;
+  }
+  body.route-admin .is-sidebar-collapsed .admin-nav-tree { padding-inline: 8px; scroll-padding-block-start: 0; }
+}
+.admin-sidebar-controls { display: flex; flex: none; justify-content: flex-end; padding-bottom: 4px; }
+.is-sidebar-collapsed .admin-sidebar { --adm-nav-justify: center; --adm-nav-icon-color: var(--adm-on-chrome); }
+.admin-sidebar-toggle {
+  display: grid; grid-template-columns: 1fr 10px; place-items: center; width: 32px; height: 32px; padding: 0; border: 0;
+  border-radius: 6px; background: transparent; color: var(--adm-on-chrome); cursor: pointer;
+}
+.admin-sidebar-toggle::before {
+  content: ""; grid-area: 1 / 2; place-self: stretch;
+  border-radius: 6px 0 0 6px; background: var(--adm-chrome-hover);
+}
+.admin-sidebar-toggle:is(:hover, :focus-visible)::before { background: color-mix(in srgb, var(--adm-on-chrome) 19%, var(--adm-chrome)); }
+.admin-sidebar-toggle:focus-visible { outline: 2px solid var(--adm-on-chrome); outline-offset: -2px; }
+.admin-sidebar-toggle svg { grid-area: 1 / 2; width: 10px; height: 10px; stroke-width: 2.5; }
 :root:root:root:root:root:root:root:root:root:root:root body.route-admin .admin-nav-tree { display: grid; gap: 4px; }
 .admin-nav-search {
   position: sticky; top: 0; z-index: 1; display: grid; align-items: center; grid-template-columns: 16px minmax(0, 1fr) auto;
@@ -4101,10 +4261,10 @@ body.studio .notification-list li small { display: block; }
 .admin-nav-results a small { display: block; margin-top: 2px; color: var(--adm-chrome-hint); font-size: 11px; }
 .admin-nav-results a.active small { color: inherit; }
 :root:root:root:root:root:root:root:root:root:root:root body.route-admin .admin-nav-tree .admin-nav-group { display: block; margin: 0; }
-:root:root:root:root:root:root:root:root:root:root:root body.route-admin .admin-nav-head { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 40px; padding: 8px 10px; border: 0; border-radius: var(--adm-r-sm, 6px);
+:root:root:root:root:root:root:root:root:root:root:root body.route-admin .admin-nav-head { display: flex; align-items: center; justify-content: var(--adm-nav-justify, flex-start); gap: 10px; width: 100%; min-height: 40px; padding: 8px 10px; border: 0; border-radius: var(--adm-r-sm, 6px);
   background: transparent; color: var(--adm-on-chrome); font: inherit; font-size: 14px; font-weight: 600; line-height: 20px; text-align: left; cursor: pointer; }
 :root:root:root:root:root:root:root:root:root:root:root body.route-admin .admin-nav-head > span { flex: 1; min-width: 0; }
-:root:root:root:root:root:root:root:root:root:root:root body.route-admin .admin-nav-head svg { flex: none; width: 16px; height: 16px; color: var(--hy-icon-2, #808080); }
+:root:root:root:root:root:root:root:root:root:root:root body.route-admin .admin-nav-head svg { flex: none; width: 16px; height: 16px; color: var(--adm-nav-icon-color, var(--hy-icon-2, #808080)); }
 :root:root:root:root:root:root:root:root:root:root:root body.route-admin .admin-nav-head:is(:hover, .is-current, [aria-expanded="true"]) { background: var(--adm-chrome-hover); }
 :root:root:root:root:root:root:root:root:root:root:root body.route-admin .admin-nav-head.is-current { box-shadow: inset 3px 0 0 var(--adm-on-chrome); }
 :root:root:root:root:root:root:root:root:root:root:root body.route-admin .admin-nav-head:hover svg, :root:root:root:root:root:root:root:root:root:root:root body.route-admin .admin-nav-head.is-current > svg:first-child { color: var(--hy-on-dark, #ffffff); }
@@ -4339,7 +4499,7 @@ body.studio .product-reviews {
 @media (min-width: 1100px) {
   :root:root:root:root:root:root:root body.route-admin .admin-section-tools.customer-tools { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
-@media (max-width: 720px) {
+@media (max-width: 700px) {
   :root:root:root:root:root:root:root body.route-admin .admin-section-tools { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 :root:root:root:root:root:root:root body.route-admin .customer-profile-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 160px), 1fr)); gap: 12px; margin: 0 0 20px; }
@@ -4676,7 +4836,7 @@ body.route-admin .analytics-custom + button { margin-bottom: 12px; }
 :root:root:root:root:root:root:root:root:root:root:root body.route-admin .return-detail textarea { width: 100%; }
 :root:root:root:root:root:root:root:root:root:root:root body.route-admin .return-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 :root:root:root:root:root:root:root:root:root:root:root body.route-admin .member-adjust .admin-segmented { margin: 0 0 12px; }
-@media (max-width: 720px) {
+@media (max-width: 700px) {
   :root:root:root:root:root:root:root:root:root:root:root .account-overview { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   :root:root:root:root:root:root:root:root:root:root:root .points-card { grid-template-columns: minmax(0, 1fr); gap: 16px; padding: 20px; }
   :root:root:root:root:root:root:root:root:root:root:root .points-balance { padding: 0 0 16px; border-right: 0; border-bottom: 1px solid #3a3a3a; }
@@ -4942,6 +5102,36 @@ body.route-admin .analytics-custom + button { margin-bottom: 12px; }
   :root:root:root:root:root:root:root:root:root:root:root body.studio .home-promise b { font-size: 14px; }
 }
 
+/* Style corner captions always in view (09/12/2026): the look and "Mặc giống vậy" sit on a dark fade at the foot of each
+   photo instead of a black bar that only slid up on hover, so the wall says what each photo opens. White on the fade's
+   darkest part (about 75% black) keeps the text readable on light photos too. */
+:root:root:root:root:root:root:root:root:root:root:root:root body.studio .style-corner-caption {
+  transform: none; padding-top: clamp(40px, 5vw, 72px); background: linear-gradient(180deg, rgb(0 0 0 / 0), rgb(0 0 0 / .62) 42%, rgb(0 0 0 / .78)); color: #ffffff;
+}
+:root:root:root:root:root:root:root:root:root:root:root:root body.studio .style-corner-caption span svg { transition: transform .25s ease; }
+:root:root:root:root:root:root:root:root:root:root:root:root body.studio .style-corner-tile:is(:hover, :focus-visible) .style-corner-caption span svg { transform: translateX(4px); }
+/* The promises strip (09/12/2026): each icon in a soft round badge that turns ink on hover, and dividers only between the
+   four promises (the top and bottom rules made it read like a table). */
+:root:root:root:root:root:root:root:root:root:root:root:root body.studio .home-promises { padding-bottom: 0; }  /* the footer's running strip already keeps 64px above it */
+:root:root:root:root:root:root:root:root:root:root:root:root body.studio .home-promises ul { border-block: 0; }
+:root:root:root:root:root:root:root:root:root:root:root:root body.studio .home-promise svg {
+  box-sizing: border-box; width: 52px; height: 52px; padding: 13px; border-radius: 50%; background: var(--hy-paper);
+  color: var(--hyma-text); transition: background-color .2s ease, color .2s ease;
+}
+:root:root:root:root:root:root:root:root:root:root:root:root body.studio .home-promise:hover svg { background: var(--hy-accent); color: var(--hy-on-accent); }
+/* Four promises, each a centred column (owner's sample, 09/12/2026): the icon on top, the promise in bold and one short
+   muted line under it, at every width. */
+:root:root:root:root:root:root:root:root:root:root:root:root body.studio .home-promise { flex-direction: column; align-items: center; justify-content: flex-start; gap: 12px; text-align: center; }
+:root:root:root:root:root:root:root:root:root:root:root:root body.studio .home-promise b { font-size: 16px; }
+:root:root:root:root:root:root:root:root:root:root:root:root body.studio .home-promise small { margin-top: 4px; font-size: 14px; }
+@media (max-width: 520px) {
+  :root:root:root:root:root:root:root:root:root:root:root:root body.studio .home-promise b { font-size: 14px; }
+  :root:root:root:root:root:root:root:root:root:root:root:root body.studio .home-promise small { font-size: 13px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  :root:root:root:root:root:root:root:root:root:root:root:root body.studio :is(.home-promise svg, .style-corner-caption span svg) { transition: none; }
+}
+
 /* Keep the gap above Shop the Look small and keep the taller stage on desktop. */
 :root:root:root:root:root:root:root:root:root:root:root body.studio .look-section { padding-top: clamp(4px, .55vw, 10px); }
 @media (min-width: 1101px) { :root:root:root:root:root:root:root:root:root:root:root body.studio .look-stage-wrap { height: clamp(656px, calc(100vh - 44px), 976px); } }
@@ -4966,6 +5156,9 @@ body.route-admin .analytics-custom + button { margin-bottom: 12px; }
 
 /* The outfit stage keeps dark text on its light background in both themes. */
 :root:root:root:root:root:root:root:root:root:root:root:root body.studio h2.look-stage-title.shop-cat-title { margin: 0 0 14px; color: #111111; }
+/* The heading sits a little higher in the stage (owner, 09/12/2026: "xích lên trên tí"); only the heading moves, the
+   figures and the list beside them stay where they were. */
+:root:root:root:root:root:root:root:root:root:root:root:root body.studio .look-stage-head { top: calc(-1 * clamp(12px, 1.4vw, 22px)); }
 
 /* Assistant face (06/12/2026, owner's image and a chat-widget reference): the launcher is the HỲ.MA assistant figure
    (/static/images/brand/hyma-assistant.webp, 192px) over an ink name pill "● Trợ lý HỲ.MA", with a speech bubble to its left
@@ -5201,3 +5394,300 @@ body:has(.confirmation-dialog[open]) { overflow: hidden; }
     to { opacity: 1; transform: none; }
   }
 }
+
+/* ==== Account pages, one card system (09/12/2026, owner: "trang tài khoản chỉnh lại cho đẹp tất cả các tab").
+   Every block of every tab is the same white card: 1px divider, 16px corners, one heading size, the full column width
+   (the old 650px caps went). The side menu opens on a light grey name card like the header's account menu; numbers sit
+   on grey tiles that turn ink on hover; addresses, vouchers, notifications and orders are inner cards of one kind.
+   Colours are the theme variables only, so the dark theme follows. Twelve :root so these win over the older layers. */
+:root:root:root:root:root:root:root:root:root:root:root:root body.studio .account-layout { --acc-r: 16px; --acc-pad: clamp(18px, 2vw, 28px); align-items: start; }
+:root:root:root:root:root:root:root:root:root:root:root:root body.studio .account-layout > div:last-child > * { margin-block: 0; }
+:root:root:root:root:root:root:root:root:root:root:root:root body.studio .account-layout > div:last-child > * + * { margin-block-start: 20px; }
+
+/* Side menu */
+:root:root:root:root:root:root:root:root:root:root:root:root body.studio .account-side { padding: 12px; border: 1px solid var(--hy-divider); border-radius: 18px; background: var(--hyma-bg); }
+:root:root:root:root:root:root:root:root:root:root:root:root body.studio .account-tag { border-radius: 14px; background: var(--hy-paper); color: var(--hyma-text); }
+:root:root:root:root:root:root:root:root:root:root:root:root body.studio .account-tag .avatar { background: var(--hy-accent); color: var(--hy-on-accent); font-weight: 700; }
+:root:root:root:root:root:root:root:root:root:root:root:root body.studio .account-tag h3 { color: var(--hyma-text); font-size: 16px; font-weight: 700; }
+:root:root:root:root:root:root:root:root:root:root:root:root body.studio .account-tag p { color: var(--hyma-muted); }
+:root:root:root:root:root:root:root:root:root:root:root:root body.studio .account-side .account-group-label { padding-inline: 12px; color: var(--hyma-muted); font-size: 12px; font-weight: 600; }
+:root:root:root:root:root:root:root:root:root:root:root:root body.studio .account-side nav button[data-action="logout"]:not(:disabled):hover { background: var(--hy-red); color: #ffffff; }
+:root:root:root:root:root:root:root:root:root:root:root:root body.studio .account-side nav button[data-action="logout"]:not(:disabled):hover svg { color: currentColor; }
+@media (min-width: 601px) {
+  :root:root:root:root:root:root:root:root:root:root:root:root body.studio .account-side nav :is(a, button) { border-radius: 10px; }
+}
+
+/* Page title: smaller than the shop's display titles, so the first card is in the first screen. */
+:root:root:root:root:root:root:root:root:root:root:root:root body.studio .account-layout .page-intro { margin-block-end: 24px; padding: 0; }
+:root:root:root:root:root:root:root:root:root:root:root:root body.studio .account-layout .page-mono-title { margin: 0; padding-block-start: .12em; font-size: clamp(32px, 3.4vw, 46px); line-height: 1.12; }
+:root:root:root:root:root:root:root:root:root:root:root:root body.studio .account-layout .page-intro p { max-width: 62ch; margin: 10px 0 0; color: var(--hyma-muted); font-size: 15px; }
+
+/* The cards */
+:root:root:root:root:root:root:root:root:root:root:root:root body.studio .account-layout :is(.account-card, .profile-form, .order-card, .empty-state, .showcase-empty) {
+  max-width: none; padding: var(--acc-pad); border: 1px solid var(--hy-divider); border-radius: var(--acc-r); background: var(--hyma-bg); box-shadow: none;
+}
+:root:root:root:root:root:root:root:root:root:root:root:root body.studio .account-layout .empty-state { border-color: transparent; background: var(--hy-paper); }
+:root:root:root:root:root:root:root:root:root:root:root:root body.studio .account-layout .order-card.is-target { border-color: var(--hy-accent); }
+:root:root:root:root:root:root:root:root:root:root:root:root body.studio .account-layout :is(.account-card, .profile-form) > h2,
+:root:root:root:root:root:root:root:root:root:root:root:root body.studio .account-layout :is(.recent-orders-head, .address-book-head, .account-customer-head) h2 {
+  margin: 0 0 16px; font-size: 20px; font-weight: 700; line-height: 1.25; letter-spacing: -.01em;
+}
+:root:root:root:root:root:root:root:root:root:root:root:root body.studio .account-layout :is(.recent-orders-head, .address-book-head) { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-block-end: 16px; }
+:root:root:root:root:root:root:root:root:root:root:root:root body.studio .account-layout :is(.recent-orders-head, .address-book-head) h2 { margin: 0; }
+:root:root:root:root:root:root:root:root:root:root:root:root body.studio .account-layout .my-reviews h2 + * { margin-block-end: 24px; }
+:root:root:root:root:root:root:root:root:root:root:root:root body.studio .account-layout .my-reviews h2 span { display: inline-grid; place-items: center; min-width: 24px; height: 24px; margin-inline-start: 6px; padding: 0 6px; border-radius: 999px; background: var(--hy-paper); font-size: 12px; vertical-align: middle; }
+:root:root:root:root:root:root:root:root:root:root:root:root body.studio .account-layout .address-empty { margin: 0; color: var(--hyma-muted); }
+
+/* Softer fields and buttons inside the cards, to sit with the rounded cards. */
+:root:root:root:root:root:root:root:root:root:root:root:root body.studio .account-layout :is(input:not([type=radio]):not([type=checkbox]):not([type=range]), select, textarea) { border-radius: 10px; }
+:root:root:root:root:root:root:root:root:root:root:root:root body.studio .account-layout .button { border-radius: 10px; }
+:root:root:root:root:root:root:root:root:root:root:root:root body.studio .account-layout :is(.order-line, .review-todo, .review-history) img { border-radius: 8px; }
+
+/* Overview: four grey tiles */
+:root:root:root:root:root:root:root:root:root:root:root:root body.studio .account-layout .account-overview { gap: 12px; margin-block-start: 20px; }
+:root:root:root:root:root:root:root:root:root:root:root:root body.studio .account-layout .account-overview a {
+  padding: 18px; border: 0; border-radius: 14px; background: var(--hy-paper); color: var(--hyma-text); transition: background-color .18s ease, color .18s ease;
+}
+:root:root:root:root:root:root:root:root:root:root:root:root body.studio .account-layout .account-overview b { font-size: 26px; line-height: 1.1; }
+:root:root:root:root:root:root:root:root:root:root:root:root body.studio .account-layout .account-overview a:is(:hover, :focus-visible) { background: var(--hy-accent); color: var(--hy-on-accent); }
+:root:root:root:root:root:root:root:root:root:root:root:root body.studio .account-layout .account-overview a:is(:hover, :focus-visible) svg { background: var(--hy-on-accent); color: var(--hy-accent); }
+@media (prefers-reduced-motion: reduce) { :root:root:root:root:root:root:root:root:root:root:root:root body.studio .account-layout .account-overview a { transition: none; } }
+:root:root:root:root:root:root:root:root:root:root:root:root body.studio .account-layout .account-customer dl { border-radius: 12px; }
+
+/* Lists of small cards: recent orders, addresses, vouchers, notifications */
+:root:root:root:root:root:root:root:root:root:root:root:root body.studio .account-layout .recent-orders li a { border-radius: 10px; }
+:root:root:root:root:root:root:root:root:root:root:root:root body.studio .account-layout .recent-orders li a:hover { background: var(--hy-paper); }
+:root:root:root:root:root:root:root:root:root:root:root:root body.studio .account-layout .address-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+:root:root:root:root:root:root:root:root:root:root:root:root body.studio .account-layout .address-list li { padding: 18px; border: 1px solid var(--hy-divider); border-radius: 14px; background: var(--hyma-bg); }
+:root:root:root:root:root:root:root:root:root:root:root:root body.studio .account-layout .address-list li.is-default { border-color: var(--hy-accent); }
+:root:root:root:root:root:root:root:root:root:root:root:root body.studio .account-layout .voucher-list { gap: 12px; }
+:root:root:root:root:root:root:root:root:root:root:root:root body.studio .account-layout .voucher-list li { padding: 18px; border: 1px dashed var(--hy-grey); border-radius: 14px; background: var(--hy-paper); }
+:root:root:root:root:root:root:root:root:root:root:root:root body.studio .account-layout .voucher-code { border-radius: 6px; }
+:root:root:root:root:root:root:root:root:root:root:root:root body.studio .account-layout .notification-list { display: grid; gap: 12px; }
+:root:root:root:root:root:root:root:root:root:root:root:root body.studio .account-layout .notification-list li { margin: 0; padding: 18px 20px; border: 1px solid var(--hy-divider); border-radius: 14px; background: var(--hyma-bg); }
+:root:root:root:root:root:root:root:root:root:root:root:root body.studio .account-layout .notification-list li.unread { border-color: var(--hy-accent); box-shadow: inset 4px 0 0 var(--hy-accent); }
+:root:root:root:root:root:root:root:root:root:root:root:root body.studio .account-layout .device-list li { border-radius: 10px; }
+:root:root:root:root:root:root:root:root:root:root:root:root body.studio .account-layout .order-card-head b { font-size: 16px; font-weight: 700; }
+:root:root:root:root:root:root:root:root:root:root:root:root body.studio .account-layout .order-card-head .form-hint { color: var(--hyma-muted); font-size: 13px; }
+:root:root:root:root:root:root:root:root:root:root:root:root body.studio .account-layout :is(.device-list, .sign-out-others) { max-width: none; }
+
+/* ==== "Dành riêng cho bạn" (09/12/2026, owner: "trang gợi ý ai dành riêng cho bạn chỉnh lại cho đẹp").
+   The hero's words go back to the site's sans (mono stays only on the small labels: the kicker and the contact sheet's
+   edge notes, as the 02/12 rule says). The style pass, the status, the closing note become rounded grey cards; the three
+   ways of picking and the two ways of ordering become one pill switch each, the picking switch and the filters on one row;
+   the grid shows four designs a row on a wide screen, so a style group of four no longer leaves a row with one design. */
+:root:root:root:root:root:root:root:root:root:root:root:root body.studio .foryou-page { --fy-sans: 'Be Vietnam Pro', system-ui, sans-serif; }
+:root:root:root:root:root:root:root:root:root:root:root:root body.studio .foryou-page .for-you-hero.muse-hero { border-radius: 22px; overflow: hidden; }
+:root:root:root:root:root:root:root:root:root:root:root:root body.studio .foryou-page .muse-hero-copy :is(.muse-intro-line, p, .muse-hero-actions :is(a, button), .muse-personal-signature, .muse-personal-signature *) { font-family: var(--fy-sans); }
+:root:root:root:root:root:root:root:root:root:root:root:root body.studio .foryou-page .muse-hero-copy h1.page-mono-title { font-family: var(--fy-sans); font-weight: 700; letter-spacing: -.035em; line-height: 1.04; }
+:root:root:root:root:root:root:root:root:root:root:root:root body.studio .foryou-page .muse-hero-copy h1.page-mono-title em { font-weight: 400; letter-spacing: -.01em; }
+:root:root:root:root:root:root:root:root:root:root:root:root body.studio .foryou-page .muse-hero-copy .muse-intro-line { font-size: 15px; font-weight: 500; opacity: .86; }
+:root:root:root:root:root:root:root:root:root:root:root:root body.studio .foryou-page .muse-hero-copy > p { font-size: 16px; line-height: 1.6; }
+:root:root:root:root:root:root:root:root:root:root:root:root body.studio .foryou-page .muse-hero-actions :is(a, button) { border-radius: 999px; letter-spacing: .02em; }
+:root:root:root:root:root:root:root:root:root:root:root:root body.studio .foryou-page .muse-kicker > span { border-radius: 999px; }
+
+/* Style pass */
+:root:root:root:root:root:root:root:root:root:root:root:root body.studio .foryou-page .muse-style-pass { margin-block-start: 16px; border: 0; border-radius: 18px; background: var(--hy-paper); }
+:root:root:root:root:root:root:root:root:root:root:root:root body.studio .foryou-page .muse-style-pass :is(.style-pass-title, b) { font-family: var(--fy-sans); }
+:root:root:root:root:root:root:root:root:root:root:root:root body.studio .foryou-page .muse-style-pass .style-pass-title { font-size: 15px; font-weight: 700; }
+:root:root:root:root:root:root:root:root:root:root:root:root body.studio .foryou-page .muse-style-pass b { font-size: 17px; font-weight: 700; }
+:root:root:root:root:root:root:root:root:root:root:root:root body.studio .foryou-page .muse-style-pass b span { font-size: 14px; font-weight: 500; color: var(--hyma-muted); }
+:root:root:root:root:root:root:root:root:root:root:root:root body.studio .foryou-page .muse-style-pass button { border-radius: 999px; font-family: var(--fy-sans); }
+
+/* Status, picking switch, filters */
+:root:root:root:root:root:root:root:root:root:root:root:root body.studio .foryou-page .rec-status { border: 0; border-radius: 16px; background: var(--hy-paper); }
+:root:root:root:root:root:root:root:root:root:root:root:root body.studio .foryou-page .rec-status .button { border-radius: 999px; }
+:root:root:root:root:root:root:root:root:root:root:root:root body.studio .foryou-page .foryou-controls { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 16px 24px; }
+:root:root:root:root:root:root:root:root:root:root:root:root body.studio .foryou-page .muse-modes {
+  display: inline-flex; flex-wrap: wrap; gap: 4px; width: auto; margin: 0; padding: 4px; border: 1px solid var(--hy-divider); border-radius: 999px; background: var(--hyma-bg);
+}
+:root:root:root:root:root:root:root:root:root:root:root:root body.studio .foryou-page .muse-modes .muse-mode {
+  flex: none; width: auto; min-height: 44px; padding: 0 18px; gap: 8px; border: 0; border-radius: 999px; background: transparent; color: var(--hyma-text); box-shadow: none;
+}
+:root:root:root:root:root:root:root:root:root:root:root:root body.studio .foryou-page .muse-modes .muse-mode b { font-size: 14px; font-weight: 600; }
+:root:root:root:root:root:root:root:root:root:root:root:root body.studio .foryou-page .muse-modes .muse-mode .muse-mode-icon { display: inline-grid; place-items: center; width: auto; height: auto; padding: 0; border: 0; background: none; color: inherit; }
+:root:root:root:root:root:root:root:root:root:root:root:root body.studio .foryou-page .muse-modes .muse-mode svg { width: 17px; height: 17px; }
+:root:root:root:root:root:root:root:root:root:root:root:root body.studio .foryou-page .muse-modes .muse-mode:not(.active):hover { background: var(--hy-paper); }
+:root:root:root:root:root:root:root:root:root:root:root:root body.studio .foryou-page .muse-modes .muse-mode.active { background: var(--hy-accent); color: var(--hy-on-accent); }
+:root:root:root:root:root:root:root:root:root:root:root:root body.studio .foryou-page .foryou-filters { display: flex; flex-wrap: wrap; align-items: end; gap: 10px; margin: 0; }
+:root:root:root:root:root:root:root:root:root:root:root:root body.studio .foryou-page .foryou-filters label span { color: var(--hyma-muted); font-size: 12px; font-weight: 600; }
+:root:root:root:root:root:root:root:root:root:root:root:root body.studio .foryou-page .foryou-filters select { min-height: 44px; border: 1px solid var(--hy-divider); border-radius: 999px; background-color: var(--hyma-bg); padding-inline: 16px 34px; }
+:root:root:root:root:root:root:root:root:root:root:root:root body.studio .foryou-page .filter-clear { min-height: 44px; border-radius: 999px; }
+
+/* Ordering switch, style groups, the grid */
+:root:root:root:root:root:root:root:root:root:root:root:root body.studio .foryou-page .foryou-view { display: inline-flex; gap: 4px; padding: 4px; border: 1px solid var(--hy-divider); border-radius: 999px; }
+:root:root:root:root:root:root:root:root:root:root:root:root body.studio .foryou-page .foryou-view button { min-height: 40px; padding: 0 18px; border: 0; border-radius: 999px; background: transparent; color: var(--hyma-text); font-size: 14px; font-weight: 600; }
+:root:root:root:root:root:root:root:root:root:root:root:root body.studio .foryou-page .foryou-view button:not([aria-pressed="true"]):hover { background: var(--hy-paper); }
+:root:root:root:root:root:root:root:root:root:root:root:root body.studio .foryou-page .foryou-view button[aria-pressed="true"] { background: var(--hy-accent); color: var(--hy-on-accent); }
+:root:root:root:root:root:root:root:root:root:root:root:root body.studio .foryou-page .foryou-group-head { align-items: center; }
+:root:root:root:root:root:root:root:root:root:root:root:root body.studio .foryou-page .foryou-group-head > span {
+  padding: 4px 10px; border-radius: 999px; background: var(--hy-paper); color: var(--hyma-text); font-family: var(--fy-sans); font-size: 12px; font-weight: 600; letter-spacing: 0;
+}
+@media (min-width: 1100px) {
+  :root:root:root:root:root:root:root:root:root:root:root:root body.studio .foryou-page .muse-selection .product-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+:root:root:root:root:root:root:root:root:root:root:root:root body.studio .foryou-page .product-because { border-radius: 10px; }
+:root:root:root:root:root:root:root:root:root:root:root:root body.studio .foryou-page .rec-dismiss { border-radius: 999px; }
+
+/* Closing note */
+:root:root:root:root:root:root:root:root:root:root:root:root body.studio .foryou-page .muse-closing { border: 0; border-radius: 18px; }
+:root:root:root:root:root:root:root:root:root:root:root:root body.studio .foryou-page .muse-closing .button { border-radius: 999px; }
+:root:root:root:root:root:root:root:root:root:root:root:root body.studio .foryou-page :is(.rec-history, .foryou-showcase) { border-radius: 18px; }
+/* The older layer (05/12) set the whole hero and style pass in mono with !important; the words go back to the sans
+   here, mono stays on the small labels: kicker, contact-sheet notes, the style pass's field names. */
+:root:root:root:root:root:root:root:root:root:root:root:root body.studio .foryou-page .for-you-hero :is(h1.page-mono-title, .muse-intro-line, .muse-hero-copy > p, .muse-hero-actions a, .muse-hero-actions button, .muse-personal-signature p) { font-family: var(--fy-sans) !important; }
+:root:root:root:root:root:root:root:root:root:root:root:root body.studio .foryou-page .for-you-hero .muse-hero-actions :is(a, button) * { font-family: inherit !important; }
+:root:root:root:root:root:root:root:root:root:root:root:root body.studio .foryou-page .for-you-hero h1.page-mono-title { font-size: clamp(36px, 4.6vw, 72px); font-weight: 700; line-height: 1.04; letter-spacing: -.035em; max-width: 13ch; }
+:root:root:root:root:root:root:root:root:root:root:root:root body.studio .foryou-page .for-you-hero .muse-personal-signature p small { font-family: var(--fy-sans) !important; }
+:root:root:root:root:root:root:root:root:root:root:root:root body.studio .foryou-page .muse-style-pass :is(.style-pass-title, .style-pass-title i, b, b span, button, button span) { font-family: var(--fy-sans) !important; }
+:root:root:root:root:root:root:root:root:root:root:root:root body.studio .foryou-page .muse-style-pass .style-pass-title i { font-style: normal; font-weight: 500; color: var(--hyma-muted); }
+:root:root:root:root:root:root:root:root:root:root:root:root body.studio .foryou-page .foryou-group-head > span { font-family: var(--fy-sans) !important; }
+:root:root:root:root:root:root:root:root:root:root:root:root body.studio .foryou-page .muse-mode.active::before { content: none; display: none; }
+:root:root:root:root:root:root:root:root:root:root:root:root body.studio .foryou-page .foryou-actions .button { border-radius: 999px; }
+:root:root:root:root:root:root:root:root:root:root:root:root body.studio .foryou-page .muse-selection { margin-block-start: 8px; }
+/* Phones: the picking switch stays one pill row that scrolls sideways, instead of a tall wrapped blob. */
+@media (max-width: 700px) {
+  :root:root:root:root:root:root:root:root:root:root:root:root body.studio .foryou-page .muse-modes { display: flex; flex-wrap: nowrap; width: 100%; max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+  :root:root:root:root:root:root:root:root:root:root:root:root body.studio .foryou-page .muse-modes::-webkit-scrollbar { display: none; }
+  :root:root:root:root:root:root:root:root:root:root:root:root body.studio .foryou-page .muse-modes .muse-mode { padding: 0 14px; }
+  :root:root:root:root:root:root:root:root:root:root:root:root body.studio .foryou-page .foryou-filters { width: 100%; }
+}
+
+/* Warranty note between the terms table and the accordion (09/12/2026). */
+:root:root:root:root:root:root:root:root:root:root:root:root body.studio .policy-table + .form-hint { margin: 10px 0 18px; }
+
+/* The offers page (owner, 09/12/2026: "sửa lại trang sale"). The running sale's countdown sits under the title as a
+   rounded ink strip without its link (it would point at this page), and the polaroids of the deepest cuts wear a red
+   "−%" stamp (white on the brand red, 4.6:1) with their price under the name in ink (.polaroid-sub, also the season table's count); the old price is struck at
+   .72 opacity (5.9:1 on the cream frame, 8:1 on the black one). A small red price on the grey frame would miss AA. */
+:root:root:root:root:root:root:root:root:root:root:root:root body.studio .flash-band.is-here { margin: 2px 0 clamp(14px, 1.8vw, 26px); border-radius: 14px; }
+:root:root:root:root:root:root:root:root:root:root:root:root body.studio .flash-band.is-here .flash-band-inner { padding-inline: clamp(16px, 2vw, 26px); }
+:root:root:root:root:root:root:root:root:root:root:root:root body.studio .polaroid-off { position: absolute; top: 5cqi; right: 5cqi; z-index: 1; padding: .3em .65em; border-radius: 999px;
+  background: #da381c; color: #ffffff; font: 700 clamp(11px, 7cqi, 22px)/1.15 var(--display, inherit); font-variant-numeric: tabular-nums; letter-spacing: 0;
+  box-shadow: 0 4px 10px rgb(0 0 0 / .18); }
+:root:root:root:root:root:root:root:root:root:root:root:root body.studio .polaroid-sub { display: block; margin: -.55em 0 1em; font: 700 clamp(11px, 5.6cqi, 18px)/1.2 var(--display, inherit);
+  font-variant-numeric: tabular-nums; letter-spacing: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+:root:root:root:root:root:root:root:root:root:root:root:root body.studio .polaroid-sub s { margin-left: .35em; font-weight: 500; opacity: .72; }
+/* Under 140px inside its margins a frame has no room for both prices; the stamp already says how much is off, so the
+   old one goes. */
+@container (max-width: 139px) { :root:root:root:root:root:root:root:root:root:root:root:root body.studio .polaroid-sub s { display: none; } }
+
+/* Admin header search (owner, 09/12/2026): orders, customers and designs in groups, on the black header. */
+:root:root:root:root:root:root:root:root:root:root:root:root body.route-admin .admin-search-results { display: block; width: min(100%, 880px); margin-inline: auto; }
+:root:root:root:root:root:root:root:root:root:root:root:root body.route-admin .admin-search-hint { margin: 4px 0 8px; color: var(--adm-chrome-hint); font-size: 13px; line-height: 1.5; }
+:root:root:root:root:root:root:root:root:root:root:root:root body.route-admin .admin-search-list { display: grid; gap: 2px; padding: 0; border: 0; }
+:root:root:root:root:root:root:root:root:root:root:root:root body.route-admin .admin-search-group {
+  display: flex; align-items: baseline; justify-content: space-between; gap: 16px; margin: 14px 10px 6px;
+  color: var(--adm-chrome-hint); font-size: 12px; font-weight: 600; letter-spacing: .02em;
+}
+:root:root:root:root:root:root:root:root:root:root:root:root body.route-admin .admin-search-group:first-child { margin-top: 4px; }
+:root:root:root:root:root:root:root:root:root:root:root:root body.route-admin .admin-search-group a { display: inline-flex; align-items: center; gap: 4px; padding: 0; color: var(--adm-on-chrome); font-size: 13px; text-decoration: underline; text-underline-offset: 3px; }
+:root:root:root:root:root:root:root:root:root:root:root:root body.route-admin .admin-search-group a svg { width: 14px; height: 14px; }
+:root:root:root:root:root:root:root:root:root:root:root:root body.route-admin .admin-search-list > a {
+  display: grid; grid-template-columns: 44px minmax(0, 1fr) auto 18px; align-items: center; gap: 14px;
+  min-height: 0; padding: 8px 10px; border: 0; border-radius: 10px; color: var(--adm-on-chrome); text-align: start;
+}
+:root:root:root:root:root:root:root:root:root:root:root:root body.route-admin .admin-search-list > a > :is(img, .admin-search-mark) { width: 44px; height: 44px; border-radius: 10px; object-fit: cover; }
+:root:root:root:root:root:root:root:root:root:root:root:root body.route-admin .admin-search-list .admin-search-mark { display: grid; place-items: center; background: var(--adm-chrome-hover); }
+:root:root:root:root:root:root:root:root:root:root:root:root body.route-admin .admin-search-list .admin-search-mark svg { width: 20px; height: 20px; }
+:root:root:root:root:root:root:root:root:root:root:root:root body.route-admin .admin-search-list > a > span:not(.admin-search-mark) { display: grid; gap: 2px; min-width: 0; font-size: 14px; font-weight: 600; line-height: 1.35; }
+:root:root:root:root:root:root:root:root:root:root:root:root body.route-admin .admin-search-list > a small { overflow: hidden; color: var(--adm-chrome-hint); font-size: 12px; font-weight: 400; text-overflow: ellipsis; white-space: nowrap; }
+:root:root:root:root:root:root:root:root:root:root:root:root body.route-admin .admin-search-list > a > b { font-size: 13px; font-weight: 600; white-space: nowrap; }
+:root:root:root:root:root:root:root:root:root:root:root:root body.route-admin .admin-search-list > a > svg { width: 16px; height: 16px; }
+@media (max-width: 600px) {
+  :root:root:root:root:root:root:root:root:root:root:root:root body.route-admin .admin-search-list > a { grid-template-columns: 40px minmax(0, 1fr) 16px; gap: 12px; }
+  :root:root:root:root:root:root:root:root:root:root:root:root body.route-admin .admin-search-list > a > :is(img, .admin-search-mark) { width: 40px; height: 40px; }
+  :root:root:root:root:root:root:root:root:root:root:root:root body.route-admin .admin-search-list > a > b { display: none; }
+}
+/* The admin bell: the work waiting, each line opening the page and tab that holds it. */
+:root:root:root:root:root:root:root:root:root:root:root:root body.route-admin .admin-bell-panel { width: min(340px, calc(100vw - 24px)); }
+:root:root:root:root:root:root:root:root:root:root:root:root body.route-admin .admin-bell-panel a > span { text-wrap: balance; }
+:root:root:root:root:root:root:root:root:root:root:root:root body.route-admin .admin-bell-title { margin: 6px 12px 4px; font-size: 13px; font-weight: 700; }
+:root:root:root:root:root:root:root:root:root:root:root:root body.route-admin .admin-bell-note { margin: 4px 12px 10px; color: var(--hyma-muted); font-size: 13px; }
+:root:root:root:root:root:root:root:root:root:root:root:root body.route-admin .admin-bell-panel a > span { flex: 1; min-width: 0; }
+:root:root:root:root:root:root:root:root:root:root:root:root body.route-admin .admin-bell-count {
+  min-width: 28px; padding: 2px 8px; border-radius: 999px; background: var(--hy-accent); color: var(--hy-on-accent);
+  font-size: 12px; font-weight: 700; text-align: center;
+}
+
+/* ==== Admin after the owner's five-group brief (plan 2026-12-09-admin-reference-ui) =====================================
+   The ⋮ row menu, the order amount with its way of paying, customer groups under the name, the checkboxes' bar and the
+   inline sale status of Sản phẩm, its price filter, Kho's received/sold chart and "Cần chú ý", Thống kê's revenue blocks
+   and the monthly target line. Admin colours only (ink, greys, the status table); dark values come from --adm-* / --st-*. */
+:root:root:root:root:root:root:root:root:root:root:root:root body.route-admin .row-actions { display: inline-flex; align-items: center; gap: 4px; }
+:root:root:root:root:root:root:root:root:root:root:root:root body.route-admin .row-menu { position: relative; display: inline-block; }
+:root:root:root:root:root:root:root:root:root:root:root:root body.route-admin .row-menu > summary { list-style: none; cursor: pointer; }
+:root:root:root:root:root:root:root:root:root:root:root:root body.route-admin .row-menu > summary::-webkit-details-marker { display: none; }
+:root:root:root:root:root:root:root:root:root:root:root:root body.route-admin .row-menu[open] > summary { background: var(--adm-hover); }
+:root:root:root:root:root:root:root:root:root:root:root:root body.route-admin .row-menu-list {
+  position: absolute; top: calc(100% + 4px); right: 0; z-index: 60; display: grid; gap: 2px; width: 184px; padding: 6px;
+  border: 1px solid var(--adm-line); border-radius: 10px; background: var(--adm-paper); box-shadow: var(--adm-shadow-lg); text-align: start;
+}
+:root:root:root:root:root:root:root:root:root:root:root:root body.route-admin .row-menu-list button {
+  display: block; width: 100%; min-height: 36px; padding: 8px 10px; border: 0; border-radius: 6px; background: transparent;
+  color: var(--adm-ink); font-size: 14px; font-weight: 500; line-height: 1.3; text-align: start; white-space: normal; cursor: pointer;
+}
+:root:root:root:root:root:root:root:root:root:root:root:root body.route-admin .row-menu-list button:is(:hover, :focus-visible) { background: var(--adm-hover); }
+:root:root:root:root:root:root:root:root:root:root:root:root body.route-admin .row-menu-list button.is-danger { color: var(--adm-danger); }
+:root:root:root:root:root:root:root:root:root:root:root:root body.route-admin .row-menu-list button:disabled { opacity: .5; cursor: not-allowed; }
+:root:root:root:root:root:root:root:root:root:root:root:root body.route-admin .order-amount { display: inline-flex; align-items: center; gap: 8px; }
+:root:root:root:root:root:root:root:root:root:root:root:root body.route-admin .order-amount > span { display: grid; gap: 2px; }
+:root:root:root:root:root:root:root:root:root:root:root:root body.route-admin .order-amount small { color: var(--adm-hint); font-size: 12px; font-weight: 400; white-space: nowrap; }
+:root:root:root:root:root:root:root:root:root:root:root:root body.route-admin .user-groups { display: block; margin-top: 2px; color: var(--adm-hint); font-size: 12px; font-weight: 400; line-height: 1.4; }
+
+/* Sản phẩm: tick rows, then act on them from the bar above the table. */
+:root:root:root:root:root:root:root:root:root:root:root:root body.route-admin .bulk-bar {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; min-height: 46px; margin: 0 0 10px; padding: 6px 12px;
+  border: 1px solid var(--adm-line); border-radius: 10px; background: var(--adm-paper);
+}
+:root:root:root:root:root:root:root:root:root:root:root:root body.route-admin .bulk-bar.is-active { border-color: var(--adm-ink); background: var(--adm-zebra); }
+:root:root:root:root:root:root:root:root:root:root:root:root body.route-admin .bulk-pick-all { display: inline-flex; align-items: center; gap: 10px; margin: 0; color: var(--adm-ink); font-size: 14px; font-weight: 600; cursor: pointer; }
+:root:root:root:root:root:root:root:root:root:root:root:root body.route-admin .bulk-actions { display: inline-flex; flex-wrap: wrap; gap: 8px; margin-left: auto; }
+:root:root:root:root:root:root:root:root:root:root:root:root body.route-admin :is(.bulk-pick-all, .product-pick) input[type="checkbox"] { flex: none; width: 18px; height: 18px; margin: 0; accent-color: var(--adm-ink); cursor: pointer; }
+:root:root:root:root:root:root:root:root:root:root:root:root body.route-admin .product-pick { display: flex; align-items: center; gap: 10px; min-width: 0; }
+:root:root:root:root:root:root:root:root:root:root:root:root body.route-admin .product-pick .admin-product-cell { min-width: 0; }
+:root:root:root:root:root:root:root:root:root:root:root:root body.route-admin .sale-status select { min-width: 0; }
+/* Eleven columns on a 1440px screen (the 30-day figures came in): tighter cell padding and 30px action buttons, so the
+   name keeps room and "Thao tác" stays on screen without breaking a head onto two lines. */
+:root:root:root:root:root:root:root:root:root:root:root:root body.route-admin .product-table .admin-table :is(th, td) { padding-inline: 8px; }
+:root:root:root:root:root:root:root:root:root:root:root:root body.route-admin .product-table .admin-table :is(th, td):first-child { padding-left: 12px; }
+:root:root:root:root:root:root:root:root:root:root:root:root body.route-admin .product-table .admin-table td .icon-action { width: 30px; height: 30px; }
+:root:root:root:root:root:root:root:root:root:root:root:root body.route-admin .product-table-note { margin: -2px 0 8px; }
+:root:root:root:root:root:root:root:root:root:root:root:root body.route-admin .stock-sizes { display: grid; justify-items: end; gap: 2px; }
+:root:root:root:root:root:root:root:root:root:root:root:root body.route-admin .stock-sizes small { font-size: 12px; font-weight: 400; color: var(--adm-hint); text-align: right; white-space: normal; }
+:root:root:root:root:root:root:root:root:root:root:root:root body.route-admin .admin-product-name .meta-part { white-space: nowrap; }
+/* The price filter sits after the seven selects: two boxes, "Từ" and "Đến". */
+:root:root:root:root:root:root:root:root:root:root:root:root body.route-admin .admin-filters-row { grid-template-columns: repeat(7, minmax(0, 1fr)) minmax(180px, 1.5fr); }
+:root:root:root:root:root:root:root:root:root:root:root:root body.route-admin .admin-price-inputs { display: flex; align-items: center; gap: 6px; }
+:root:root:root:root:root:root:root:root:root:root:root:root body.route-admin .admin-price-inputs input { width: 100%; min-width: 0; height: 34px; padding: 0 8px; font-size: 13px; font-variant-numeric: tabular-nums; }
+:root:root:root:root:root:root:root:root:root:root:root:root body.route-admin .admin-price-filter.is-set input { border-color: var(--adm-ink); box-shadow: inset 0 0 0 1px var(--adm-ink); }
+@media (max-width: 1100px) { :root:root:root:root:root:root:root:root:root:root:root:root body.route-admin .admin-filters-row { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+@media (max-width: 700px) {
+  :root:root:root:root:root:root:root:root:root:root:root:root body.route-admin .admin-filters-row { grid-template-columns: 1fr 1fr; }
+  :root:root:root:root:root:root:root:root:root:root:root:root body.route-admin .admin-price-filter { grid-column: 1 / -1; }
+  :root:root:root:root:root:root:root:root:root:root:root:root body.route-admin .bulk-actions { margin-left: 0; }
+}
+
+/* Kho: units received (grey) against units sold (ink) by month, and the designs that need goods in. */
+:root:root:root:root:root:root:root:root:root:root:root:root body.route-admin .flow-figure { display: grid; gap: 10px; margin: 0; }
+:root:root:root:root:root:root:root:root:root:root:root:root body.route-admin .inventory-chart.flow-plot { height: 220px; }
+:root:root:root:root:root:root:root:root:root:root:root:root body.route-admin .is-recharts .flow-bar.is-received { color: var(--adm-ctl); }
+:root:root:root:root:root:root:root:root:root:root:root:root body.route-admin .is-recharts .flow-bar.is-sold { color: var(--adm-ink); }
+:root:root:root:root:root:root:root:root:root:root:root:root body.route-admin .flow-plot .recharts-bar-rectangle .recharts-rectangle { stroke: none; }
+:root:root:root:root:root:root:root:root:root:root:root:root body.route-admin .legend-swatch.is-received { background: var(--adm-ctl); }
+:root:root:root:root:root:root:root:root:root:root:root:root body.route-admin .legend-swatch.is-sold { background: var(--adm-ink); }
+:root:root:root:root:root:root:root:root:root:root:root:root body.route-admin .attention-sizes { display: flex; flex-wrap: wrap; gap: 4px; }
+:root:root:root:root:root:root:root:root:root:root:root:root body.route-admin [data-inventory-attention] > .form-hint { margin: -4px 0 10px; }
+:root:root:root:root:root:root:root:root:root:root:root:root body.route-admin [data-inventory-attention] > a.underlined { display: inline-block; margin-top: 10px; }
+
+/* Thống kê › Doanh thu: top customers, latest orders, the shop in three figures, the monthly target. */
+:root:root:root:root:root:root:root:root:root:root:root:root body.route-admin .revenue-board { margin-top: 16px; }
+:root:root:root:root:root:root:root:root:root:root:root:root body.route-admin .customer-cell { display: grid; gap: 2px; min-width: 0; }
+:root:root:root:root:root:root:root:root:root:root:root:root body.route-admin .customer-cell small { overflow: hidden; color: var(--adm-hint); font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
+:root:root:root:root:root:root:root:root:root:root:root:root body.route-admin .store-summary { display: grid; margin: 0 0 8px; }
+:root:root:root:root:root:root:root:root:root:root:root:root body.route-admin .store-summary > div { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--adm-soft); }
+:root:root:root:root:root:root:root:root:root:root:root:root body.route-admin .store-summary dt { color: var(--adm-hint); font-size: 14px; }
+:root:root:root:root:root:root:root:root:root:root:root:root body.route-admin .store-summary dd { margin: 0; color: var(--adm-ink); font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; text-align: end; }
+:root:root:root:root:root:root:root:root:root:root:root:root body.route-admin .store-summary dd small { display: block; color: var(--adm-hint); font-size: 12px; font-weight: 400; }
+:root:root:root:root:root:root:root:root:root:root:root:root body.route-admin .is-recharts :is(line.target-line, .target-line line) { stroke: var(--adm-hint); stroke-width: 1.5; }
+:root:root:root:root:root:root:root:root:root:root:root:root body.route-admin .is-recharts .target-label { fill: var(--adm-hint); font-size: 12px; font-weight: 600; }

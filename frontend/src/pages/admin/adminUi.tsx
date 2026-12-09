@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore, type ButtonHTMLAttributes, type Dispatch, type KeyboardEvent, type ReactNode, type SetStateAction } from 'react';
-import { Ellipsis, Table2 } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Ellipsis, Table2 } from 'lucide-react';
 import { createPortal } from 'react-dom';
 import { useLocation } from 'react-router';
 import { Bar, BarChart as RBarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
@@ -9,6 +9,7 @@ import { Img } from '../../components/Img';
 import permissionList from '../../../../app/services/admin_permissions.json';
 import { useApp } from '../../context';
 import { formatDate, formatDay } from '../../format';
+import { usePhone } from '../../hooks/usePhone';
 import { Icon } from '../../icons';
 import { ORDER_FILTERS, orderStatusLabel } from '../../orderStatuses';
 import type { ModelRun, User } from '../../types';
@@ -26,6 +27,51 @@ export function IconAction({ kind, label, reason, ...props }: { kind: keyof type
     <button type="button" {...props} className={`icon-action ${kind === 'delete' ? 'is-delete' : 'is-edit'}`} aria-label={label} title={reason ? `${label}: ${reason}` : label}>
       <Icon name={ACTION_ICONS[kind]} />
     </button>
+  );
+}
+
+export interface RowMenuItem { label: string; onClick: () => void; danger?: boolean; disabled?: boolean; reason?: string }
+
+/** "⋮": a row's quick actions in a small menu (plan 2026-12-09-admin-reference-ui, G1). It closes after a choice, on
+ *  Escape and on a click outside. Items left out (`false`) are not shown; with none left the menu is not drawn. */
+const MENU_WIDTH = 184;
+type MenuPlace = { left: number; top?: number; bottom?: number };
+
+export function RowMenu({ label, items }: { label: string; items: (RowMenuItem | false | null | undefined)[] }) {
+  const ref = useRef<HTMLDetailsElement>(null);
+  // Placed on the screen, not in the table: the table's scroll box would clip a list hanging below its last rows.
+  const [place, setPlace] = useState<MenuPlace | null>(null);
+  useEffect(() => {
+    const close = (event: Event) => {
+      const menu = ref.current;
+      if (menu?.open && !(event.target instanceof Node && menu.contains(event.target))) menu.open = false;
+    };
+    // A fixed list would drift away from its row when the page or the table scrolls, so it closes instead.
+    const drift = (event: Event) => { const menu = ref.current; if (menu?.open && !(event.target instanceof Node && menu.contains(event.target))) menu.open = false; };
+    document.addEventListener('pointerdown', close);
+    window.addEventListener('scroll', drift, true);
+    window.addEventListener('resize', drift);
+    return () => { document.removeEventListener('pointerdown', close); window.removeEventListener('scroll', drift, true); window.removeEventListener('resize', drift); };
+  }, []);
+  const shown = items.filter((item): item is RowMenuItem => !!item);
+  if (!shown.length) return null;
+  const shut = () => { if (ref.current) ref.current.open = false; };
+  return (
+    <details className="row-menu" ref={ref} onKeyDown={event => {
+      if (event.key === 'Escape' && ref.current?.open) { shut(); ref.current.querySelector('summary')?.focus(); }
+    }} onToggle={event => {
+      const box = event.currentTarget.open ? event.currentTarget.querySelector('summary')?.getBoundingClientRect() : undefined;
+      if (!box) { setPlace(null); return; }
+      const left = Math.max(8, Math.min(box.right - MENU_WIDTH, window.innerWidth - MENU_WIDTH - 8));
+      // Near the bottom of the screen the list opens upwards.
+      setPlace(window.innerHeight - box.bottom < 40 * shown.length + 24 ? { left, bottom: window.innerHeight - box.top + 4 } : { left, top: box.bottom + 4 });
+    }}>
+      <summary className="icon-action is-edit" aria-label={label} title={label}><Icon name="more" /></summary>
+      <div className="row-menu-list" style={place ? { position: 'fixed', left: place.left, right: 'auto', top: place.top ?? 'auto', bottom: place.bottom ?? 'auto', width: MENU_WIDTH } : undefined}>
+        {shown.map(item => <button key={item.label} type="button" className={item.danger ? 'is-danger' : undefined} disabled={item.disabled}
+          title={item.disabled ? item.reason : undefined} onClick={() => { shut(); item.onClick(); }}>{item.label}</button>)}
+      </div>
+    </details>
   );
 }
 
@@ -97,8 +143,8 @@ const ADMIN_NAV: NavGroup[] = [
     { label: 'Tài khoản', items: [{ label: 'Quản trị viên', href: `${Q}/nguoi-dung?loc=quan-tri` }, { label: 'Nhật ký hoạt động', href: `${Q}/nhat-ky` }] },
     { label: 'Cài đặt', items: [
       { label: 'Cửa hàng', href: `${Q}/cai-dat#cua-hang` }, { label: 'Vận chuyển', href: `${Q}/cai-dat#giao-hang` }, { label: 'Thanh toán', href: `${Q}/cai-dat#thanh-toan` },
-      { label: 'Thông báo', href: `${Q}/cai-dat#thong-bao` }, { label: 'SEO', href: `${Q}/cai-dat#seo` }, { label: 'Bảo mật', href: `${Q}/cai-dat#bao-mat` },
-      { label: 'Tích hợp', href: `${Q}/cai-dat#tich-hop` }] },
+      { label: 'Thông báo', href: `${Q}/cai-dat#thong-bao` }, { label: 'Ngưỡng & mục tiêu', href: `${Q}/cai-dat#nguong` }, { label: 'SEO', href: `${Q}/cai-dat#seo` },
+      { label: 'Bảo mật', href: `${Q}/cai-dat#bao-mat` }, { label: 'Tích hợp', href: `${Q}/cai-dat#tich-hop` }] },
   ] },
 ];
 /** The page title of each admin section, used as the browser tab title. */
@@ -199,9 +245,11 @@ const PAGE_SIZE = 20;
 const WRAP = new Set(['Mô tả', 'Điều kiện', 'Ghi chú']);
 // 'Loại', 'Giá trị' (02/12/2026): the voucher table's type and value wrap in a narrow column, so "Thao tác" stays on a 1440px screen.
 // 'Danh mục cha', 'Nhóm' (plan 2026-12-05-admin-l2-categories-collections): the category tree's six columns fit at 1440px.
-const TIGHT = new Set(['Biến thể', 'Danh mục', 'Danh mục cha', 'Nhóm', 'Mùa', 'Nhập gần nhất', 'Size', 'Loại', 'Giá trị', 'Người nhập']);
+const TIGHT = new Set(['Biến thể', 'Danh mục', 'Danh mục cha', 'Nhóm', 'Mùa', 'Nhập gần nhất', 'Size', 'Loại', 'Giá trị', 'Người nhập', 'Người nhận hàng', 'Mua gần nhất', 'Bán gần nhất', 'Lên kệ']);
 // Columns holding numbers: right-aligned so digits line up.
-const NUMERIC = new Set(['Số sản phẩm', 'Phiếu nhập', 'Giá bán', 'Giá', 'Tồn kho', 'Tổng tiền', 'Điểm tương tác', 'Đã bán', 'Doanh thu', 'Đơn tối thiểu', 'Đã dùng', 'Trọng số', 'K', 'Precision', 'Recall', 'NDCG', 'Hit Rate', 'Coverage', 'Thời gian', 'Người xem', 'Hiển thị', 'Nhấp', 'CTR', 'Chuyển đổi', 'Số lượng', 'Giá nhập', 'Giá vốn', 'Lãi gộp', 'Tồn còn', 'Bán/ngày', 'Còn đủ bán', 'Đơn', 'Tiền hàng', 'Độ mới (bit)', 'Độ đa dạng', 'Độ phủ catalog', 'NDCG (validation)', 'Hit Rate (validation)', 'Số trình duyệt', 'Số tài khoản', 'Giỏ hoặc mua', 'Mua', 'Không quan tâm', 'Tổng tồn', 'Chênh lệch']);
+const NUMERIC = new Set(['Số sản phẩm', 'Phiếu nhập', 'Giá bán', 'Giá', 'Tồn kho', 'Tổng tiền', 'Điểm tương tác', 'Đã bán', 'Doanh thu', 'Đơn tối thiểu', 'Đã dùng', 'Trọng số', 'K', 'Precision', 'Recall', 'NDCG', 'Hit Rate', 'Coverage', 'Thời gian', 'Người xem', 'Hiển thị', 'Nhấp', 'CTR', 'Chuyển đổi', 'Số lượng', 'Giá nhập', 'Giá vốn', 'Lãi gộp', 'Tồn còn', 'Bán/ngày', 'Còn đủ bán', 'Đơn', 'Tiền hàng', 'Độ mới (bit)', 'Độ đa dạng', 'Độ phủ catalog', 'NDCG (validation)', 'Hit Rate (validation)', 'Số trình duyệt', 'Số tài khoản', 'Giỏ hoặc mua', 'Mua', 'Không quan tâm', 'Tổng tồn', 'Chênh lệch',
+  // Plans 2026-12-09-slow-sellers and 2026-12-09-admin-reference-ui.
+  'Vốn tồn', 'Tổng chi', 'Lượt xem', 'Ngưỡng']);
 /** Search ignores case and Vietnamese accents. */
 export const plain = (text: string) => text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/gi, 'd').toLowerCase();
 
@@ -249,6 +297,7 @@ function DataStamp({ section }: { section: string }) {
 
 type BreadcrumbTabs = { panel?: string; filter?: string };
 const AdminBreadcrumbContext = createContext<Dispatch<SetStateAction<BreadcrumbTabs>> | null>(null);
+const SIDEBAR_KEY = 'hyma_admin_sidebar_collapsed';
 
 function useBreadcrumbTab(kind: keyof BreadcrumbTabs, label?: string) {
   const setTabs = useContext(AdminBreadcrumbContext);
@@ -262,6 +311,15 @@ function useBreadcrumbTab(kind: keyof BreadcrumbTabs, label?: string) {
 export function AdminShell({ section, children }: { section: string; children: ReactNode }) {
   const { user, go } = useApp();
   const { pathname, search, hash, key } = useLocation();
+  const phone = usePhone();
+  const [collapsePreference, setCollapsePreference] = useState(() => {
+    try { return localStorage.getItem(SIDEBAR_KEY) === 'true'; } catch { return false; }
+  });
+  const sidebarCollapsed = !phone && collapsePreference;
+  const setSidebarCollapsed = (collapsed: boolean) => {
+    setCollapsePreference(collapsed);
+    try { localStorage.setItem(SIDEBAR_KEY, String(collapsed)); } catch { /* Keep the in-memory preference. */ }
+  };
   const [breadcrumbHost, setBreadcrumbHost] = useState<HTMLElement | null>(null);
   const [breadcrumbTabs, setBreadcrumbTabs] = useState<BreadcrumbTabs>({});
   useLayoutEffect(() => { setBreadcrumbHost(document.getElementById('admin-breadcrumb-slot')); }, []);
@@ -276,7 +334,7 @@ export function AdminShell({ section, children }: { section: string; children: R
   const [menuOpen, setMenuOpen] = useState(false);
   const [menuQuery, setMenuQuery] = useState('');
   const menuSearch = useRef<HTMLInputElement>(null);
-  const query = plain(menuQuery).replace(/[^a-z0-9]+/g, ' ').trim();
+  const query = sidebarCollapsed ? '' : plain(menuQuery).replace(/[^a-z0-9]+/g, ' ').trim();
   const results = query ? findNavLinks(nav, shown, query) : [];
   const maySeeOrders = canOpen(user, 'don-hang');
   const [pendingOrders, setPendingOrders] = useState(0);
@@ -325,7 +383,15 @@ export function AdminShell({ section, children }: { section: string; children: R
     }, 100);
     return () => window.clearInterval(timer);
   }, [key, hash]); // eslint-disable-line react-hooks/exhaustive-deps
-  const toggle = (group: string) => setOpen(current => (current === group ? undefined : group));
+  const toggle = (group: string) => {
+    if (sidebarCollapsed) {
+      setMenuQuery('');
+      setSidebarCollapsed(false);
+      setOpen(group);
+      return;
+    }
+    setOpen(current => (current === group ? undefined : group));
+  };
   const link = (label: string, href: string, className: string) => (
     <A key={label} href={href} className={href === active ? `${className} active` : className} aria-current={href === active ? 'page' : undefined}>
       <Icon name="corner-down-right" className="admin-nav-branch" />{label}
@@ -350,8 +416,9 @@ export function AdminShell({ section, children }: { section: string; children: R
   const editorLabel = section === 'san-pham' && /\/sua\/?$/.test(pathname) ? 'Sửa sản phẩm' : undefined;
   const tab = breadcrumbTabs.filter ?? breadcrumbTabs.panel ?? linkedTab ?? editorLabel;
   const trail = tab && tab !== title ? tab : undefined;
+  const sidebarAction = sidebarCollapsed ? 'Mở rộng thanh bên' : 'Thu gọn thanh bên';
   return (
-    <div className="admin-wrapper">
+    <div className={sidebarCollapsed ? 'admin-wrapper is-sidebar-collapsed' : 'admin-wrapper'}>
       {breadcrumbHost && createPortal(
         <nav className="admin-breadcrumb" aria-label="Đường dẫn quản trị">
           <ol>
@@ -367,11 +434,17 @@ export function AdminShell({ section, children }: { section: string; children: R
         breadcrumbHost,
       )}
       <aside className={menuOpen ? 'admin-sidebar is-menu-open' : 'admin-sidebar'}>
+        {!phone && <div className="admin-sidebar-controls">
+          <button type="button" className="admin-sidebar-toggle" aria-label={sidebarAction} title={sidebarAction}
+            aria-expanded={!sidebarCollapsed} aria-controls="admin-nav" onClick={() => setSidebarCollapsed(!sidebarCollapsed)}>
+            {sidebarCollapsed ? <ChevronRight aria-hidden="true" /> : <ChevronLeft aria-hidden="true" />}
+          </button>
+        </div>}
         <button type="button" className="admin-menu-toggle" aria-expanded={menuOpen} aria-controls="admin-nav" onClick={() => setMenuOpen(v => !v)}>
           <Icon name="menu" /><span><small>Menu quản trị</small>{currentLabel}</span>{!menuOpen && orderBadge}<Icon name="chevron-down" className="admin-menu-chevron" />
         </button>
         <nav aria-label="Quản trị" id="admin-nav" className="admin-nav-tree">
-          <form className="admin-nav-search" role="search" aria-label="Tìm mục quản trị" onSubmit={event => {
+          {!sidebarCollapsed && <form className="admin-nav-search" role="search" aria-label="Tìm mục quản trị" onSubmit={event => {
             event.preventDefault();
             if (results[0]) go(results[0].href);
           }}>
@@ -384,7 +457,7 @@ export function AdminShell({ section, children }: { section: string; children: R
                 }
               }} />
             {menuQuery && <button type="button" aria-label="Xóa từ khóa menu" onClick={() => { setMenuQuery(''); menuSearch.current?.focus(); }}><Icon name="close" /></button>}
-          </form>
+          </form>}
           {query ? (
             <div className="admin-nav-results">
               <p role="status">{results.length ? `${results.length} mục phù hợp` : 'Không tìm thấy mục phù hợp'}</p>
@@ -395,11 +468,14 @@ export function AdminShell({ section, children }: { section: string; children: R
               ))}
             </div>
           ) : nav.map(group => {
-            const isOpen = open === group.key;
+            const isOpen = !sidebarCollapsed && open === group.key;
             return (
               <div className={isOpen ? 'admin-nav-group is-open' : 'admin-nav-group'} key={group.key}>
-                <button type="button" className={group.key === home ? 'admin-nav-head is-current' : 'admin-nav-head'} aria-expanded={isOpen} aria-controls={`admin-nav-${group.key}`} onClick={() => toggle(group.key)}>
-                  <Icon name={group.icon} /><span>{group.label}</span>{group.key === 'ban-hang' && !isOpen && orderBadge}<Icon name="chevron-down" className="admin-nav-chevron" />
+                <button type="button" className={group.key === home ? 'admin-nav-head is-current' : 'admin-nav-head'}
+                  aria-label={sidebarCollapsed ? group.label : undefined} title={sidebarCollapsed ? group.label : undefined}
+                  aria-expanded={isOpen} aria-controls={`admin-nav-${group.key}`} onClick={() => toggle(group.key)}>
+                  <Icon name={group.icon} />
+                  {!sidebarCollapsed && <><span>{group.label}</span>{group.key === 'ban-hang' && !isOpen && orderBadge}<Icon name="chevron-down" className="admin-nav-chevron" /></>}
                 </button>
                 {isOpen && (
                   <div className="admin-nav-body" id={`admin-nav-${group.key}`}>
@@ -430,6 +506,20 @@ export function AdminShell({ section, children }: { section: string; children: R
 export function useFilterTab(defaultKey: string) {
   const { search } = useLocation();
   return new URLSearchParams(search).get('loc') || defaultKey;
+}
+
+/** A table's search box that starts from `?tim=` in the address (the header search's "Xem tất cả" links, 09/12/2026) and
+ * follows it when another link changes it; typing in the box does not touch the address. */
+export function useUrlQuery(): [string, Dispatch<SetStateAction<string>>] {
+  const { search } = useLocation();
+  const fromUrl = new URLSearchParams(search).get('tim') ?? '';
+  const [query, setQuery] = useState(fromUrl);
+  const [seen, setSeen] = useState(fromUrl);
+  if (seen !== fromUrl) {
+    setSeen(fromUrl);
+    setQuery(fromUrl);
+  }
+  return [query, setQuery];
 }
 
 export function FilterTabs({ tabs, current, label }: { tabs: { key: string; label: string; count?: number; urgent?: boolean; href?: string }[]; current: string; label: string }) {
@@ -564,8 +654,10 @@ const tableSortLabel = {
  * records whose first column names the row) turns each row into a card on phones, every other cell labelled with its
  * column, so nothing hides off to the side; tables of figures to compare across rows keep scrolling sideways instead.
  * `tools` (a date range, say) sits on the search row, so a list has one toolbar instead of several stacked panels. */
-export function Table({ headers, rows, search, searchLabel = 'Tìm trong bảng', cards = false, empty = 'Chưa có dữ liệu', tools }: { headers: string[]; rows: TableCell[][]; search?: string[]; searchLabel?: string; cards?: boolean; empty?: string; tools?: ReactNode }) {
-  const [query, setQuery] = useState('');
+export function Table({ headers, rows, search, searchLabel = 'Tìm trong bảng', cards = false, empty = 'Chưa có dữ liệu', tools, queryState }: { headers: string[]; rows: TableCell[][]; search?: string[]; searchLabel?: string; cards?: boolean; empty?: string; tools?: ReactNode; queryState?: [string, Dispatch<SetStateAction<string>>] }) {
+  // `queryState`: a search box owned by the page, e.g. useUrlQuery() so the header search can open it already filtered.
+  const [ownQuery, setOwnQuery] = useState('');
+  const [query, setQuery] = queryState ?? [ownQuery, setOwnQuery];
   const [page, setPage] = useState(0);
   const [sort, setSort] = useState<TableSort | null>(null);
   const wanted = plain(query.trim());

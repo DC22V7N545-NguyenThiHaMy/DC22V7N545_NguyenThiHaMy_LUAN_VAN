@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import useEmblaCarousel from 'embla-carousel-react';
 import { api } from '../api';
-import { A, ErrorState, LoadError, MonoTitle, PageLoading, ProductCard, type RecSource } from '../components/common';
+import { A, ErrorState, LoadError, PageLoading, ProductCard, type RecSource } from '../components/common';
 import { catalogFallbackMessage, withCatalogFallback } from '../recommendationFallback';
 import { Img } from '../components/Img';
 import { useQuickView } from '../components/ProductDetail';
@@ -33,8 +33,9 @@ const DROP_WINDOWS = [
   { title: 'QUẦN', caption: 'QUẦN', category: 'Quần jeans', image: 'drop-quan.jpg', alt: 'Người mẫu mặc quần jeans ống rộng in họa tiết graffiti', box: [29, 38, 42, 47] },
   { title: 'ÁO KHOÁC', caption: 'ÁO KHOÁC', category: 'Áo khoác', image: 'drop-ao-khoac.jpg', alt: 'Người mẫu mặc áo khoác da nâu', box: [29, 17, 45, 34] },
   // Dresses (owner, 09/12/2026): the owner's cut-out photo set on white at the same height as the three above. It opens the
-  // whole dress group (Đầm dạo phố, Đầm công sở, Đầm dự tiệc); the box is the dress and belt from the segmentation model.
-  { title: 'ĐẦM', caption: 'ĐẦM', category: 'Đầm', group: 'dress', image: 'drop-dam.jpg', alt: 'Người mẫu mặc đầm voan màu kem tay bồng thắt đai da nâu, đeo túi cói và bốt da lộn', box: [27, 20, 46, 48] },
+  // whole dress group (Đầm dạo phố, Đầm công sở, Đầm dự tiệc); the box is the dress from the segmentation model. The blue
+  // embroidered dress replaced the cream one (drop-dam.jpg, kept) the same day at the owner's request.
+  { title: 'ĐẦM', caption: 'ĐẦM', category: 'Đầm', group: 'dress', image: 'drop-dam-xanh.jpg', alt: 'Người mẫu mặc đầm xòe xanh nhạt tay bồng, gấu thêu ren xanh đậm, đeo túi cói', box: [23, 20, 53, 63] },
   // The red canvas bag reaches the left edge of the photo, so it is shown whole ("contain") instead of cropped. The studio
   // photo had a grey wall that showed as a grey box in the white window: drop-phu-kien-cut.jpg is the same photo cut out
   // onto white with the segmentation model of scripts/make_cutouts.py (owner, 01/12/2026: "sửa ảnh này lại").
@@ -67,7 +68,7 @@ const STYLE_CORNER = [
   { image: 'style-corner-nu-tinh', alt: 'Cô gái đội mũ cói, mặc váy chấm bi xanh lá cổ V trong khu vườn', look: 'Váy chấm bi xanh lá', tag: 'Nữ tính', q: 'chấm bi' },
   { image: 'style-corner-cong-so', alt: 'Cô gái mặc bộ vest xanh dương với quần ống loe và áo hai dây đen', look: 'Bộ vest xanh dương', tag: 'Công sở', q: 'vest' },
   { image: 'style-corner-dao-pho', alt: 'Cô gái mặc áo hoa nhí và quần soóc đỏ cam đứng trước khu vườn', look: 'Áo hoa & quần soóc đỏ cam', tag: 'Dạo phố', q: 'short' },
-  { image: 'style-corner-toi-gian', alt: 'Cô gái mặc áo len mỏng cổ lọ nâu với quần ống rộng cùng tông', look: 'Len cổ lọ & quần nâu', tag: 'Tối giản', q: 'turtleneck' },
+  { image: 'style-corner-toi-gian', alt: 'Cô gái mặc áo len mỏng cổ lọ nâu với quần ống rộng cùng tông', look: 'Len cổ lọ & quần nâu', tag: 'Tối giản', q: 'len cổ lọ' },
 ];
 
 function StyleCorner() {
@@ -77,7 +78,8 @@ function StyleCorner() {
         <h2 className="shop-cat-title home-section-title" id="style-corner-title">Khám phá <em>phong cách</em></h2>
         <A href="/phoi-do" className="shop-cat-all">XEM BỘ PHỐI <Icon name="arrow" /></A>
       </div>
-      <span className="list-basis"><Icon name="sparkles" /> Góc nhỏ những người mặc đẹp · ảnh minh họa, không phải khách hàng thật</span>
+      {/* Same quiet note as "Dành riêng cho bạn" (09/12/2026): a pill saying these are illustration photos, then the note. */}
+      <p className="list-basis"><b className="home-badge"><Icon name="sparkles" />Ảnh minh họa</b><span>Góc nhỏ những người mặc đẹp · không phải khách hàng thật</span></p>
       <ul className="style-corner-grid">
         {STYLE_CORNER.map(({ image, alt, look, tag, q }, i) => (
           <li key={image} style={{ '--tile-index': i } as React.CSSProperties}>
@@ -100,17 +102,41 @@ function StyleCorner() {
  * A sideways row of product cards with "Mua ngay" / "Thêm vào giỏ" and two arrows (New Arrivals, Best Sellers). Embla
  * Carousel moves it (plan 2026-12-02-frontend-libraries): drag or swipe, a page of cards per arrow, the arrows switched off
  * at either end. With reduced motion the arrows jump instead of gliding. A click on a card after a drag is not a click.
+ * 09/12/2026 (owner: "kéo ngang ko đc"): a drag shorter than half a page used to spring back to the same page, so the rail
+ * now moves freely with the drag (dragFree) and stops where it is let go; a sideways touchpad swipe turns one page.
  */
 function ProductRail({ id, items, onQuick, label, reason = false, source, tracking }: { id: string; items: Product[]; onQuick: (id: number) => void; label: string;
   reason?: boolean; source?: RecSource; tracking?: Tracking }) {
-  const [viewport, embla] = useEmblaCarousel({ align: 'start', containScroll: 'trimSnaps', slidesToScroll: 'auto', skipSnaps: true });
+  const [viewport, embla] = useEmblaCarousel({ align: 'start', containScroll: 'trimSnaps', slidesToScroll: 'auto', dragFree: true });
   const [edges, setEdges] = useState({ prev: false, next: true });
   useEffect(() => {
     if (!embla) return;
     const update = () => setEdges({ prev: embla.canScrollPrev(), next: embla.canScrollNext() });
     update();
-    embla.on('select', update).on('reInit', update);
-    return () => { embla.off('select', update).off('reInit', update); };
+    embla.on('select', update).on('reInit', update).on('settle', update);
+    return () => { embla.off('select', update).off('reInit', update).off('settle', update); };
+  }, [embla]);
+  // Sideways touchpad swipes (and Shift + wheel): one page per gesture. The page keeps vertical wheel scrolling; a gesture
+  // ends after a 250ms pause, so the touchpad's own momentum does not turn a second page.
+  useEffect(() => {
+    if (!embla) return;
+    const node = embla.rootNode();
+    let sum = 0, lastEvent = 0, turned = false;
+    const onWheel = (event: WheelEvent) => {
+      const dx = event.deltaX || (event.shiftKey ? event.deltaY : 0);
+      if (Math.abs(dx) <= Math.abs(event.shiftKey ? 0 : event.deltaY)) return;
+      event.preventDefault();
+      const now = performance.now();
+      if (now - lastEvent > 250) { sum = 0; turned = false; }
+      lastEvent = now;
+      if (turned) return;
+      sum += dx;
+      if (Math.abs(sum) < 40) return;
+      turned = true;
+      if (sum > 0) embla.scrollNext(!motionAllowed()); else embla.scrollPrev(!motionAllowed());
+    };
+    node.addEventListener('wheel', onWheel, { passive: false });
+    return () => node.removeEventListener('wheel', onWheel);
   }, [embla]);
   const scrollRail = (direction: number) => (direction < 0 ? embla?.scrollPrev(!motionAllowed()) : embla?.scrollNext(!motionAllowed()));
   return (
@@ -251,14 +277,18 @@ function HomeRails({ latest, best, trend, onQuick }: { latest: Product[]; best: 
   };
   return (
     <section className="container section new-section home-rails" aria-labelledby="new-section-title">
-      <h2 className="visually-hidden" id="new-section-title">Sản phẩm mới, sản phẩm bán chạy và xu hướng hiện nay</h2>
-      <div className="home-rails-tabs" role="tablist" aria-label="Danh sách sản phẩm">
-        {tabs.map((t, i) => (
-          <button key={t.key} type="button" role="tab" id={`home-rails-tab-${t.key}`} className="home-rails-tab" aria-selected={t === tab}
-            aria-controls="home-rails-panel" tabIndex={t === tab ? 0 : -1} onClick={() => setActive(i)} onKeyDown={event => move(event, i)}>
-            {t.icon}<span className="home-rails-label"><MonoTitle title={t.label} /></span>
-          </button>
-        ))}
+      {/* A visible section title like the other home blocks, the three lists as pill tabs beside it (owner, 09/12/2026: the
+          tab names at heading size were too big). */}
+      <div className="shop-cat-head home-rails-head">
+        <h2 className="shop-cat-title home-section-title" id="new-section-title">Sản phẩm <em>đáng chú ý</em></h2>
+        <div className="home-rails-tabs" role="tablist" aria-label="Sản phẩm mới, bán chạy và xu hướng">
+          {tabs.map((t, i) => (
+            <button key={t.key} type="button" role="tab" id={`home-rails-tab-${t.key}`} className="home-rails-tab" aria-selected={t === tab}
+              aria-controls="home-rails-panel" tabIndex={t === tab ? 0 : -1} onClick={() => setActive(i)} onKeyDown={event => move(event, i)}>
+              {t.icon}<span className="home-rails-label">{t.label}</span>
+            </button>
+          ))}
+        </div>
       </div>
       <div id="home-rails-panel" className="home-rails-panel" role="tabpanel" aria-labelledby={`home-rails-tab-${tab.key}`} data-list={tab.key}>
         <div className="home-rails-intro">
@@ -316,7 +346,10 @@ export function HomeForYou({ onQuick }: { onQuick: (id: number) => void }) {
         <A href="/danh-rieng-cho-ban" className="shop-cat-all">XEM TẤT CẢ GỢI Ý <Icon name="arrow" /></A>
       </div>
       <p className="list-basis" data-foryou-status={data.status}>
-        <Icon name="sparkles" />
+        {/* What the list is built from, as a small pill before the note (09/12/2026): ink-filled only when it is really Hybrid. */}
+        <b className="home-badge" data-source={result?.fallback ? 'fallback' : source}>
+          <Icon name="sparkles" />{result?.fallback ? 'Dự phòng' : personal ? 'Hybrid AI' : chosen ? 'Theo sở thích' : 'Phổ biến'}
+        </b>
         {/* One span: the note is a flex row, and loose words around the link would each become a column. */}
         <span>{result?.fallback ? catalogFallbackMessage : personal ? 'Hybrid · từ những món bạn đã xem, lưu và mua, kết hợp hình ảnh sản phẩm'
           : chosen ? 'Theo sở thích bạn đã chọn · chưa dùng lịch sử xem và mua'
@@ -328,13 +361,14 @@ export function HomeForYou({ onQuick }: { onQuick: (id: number) => void }) {
   );
 }
 
-/** The shop's promises above the footer (owner, 06/12/2026): four short lines, each opening the page that spells it out.
- *  The figures are the project's reference policy (Journal.tsx, ProductDetail.tsx); delivery is simulated and says so. */
+/** The shop's promises above the footer (owner, 06/12/2026; four promises of 09/12/2026): icon, promise and one short line,
+ *  each opening the part of the policy page that spells it out. The figures follow the terms in force: a 30-day return window
+ *  (WINDOW_DAYS, app/services/returns.py) and warranties from 30 days (clothes) to 180 (bags), see assign_warranty.py. */
 const PROMISES = [
-  { icon: 'truck', title: 'Miễn phí giao hàng', text: 'Đơn từ 999.000đ · giao hàng mô phỏng', href: '/thong-tin/giao-hang' },
-  { icon: 'return', title: 'Đổi trả 30 ngày', text: 'Còn nguyên tem, chưa sử dụng', href: '/thong-tin/giao-hang' },
-  { icon: 'shield', title: 'COD, VietQR, payOS', text: 'Chọn cách thanh toán khi đặt hàng', href: '/thong-tin/mua-hang' },
-  { icon: 'ruler', title: 'Chọn đúng size', text: 'Bảng số đo tham khảo theo size', href: '/thong-tin/kich-thuoc' },
+  { icon: 'truck', title: 'Giao hàng toàn quốc', text: 'Nhanh chóng, tiện lợi', href: '/thong-tin/giao-hang#giao-nhan' },
+  { icon: 'refresh', title: 'Đổi trả 30 ngày', text: 'An tâm mua sắm', href: '/thong-tin/giao-hang#doi-tra' },
+  { icon: 'shield', title: 'Bảo hành từ 30 ngày', text: 'Đối với lỗi sản xuất', href: '/thong-tin/giao-hang#bao-hanh' },
+  { icon: 'headset', title: 'Hỗ trợ khách hàng', text: 'Tư vấn tận tâm', href: '/lien-he' },
 ];
 
 function HomePromises() {

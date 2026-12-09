@@ -63,7 +63,7 @@ export function DatasetSection() {
   );
 }
 
-const IMPORT_STATUS: Record<string, [string, string]> = { new: ['Sẽ thêm', 'completed'], added: ['Đã thêm', 'completed'], duplicate: ['Trùng tên · bỏ qua', 'running'], error: ['Lỗi', 'failed'] };
+const IMPORT_STATUS: Record<string, [string, string]> = { new: ['Sẽ thêm', 'completed'], added: ['Đã thêm', 'completed'], duplicate: ['Trùng tên · bỏ qua', 'warning'], error: ['Lỗi', 'failed'] };
 
 /** UI-42: check a product CSV row by row (nothing written), then add only the new, valid rows after a confirmation.
  *  Also opened from "Import CSV" on the products page (03/12/2026), which reloads its list through onAdded. */

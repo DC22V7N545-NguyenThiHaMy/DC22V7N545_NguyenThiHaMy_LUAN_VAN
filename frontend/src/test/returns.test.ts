@@ -19,6 +19,7 @@ describe('exchanges and returns (plan 2026-12-03-account-addresses-returns-point
     expect(['Đã hoàn tiền', 'Đã đổi hàng'].map(returnTone)).toEqual(['completed', 'completed']);
     expect(returnTone('Từ chối')).toBe('failed');
     expect(returnTone('Chờ duyệt')).toBe('warning');
+    expect(['Đã duyệt', 'Đã nhận hàng trả'].map(returnTone)).toEqual(['moving', 'moving']);  // being handled: blue
     expect(returnTone('Đã rút')).toBe('');
   });
 });

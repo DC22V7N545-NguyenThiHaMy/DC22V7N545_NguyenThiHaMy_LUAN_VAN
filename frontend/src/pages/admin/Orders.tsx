@@ -1,12 +1,14 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { useLocation } from 'react-router';
 import { api, errorMessage } from '../../api';
 import { ErrorState, SectionLoading } from '../../components/common';
 import { useApp } from '../../context';
-import { localDay, money, orderCode } from '../../format';
+import { localDay, money, num, orderCode } from '../../format';
 import { usePending } from '../../hooks/usePending';
 import { ORDER_FILTERS, ORDER_TRANSITIONS, ORDERS_TO_SHIP, orderStatusConfirmation, orderStatusLabel } from '../../orderStatuses';
 import type { AdminOrder, Order } from '../../types';
-import { AdminHead, canDownload, FilterTabs, holds, IconAction, sortCell, sortDateCell, Table, useFilterTab } from './adminUi';
+import { daysBack, orderKpis, QUICK_RANGES } from './adminKpis';
+import { AdminHead, canDownload, FilterTabs, holds, IconAction, RowMenu, sortCell, sortDateCell, StatTiles, Table, useFilterTab, useUrlQuery } from './adminUi';
 import { PAYMENT_SHORT } from './Dashboard';
 import { useSection } from './hooks';
 import { canAdvanceOrder, OrderDetail } from './OrderDetail';
@@ -18,7 +20,7 @@ const ORDER_TABS: { key: string; label: string; urgent?: boolean; test: (o: Orde
   ...ORDER_FILTERS.map(({ key, status }) => ({ key, label: orderStatusLabel(status), test: (o: Order) => o.status === status })),
   { key: 'chuyen-khoan', label: 'Chờ xác nhận tiền', urgent: true, test: o => o.status !== 'Đã hủy' && o.payment_status === 'Chờ xác nhận chuyển khoản' },
 ];
-export const STATUS_TONE: Record<string, string> = { 'Chờ xác nhận': 'due', 'Đã xác nhận': 'due', 'Đang chuẩn bị': 'due', 'Đang giao': 'moving', 'Đã giao': 'done', 'Giao hàng thất bại': 'off', 'Đã hủy': 'off' };
+export const STATUS_TONE: Record<string, string> = { 'Chờ xác nhận': 'special', 'Đã xác nhận': 'moving', 'Đang chuẩn bị': 'moving', 'Đang giao': 'moving', 'Đã giao': 'done', 'Giao hàng thất bại': 'off', 'Đã hủy': 'off' };
 // COD's own status ("Thanh toán khi nhận hàng") only repeats what COD means, so it is left out until it changes.
 const paymentText = (o: Order) => (!o.payment_status || o.payment_status === 'Thanh toán khi nhận hàng'
   ? PAYMENT_SHORT[o.payment_method || 'cod'] : `${PAYMENT_SHORT[o.payment_method || 'cod']} · ${o.payment_status}`);
@@ -28,14 +30,42 @@ export function OrdersSection() {
   const tab = useFilterTab('tat-ca');
   const [from, setFrom] = useState('');
   const [to, setTo] = useState('');
+  const [today] = useState(() => localDay(new Date().toISOString()));   // Việt Nam's today, for the Tuần / Tháng / Năm buttons
   const { data: all, error, reload } = useSection('don-hang', () => api<AdminOrder[]>('/admin/orders'));
   const { run, pending } = usePending();
+  // ?don=<id> (an order picked in the header search) opens that order's detail once. The address keeps it: changing the
+  // address here would count as a navigation and close the dialog straight away.
+  const { search } = useLocation();
+  const opened = useRef(0);
+  const tableQuery = useUrlQuery();
+  const wanted = Number(new URLSearchParams(search).get('don')) || 0;
+  useEffect(() => {
+    if (!all || !wanted || opened.current === wanted) return;
+    opened.current = wanted;
+    const order = all.find(o => o.id === wanted);
+    if (order) showModal(<OrderDetail key={order.id} initialOrder={order} canEdit={holds(user, 'ban-hang')} onChange={reload} />, true, `Đơn hàng #${orderCode(order.id)}`);
+    else toast(`Không tìm thấy đơn #${orderCode(wanted)}.`, true);
+  }, [all, wanted, showModal, user, reload, toast]);
   if (error) return <ErrorState error={error} onRetry={reload} />;
   if (!all) return <SectionLoading />;
   const current = ORDER_TABS.find(t => t.key === tab) || ORDER_TABS[0];
   const inRange = (o: Order) => (!from || localDay(o.created_at) >= from) && (!to || localDay(o.created_at) <= to);
-  const orders = all.filter(current.test).filter(inRange);
+  const inPeriod = all.filter(inRange);
+  const orders = inPeriod.filter(current.test);
+  const kpis = orderKpis(inPeriod);
+  const period = from || to ? 'Trong khoảng ngày đã chọn' : 'Tất cả thời gian';
   const canEdit = holds(user, 'ban-hang');
+  // One status change, from the status cell or the row menu: confirm when it needs it, then a toast either way.
+  const changeStatus = (o: Order, status: string) => void (async () => {
+    const confirmation = orderStatusConfirmation(status, `#${orderCode(o.id)} của ${o.full_name}`);
+    if (confirmation && !(await confirmAction(confirmation))) return;
+    await run(`status-${o.id}`, async () => {
+      try { await api('/admin/orders/' + o.id, { method: 'PATCH', body: { status } }); toast(status === 'Đã hủy' ? 'Đã hủy đơn hàng.' : 'Đã cập nhật trạng thái đơn hàng.'); }
+      catch (err) { toast(`Chưa đổi được trạng thái: ${errorMessage(err)}`, true); }
+      reload();
+    });
+  })();
+  const allows = (o: Order, status: string) => canEdit && !!ORDER_TRANSITIONS[o.status]?.includes(status) && canAdvanceOrder(o, status);
   const detail = (o: AdminOrder, reconcile = false) => showModal(
     <OrderDetail key={o.id} initialOrder={o} canEdit={canEdit} onChange={reload} startReconciliation={reconcile} />, true, `Đơn hàng #${orderCode(o.id)}`);
   // Only a cancelled order can go (plan 2026-12-01): its stock and voucher use were given back when it was cancelled.
@@ -54,35 +84,46 @@ export function OrdersSection() {
       <AdminHead title="Đơn hàng" excel={{ start: from, end: to }} action={
         current.key === 'tat-ca' && !from && !to && canDownload(user, 'orders')
           ? <a className="button outline small" href="/api/admin/export/orders" download>Tải CSV</a> : null} />
-      <FilterTabs label="Lọc đơn hàng theo trạng thái" current={current.key} tabs={ORDER_TABS.map(t => ({ key: t.key, label: t.label, urgent: t.urgent, count: all.filter(t.test).length }))} />
-      {/* The date range sits on the table's search row: one toolbar under the status tabs (unslop, 02/12/2026). */}
-      <Table cards key={current.key} tools={
+      {/* Four tiles over the days picked, every status (plan 2026-12-09-admin-reference-ui, G1). */}
+      <StatTiles items={[
+        { label: 'Tổng đơn', value: num(kpis.total), note: `${period} · ${money(kpis.value)} chưa hủy` },
+        { label: 'Chờ xác nhận', value: num(kpis.waiting), note: 'Cần xác nhận hoặc hủy' },
+        { label: 'Hoàn thành', value: num(kpis.done), note: 'Đã giao tới khách' },
+        { label: 'Đã hủy', value: num(kpis.cancelled), note: kpis.total ? `${num(kpis.cancelled / kpis.total * 100)}% số đơn` : '—' },
+      ]} />
+      <FilterTabs label="Lọc đơn hàng theo trạng thái" current={current.key} tabs={ORDER_TABS.map(t => ({ key: t.key, label: t.label, urgent: t.urgent, count: inPeriod.filter(t.test).length }))} />
+      {/* The date range sits on the table's search row: one toolbar under the status tabs (unslop, 02/12/2026); the quick
+          week / month / year buttons fill it in (plan 2026-12-09-admin-reference-ui). */}
+      <Table cards queryState={tableQuery} key={current.key} tools={
         <div className="date-range is-inline" role="group" aria-label="Lọc theo ngày tạo">
+          <div className="admin-segmented quick-range" role="group" aria-label="Khoảng nhanh">
+            {QUICK_RANGES.map(([name, days]) => <button key={name} type="button" title={`${days} ngày gần nhất`} aria-pressed={from === daysBack(today, days) && to === today}
+              onClick={() => { setFrom(daysBack(today, days)); setTo(today); }}>{name}</button>)}
+          </div>
           <label>Từ ngày<input type="date" value={from} max={to || undefined} onChange={event => setFrom(event.target.value)} /></label>
           <label>Đến ngày<input type="date" value={to} min={from || undefined} onChange={event => setTo(event.target.value)} /></label>
           {(from || to) && <IconAction kind="clear" label="Bỏ lọc ngày" onClick={() => { setFrom(''); setTo(''); }} />}
-        </div>} headers={['Mã đơn', 'Người nhận', 'Tổng tiền', 'Thanh toán', 'Ngày tạo', 'Trạng thái', 'Chi tiết']} searchLabel="Mã đơn, người nhận, trạng thái" search={orders.map(o => `${orderCode(o.id)} ${o.full_name} ${o.phone} ${o.status} ${o.payment_status ?? ''}`)} rows={orders.map(o => [
-        sortCell(o.id, '#' + orderCode(o.id)), sortCell(o.full_name), sortCell(o.total, money(o.total)),
-        sortCell(paymentText(o), <span className="payment-cell">{paymentText(o)}
+        </div>} headers={['Mã đơn', 'Người nhận', 'Tổng tiền', 'Ngày tạo', 'Trạng thái', 'Thao tác']} searchLabel="Mã đơn, người nhận, trạng thái" search={orders.map(o => `${orderCode(o.id)} ${o.full_name} ${o.phone} ${o.status} ${o.payment_status ?? ''}`)} rows={orders.map(o => [
+        sortCell(o.id, '#' + orderCode(o.id)), sortCell(o.full_name),
+        // How it is paid sits under the amount (plan 2026-12-09-admin-reference-ui, G1).
+        sortCell(o.total, <span className="payment-cell order-amount"><span><b>{money(o.total)}</b><small>{paymentText(o)}</small></span>
           {canEdit && o.payment_method === 'vietqr' && o.status !== 'Đã hủy' && o.payment_status !== 'Đã thanh toán' && (
             <IconAction kind="confirm" label={`Xác nhận đã nhận tiền đơn #${orderCode(o.id)}`} data-confirm-payment={o.id} onClick={() => detail(o, true)} />
           )}
         </span>),
         sortDateCell(o.created_at),
         sortCell(orderStatusLabel(o.status), <span className="order-status-cell" data-tone={STATUS_TONE[o.status]}>
-          {canEdit && ORDER_TRANSITIONS[o.status]?.length ? <select data-order-status={o.id} aria-label={`Trạng thái đơn ${o.id}`} value={o.status} disabled={pending(`status-${o.id}`)} aria-busy={pending(`status-${o.id}`) || undefined} onChange={async event => {
-            const status = event.target.value;
-            const confirmation = orderStatusConfirmation(status, `#${orderCode(o.id)} của ${o.full_name}`);
-            if (confirmation && !(await confirmAction(confirmation))) return;
-            void run(`status-${o.id}`, async () => {
-              try { await api('/admin/orders/' + o.id, { method: 'PATCH', body: { status } }); toast('Đã cập nhật trạng thái đơn hàng.'); }
-              catch (err) { toast(`Chưa đổi được trạng thái: ${errorMessage(err)}`, true); }
-              reload();
-            });
-          }}>{[o.status, ...ORDER_TRANSITIONS[o.status]].map(s => <option key={s} value={s} data-tone={STATUS_TONE[s]} disabled={s !== o.status && !canAdvanceOrder(o, s)}>{orderStatusLabel(s)}</option>)}</select> : orderStatusLabel(o.status)}
+          {canEdit && ORDER_TRANSITIONS[o.status]?.length ? <select data-order-status={o.id} aria-label={`Trạng thái đơn ${o.id}`} value={o.status} disabled={pending(`status-${o.id}`)} aria-busy={pending(`status-${o.id}`) || undefined}
+            onChange={event => changeStatus(o, event.target.value)}>{[o.status, ...ORDER_TRANSITIONS[o.status]].map(s => <option key={s} value={s} data-tone={STATUS_TONE[s]} disabled={s !== o.status && !canAdvanceOrder(o, s)}>{orderStatusLabel(s)}</option>)}</select> : orderStatusLabel(o.status)}
         </span>),
-        <><IconAction kind="view" label={`Xem đơn #${orderCode(o.id)}`} data-order-detail={o.id} onClick={() => detail(o)} />
-          {canEdit && o.status === 'Đã hủy' && !o.payment_evidence && <IconAction kind="delete" label={`Xóa đơn #${orderCode(o.id)}`} data-delete-order={o.id} onClick={() => remove(o)} />}</>,
+        <span className="row-actions" data-order-actions={o.id}>
+          <RowMenu label={`Thao tác đơn #${orderCode(o.id)}`} items={[
+            allows(o, 'Đã xác nhận') && { label: 'Xác nhận đơn', onClick: () => changeStatus(o, 'Đã xác nhận') },
+            allows(o, 'Đã hủy') && { label: 'Hủy đơn', danger: true, onClick: () => changeStatus(o, 'Đã hủy') },
+            { label: 'Xem chi tiết', onClick: () => detail(o) },
+          ]} />
+          {canEdit && o.status === 'Đã hủy' && !o.payment_evidence && <IconAction kind="delete" label={`Xóa đơn #${orderCode(o.id)}`} data-delete-order={o.id} onClick={() => remove(o)} />}
+        </span>,
       ])} />
     </>
   );

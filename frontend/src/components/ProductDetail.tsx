@@ -3,7 +3,8 @@ import { api, errorMessage } from '../api';
 import { COMPARE_LIMIT, toggleCompare, useCompare } from '../compare';
 import { useApp } from '../context';
 import { LETTER_SIZES, adviseSize, careFor, useMeasurements } from '../fit';
-import { colorHex, formatDate, formatTime, money, priceNow, saleOff, wasPrice } from '../format';
+import { colorHex, formatDate, formatTime, money, priceNow, productSku, saleOff, wasPrice } from '../format';
+import { warrantyTerm } from '../warranty';
 import { Icon } from '../icons';
 import type { Cart, Product } from '../types';
 import { A } from './common';
@@ -60,7 +61,7 @@ function GalleryLightbox({ views, start, name, onClose }: { views: GalleryView[]
         <div className="gallery-lightbox-stage" onTouchStart={event => { touch.current = event.touches[0].clientX; }}
           onTouchEnd={event => { if (touch.current === null) return; const dx = event.changedTouches[0].clientX - touch.current; touch.current = null; if (Math.abs(dx) > 40) move(dx < 0 ? 1 : -1); }}>
           <div className={`gallery-lightbox-picture${view.scale ? ' is-close' : ' is-whole'}`} key={index}>
-            <Img src={view.src} alt={`${name}, ${view.label.toLowerCase()}`} width={900} height={1200} sizes="(max-width: 900px) 100vw, 980px"
+            <Img src={view.src} alt={`${name}, ${view.label.toLowerCase()}`} width={900} height={1200} sizes="(max-width: 900px) 100vw, 980px" original
               style={view.scale ? { transform: `scale(${view.scale})`, transformOrigin: view.at } : undefined} />
           </div>
           <span className="gallery-lightbox-caption">{view.label}</span>
@@ -88,7 +89,7 @@ export function ProductDetailView({ p, modal = false, preferredSize }: { p: Prod
   const [busy, setBusy] = useState(false);
   const variant = p.variants.find(v => v.id === variantId);
   const maxQuantity = Math.min(20, variant?.stock || 1);
-  const sku = `HYMA-${String(p.id).padStart(5, '0')}`;
+  const sku = productSku(p.id);
   const stars = Math.round(p.rating || 0);
   // Size advice only for clothing sized S–XL (shoes, rings and free-size pieces have no chest and waist).
   const lettered = p.variants.some(v => LETTER_SIZES.includes(v.size));
@@ -132,7 +133,7 @@ export function ProductDetailView({ p, modal = false, preferredSize }: { p: Prod
               {views.map((view, i) => (
                 <button key={view.label + i} type="button" className={`detail-tile${view.scale ? ' is-close' : ' is-whole'}`} aria-label={`${view.label}: phóng to`}
                   onClick={() => setOpened(i)}>
-                  <Img src={view.src} alt={i ? '' : p.name} width={700} height={900} loading={i < 2 ? 'eager' : 'lazy'} fetchPriority={i ? undefined : 'high'} sizes="(max-width: 900px) 50vw, 28vw"
+                  <Img src={view.src} alt={i ? '' : p.name} width={700} height={900} loading={i < 2 ? 'eager' : 'lazy'} fetchPriority={i ? undefined : 'high'} sizes="(max-width: 900px) 50vw, 29vw" original={!!view.scale}
                     style={view.scale ? { transform: `scale(${view.scale})`, transformOrigin: view.at } : undefined} />
                   {i === 0 && saleOff(p) ? <span className="product-badge sale">Ưu đãi đặc biệt</span> : null}
                   <span className="detail-tile-zoom" aria-hidden="true"><Icon name="zoom-in" /></span>
@@ -262,6 +263,16 @@ export function ProductDetailView({ p, modal = false, preferredSize }: { p: Prod
                 <p>Bạn có thể đổi trả sản phẩm đủ điều kiện trong 30 ngày kể từ khi nhận hàng: còn nguyên tem, nhãn và chưa qua sử dụng.</p>
               </div>
             </details>
+            {/* The product's own warranty term (owner, 09/12/2026: "mục bảo hành"), same shape as the returns line. */}
+            {!!p.warranty_days && (
+              <details className="detail-perk-return detail-perk-warranty">
+                <summary><Icon name="shield" /> <span>Bảo hành {warrantyTerm(p.warranty_days)} lỗi đường may, khóa kéo, khuy cài</span><em aria-hidden="true"><Icon name="chevron-down" /></em></summary>
+                <div className="detail-perk-note">
+                  <b><Icon name="shield" /> Bảo hành {warrantyTerm(p.warranty_days)}</b>
+                  <p>Tính từ ngày bạn nhận hàng thành công. Bảo hành lỗi đường may, bung chỉ, khóa kéo, khuy cài do nhà sản xuất; không bảo hành hư hỏng do sử dụng hoặc bảo quản không đúng cách. Gửi yêu cầu ở Chi tiết đơn hàng. <A href="/thong-tin/giao-hang#bao-hanh">Xem chính sách bảo hành</A></p>
+                </div>
+              </details>
+            )}
           </div>
           {comparing.length > 0 && <A className="underlined compare-link" href="/so-sanh">So sánh {comparing.length} thiết kế →</A>}
           {/* "Chất liệu · Phong cách" line removed (owner, 24/11/2026): both are in the style box and "Thông tin sản phẩm". */}
@@ -280,6 +291,7 @@ export function ProductDetailView({ p, modal = false, preferredSize }: { p: Prod
                     <div><dt>Màu sắc</dt><dd>{p.color}</dd></div>
                     <div><dt>Phong cách</dt><dd>{p.style}</dd></div>
                     <div><dt>Mã thiết kế</dt><dd>{sku}</dd></div>
+                    {p.warranty_days != null && <div><dt>Bảo hành</dt><dd>{p.warranty_days ? `${warrantyTerm(p.warranty_days)} kể từ khi nhận hàng thành công` : 'Không áp dụng'}</dd></div>}
                   </dl>
                   <p className="form-hint">Catalog đồ án</p>
                 </div>
@@ -289,11 +301,11 @@ export function ProductDetailView({ p, modal = false, preferredSize }: { p: Prod
                 <div className="accordion-content"><SizeGuide advise={lettered} /></div>
               </details>
               <details>
-                <summary>Giao hàng & đổi trả <Icon name="chevron-down" /></summary>
+                <summary>Giao hàng, đổi trả & bảo hành <Icon name="chevron-down" /></summary>
                 <div className="accordion-content">
                   {/* Owner's screenshot (24/11/2026): one line naming the two policies (it replaced "Xem thông tin chi tiết →"),
                       in the same grey as the text above, the two links dark red. */}
-                  <p className="detail-policy-links">Xem chi tiết tại <A href="/thong-tin/giao-hang#doi-tra">chính sách đổi trả</A> và <A href="/thong-tin/giao-hang#giao-nhan">chính sách giao nhận</A>.</p>
+                  <p className="detail-policy-links">Xem chi tiết tại <A href="/thong-tin/giao-hang#doi-tra">chính sách đổi trả</A>, <A href="/thong-tin/giao-hang#bao-hanh">chính sách bảo hành</A> và <A href="/thong-tin/giao-hang#giao-nhan">chính sách giao nhận</A>.</p>
                 </div>
               </details>
               <details className="detail-care">

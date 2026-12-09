@@ -1476,8 +1476,9 @@ body.drawer-open { overflow: hidden; }
    smaller and washed out toward the studio grey. */
 :root:root body.studio .lb-stage { position: absolute; inset: 0; z-index: 1; }
 :root:root:root body.studio .lb-model { position: absolute; left: var(--x); bottom: calc(var(--lb-bar) + 72px);
-  /* as tall as the room under the heading allows (the heading is about 225px), between 220 and 400px (bigger since 23/11) */
-  height: clamp(220px, calc(max(680px, 100svh - 141px) - var(--lb-bar) - 72px - var(--lb-head-top) - 225px), 400px); width: auto; padding: 0 0 30px; border: 0; border-radius: 0;
+  /* as tall as the room under the heading allows, between 240 and 470px (bigger since 23/11; 09/12/2026 owner: "lớn thêm tí",
+     so 165px is kept for the heading instead of 225px and the cap went from 400 to 470px: about 15-25% taller) */
+  height: clamp(240px, calc(max(680px, 100svh - 141px) - var(--lb-bar) - 72px - var(--lb-head-top) - 165px), 470px); width: auto; padding: 0 0 30px; border: 0; border-radius: 0;
   background: none; translate: -50% 0; cursor: pointer; display: flex; flex-direction: column; align-items: center;
   transition: left .8s cubic-bezier(.2, .7, .2, 1), bottom .8s cubic-bezier(.2, .7, .2, 1), height .8s cubic-bezier(.2, .7, .2, 1), opacity .6s ease, filter .6s ease; }
 :root:root body.studio .lb-model img { height: 100%; width: auto; max-width: none; object-fit: contain; filter: drop-shadow(0 10px 8px rgba(0, 0, 0, .08)); transition: transform .35s ease; }

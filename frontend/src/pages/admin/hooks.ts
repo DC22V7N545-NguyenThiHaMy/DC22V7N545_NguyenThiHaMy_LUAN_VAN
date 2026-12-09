@@ -3,7 +3,7 @@ import { api, errorMessage } from '../../api';
 import { useApp } from '../../context';
 import { useAsync } from '../../hooks/useAsync';
 import { usePageReady } from '../../hooks/usePageReady';
-import type { AIStatus, ModelRun } from '../../types';
+import type { AIStatus, ModelRun, Thresholds } from '../../types';
 import { markFetched, sectionTitle } from './adminUi';
 
 /* Data loading and run polling shared by the admin sections. */
@@ -42,4 +42,13 @@ export function useRunPolling(onSettled: () => void) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [active, tick]);
   return { runs, start: () => { setActive(true); setTick(t => t + 1); } };
+}
+
+/** The defaults the server also uses until the owner changes them (app/services/store_settings.py THRESHOLD_DEFAULT). */
+export const DEFAULT_THRESHOLDS: Thresholds = { low_stock_product: 5, low_stock_size: 2, revenue_target_monthly: 0 };
+
+/** Cài đặt › Ngưỡng và mục tiêu (plan 2026-12-09-admin-reference-ui, G2): the stock limits the lists count with. */
+export function useThresholds(): Thresholds {
+  const { data } = useAsync(() => api<Thresholds>('/admin/thresholds'), []);
+  return data ?? DEFAULT_THRESHOLDS;
 }

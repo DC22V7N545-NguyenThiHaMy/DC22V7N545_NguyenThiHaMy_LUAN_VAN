@@ -18,7 +18,7 @@ import { SEGMENTS } from './segments';
 type Kind = AdminSaleProgram['kind'];
 const KIND_LABEL: Record<Kind, string> = { flash: 'Flash Sale', program: 'Chương trình giảm giá' };
 const STATUS: Record<AdminSaleProgram['status'], [label: string, tone: string]> = {
-  running: ['Đang chạy', 'completed'], upcoming: ['Sắp chạy', 'warning'], ended: ['Đã kết thúc', ''], off: ['Đang tắt', ''],
+  running: ['Đang chạy', 'completed'], upcoming: ['Sắp chạy', 'info'], ended: ['Đã kết thúc', ''], off: ['Đang tắt', ''],
 };
 const MAX_PRODUCTS = 200;
 const HOUR = 3_600_000;

@@ -5,10 +5,11 @@ __pycache__/
 data/*.db*
 data/*.sql
 data/*.dump
-data/hyma-hoan-tac-*.json
+data/hyma-hoan-tac-*
 data/.session-secret
 data/embeddings/*
 !data/embeddings/.gitkeep
+data/thumbs/
 app/static/uploads/*
 !app/static/uploads/.gitkeep
 *.log

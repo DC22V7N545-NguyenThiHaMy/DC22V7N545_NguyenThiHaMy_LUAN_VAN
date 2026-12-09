@@ -11,6 +11,27 @@ export const SEGMENT_KEYS = Object.keys(SEGMENTS) as SegmentKey[];
 
 const utc = (value: string) => Date.parse(value.endsWith('Z') ? value : value + 'Z');
 
+export const NEW_CUSTOMER_DAYS = 30;
+
+interface Shopper { kept_orders?: number; spent?: number; last_order_at?: string | null; created_at: string }
+
+/** The tiles on top of the customers page (plan 2026-12-09-admin-reference-ui, G1); the caller leaves the admin out.
+ *  Average spend and the repeat rate are over the shoppers with at least one order not cancelled; "at risk" is the
+ *  lau-khong-quay-lai group (last order not cancelled more than DORMANT_DAYS ago). */
+export function customerKpis(shoppers: Shopper[], at: number = Date.now()) {
+  const buyers = shoppers.filter(u => (u.kept_orders ?? 0) > 0);
+  const spent = buyers.reduce((sum, u) => sum + (u.spent ?? 0), 0);
+  const groups = shoppers.map(u => segmentsOf(u.kept_orders ?? 0, u.spent ?? 0, u.last_order_at ?? null, at));
+  return {
+    total: shoppers.length, buyers: buyers.length,
+    averageSpend: buyers.length ? Math.round(spent / buyers.length) : 0,
+    repeatRate: buyers.length ? buyers.filter(u => (u.kept_orders ?? 0) >= 2).length / buyers.length : 0,
+    vip: groups.filter(g => g.includes('vip')).length,
+    atRisk: groups.filter(g => g.includes('lau-khong-quay-lai')).length,
+    newShoppers: shoppers.filter(u => { const t = utc(u.created_at); return t >= at - NEW_CUSTOMER_DAYS * 864e5 && t <= at; }).length,
+  };
+}
+
 /** The groups of one shopper: exactly one of chua-mua / moi / than-thiet, and maybe vip and/or lau-khong-quay-lai. */
 export function segmentsOf(keptOrders: number, spent: number, lastOrderAt: string | null, at: number = Date.now()): SegmentKey[] {
   const found: SegmentKey[] = [!keptOrders ? 'chua-mua' : keptOrders === 1 ? 'moi' : 'than-thiet'];
