@@ -29,25 +29,28 @@ const renderReviews = (search = '') => {
   return within(screen.getByRole('navigation', { name: 'Quản trị' }));
 };
 
-it('opens the review overview from the sidebar and keeps the selected menu item in sync', async () => {
+it('opens the review overview and the full list from the menu search, keeping the page link selected', async () => {
   const sidebar = renderReviews('?loc=tat-ca');
-  const overview = sidebar.getByRole('link', { name: 'Tổng quan đánh giá' });
-  const all = sidebar.getByRole('link', { name: 'Tất cả đánh giá' });
+  const page = sidebar.getByRole('link', { name: 'Đánh giá sản phẩm' });
   expect(await screen.findByText('Chưa có đánh giá nào.')).toBeInTheDocument();
-  expect(all).toHaveAttribute('aria-current', 'page');
+  expect(page).toHaveAttribute('aria-current', 'page');
+  // The review filters are not sidebar links any more (plan 2026-12-09-admin-sidebar-trim); the menu search still opens them.
+  expect(sidebar.queryByRole('link', { name: 'Tổng quan đánh giá' })).not.toBeInTheDocument();
+  const search = sidebar.getByRole('searchbox', { name: 'Tìm mục quản trị' });
 
-  fireEvent.click(overview);
+  fireEvent.change(search, { target: { value: 'tong quan danh gia' } });
+  fireEvent.click(sidebar.getByRole('link', { name: /^Tổng quan đánh giá/ }));
   expect(await screen.findByText('Tổng lượt đánh giá')).toBeInTheDocument();
-  expect(overview).toHaveAttribute('aria-current', 'page');
-  expect(all).not.toHaveAttribute('aria-current');
+  expect(sidebar.getByRole('link', { name: 'Đánh giá sản phẩm' })).toHaveAttribute('aria-current', 'page');
 
-  fireEvent.click(all);
+  fireEvent.change(search, { target: { value: 'tat ca danh gia' } });
+  fireEvent.click(sidebar.getByRole('link', { name: /^Tất cả đánh giá/ }));
   expect(await screen.findByText('Chưa có đánh giá nào.')).toBeInTheDocument();
-  expect(all).toHaveAttribute('aria-current', 'page');
+  expect(sidebar.getByRole('link', { name: 'Đánh giá sản phẩm' })).toHaveAttribute('aria-current', 'page');
 });
 
 it.each(['', '?loc=tong-quan'])('selects the review overview on direct entry (%j)', async search => {
   const sidebar = renderReviews(search);
   expect(await screen.findByText('Tổng lượt đánh giá')).toBeInTheDocument();
-  expect(sidebar.getByRole('link', { name: 'Tổng quan đánh giá' })).toHaveAttribute('aria-current', 'page');
+  expect(sidebar.getByRole('link', { name: 'Đánh giá sản phẩm' })).toHaveAttribute('aria-current', 'page');
 });

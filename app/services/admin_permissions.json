@@ -2,10 +2,11 @@
   {"key": "tong-quan", "label": "Tổng quan"},
   {"key": "ban-hang", "label": "Bán hàng"},
   {"key": "san-pham", "label": "Sản phẩm"},
+  {"key": "kho-hang", "label": "Kho hàng"},
   {"key": "khach-hang", "label": "Khách hàng"},
   {"key": "marketing", "label": "Marketing"},
+  {"key": "phan-tich", "label": "Thống kê"},
   {"key": "ai", "label": "Trí tuệ nhân tạo"},
   {"key": "noi-dung", "label": "Nội dung website"},
-  {"key": "phan-tich", "label": "Phân tích"},
   {"key": "he-thong", "label": "Hệ thống"}
 ]

@@ -75,83 +75,103 @@ export function RowMenu({ label, items }: { label: string; items: (RowMenuItem |
   );
 }
 
-/* The admin sidebar in the owner's nine groups ("Cấu trúc Sidebar quản trị đầy đủ", 05/12/2026). A group opens and
-   closes; the group holding the page on screen opens by itself. Each link goes to a page or a tab that exists (a filter
-   tab `?loc=`, a page tab `#id`, or a block `#id` on the page). An entry with no href is a feature HỲ.MA does not have
-   yet: it is shown greyed with "Sắp có" and cannot be clicked (owner's choice; the list is in
-   .claude/plans/2026-12-05-admin-backlog.md). Pages that exist but are not in the owner's table (brands, method &
-   evidence, A/B test, data, behaviour) sit in the group they belong to, so none of them is lost.
-   Since 05/12/2026 every entry has a page; "Thuộc tính" (#16) was taken out at the owner's request ("ẩn mục #16"): colour,
-   material and style stay columns of the product, edited in its form. */
-interface NavLeaf { label: string; href?: string }
+/* The admin sidebar (plan 2026-12-09-admin-sidebar-trim; owner, 09/12/2026: "rút gọn theo đề xuất, Kho tách thành nhóm
+   riêng"): ten groups, one link per page, no sub-headings. The filters and tabs inside a page (`?loc=`, `#id`) are not
+   listed: they ride on their page's link as `tabs`, so the menu search still finds them ("vận chuyển" → Cài đặt) and
+   opening one lights up the page's link. A group opens and closes; the group holding the page on screen opens by itself.
+   Until 09/12 the sidebar followed the owner's nine-group table of 05/12/2026 (88 links for 40 pages). An entry with no
+   href would be a feature HỲ.MA does not have yet, shown greyed with "Sắp có"; none is left. */
+interface NavTab { label: string; href: string }
+interface NavLeaf { key?: string; label: string; href?: string; tabs?: NavTab[] }
 interface NavSub { key?: string; label: string; href?: string; items?: NavLeaf[] }
 interface NavGroup { key: string; label: string; icon: string; subs: NavSub[] }
 const Q = '/quan-tri';
 export const REVIEW_OVERVIEW_TAB = 'tong-quan';
+/** A group's links as one block with no sub-heading. */
+const links = (...items: NavLeaf[]): NavSub[] => [{ label: '', items }];
+const leavesOf = (sub: NavSub): NavLeaf[] => sub.items ?? [sub];
+/** Every href a group reaches, its pages' hidden tabs included. */
+const groupHrefs = (group: NavGroup) => group.subs.flatMap(leavesOf).flatMap(leaf => [leaf.href, ...(leaf.tabs ?? []).map(tab => tab.href)]);
 const ADMIN_NAV: NavGroup[] = [
-  { key: 'tong-quan', label: 'Tổng quan', icon: 'grid', subs: [{ label: 'Dashboard', href: Q }] },
-  { key: 'ban-hang', label: 'Bán hàng', icon: 'cart', subs: [
-    { key: 'don-hang', label: 'Đơn hàng', items: [
-      { label: 'Tất cả đơn hàng', href: `${Q}/don-hang?loc=tat-ca` }, { label: 'Đang xử lý', href: `${Q}/don-hang?loc=cho-giao` },
+  { key: 'tong-quan', label: 'Tổng quan', icon: 'grid', subs: links({ label: 'Tổng quan cửa hàng', href: Q }) },
+  { key: 'ban-hang', label: 'Bán hàng', icon: 'cart', subs: links(
+    { key: 'don-hang', label: 'Đơn hàng', href: `${Q}/don-hang`, tabs: [
+      { label: 'Tất cả đơn hàng', href: `${Q}/don-hang?loc=tat-ca` }, { label: 'Đơn đang xử lý', href: `${Q}/don-hang?loc=cho-giao` },
+      { label: 'Chờ xác nhận tiền', href: `${Q}/don-hang?loc=chuyen-khoan` },
       ...ORDER_FILTERS.map(({ key, status }) => ({ label: orderStatusLabel(status), href: `${Q}/don-hang?loc=${key}` }))] },
-    { label: 'Đổi trả & hoàn tiền', items: [{ label: 'Tất cả yêu cầu', href: `${Q}/doi-tra` }, { label: 'Chờ xử lý', href: `${Q}/doi-tra?loc=cho-duyet` }, { label: 'Yêu cầu hoàn tiền', href: `${Q}/doi-tra?loc=hoan-tien` }, { label: 'Lịch sử xử lý', href: `${Q}/doi-tra?loc=lich-su` }] },
-    { label: 'Quản lý bảo hành', href: `${Q}/bao-hanh` },
-    { label: 'Thanh toán', items: [{ label: 'Chờ xác nhận tiền', href: `${Q}/don-hang?loc=chuyen-khoan` }, { label: 'Quản lý thanh toán', href: `${Q}/giao-dich` }, { label: 'Đối soát', href: `${Q}/doi-soat` }] },
-  ] },
-  { key: 'san-pham', label: 'Sản phẩm', icon: 'shirt', subs: [
-    { label: 'Sản phẩm', items: [
-      { label: 'Tất cả sản phẩm', href: `${Q}/san-pham?loc=tat-ca` }, { label: 'Thêm sản phẩm', href: `${Q}/san-pham/moi` },
-      { label: 'Biến thể sản phẩm', href: `${Q}/bien-the` }] },
-    { label: 'Danh mục', items: [{ label: 'Tất cả danh mục', href: `${Q}/danh-muc` }, { label: 'Thương hiệu', href: `${Q}/thuong-hieu` }, { label: 'Danh mục cha', href: `${Q}/danh-muc?loc=cha` }, { label: 'Danh mục con', href: `${Q}/danh-muc?loc=con` }] },
-    { label: 'Bộ sưu tập', items: [{ label: 'Tất cả bộ sưu tập', href: `${Q}/bo-suu-tap` }, { label: 'Đang hiển thị', href: `${Q}/bo-suu-tap?loc=dang-hien` }] },
-    { label: 'Kho hàng', items: [
-      { label: 'Tổng quan kho', href: `${Q}/kho-hang` }, { label: 'Tồn kho', href: `${Q}/kho-hang?loc=ton-kho` }, { label: 'Nhập kho', href: `${Q}/kho-hang?loc=nhap-kho` },
-      { label: 'Xuất kho', href: `${Q}/xuat-kho` }, { label: 'Kiểm kê', href: `${Q}/kiem-ke` }, { label: 'Điều chỉnh kho', href: `${Q}/kiem-ke?loc=dieu-chinh` },
-      { label: 'Cảnh báo', href: `${Q}/kho-hang?loc=canh-bao` }, { label: 'Lịch sử biến động', href: `${Q}/bien-dong-kho` }, { label: 'Nhà cung cấp', href: `${Q}/nha-cung-cap` }] },
-  ] },
-  { key: 'khach-hang', label: 'Khách hàng', icon: 'users', subs: [
-    { label: 'Khách hàng', items: [
-      { label: 'Danh sách khách hàng', href: `${Q}/nguoi-dung` }, { label: 'Hành vi & tương tác', href: `${Q}/tuong-tac` },
-      { label: 'Phân nhóm khách hàng', href: `${Q}/nhom-khach` }, { label: 'Thành viên', href: `${Q}/thanh-vien` }] },
-    { label: 'Đánh giá', items: [{ label: 'Tổng quan đánh giá', href: `${Q}/danh-gia-khach?loc=${REVIEW_OVERVIEW_TAB}` }, { label: 'Tất cả đánh giá', href: `${Q}/danh-gia-khach?loc=tat-ca` }, { label: 'Chờ duyệt', href: `${Q}/danh-gia-khach?loc=cho-duyet` }, { label: 'Báo cáo vi phạm', href: `${Q}/danh-gia-khach?loc=bi-bao-cao` }] },
-  ] },
-  { key: 'marketing', label: 'Marketing', icon: 'megaphone', subs: [
-    { label: 'Khuyến mãi', items: [{ label: 'Voucher', href: `${Q}/ma-giam-gia` }, { label: 'Flash Sale', href: `${Q}/flash-sale` }, { label: 'Chương trình giảm giá', href: `${Q}/chuong-trinh-giam-gia` }] },
-    { label: 'Chiến dịch', items: [{ label: 'Email marketing', href: `${Q}/email-marketing` }, { label: 'Thông báo', href: `${Q}/thong-bao` }, { label: 'Chiến dịch quảng bá', href: `${Q}/chien-dich#hieu-qua` }] },
-  ] },
-  { key: 'ai', label: 'Trí tuệ nhân tạo', icon: 'brain', subs: [
-    { label: 'Hệ thống gợi ý', items: [
-      { label: 'Tổng quan AI', href: `${Q}/ai#trang-thai` }, { label: 'Lọc cộng tác', href: `${Q}/ai#ai-cf` }, { label: 'CLIP đa phương thức', href: `${Q}/ai#ai-clip` },
-      { label: 'Cấu hình đề xuất', href: `${Q}/ai#cau-hinh` }, { label: 'Đánh giá mô hình', href: `${Q}/danh-gia` }, { label: 'Nhật ký xử lý', href: `${Q}/ai#lich-su` },
-      { label: 'Phương pháp & bằng chứng', href: `${Q}/phuong-phap` }, { label: 'Thử nghiệm A/B', href: `${Q}/online` }, { label: 'Dữ liệu', href: `${Q}/dataset` }] },
-  ] },
-  { key: 'noi-dung', label: 'Nội dung website', icon: 'layout', subs: [
+    { label: 'Đổi trả & hoàn tiền', href: `${Q}/doi-tra`, tabs: [
+      { label: 'Yêu cầu chờ xử lý', href: `${Q}/doi-tra?loc=cho-duyet` }, { label: 'Yêu cầu hoàn tiền', href: `${Q}/doi-tra?loc=hoan-tien` },
+      { label: 'Lịch sử đổi trả', href: `${Q}/doi-tra?loc=lich-su` }] },
+    { label: 'Bảo hành', href: `${Q}/bao-hanh` },
+    { label: 'Thanh toán', href: `${Q}/giao-dich` },
+    { label: 'Đối soát', href: `${Q}/doi-soat` }) },
+  { key: 'san-pham', label: 'Sản phẩm', icon: 'shirt', subs: links(
+    { label: 'Tất cả sản phẩm', href: `${Q}/san-pham` },
+    { label: 'Thêm sản phẩm', href: `${Q}/san-pham/moi` },
+    { label: 'Biến thể', href: `${Q}/bien-the` },
+    { label: 'Danh mục', href: `${Q}/danh-muc`, tabs: [{ label: 'Danh mục cha', href: `${Q}/danh-muc?loc=cha` }, { label: 'Danh mục con', href: `${Q}/danh-muc?loc=con` }] },
+    { label: 'Thương hiệu', href: `${Q}/thuong-hieu` },
+    { label: 'Bộ sưu tập', href: `${Q}/bo-suu-tap`, tabs: [{ label: 'Bộ sưu tập đang hiển thị', href: `${Q}/bo-suu-tap?loc=dang-hien` }] }) },
+  { key: 'kho-hang', label: 'Kho hàng', icon: 'box', subs: links(
+    { label: 'Tổng quan kho', href: `${Q}/kho-hang`, tabs: [{ label: 'Tồn kho', href: `${Q}/kho-hang?loc=ton-kho` }, { label: 'Cảnh báo tồn kho', href: `${Q}/kho-hang?loc=canh-bao` }] },
+    { label: 'Nhập kho', href: `${Q}/kho-hang?loc=nhap-kho` },
+    { label: 'Xuất kho', href: `${Q}/xuat-kho` },
+    { label: 'Kiểm kê', href: `${Q}/kiem-ke`, tabs: [{ label: 'Điều chỉnh kho', href: `${Q}/kiem-ke?loc=dieu-chinh` }] },
+    { label: 'Lịch sử biến động', href: `${Q}/bien-dong-kho` },
+    { label: 'Nhà cung cấp', href: `${Q}/nha-cung-cap` }) },
+  { key: 'khach-hang', label: 'Khách hàng', icon: 'users', subs: links(
+    { label: 'Danh sách khách hàng', href: `${Q}/nguoi-dung` },
+    { label: 'Phân nhóm khách hàng', href: `${Q}/nhom-khach` },
+    { label: 'Điểm & hạng thành viên', href: `${Q}/thanh-vien` },
+    { label: 'Hành vi & tương tác', href: `${Q}/tuong-tac` },
+    { label: 'Đánh giá sản phẩm', href: `${Q}/danh-gia-khach`, tabs: [
+      { label: 'Tổng quan đánh giá', href: `${Q}/danh-gia-khach?loc=${REVIEW_OVERVIEW_TAB}` }, { label: 'Tất cả đánh giá', href: `${Q}/danh-gia-khach?loc=tat-ca` },
+      { label: 'Đánh giá chờ duyệt', href: `${Q}/danh-gia-khach?loc=cho-duyet` }, { label: 'Đánh giá bị báo cáo vi phạm', href: `${Q}/danh-gia-khach?loc=bi-bao-cao` }] }) },
+  { key: 'marketing', label: 'Marketing', icon: 'megaphone', subs: links(
+    { label: 'Mã giảm giá', href: `${Q}/ma-giam-gia` },
+    { label: 'Flash Sale', href: `${Q}/flash-sale` },
+    { label: 'Chương trình giảm giá', href: `${Q}/chuong-trinh-giam-gia` },
+    { label: 'Email marketing', href: `${Q}/email-marketing` },
+    { label: 'Thông báo cho khách', href: `${Q}/thong-bao` },
+    { label: 'Chiến dịch quảng bá', href: `${Q}/chien-dich#hieu-qua` }) },
+  { key: 'phan-tich', label: 'Thống kê', icon: 'chart', subs: links(
+    { label: 'Doanh thu & lợi nhuận', href: `${Q}/thong-ke`, tabs: [
+      { label: 'Lợi nhuận', href: `${Q}/thong-ke#loi-nhuan` }, { label: 'Thống kê đơn hàng', href: `${Q}/thong-ke#don-hang` },
+      { label: 'Thống kê khách hàng', href: `${Q}/thong-ke#khach-hang` }, { label: 'Thống kê marketing', href: `${Q}/thong-ke#marketing` },
+      { label: 'Hiệu quả đề xuất AI', href: `${Q}/thong-ke#goi-y-ai` }] },
+    { label: 'Sản phẩm & tồn kho', href: `${Q}/thong-ke#ban-chay`, tabs: [
+      { label: 'Thống kê danh mục', href: `${Q}/thong-ke#danh-muc` }, { label: 'Thống kê tồn kho', href: `${Q}/thong-ke#sap-het` }] },
+    { label: 'Báo cáo tùy chỉnh', href: `${Q}/thong-ke#tuy-chinh` }) },
+  { key: 'ai', label: 'Trí tuệ nhân tạo', icon: 'brain', subs: links(
+    { label: 'Mô hình gợi ý', href: `${Q}/ai`, tabs: [
+      { label: 'Lọc cộng tác', href: `${Q}/ai#ai-cf` }, { label: 'CLIP đa phương thức', href: `${Q}/ai#ai-clip` },
+      { label: 'Cấu hình đề xuất', href: `${Q}/ai#cau-hinh` }, { label: 'Nhật ký xử lý mô hình', href: `${Q}/ai#lich-su` }] },
+    { label: 'Đánh giá mô hình', href: `${Q}/danh-gia` },
+    { label: 'Phương pháp & bằng chứng', href: `${Q}/phuong-phap` },
+    { label: 'Thử nghiệm A/B', href: `${Q}/online` },
+    { label: 'Chất lượng dữ liệu', href: `${Q}/dataset` }) },
+  { key: 'noi-dung', label: 'Nội dung website', icon: 'layout', subs: links(
     // Trang chủ: its running strip (plan 2026-12-05-admin-l4-site-content); Menu: its own links and the "Sản phẩm" cards (plan 2026-12-05-admin-l6-suppliers-menu-pages).
-    { label: 'Giao diện website', items: [{ label: 'Trang chủ', href: `${Q}/noi-dung#dai-thong-bao` }, { label: 'Banner', href: `${Q}/noi-dung#banner` }, { label: 'Menu', href: `${Q}/noi-dung#menu` }, { label: 'Footer', href: `${Q}/noi-dung#footer` }, { label: 'Theme', href: `${Q}/cai-dat#giao-dien` }] },
-    { label: 'Bài viết', items: [{ label: 'Danh sách bài viết', href: `${Q}/bai-viet` }, { label: 'Danh mục bài viết', href: `${Q}/bai-viet#chuyen-muc` }] },
+    { label: 'Giao diện website', href: `${Q}/noi-dung`, tabs: [
+      { label: 'Dải thông báo trang chủ', href: `${Q}/noi-dung#dai-thong-bao` }, { label: 'Banner', href: `${Q}/noi-dung#banner` },
+      { label: 'Menu', href: `${Q}/noi-dung#menu` }, { label: 'Chân trang', href: `${Q}/noi-dung#footer` }] },
+    { label: 'Bài viết', href: `${Q}/bai-viet`, tabs: [{ label: 'Danh mục bài viết', href: `${Q}/bai-viet#chuyen-muc` }] },
     { label: 'Trang tĩnh', href: `${Q}/trang-tinh` },
-    { label: 'Thư viện media', href: `${Q}/media` },
-  ] },
-  { key: 'phan-tich', label: 'Phân tích', icon: 'chart', subs: [
-    { label: 'Báo cáo', items: [
-      { label: 'Doanh thu', href: `${Q}/thong-ke` }, { label: 'Lợi nhuận', href: `${Q}/thong-ke#loi-nhuan` },
-      { label: 'Đơn hàng', href: `${Q}/thong-ke#don-hang` }, { label: 'Sản phẩm', href: `${Q}/thong-ke#ban-chay` }, { label: 'Danh mục', href: `${Q}/thong-ke#danh-muc` },
-      { label: 'Khách hàng', href: `${Q}/thong-ke#khach-hang` }, { label: 'Tồn kho', href: `${Q}/thong-ke#sap-het` },
-      { label: 'Marketing', href: `${Q}/thong-ke#marketing` }, { label: 'Đề xuất AI', href: `${Q}/thong-ke#goi-y-ai` }, { label: 'Báo cáo tùy chỉnh', href: `${Q}/thong-ke#tuy-chinh` }] },
-  ] },
-  { key: 'he-thong', label: 'Hệ thống', icon: 'settings', subs: [
-    { label: 'Tài khoản', items: [{ label: 'Quản trị viên', href: `${Q}/nguoi-dung?loc=quan-tri` }, { label: 'Nhật ký hoạt động', href: `${Q}/nhat-ky` }] },
-    { label: 'Cài đặt', items: [
-      { label: 'Cửa hàng', href: `${Q}/cai-dat#cua-hang` }, { label: 'Vận chuyển', href: `${Q}/cai-dat#giao-hang` }, { label: 'Thanh toán', href: `${Q}/cai-dat#thanh-toan` },
-      { label: 'Thông báo', href: `${Q}/cai-dat#thong-bao` }, { label: 'Ngưỡng & mục tiêu', href: `${Q}/cai-dat#nguong` }, { label: 'SEO', href: `${Q}/cai-dat#seo` },
-      { label: 'Bảo mật', href: `${Q}/cai-dat#bao-mat` }, { label: 'Tích hợp', href: `${Q}/cai-dat#tich-hop` }] },
-  ] },
+    { label: 'Thư viện media', href: `${Q}/media` }) },
+  { key: 'he-thong', label: 'Hệ thống', icon: 'settings', subs: links(
+    { label: 'Cài đặt', href: `${Q}/cai-dat`, tabs: [
+      { label: 'Thông tin cửa hàng', href: `${Q}/cai-dat#cua-hang` }, { label: 'Vận chuyển', href: `${Q}/cai-dat#giao-hang` },
+      { label: 'Phương thức thanh toán', href: `${Q}/cai-dat#thanh-toan` }, { label: 'Thông báo hệ thống', href: `${Q}/cai-dat#thong-bao` },
+      { label: 'Ngưỡng & mục tiêu', href: `${Q}/cai-dat#nguong` }, { label: 'Giao diện sáng tối', href: `${Q}/cai-dat#giao-dien` },
+      { label: 'SEO', href: `${Q}/cai-dat#seo` }, { label: 'Bảo mật', href: `${Q}/cai-dat#bao-mat` }, { label: 'Tích hợp', href: `${Q}/cai-dat#tich-hop` }] },
+    { label: 'Nhật ký hoạt động', href: `${Q}/nhat-ky` },
+    { label: 'Tài khoản quản trị', href: `${Q}/nguoi-dung?loc=quan-tri` }) },
 ];
 /** The page title of each admin section, used as the browser tab title. */
 const SECTION_TITLES: Record<string, string> = {
   '': 'Tổng quan', 'don-hang': 'Đơn hàng', 'san-pham': 'Sản phẩm', 'thong-ke': 'Báo cáo và thống kê', 'danh-muc': 'Danh mục', 'thuong-hieu': 'Thương hiệu',
   'ma-giam-gia': 'Mã giảm giá', 'nguoi-dung': 'Người dùng', 'tuong-tac': 'Tương tác', ai: 'Mô hình gợi ý', 'danh-gia': 'Đánh giá mô hình',
-  'phuong-phap': 'Phương pháp & bằng chứng', online: 'Thử nghiệm A/B', dataset: 'Dữ liệu', 'cai-dat': 'Cài đặt',
+  'phuong-phap': 'Phương pháp & bằng chứng', online: 'Thử nghiệm A/B', dataset: 'Chất lượng dữ liệu', 'cai-dat': 'Cài đặt',
   'giao-dich': 'Quản lý thanh toán', 'doi-soat': 'Đối soát', 'bien-the': 'Biến thể sản phẩm', 'nhat-ky': 'Nhật ký hoạt động',
   'bien-dong-kho': 'Lịch sử biến động kho', 'danh-gia-khach': 'Quản lý đánh giá sản phẩm', 'nhom-khach': 'Phân nhóm khách hàng', 'thong-bao': 'Thông báo', media: 'Thư viện media', 'xuat-kho': 'Xuất kho', 'kiem-ke': 'Kiểm kê', 'bo-suu-tap': 'Bộ sưu tập', 'noi-dung': 'Nội dung website', 'bai-viet': 'Bài viết',
   'kho-hang': 'Quản lý kho hàng', 'nha-cung-cap': 'Nhà cung cấp', 'trang-tinh': 'Trang tĩnh',
@@ -166,12 +186,12 @@ const sectionOf = (href: string) => href.split(/[?#]/)[0].replace(/^\/quan-tri\/
 export const PERMISSIONS = permissionList as { key: string; label: string }[];
 export const NAV_GROUP_KEYS = ADMIN_NAV.map(g => g.key);
 /** Every page the sidebar links, by group (for the test that each one names its permission). */
-export const NAV_SECTIONS = ADMIN_NAV.map(g => ({ key: g.key, sections: [...new Set(g.subs.flatMap(s => [s.href, ...(s.items ?? []).map(l => l.href)]).filter((h): h is string => !!h).map(sectionOf))] }));
+export const NAV_SECTIONS = ADMIN_NAV.map(g => ({ key: g.key, sections: [...new Set(groupHrefs(g).filter((h): h is string => !!h).map(sectionOf))] }));
 export const SECTION_PERMISSIONS: Record<string, string[]> = {
   '': ['tong-quan'],
   'don-hang': ['ban-hang'], 'giao-dich': ['ban-hang'], 'doi-soat': ['ban-hang', 'phan-tich'], 'doi-tra': ['ban-hang'], 'bao-hanh': ['ban-hang'],
   'san-pham': ['san-pham'], 'bien-the': ['san-pham'], 'danh-muc': ['san-pham'], 'thuong-hieu': ['san-pham'], 'bo-suu-tap': ['san-pham'],
-  'kho-hang': ['san-pham'], 'xuat-kho': ['san-pham'], 'kiem-ke': ['san-pham'], 'bien-dong-kho': ['san-pham'], 'nha-cung-cap': ['san-pham'],
+  'kho-hang': ['kho-hang'], 'xuat-kho': ['kho-hang'], 'kiem-ke': ['kho-hang'], 'bien-dong-kho': ['kho-hang'], 'nha-cung-cap': ['kho-hang'],
   'nguoi-dung': ['khach-hang', 'he-thong'], 'tuong-tac': ['khach-hang'], 'nhom-khach': ['khach-hang'], 'danh-gia-khach': ['khach-hang'], 'thanh-vien': ['khach-hang'],
   'ma-giam-gia': ['marketing'], 'flash-sale': ['marketing'], 'chuong-trinh-giam-gia': ['marketing'], 'email-marketing': ['marketing'],
   'thong-bao': ['marketing'], 'chien-dich': ['marketing', 'phan-tich'],
@@ -228,16 +248,19 @@ function activeHref(pathname: string, search: string, hash: string) {
   const loc = new URLSearchParams(search).get('loc') || '';
   const defaultLoc = currentPath === `${Q}/danh-gia-khach` ? REVIEW_OVERVIEW_TAB : 'tat-ca';
   let best: string | undefined; let bestScore = -1;
-  for (const href of ADMIN_NAV.flatMap(g => g.subs.flatMap(s => [s.href, ...(s.items ?? []).map(l => l.href)]))) {
-    if (!href) continue;
-    const [path, rest = ''] = href.split('#');
-    const [bare, query = ''] = path.split('?');
-    if (bare !== currentPath) continue;
-    const linkLoc = new URLSearchParams(query).get('loc') || '';
-    if (linkLoc && linkLoc !== (loc || defaultLoc)) continue;
-    if (rest && '#' + rest !== hash) continue;
-    const score = (linkLoc ? 2 : 0) + (rest ? 1 : 0) + (linkLoc === loc ? 1 : 0);
-    if (score > bestScore) { best = href; bestScore = score; }
+  // A hidden tab of a page lights up that page's link.
+  for (const leaf of ADMIN_NAV.flatMap(g => g.subs.flatMap(leavesOf))) {
+    if (!leaf.href) continue;
+    for (const href of [leaf.href, ...(leaf.tabs ?? []).map(tab => tab.href)]) {
+      const [path, rest = ''] = href.split('#');
+      const [bare, query = ''] = path.split('?');
+      if (bare !== currentPath) continue;
+      const linkLoc = new URLSearchParams(query).get('loc') || '';
+      if (linkLoc && linkLoc !== (loc || defaultLoc)) continue;
+      if (rest && '#' + rest !== hash) continue;
+      const score = (linkLoc ? 2 : 0) + (rest ? 1 : 0) + (linkLoc === loc ? 1 : 0);
+      if (score > bestScore) { best = leaf.href; bestScore = score; }
+    }
   }
   return best;
 }
@@ -256,8 +279,11 @@ export const plain = (text: string) => text.normalize('NFD').replace(/[\u0300-\u
 function findNavLinks(groups: NavGroup[], shown: (href: string) => boolean, query: string) {
   const words = query.split(' ');
   const matches = groups.flatMap(group => group.subs.flatMap(sub => {
-    const trail = sub.items ? `${group.label} › ${sub.label}` : group.label;
-    return (sub.items ?? [sub]).flatMap(({ href, label }) => {
+    const base = sub.items && sub.label ? `${group.label} › ${sub.label}` : group.label;
+    // A page's hidden tabs are found too, shown under the page they open on.
+    const entries = leavesOf(sub).flatMap(leaf => [{ href: leaf.href, label: leaf.label, trail: base },
+      ...(leaf.tabs ?? []).map(tab => ({ ...tab, trail: `${base} › ${leaf.label}` }))]);
+    return entries.flatMap(({ href, label, trail }) => {
       if (!href || !shown(href)) return [];
       const name = plain(label);
       const text = plain(`${label} ${trail} ${sectionTitle(sectionOf(href)) ?? ''}`).replace(/[^a-z0-9]+/g, ' ');
@@ -392,9 +418,9 @@ export function AdminShell({ section, children }: { section: string; children: R
     }
     setOpen(current => (current === group ? undefined : group));
   };
-  const link = (label: string, href: string, className: string) => (
+  const link = (label: string, href: string, className: string, extra?: ReactNode) => (
     <A key={label} href={href} className={href === active ? `${className} active` : className} aria-current={href === active ? 'page' : undefined}>
-      <Icon name="corner-down-right" className="admin-nav-branch" />{label}
+      <Icon name="corner-down-right" className="admin-nav-branch" />{label}{extra}
     </A>
   );
   const soon = (label: string, className: string) => (
@@ -481,8 +507,8 @@ export function AdminShell({ section, children }: { section: string; children: R
                   <div className="admin-nav-body" id={`admin-nav-${group.key}`}>
                     {group.subs.filter(sub => shown(sub.href) && (!sub.items || sub.items.some(leaf => shown(leaf.href)))).map(sub => (
                       <div className="admin-nav-sub" key={sub.key ?? sub.label}>
-                        {sub.href ? link(sub.label, sub.href, 'admin-nav-subhead') : sub.items ? <span className="admin-nav-subhead">{sub.label}{sub.key === 'don-hang' && orderBadge}</span> : soon(sub.label, 'admin-nav-subhead')}
-                        {sub.items?.filter(leaf => shown(leaf.href)).map(leaf => (leaf.href ? link(leaf.label, leaf.href, 'admin-nav-leaf') : soon(leaf.label, 'admin-nav-leaf')))}
+                        {sub.href ? link(sub.label, sub.href, 'admin-nav-subhead') : sub.items ? sub.label && <span className="admin-nav-subhead">{sub.label}</span> : soon(sub.label, 'admin-nav-subhead')}
+                        {sub.items?.filter(leaf => shown(leaf.href)).map(leaf => (leaf.href ? link(leaf.label, leaf.href, 'admin-nav-leaf', leaf.key === 'don-hang' && orderBadge) : soon(leaf.label, 'admin-nav-leaf')))}
                       </div>
                     ))}
                   </div>

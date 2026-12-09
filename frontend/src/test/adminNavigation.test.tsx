@@ -23,17 +23,21 @@ it('finds pages in closed groups by unaccented words and restores the selected g
   expect(await nav.findByTitle('3 đơn hàng đang xử lý')).toBeInTheDocument();
 
   fireEvent.change(search, { target: { value: 'bao hanh' } });
-  const warranty = nav.getByRole('link', { name: /Quản lý bảo hành.*Bán hàng/ });
+  const warranty = nav.getByRole('link', { name: /Bảo hành.*Bán hàng/ });
   expect(warranty).toHaveAttribute('href', '/quan-tri/bao-hanh');
   fireEvent.click(warranty);
   expect(search).toHaveValue('');
   expect(nav.getByRole('button', { name: 'Bán hàng' })).toHaveAttribute('aria-expanded', 'true');
-  expect(nav.getByRole('link', { name: 'Quản lý bảo hành' })).toHaveAttribute('aria-current', 'page');
+  expect(nav.getByRole('link', { name: 'Bảo hành' })).toHaveAttribute('aria-current', 'page');
 
   fireEvent.change(search, { target: { value: 'thong bao' } });
-  expect(nav.getAllByRole('link')).toHaveLength(2);
-  expect(nav.getByRole('link', { name: 'Thông báo Marketing › Chiến dịch' })).toHaveAttribute('href', '/quan-tri/thong-bao');
-  expect(nav.getByRole('link', { name: 'Thông báo Hệ thống › Cài đặt' })).toHaveAttribute('href', '/quan-tri/cai-dat#thong-bao');
+  expect(nav.getAllByRole('link')).toHaveLength(3);
+  expect(nav.getByRole('link', { name: 'Dải thông báo trang chủ Nội dung website › Giao diện website' })).toHaveAttribute('href', '/quan-tri/noi-dung#dai-thong-bao');
+  expect(nav.getByRole('link', { name: 'Thông báo cho khách Marketing' })).toHaveAttribute('href', '/quan-tri/thong-bao');
+  // A settings tab that is no longer in the sidebar is still found, under the page it opens on.
+  expect(nav.getByRole('link', { name: 'Thông báo hệ thống Hệ thống › Cài đặt' })).toHaveAttribute('href', '/quan-tri/cai-dat#thong-bao');
+  fireEvent.change(search, { target: { value: 'van chuyen' } });
+  expect(nav.getByRole('link', { name: 'Vận chuyển Hệ thống › Cài đặt' })).toHaveAttribute('href', '/quan-tri/cai-dat#giao-hang');
   fireEvent.change(search, { target: { value: 'xyzzy' } });
   expect(nav.getByRole('status')).toHaveTextContent('Không tìm thấy mục phù hợp');
   fireEvent.keyDown(search, { key: 'Escape' });
@@ -61,7 +65,7 @@ it('remembers the icon-only sidebar on desktop and opens the selected group from
   const salesGroup = restoredNav.getByRole('button', { name: 'Bán hàng' });
   fireEvent.click(salesGroup);
   expect(salesGroup).toHaveAttribute('aria-expanded', 'true');
-  expect(restoredNav.getByRole('link', { name: 'Quản lý bảo hành' })).toBeInTheDocument();
+  expect(restoredNav.getByRole('link', { name: 'Bảo hành' })).toBeInTheDocument();
   expect(restoredNav.getByRole('searchbox')).toHaveValue('');
   await restoredNav.findByTitle('3 đơn hàng đang xử lý');
   fireEvent.click(screen.getByRole('button', { name: 'Thu gọn thanh bên' }));
@@ -75,4 +79,15 @@ it('remembers the icon-only sidebar on desktop and opens the selected group from
   expect(mobileToggle).toHaveAttribute('aria-expanded', 'true');
   expect(screen.getByRole('searchbox')).toBeInTheDocument();
   await screen.findByTitle('3 đơn hàng đang xử lý');
+});
+
+it('lists one link per page in ten groups and lights up a page link from its hidden filter', async () => {
+  render(<MemoryRouter initialEntries={['/quan-tri/don-hang?loc=da-giao']}><AdminShell section="don-hang"><div /></AdminShell></MemoryRouter>);
+  const nav = within(screen.getByRole('navigation', { name: 'Quản trị' }));
+  expect(nav.getAllByRole('button', { name: /./ }).map(b => b.textContent)).toEqual(['Tổng quan', 'Bán hàng', 'Sản phẩm', 'Kho hàng', 'Khách hàng', 'Marketing', 'Thống kê', 'Trí tuệ nhân tạo', 'Nội dung website', 'Hệ thống']);
+  expect(nav.getByRole('link', { name: /^Đơn hàng/ })).toHaveAttribute('aria-current', 'page');
+  expect(nav.queryByRole('link', { name: 'Đã giao' })).not.toBeInTheDocument();
+  fireEvent.click(nav.getByRole('button', { name: 'Kho hàng' }));
+  expect(nav.getAllByRole('link').map(l => l.textContent)).toEqual(['Tổng quan kho', 'Nhập kho', 'Xuất kho', 'Kiểm kê', 'Lịch sử biến động', 'Nhà cung cấp']);
+  await nav.findByRole('button', { name: 'Kho hàng' });
 });

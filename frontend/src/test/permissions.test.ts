@@ -14,8 +14,7 @@ describe('administrator access', () => {
     for (const group of NAV_SECTIONS) {
       for (const section of group.sections) {
         expect(SECTION_PERMISSIONS[section], `/quan-tri/${section}`).toBeDefined();
-        // Theme is under Cài đặt, which needs Hệ thống.
-        if (!(group.key === 'noi-dung' && section === 'cai-dat')) expect(SECTION_PERMISSIONS[section], `/quan-tri/${section}`).toContain(group.key);
+        expect(SECTION_PERMISSIONS[section], `/quan-tri/${section}`).toContain(group.key);
       }
     }
   });

@@ -16,7 +16,7 @@ export function DatasetSection() {
   if (!d) return <SectionLoading />;
   return (
     <>
-      <AdminHead title="Dữ liệu" />
+      <AdminHead title="Chất lượng dữ liệu" />
       <div className="admin-metrics">
         {([['Sản phẩm', d.products], ['Ảnh hợp lệ', d.valid_images], ['Tài khoản mô phỏng', d.simulated_users], ['Tương tác mô phỏng', d.simulated_interactions]] as [string, number][]).map(([label, value]) => (
           <article className="metric-card" key={label}><span className="small-label">{label}</span><strong>{num(value)}</strong></article>
