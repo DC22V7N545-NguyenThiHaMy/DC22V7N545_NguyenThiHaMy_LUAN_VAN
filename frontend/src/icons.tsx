@@ -32,6 +32,9 @@ const BRAND_PATHS: Record<string, string> = {
   instagram: '<rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.3" cy="6.7" r=".6"/>',
   tiktok: '<path d="M14 3v11.5a3.5 3.5 0 1 1-3.5-3.5"/><path d="M14 3c.4 2.6 2.1 4.3 5 4.6"/>',
   youtube: '<rect x="2.5" y="5.5" width="19" height="13" rx="4"/><path d="m10 9.2 5 2.8-5 2.8V9.2Z"/>',
+  // The assistant's "send a photo" button (owner, 10/12/2026, after a screenshot): a filled picture with mountains, the
+  // Material "image" glyph (Apache 2.0). Filled by an inline style, since the CSS draws every icon as an unfilled outline.
+  photo: '<path style="fill:currentColor;stroke:none" d="M21 19V5c0-1.1-.9-2-2-2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2ZM8.5 13.5l2.5 3.01L14.5 12l4.5 6H5l3.5-4.5Z"/>',
 };
 
 export function Icon({ name, className = '' }: { name: string; className?: string }) {

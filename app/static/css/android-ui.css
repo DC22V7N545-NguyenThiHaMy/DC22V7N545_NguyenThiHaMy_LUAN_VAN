@@ -116,3 +116,11 @@ html.hyma-android { --android-bottom: env(safe-area-inset-bottom, 0px); --androi
 @media (min-width: 720px) {
   .android-tabs { grid-template-columns: repeat(5, minmax(0, 120px)); justify-content: center; }
 }
+
+/* The bottom tab bar on black (owner, 10/12/2026, Android screenshot: "đổi thành màu đen"), like the header: ink ground in
+   both themes, white labels and icons (the others at 72% white, 11:1 on ink), the current tab in full white with a light
+   tint behind its icon, and the bag count turned over to white with ink figures. */
+.has-android-tabs .android-tabs { border-top-color: var(--hy-ink, #141414); background: var(--hy-ink, #141414); color: rgb(255 255 255 / .72); }
+.has-android-tabs .android-tabs :is([aria-current="page"], [aria-expanded="true"]) { color: var(--hy-on-dark, #ffffff); }
+.has-android-tabs .android-tabs :is([aria-current="page"], [aria-expanded="true"]) .android-tab-icon { background: rgb(255 255 255 / .16); }
+.has-android-tabs .android-tabs .android-tab-count { color: var(--hy-ink, #141414); background: var(--hy-on-dark, #ffffff); }

@@ -409,7 +409,7 @@ function AssistantPanel({ owner }: { owner: number | null }) {
         <form className="assistant-form" onSubmit={submit}>
           <label className="visually-hidden" htmlFor="assistant-input">Câu hỏi cho trợ lý</label>
           <button type="button" className="assistant-photo-btn" onClick={pickPhoto} disabled={busy}
-            aria-label="Gửi ảnh để tìm mẫu giống" title="Gửi ảnh để tìm mẫu giống"><Icon name="camera" /></button>
+            aria-label="Gửi ảnh để tìm mẫu giống" title="Gửi ảnh để tìm mẫu giống"><Icon name="photo" /></button>
           {/* No `capture`: a phone then offers both the camera and the photo library. */}
           <input ref={photoInput} type="file" accept={PHOTO_TYPES.join(',')} hidden data-assistant-photo
             onChange={event => { void sendPhoto(event.target.files?.[0]); event.target.value = ''; }} />
