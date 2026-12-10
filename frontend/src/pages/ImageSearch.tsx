@@ -7,9 +7,9 @@ import { useApp } from '../context';
 import { GENDERS, STYLES, colorHex, genderLabel, money } from '../format';
 import { usePageReady } from '../hooks/usePageReady';
 import { Icon } from '../icons';
-import type { Product } from '../types';
+import { invalidPhoto as invalid, type PhotoSearchResult } from '../photo';
 
-interface SearchResult { items: Product[]; method: string; model?: string; notes?: string[] }
+type SearchResult = PhotoSearchResult;
 /** Optional filters sent with the photo; the server narrows the candidates before the CLIP comparison. */
 type Filters = { gender: string; category: string; color: string; style: string; max_price: string };
 const NO_FILTERS: Filters = { gender: '', category: '', color: '', style: '', max_price: '' };
@@ -24,15 +24,6 @@ const SAMPLES: [string, string][] = [
   ['journal-colour', 'Blazer trắng'], ['journal-mood-feminine', 'Đầm xòe hồng phấn'], ['auth-winter', 'Áo khoác viền lông'], ['editorial-contact', 'Set len kẻ sóng'],
 ];
 
-const TYPES = ['image/jpeg', 'image/png', 'image/webp'];
-const MAX_MB = 5;
-
-/** Why a file cannot be searched, in words, or '' when it can. The server checks again (type, size, 25 megapixel). */
-function invalid(file: File) {
-  if (!TYPES.includes(file.type)) return `“${file.name}” không phải ảnh JPG, PNG hoặc WebP.`;
-  if (file.size > MAX_MB * 1024 * 1024) return `Ảnh nặng ${(file.size / 1024 / 1024).toFixed(1).replace('.', ',')} MB; tối đa ${MAX_MB} MB.`;
-  return '';
-}
 
 /**
  * Where the search is (redesign 08/11/2026): pick a photo, check it, CLIP encodes and matches it, similar designs. One

@@ -80,14 +80,16 @@ export function Skeletons({ n = 6 }: { n?: number }) {
 }
 
 /** A page whose data failed: what happened, a retry (unless the thing does not exist), and a way to keep shopping. */
-export function ErrorState({ error, onRetry }: { error: Error & { status?: number }; onRetry?: () => void }) {
+export function ErrorState({ error, onRetry, missingTitle = 'Thiết kế này chưa có trong tủ đồ' }: { error: Error & { status?: number }; onRetry?: () => void;
+  /** The heading when the thing asked for does not exist (404): a design by default, a page, article or collection elsewhere. */
+  missingTitle?: string }) {
   const missing = error.status === 404;
   const retry = onRetry && !missing;
   return (
     <section className="container page-space">
       <div className="empty-state" role="alert">
         <Icon name="search" />
-        <h2>{missing ? 'Thiết kế này chưa có trong tủ đồ' : 'Chưa tải được nội dung'}</h2>
+        <h2>{missing ? missingTitle : 'Chưa tải được nội dung'}</h2>
         <p>{error.message}</p>
         <div className="empty-actions">
           {retry && <button type="button" className="button primary" onClick={onRetry}><Icon name="return" /> Thử lại</button>}

@@ -4,7 +4,7 @@ import { api, errorMessage } from '../api';
 import { useApp } from '../context';
 import { calmRoute, catalogCategoryColumns, money, priceNow, seasonLabel, SEASONS, STYLES } from '../format';
 import { Icon } from '../icons';
-import type { CollectionCard, ProductPage } from '../types';
+import type { CollectionCard, Named, ProductPage } from '../types';
 import { useAsync } from '../hooks/useAsync';
 import { A } from './common';
 import { Assistant } from './Assistant';
@@ -118,6 +118,31 @@ function activeNav(pathname: string, params: URLSearchParams) {
   return 'products';
 }
 
+// The catalogue filters that change which designs a page lists; sorting, paging and the price range do not.
+const CATALOG_KEYS = ['category', 'group', 'gender', 'sale', 'season', 'style', 'browse', 'collection', 'q'];
+/**
+ * The menu address that stands for the page now (10/12/2026, owner: every menu link marks its own page). A link fits when
+ * its path is the page's, each of its parameters has the page's value, and the page has no catalogue filter the link
+ * lacks; of the links that fit, the one naming the most parameters wins ("Sản phẩm mới" over "Tất cả sản phẩm" on
+ * ?sort=newest, "Áo sơ mi & Blouse" still on ?category=3&sort=price_asc). Null when no link fits.
+ */
+export function currentMenuHref(hrefs: string[], pathname: string, search: string): string | null {
+  const trim = (path: string) => path.replace(/\/+$/, '') || '/';
+  const path = trim(pathname);
+  const here = new URLSearchParams(search);
+  let best: string | null = null;
+  let bestScore = -1;
+  for (const href of hrefs) {
+    const url = new URL(href, 'http://hyma.local');
+    if (trim(url.pathname) !== path) continue;
+    const want = [...url.searchParams];
+    if (want.some(([key, value]) => here.get(key) !== value)) continue;
+    if (CATALOG_KEYS.some(key => here.has(key) && !url.searchParams.has(key))) continue;
+    if (want.length > bestScore) { best = href; bestScore = want.length; }
+  }
+  return best;
+}
+
 function Header({ scrolled, admin, android, showTabs, mobileMenu, setMobileMenu }: {
   scrolled: boolean;
   admin: boolean;
@@ -187,7 +212,8 @@ function Header({ scrolled, admin, android, showTabs, mobileMenu, setMobileMenu 
   const version = useRef(0);
   const { theme, toggle } = useTheme();
   // The paths it compares are plain ASCII, so the raw pathname will do (decoding a malformed one would throw).
-  const nav = activeNav(location.pathname, new URLSearchParams(location.search));
+  const params = new URLSearchParams(location.search);
+  const nav = activeNav(location.pathname, params);
   const { menu } = useSiteContent();
   // The menu's links are edited in the admin (up to seven, 24 letters each), so they may not fit beside the icons. Then
   // the header uses the menu button (☰), as narrow screens do, until the window is wider than where it stopped fitting.
@@ -334,41 +360,59 @@ function Header({ scrolled, admin, android, showTabs, mobileMenu, setMobileMenu 
       aria-expanded={mobileMenu !== null} aria-controls={android ? 'android-shop-menu' : 'mobile-nav'} aria-haspopup={android ? 'dialog' : undefined}
       onClick={() => setMobileMenu(mobileMenu ? null : 'header')}><Icon name="menu" /></button>
   );
+  // Every address the menus offer, so the one for this page can be marked wherever it appears.
+  const menuHrefs = [
+    '/san-pham', '/san-pham?sort=newest', '/san-pham?sale=true', '/phoi-do', '/cam-hung', '/danh-rieng-cho-ban', '/bo-suu-tap',
+    `/san-pham?gender=${encodeURIComponent('Nữ')}`, FEATURED_CATALOG, SEASON_CATALOG, STYLE_CATALOG,
+    ...DISCOVER.map(([href]) => href), ...COLLECTION_PICKS.map(([href]) => href),
+    ...megaColumns.flatMap(col => [col.href, ...col.items.map(c => `/san-pham?category=${c.id}`)]),
+    ...collectionLinks.map(c => `/bo-suu-tap/${c.slug}`), ...SEASONS.map(seasonHref),
+    ...STYLES.map(style => `/san-pham?style=${encodeURIComponent(style)}`),
+    ...GENDERS.map(([g]) => `/san-pham?gender=${encodeURIComponent(g)}`), ...menu.links.map(l => l.href),
+  ];
+  const hereHref = currentMenuHref(menuHrefs, location.pathname, location.search);
+  const cur = (href: string) => (href === hereHref ? 'page' as const : undefined);
+  /** A menu link, marked aria-current="page" when it is the page being shown. A plain call, not a component, so the links
+   *  are not remounted each time the header draws. */
+  const m = (href: string, children: ReactNode, className?: string) => (
+    <A key={href} href={href} className={className} aria-current={cur(href)}>{children}</A>
+  );
+  const categoryLink = ({ id, name }: Named) => m(`/san-pham?category=${id}`, name);
   const mobileCategoryGroups = megaColumns.map(col => (
     <div className="mobile-nav-group" key={col.title}>
-      <A href={col.href} className="mega-label mobile-category-heading">{col.title} <Icon name="arrow" /></A>
-      {col.items.map(c => <A key={c.id} href={`/san-pham?category=${c.id}`}>{c.name}</A>)}
+      {m(col.href, <>{col.title} <Icon name="arrow" /></>, 'mega-label mobile-category-heading')}
+      {col.items.map(categoryLink)}
     </div>
   ));
   const mobileNavigation = (
     <nav className="mobile-nav" id="mobile-nav" ref={mobileNav} hidden={!mobileMenu} aria-label="Menu di động">
       <div className="mobile-nav-group">
         <span className="mega-label">Mua sắm</span>
-        <A href="/san-pham">Tất cả sản phẩm</A><A href="/san-pham?sort=newest">Bộ sưu tập mới</A><A href="/san-pham?sale=true">Đang ưu đãi</A><A href="/phoi-do">Phối đồ · Mua trọn bộ</A><A href="/cam-hung">Cảm hứng</A>
+        {m('/san-pham', 'Tất cả sản phẩm')}{m('/san-pham?sort=newest', 'Bộ sưu tập mới')}{m('/san-pham?sale=true', 'Đang ưu đãi')}{m('/phoi-do', 'Phối đồ · Mua trọn bộ')}{m('/cam-hung', 'Cảm hứng')}
       </div>
       {mobileMenu === 'tab' && mobileCategoryGroups}
       <div className="mobile-nav-group">
         <span className="mega-label">Bộ sưu tập</span>
-        {collectionLinks.length > 0 && <A href="/bo-suu-tap">Tất cả bộ sưu tập</A>}
-        {collectionLinks.map(c => <A key={c.slug} href={`/bo-suu-tap/${c.slug}`}>{c.name}</A>)}
-        <A href={FEATURED_CATALOG}>Nổi bật</A>
-        {COLLECTION_PICKS.slice(1, 3).map(([href, label]) => <A key={href} href={href}>{label}</A>)}
-        <A href={SEASON_CATALOG} className="mega-label mobile-category-heading">Theo mùa <Icon name="arrow" /></A>
-        {SEASONS.map(s => <A key={s} href={seasonHref(s)}>{s === 'Quanh năm' ? 'Mặc quanh năm' : `Bộ sưu tập ${seasonLabel(s).toLowerCase()}`}</A>)}
-        <A href={STYLE_CATALOG} className="mega-label mobile-category-heading">Theo phong cách <Icon name="arrow" /></A>
+        {collectionLinks.length > 0 && m('/bo-suu-tap', 'Tất cả bộ sưu tập')}
+        {collectionLinks.map(c => m(`/bo-suu-tap/${c.slug}`, c.name))}
+        {m(FEATURED_CATALOG, 'Nổi bật')}
+        {COLLECTION_PICKS.slice(1, 3).map(([href, label]) => m(href, label))}
+        {m(SEASON_CATALOG, <>Theo mùa <Icon name="arrow" /></>, 'mega-label mobile-category-heading')}
+        {SEASONS.map(s => m(seasonHref(s), s === 'Quanh năm' ? 'Mặc quanh năm' : `Bộ sưu tập ${seasonLabel(s).toLowerCase()}`))}
+        {m(STYLE_CATALOG, <>Theo phong cách <Icon name="arrow" /></>, 'mega-label mobile-category-heading')}
       </div>
       {mobileMenu !== 'tab' && mobileCategoryGroups}
       <div className="mobile-nav-group">
         <span className="mega-label">Loại sản phẩm</span>
-        {GENDERS.map(([g, label]) => <A key={g} href={`/san-pham?gender=${encodeURIComponent(g)}`}>{label}</A>)}
+        {GENDERS.map(([g, label]) => m(`/san-pham?gender=${encodeURIComponent(g)}`, label))}
       </div>
       <div className="mobile-nav-group">
         <span className="mega-label">HỲ.MA AI</span>
-        <A href="/danh-rieng-cho-ban">Gợi ý AI dành cho bạn</A><A href="/tim-bang-anh">Tìm bằng hình ảnh</A><A href="/so-sanh">So sánh thiết kế</A>
+        {m('/danh-rieng-cho-ban', 'Gợi ý AI dành cho bạn')}{m('/tim-bang-anh', 'Tìm bằng hình ảnh')}{m('/so-sanh', 'So sánh thiết kế')}
       </div>
       <div className="mobile-nav-group">
         <span className="mega-label">HỲ.MA</span>
-        {menu.links.filter(l => !MOBILE_FIXED.has(l.href)).map(({ label, href }, i) => <A key={`${i}-${href}`} href={href}>{label}</A>)}
+        {menu.links.filter(l => !MOBILE_FIXED.has(l.href)).map(({ label, href }, i) => <A key={`${i}-${href}`} href={href} aria-current={cur(href)}>{label}</A>)}
       </div>
       <button className="theme-toggle-row" onClick={toggle}><Icon name={theme === 'dark' ? 'sun' : 'moon'} /> {theme === 'dark' ? 'Giao diện sáng' : 'Giao diện tối'}</button>
     </nav>
@@ -378,7 +422,6 @@ function Header({ scrolled, admin, android, showTabs, mobileMenu, setMobileMenu 
       <div className="header-inner" ref={headerInner}>
         {android ? <div className="android-header-start">{mobileMenuButton}{wordmark}</div>
           : admin && isAdmin ? <div className="admin-brand">{wordmark}<small>{roleLabel}</small></div> : wordmark}
-        {admin && isAdmin && <div id="admin-breadcrumb-slot" className="admin-breadcrumb-slot" />}
         <nav className="desktop-nav" hidden={android || undefined} aria-label="Menu chính">
           {link('home', '/', 'Trang chủ')}
           <div className="nav-mega" onPointerEnter={hoverMenu('products', true)} onPointerLeave={hoverMenu('products', false)}>
@@ -386,13 +429,13 @@ function Header({ scrolled, admin, android, showTabs, mobileMenu, setMobileMenu 
             <div className="mega-panel mega-board" id="mega-products" hidden={openMenu !== 'products'}>
               <div className="mega-board-columns" style={{ '--mb-cols': megaColumns.length + 1 } as CSSProperties}>
                 <div className="mega-column">
-                  <A href={`/san-pham?gender=${encodeURIComponent('Nữ')}`} className="mega-head">Tất cả đồ nữ <Icon name="arrow" /></A>
-                  {DISCOVER.map(([href, label, tag]) => <A key={href} href={href}>{label}{tag && <small className="mega-tag">{tag}</small>}</A>)}
+                  {m(`/san-pham?gender=${encodeURIComponent('Nữ')}`, <>Tất cả đồ nữ <Icon name="arrow" /></>, 'mega-head')}
+                  {DISCOVER.map(([href, label, tag]) => m(href, <>{label}{tag && <small className="mega-tag">{tag}</small>}</>))}
                 </div>
                 {megaColumns.map(col => (
                   <div className="mega-column" key={col.title}>
-                    <A href={col.href} className="mega-head">{col.title} <Icon name="arrow" /></A>
-                    {col.items.map(c => <A key={c.id} href={`/san-pham?category=${c.id}`}>{c.name}</A>)}
+                    {m(col.href, <>{col.title} <Icon name="arrow" /></>, 'mega-head')}
+                    {col.items.map(categoryLink)}
                   </div>
                 ))}
               </div>
@@ -400,7 +443,7 @@ function Header({ scrolled, admin, android, showTabs, mobileMenu, setMobileMenu 
               <div className="mega-band">
                 <span className="mega-band-label">Theo phong cách</span>
                 <div className="mega-band-links">
-                  {STYLES.map(style => <A key={style} href={`/san-pham?style=${encodeURIComponent(style)}`}>{style}</A>)}
+                  {STYLES.map(style => m(`/san-pham?style=${encodeURIComponent(style)}`, style))}
                 </div>
               </div>
             </div>
@@ -411,21 +454,21 @@ function Header({ scrolled, admin, android, showTabs, mobileMenu, setMobileMenu 
               <div className="mega-board-columns" style={{ '--mb-cols': collectionLinks.length ? 4 : 3 } as CSSProperties}>
                 {collectionLinks.length > 0 && (
                   <div className="mega-column" data-mega-collections>
-                    <A href="/bo-suu-tap" className="mega-head">Bộ sưu tập <Icon name="arrow" /></A>
-                    {collectionLinks.map(c => <A key={c.slug} href={`/bo-suu-tap/${c.slug}`}>{c.name}</A>)}
+                    {m('/bo-suu-tap', <>Bộ sưu tập <Icon name="arrow" /></>, 'mega-head')}
+                    {collectionLinks.map(c => m(`/bo-suu-tap/${c.slug}`, c.name))}
                   </div>
                 )}
                 <div className="mega-column">
-                  <A href={FEATURED_CATALOG} className="mega-head">Nổi bật <Icon name="arrow" /></A>
-                  {COLLECTION_PICKS.map(([href, label]) => <A key={href} href={href}>{label}</A>)}
+                  {m(FEATURED_CATALOG, <>Nổi bật <Icon name="arrow" /></>, 'mega-head')}
+                  {COLLECTION_PICKS.map(([href, label]) => m(href, label))}
                 </div>
                 <div className="mega-column">
-                  <A href={SEASON_CATALOG} className="mega-head">Theo mùa <Icon name="arrow" /></A>
-                  {SEASONS.map(s => <A key={s} href={seasonHref(s)}>{seasonLabel(s)}{s === season && <small className="mega-tag">Mùa này</small>}</A>)}
+                  {m(SEASON_CATALOG, <>Theo mùa <Icon name="arrow" /></>, 'mega-head')}
+                  {SEASONS.map(s => m(seasonHref(s), <>{seasonLabel(s)}{s === season && <small className="mega-tag">Mùa này</small>}</>))}
                 </div>
                 <div className="mega-column">
-                  <A href={STYLE_CATALOG} className="mega-head">Theo phong cách <Icon name="arrow" /></A>
-                  {STYLES.map(style => <A key={style} href={`/san-pham?style=${encodeURIComponent(style)}`}>{style}</A>)}
+                  {m(STYLE_CATALOG, <>Theo phong cách <Icon name="arrow" /></>, 'mega-head')}
+                  {STYLES.map(style => m(`/san-pham?style=${encodeURIComponent(style)}`, style))}
                 </div>
               </div>
               <MegaCards cards={collectionCards(season)} />
@@ -625,7 +668,8 @@ export function Layout({ children }: { children: ReactNode }) {
   const { ready, bootError, user } = useApp();
   const { pathname, search } = useLocation();
   useParallax();
-  // The assistant and back-to-top buttons step into the right edge while they sit on a button of the page (02/12/2026).
+  // The back-to-top button steps into the right edge while it sits on a button of the page (02/12/2026; the assistant's
+  // launcher stays put since 10/12/2026 and can be hidden instead).
   useFloatingTuck();
   useWelcomeGift();
   const [scrollY, setScrollY] = useState(0);

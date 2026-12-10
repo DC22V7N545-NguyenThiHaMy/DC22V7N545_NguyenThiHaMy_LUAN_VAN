@@ -45,7 +45,7 @@ function CollectionView({ slug }: { slug: string }) {
   const { data, error, reload } = useAsync(() => api<CollectionDetail>(`/collections/${encodeURIComponent(slug)}`), [slug]);
   const openQuick = useQuickView();
   usePageReady(!!data, `/bo-suu-tap/${slug}`, data?.name);
-  if (error) return <ErrorState error={error} onRetry={reload} />;
+  if (error) return <ErrorState error={error} onRetry={reload} missingTitle="Không tìm thấy bộ sưu tập này" />;
   if (!data) return <PageLoading label="Đang tải bộ sưu tập…" />;
   return (
     <section className="container page-space collection-page">

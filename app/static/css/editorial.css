@@ -253,19 +253,18 @@
 :root .header-account-panel a:is(:hover, :focus-visible) .header-account-go { opacity: 1; transform: none; }
 @media (prefers-reduced-motion: reduce) { :root .header-account-panel .header-account-go { transition: none; transform: none; } }
 :root .header-account-panel .header-admin-link {
-  --hy-hover-bg: color-mix(in srgb, var(--hy-ink) 83%, var(--hy-on-dark));
-  --hy-hover-ink: var(--hy-on-dark);
-  position: relative; margin-block-start: 8px; min-height: 60px; padding: 12px 14px; border-radius: 10px;
-  background: color-mix(in srgb, var(--hy-ink) 95%, var(--hy-on-dark)); color: var(--hy-on-dark);
-  box-shadow: 0 3px 10px rgb(0 0 0 / .12);
+  --hy-hover-bg: color-mix(in srgb, var(--hyma-text) 10%, var(--hy-paper));
+  --hy-hover-ink: var(--hyma-text);
+  position: relative; margin-block-start: 8px; min-height: 60px; padding: 12px 14px;
+  border: 1px solid var(--hy-divider); border-radius: 10px; background: var(--hy-paper); color: var(--hyma-text);
 }
 :root .header-admin-copy { display: grid; min-width: 0; gap: 2px; line-height: 1.25; }
 :root .header-admin-copy small { font-size: 12px; }
 :root .header-admin-copy strong { font-size: 14px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
 :root .header-account-panel .header-admin-arrow { width: 16px; height: 16px; opacity: .8; }
 :root .header-admin-badge {
-  position: absolute; inset-block-start: -8px; inset-inline-end: 10px; padding: 1px 6px; border: 1px solid var(--hy-ink);
-  background: var(--hy-on-dark); color: var(--hy-ink); font-size: 11px; font-weight: 700; letter-spacing: .05em; line-height: 1.2;
+  position: absolute; inset-block-start: -8px; inset-inline-end: 10px; padding: 1px 6px; border: 1px solid var(--hy-divider);
+  background: var(--hyma-bg); color: var(--hyma-text); font-size: 11px; font-weight: 700; letter-spacing: .05em; line-height: 1.2;
 }
 /* Signing out turns red on hover: the one brand red, white text 4.6:1. */
 :root .header-account-panel .header-account-logout:not([aria-disabled="true"]):is(:hover, :focus-visible) { background: var(--hy-red); color: #ffffff; }
@@ -586,6 +585,14 @@ body.studio .glow-ring-pedestal linearGradient[id$="-fill"] stop:nth-child(3) { 
   font-size: 14.5px; font-weight: 400; line-height: 1.3; padding: 6px 0; color: var(--mb-soft); text-decoration: none; border-radius: 0; }
 :root:root:root:root body.studio .desktop-nav .mega-board .mega-column > a:not(.mega-head):hover {
   color: var(--mb-ink); background: transparent; box-shadow: none; text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1px; }
+/* The page being shown, in every menu (10/12/2026): a plain link in bold with a 2px underline, a column head with a 2px
+   rule, a style pill filled ink. Set by currentMenuHref in Layout.tsx. */
+:root:root:root:root body.studio :is(#mega-products .mega-column, #mega-collection .mega-column, .mobile-nav .mobile-nav-group) > a[aria-current="page"]:not(.mega-head, .mega-label) {
+  color: var(--hyma-text); font-weight: 700; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px;
+}
+:root:root:root:root body.studio .desktop-nav .mega-board a.mega-head[aria-current="page"] { padding-bottom: 7px; border-bottom-width: 2px; }
+:root:root:root:root body.studio .mobile-nav a.mobile-category-heading[aria-current="page"] { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; }
+:root:root:root:root body.studio .desktop-nav .mega-band-links a[aria-current="page"] { background: var(--mb-ink); color: var(--mb-paper); border-color: var(--mb-ink); font-weight: 700; }
 .mega-board .mega-tag { border-color: var(--mb-ink); color: var(--mb-ink); font-size: 11px; font-weight: 600; letter-spacing: .04em; }
 /* Picture cards */
 .mega-board-cards { grid-area: cards; display: grid; grid-template-columns: repeat(2, 220px); gap: 14px; padding: 30px 32px 28px 0; }
@@ -973,7 +980,7 @@ body.studio .glow-ring-pedestal linearGradient[id$="-fill"] stop:nth-child(3) { 
 :root:root:root:root body.studio .catalog-intro h1.catalog-serif-title.is-long { font-size: clamp(30px, 3.8vw, 64px); line-height: 1.12; }
 /* "Shop *by* Category" (owner, 26/11/2026): the mono words stay upright; the one linking word is a high-contrast italic
    serif (Playfair Display italic, which has the Vietnamese letters; Instrument Serif's italic does not), a touch larger. */
-:root:root:root:root body.studio :is(.catalog-intro h1.catalog-serif-title, .clothes-line-title, .editorial-section-title, .home-section-title) em {
+:root:root:root:root body.studio :is(.catalog-intro h1.catalog-serif-title, .clothes-line-title, .editorial-section-title) em {
   font-family: 'Playfair Display', 'Times New Roman', serif; font-style: italic; font-weight: 400; font-size: 1.08em; letter-spacing: -0.01em; line-height: 0; }
 /* One title size on every catalogue page and on the clothesline (owner, 26/11/2026: "cỡ chữ của các trang cũng phải giống
    nhau"); long titles wrap instead of shrinking. */
@@ -1009,7 +1016,7 @@ body.studio .glow-ring-pedestal linearGradient[id$="-fill"] stop:nth-child(3) { 
   --mono: 'JetBrains Mono', ui-monospace, monospace;
 }
 html body, html body :where(*:not(.wordmark, .wordmark *, .preloader-logo, .preloader-logo *, .veil-mark, .veil-mark *,
-    .page-mono-title em, .catalog-serif-title em, .clothes-line-title em, .editorial-section-title em, .home-section-title em, .brand-marquee i, .muse-sheet-ink,
+    .page-mono-title em, .catalog-serif-title em, .clothes-line-title em, .editorial-section-title em, .brand-marquee i, .muse-sheet-ink,
     .look-stage-head p)) {
   font-family: 'Be Vietnam Pro', system-ui, sans-serif !important;
 }
@@ -1655,7 +1662,9 @@ html body :is(.detail-sku, .gift-code, .campaign-hero-count, .drop-side, .drop-b
 :root:root:root:root:root:root body.studio :is(.catalog-serif-title, .clothes-line-title, .page-mono-title, .shop-cat-title, .editorial-section-title) em {
   font-family: 'Playfair Display', 'Times New Roman', serif; font-style: italic; font-weight: 400; letter-spacing: 0; }
 :root:root:root:root:root:root body.studio :is(.catalog-serif-title, .clothes-line-title, .page-mono-title, .shop-cat-title, .editorial-section-title) em { font-size: 1.12em; }
-:root:root:root:root:root:root body.studio .home-section-title em { margin-inline: 0; }
+:root:root:root:root:root:root:root body.studio h2.shop-cat-title.home-section-title {
+  font-family: var(--display); font-style: normal; font-weight: 800; text-transform: none;
+}
 
 /* Body, product names and prices. */
 html body { font-weight: 400; }
@@ -2808,58 +2817,44 @@ html body .attention-count { font-family: var(--mono) !important; }
 :root:root:root:root:root:root:root:root:root body.route-admin .header .icon-btn:not(:where([data-action="close-search"])):hover { background: var(--adm-chrome-hover); color: var(--adm-on-chrome); }
 :root:root:root:root:root:root:root:root:root body.route-admin .header :is(.icon-btn, .header-account, .wordmark):focus-visible { outline-color: var(--adm-on-chrome); }
 :root:root:root:root:root:root:root:root:root body.route-admin .header .header-initial { background: var(--adm-chrome-active); color: var(--adm-on-chrome-active); }
-:root body.route-admin .admin-breadcrumb-slot:empty { display: none; }
-:root body.route-admin .header-inner:has(> .admin-breadcrumb-slot:not(:empty)) {
-  display: grid; grid-template-columns: var(--adm-header-brand-width, calc(var(--adm-sidebar-width) - var(--page-edge))) minmax(0, 1fr) auto; gap: 0;
-}
-body.route-admin:has(.admin-wrapper.is-sidebar-collapsed) { --adm-header-divider: none; --adm-header-brand-width: auto; }
-:root body.route-admin .header-inner:has(> .admin-breadcrumb-slot:not(:empty)) > .wordmark { justify-self: start; }
-:root body.route-admin .admin-brand { display: grid; justify-items: center; justify-self: start; flex: none; gap: 2px; translate: 0 2px; }
+body.route-admin:has(.admin-wrapper.is-sidebar-collapsed) { --adm-header-divider: none; }
+:root body.route-admin .admin-brand { display: grid; justify-items: center; flex: none; gap: 2px; translate: 0 2px; }
 :root body.route-admin .admin-brand > small { color: var(--adm-chrome-hint); font: 500 12px/1.2 var(--sans); white-space: nowrap; }
-:root body.route-admin .admin-breadcrumb { padding-inline: clamp(16px, 2.1vw, 32px) 12px; color: var(--adm-on-chrome); font: 400 14px/1.4 var(--sans); }
+:root:root:root:root:root:root:root body.route-admin .admin-main:has(> .admin-breadcrumb) { padding-block-start: 12px; }
+:root body.route-admin .admin-breadcrumb { margin-block-end: 8px; color: var(--adm-ink); font: 400 14px/1.4 var(--sans); }
 :root body.route-admin .admin-breadcrumb :is(ol, li) { display: flex; align-items: center; gap: 7px; min-width: 0; }
 :root body.route-admin .admin-breadcrumb ol { list-style: none; margin: 0; padding: 0; }
 :root body.route-admin .admin-breadcrumb li:first-child { flex: none; }
 :root body.route-admin .admin-breadcrumb :is(a, span[title]) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-:root body.route-admin .admin-breadcrumb :is(a, [aria-hidden]) { color: color-mix(in srgb, var(--adm-on-chrome) 75%, var(--adm-chrome)); }
-:root body.route-admin .admin-breadcrumb a:is(:hover, :focus-visible) { color: var(--adm-on-chrome); text-decoration: underline; }
+:root body.route-admin .admin-breadcrumb :is(a, [aria-hidden]) { color: var(--adm-hint); }
+:root body.route-admin .admin-breadcrumb a:is(:hover, :focus-visible) { color: var(--adm-ink); text-decoration: underline; }
 :root body.route-admin .admin-breadcrumb [aria-current="page"] { font-weight: 600; }
-@media (701px <= width <= 1000px) {
-  :root body.route-admin:has(.admin-breadcrumb-slot:not(:empty)) { --adm-header-height: 88px; }
-  :root body.route-admin .header-inner:has(> .admin-breadcrumb-slot:not(:empty)) {
-    height: var(--adm-header-height); grid-template-rows: 60px 1fr;
-  }
-  :root body.route-admin .admin-breadcrumb-slot { grid-column: 2 / -1; grid-row: 2; }
-  :root body.route-admin .header-inner:has(> .admin-breadcrumb-slot:not(:empty)) > .header-actions { grid-column: 3; grid-row: 1; }
-  :root body.route-admin:has(.admin-breadcrumb-slot:not(:empty)) .admin-sidebar {
-    top: calc(var(--adm-header-height) + 1px); height: calc(100vh - var(--adm-header-height) - 1px);
-  }
-}
 @media (max-width: 700px) {
-  :root body.route-admin .header-inner:has(> .admin-breadcrumb-slot:not(:empty)) {
-    height: auto; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: 60px auto;
-  }
-  :root body.route-admin .header-inner:has(> .admin-breadcrumb-slot:not(:empty)) > .header-actions { justify-self: end; }
-  :root body.route-admin .admin-breadcrumb-slot { grid-column: 1 / -1; grid-row: 2; padding-bottom: 10px; }
-  :root body.route-admin .admin-breadcrumb { padding-inline: 0; font-size: 13px; }
+  :root body.route-admin .admin-breadcrumb { font-size: 13px; }
 }
 :root body.route-admin .header-storefront {
   display: inline-flex; align-items: center; justify-content: center; flex: none; gap: 6px; min-height: 38px; padding-inline: 12px;
   border: 1px solid color-mix(in srgb, var(--adm-on-chrome-active) 12%, var(--hy-on-dark));
   border-radius: 999px; background: var(--hy-on-dark); color: var(--adm-on-chrome-active);
   font-size: 14px; font-weight: 600; line-height: 1.25; white-space: nowrap; text-decoration: none;
-  transition: background-color .18s ease, box-shadow .18s ease;
+  transition: background-color .18s ease, box-shadow .18s ease, translate .18s ease;
 }
 :root body.route-admin .header-storefront svg { flex: none; width: 20px; height: 20px; stroke-width: 1.8; }
-:root body.route-admin .header-storefront .header-storefront-external { width: 15px; height: 15px; opacity: .6; }
+:root body.route-admin .header-storefront .header-storefront-external { width: 15px; height: 15px; opacity: .6; transition: opacity .18s ease, translate .18s ease; }
 :root body.route-admin .header :is(.header-storefront, .header-account-toggle):focus-visible { outline: 2px solid var(--adm-on-chrome); outline-offset: 2px; }
 @media (hover: hover) and (pointer: fine) {
   :root body.route-admin .header-storefront:hover {
-    background: color-mix(in srgb, var(--adm-on-chrome-active) 5%, var(--hy-on-dark)); box-shadow: 0 2px 5px rgb(0 0 0 / .22);
+    background: color-mix(in srgb, var(--adm-on-chrome-active) 9%, var(--hy-on-dark));
+    box-shadow: 0 0 0 3px rgb(255 255 255 / .16);
   }
+  :root body.route-admin .header-storefront:hover .header-storefront-external { opacity: 1; }
+}
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  :root body.route-admin .header-storefront:hover { translate: 0 -2px; }
+  :root body.route-admin .header-storefront:hover .header-storefront-external { translate: 2px -2px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  :root body.route-admin .header-storefront { transition: none; }
+  :root body.route-admin .header-storefront, :root body.route-admin .header-storefront .header-storefront-external { transition: none; }
 }
 @media (max-width: 800px) {
   :root body.route-admin .header-actions { max-width: 100%; }
@@ -3350,9 +3345,9 @@ body.route-admin:has(.admin-wrapper.is-sidebar-collapsed) { --adm-header-divider
 :root:root:root:root:root:root:root:root:root:root[data-theme="dark"] body.studio .product-photo img { mix-blend-mode: normal; }
 @media (prefers-color-scheme: dark) { :root:root:root:root:root:root:root:root:root:root:not([data-theme="light"]) body.studio .product-photo img { mix-blend-mode: normal; } }
 
-/* (1b) Floating buttons that sit on a control of the page (a button, a field, a tab, a text link) slide into the right
-   edge and leave a 14px tab (hooks/useFloatingTuck.ts sets .is-tucked and --tuck-x); pointing at the tab or reaching it
-   with the keyboard brings the button back. */
+/* (1b) The back-to-top button, when it sits on a control of the page (a button, a field, a tab, a text link), slides into
+   the right edge and leaves a 14px tab (hooks/useFloatingTuck.ts sets .is-tucked and --tuck-x); pointing at the tab or
+   reaching it with the keyboard brings it back. The assistant's launcher no longer does (10/12/2026): it has its own hide. */
 :root:root:root:root:root:root:root:root:root:root body :is(.assistant-launcher, .back-top).is-tucked:not(:hover, :focus-visible) { transform: translateX(var(--tuck-x, 0px)); }
 :root:root:root:root:root:root:root:root:root:root body.studio .assistant-launcher { transition: transform .25s ease, box-shadow .2s ease, background-color .2s ease, color .2s ease; }
 @media (prefers-reduced-motion: reduce) { :root:root:root:root:root:root:root:root:root:root body :is(.assistant-launcher, .back-top) { transition: none; } }
@@ -4211,7 +4206,7 @@ body.studio .notification-list li small { display: block; }
    13px menu text, so the menu uses the same red lightened 15%, #e0563e (5.0:1). It stays red on hover and when active. */
 :root:root:root:root:root:root:root:root:root:root:root body .header [data-nav="sale"], :root:root:root:root:root:root:root:root:root:root:root body .header [data-nav="sale"]:is(:hover, :focus-visible, .active) { color: #e0563e; }
 
-/* ==== Admin navigation: the sidebar toggle sits at the edge, above the scrolling menu. */
+/* ==== Admin navigation: the sidebar toggle shares the search row when expanded. */
 @media (min-width: 701px) {
   :root:root:root:root:root:root:root body.route-admin .admin-sidebar:has(> .admin-sidebar-controls) {
     display: flex; flex-direction: column; overflow: hidden; padding: 16px 0 0;
@@ -4220,6 +4215,10 @@ body.studio .notification-list li small { display: block; }
     flex: 1 1 auto; min-height: 0; align-content: start; overflow-y: auto;
     padding: 0 12px 16px; scroll-padding-block: 64px 12px;
   }
+  body.route-admin .admin-wrapper:not(.is-sidebar-collapsed) .admin-sidebar-controls {
+    position: absolute; z-index: 2; inset-block-start: 22px; inset-inline-end: 0; padding-bottom: 0;
+  }
+  body.route-admin .admin-sidebar .admin-nav-search { margin-inline-end: 20px; }
   body.route-admin .is-sidebar-collapsed .admin-nav-tree { padding-inline: 8px; scroll-padding-block-start: 0; }
 }
 .admin-sidebar-controls { display: flex; flex: none; justify-content: flex-end; padding-bottom: 4px; }
@@ -4713,25 +4712,85 @@ body.route-admin .analytics-custom + button { margin-bottom: 12px; }
 /* A file input hidden behind its "Tải ảnh" label: the admin's full-width inputs must not widen it (phone overflow). */
 :root:root:root:root:root:root:root:root:root:root:root body.route-admin input[type="file"].visually-hidden { position: absolute; width: 1px; height: 1px; min-height: 0; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); border: 0; }
 
-/* ==== Admin backlog round L, part 3 (05/12/2026, plan 2026-12-05-admin-l3-sales-campaigns): sale programs and simulated
-   e-mail campaigns. Shop: one slim lime band under the home banner while a program runs or is about to (its own line;
-   the owner's home layout is unchanged), and the program's name and end time under a design's price. Admin: the
-   program form reuses the collection form; the campaign form previews the e-mail; "mô phỏng" notes are boxed. */
-:root:root:root:root:root:root:root:root:root:root:root .flash-band { background: var(--hy-accent); color: var(--hy-on-accent, #ffffff); }
-:root:root:root:root:root:root:root:root:root:root:root .flash-band-inner { display: flex; flex-wrap: wrap; gap: 8px 24px; align-items: center; min-height: 48px; padding-top: 8px; padding-bottom: 8px; font-size: 14px; }
-:root:root:root:root:root:root:root:root:root:root:root .flash-band-kind { display: inline-flex; gap: 6px; align-items: center; font-size: 13px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
-:root:root:root:root:root:root:root:root:root:root:root .flash-band-kind .shop-emoji { display: inline-grid; place-items: center; width: 18px; height: 18px; font-size: 16px; }
-:root:root:root:root:root:root:root:root:root:root:root .flash-band-name em { margin-left: 4px; font-style: normal; font-weight: 700; }
-:root:root:root:root:root:root:root:root:root:root:root .flash-band-clock { font-variant-numeric: tabular-nums; }
-:root:root:root:root:root:root:root:root:root:root:root .flash-band-clock time { margin-left: 4px; font-weight: 700; }
-:root:root:root:root:root:root:root:root:root:root:root .flash-band-link { display: inline-flex; gap: 6px; align-items: center; margin-left: auto; color: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
-:root:root:root:root:root:root:root:root:root:root:root .flash-band-link:is(:hover, :focus-visible) { color: color-mix(in srgb, var(--hy-red), var(--hy-on-accent) 18%); }
-:root:root:root:root:root:root:root:root:root:root:root .flash-band-link svg { width: 16px; height: 16px; color: inherit; }
-:root:root:root:root:root:root:root:root:root:root:root .flash-band-link:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+/* Sale programs and simulated email campaigns (plan 2026-12-05-admin-l3-sales-campaigns). */
+/* The sale band under the home hero (10/12/2026, owner: "chưa đẹp", then "không nổi bật"): a strip in the brand red,
+   the one bright colour the shop keeps, so it reads as the sale at a glance. Each program: a white "−%" pill in red
+   (#da381c on white, 4.6:1, bold and large), its kind and name in white (white on #da381c, 4.6:1, all bold), and the
+   countdown as black clock tiles. The button is solid white and turns ink on hover. The content is held to the page's
+   1320px column so a wide screen gets no empty gap. On the offers page (.is-here) the same strip is a rounded box. */
+:root:root:root:root:root:root:root:root:root:root:root .flash-band { --fb-red: #da381c; --fb-ink: #141414; --fb-on: #ffffff; --fb-line: rgb(255 255 255 / .4); }
+:root:root:root:root:root:root:root:root:root:root:root .flash-band:not(.is-here) { background: var(--fb-red); color: var(--fb-on); }
+:root:root:root:root:root:root:root:root:root:root:root .flash-band-inner {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 14px clamp(20px, 3vw, 48px);
+  max-width: calc(1320px + 2 * clamp(16px, 3.2vw, 64px)); margin-inline: auto;
+  padding: 16px clamp(16px, 3.2vw, 64px); color: var(--fb-on); font-size: 14px; line-height: 1.4;
+}
+:root:root:root:root:root:root:root:root:root:root:root .flash-band.is-here .flash-band-inner { padding: 16px 20px; border-radius: 14px; background: var(--fb-red); }
+:root:root:root:root:root:root:root:root:root:root:root .flash-band-programs { display: flex; align-items: center; min-width: 0; }
+:root:root:root:root:root:root:root:root:root:root:root .flash-band-program {
+  display: grid; grid-template-columns: auto minmax(0, auto) auto; align-items: center; gap: 6px 16px; min-width: 0;
+}
+:root:root:root:root:root:root:root:root:root:root:root .flash-band-program + .flash-band-program {
+  margin-inline-start: clamp(18px, 2.6vw, 40px); padding-inline-start: clamp(18px, 2.6vw, 40px); border-inline-start: 1px solid var(--fb-line);
+}
+:root:root:root:root:root:root:root:root:root:root:root .flash-band-discount {
+  display: inline-grid; place-items: center; min-width: 78px; padding: 8px 14px; border-radius: 999px;
+  background: var(--fb-on); color: var(--fb-red); font-size: 22px; font-weight: 900; line-height: 1;
+  font-variant-numeric: tabular-nums; white-space: nowrap;
+}
+:root:root:root:root:root:root:root:root:root:root:root .flash-band-copy { display: grid; gap: 2px; min-width: 0; }
+:root:root:root:root:root:root:root:root:root:root:root .flash-band-kind {
+  display: inline-flex; align-items: center; gap: 5px; color: var(--fb-on);
+  font-size: 11px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; white-space: nowrap;
+}
+:root:root:root:root:root:root:root:root:root:root:root .flash-band-kind svg { flex: none; width: 13px; height: 13px; }
+:root:root:root:root:root:root:root:root:root:root:root .flash-band-name { font-size: 18px; font-weight: 800; line-height: 1.2; overflow-wrap: anywhere; }
+:root:root:root:root:root:root:root:root:root:root:root .flash-band-clock {
+  display: grid; gap: 4px; color: var(--fb-on); font-size: 11px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase;
+}
+:root:root:root:root:root:root:root:root:root:root:root .flash-band-tiles { display: flex; align-items: center; gap: 10px; }
+:root:root:root:root:root:root:root:root:root:root:root .flash-band-tile {
+  position: relative; display: inline-flex; align-items: baseline; justify-content: center; gap: 3px;
+  min-width: 34px; padding: 6px 7px; border-radius: 6px; background: var(--fb-ink); color: var(--fb-on);
+  font-size: 16px; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; letter-spacing: 0; text-transform: none;
+}
+:root:root:root:root:root:root:root:root:root:root:root .flash-band-tile small { font-size: 11px; font-weight: 700; }
+:root:root:root:root:root:root:root:root:root:root:root .flash-band-tile:not(.is-days) + .flash-band-tile::before {
+  content: ':'; position: absolute; inset-inline-start: -8px; color: var(--fb-on); font-weight: 800;
+}
+:root:root:root:root:root:root:root:root:root:root:root .flash-band-link {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 10px 22px;
+  border-radius: 999px; background: var(--fb-on); color: var(--fb-ink); font-size: 15px; font-weight: 800; white-space: nowrap;
+}
+:root:root:root:root:root:root:root:root:root:root:root .flash-band-link:is(:hover, :focus-visible) { background: var(--fb-ink); color: var(--fb-on); }
+:root:root:root:root:root:root:root:root:root:root:root .flash-band-link svg { flex: none; width: 16px; height: 16px; }
+:root:root:root:root:root:root:root:root:root:root:root .flash-band-link:focus-visible { outline: 2px solid var(--fb-on); outline-offset: 3px; }
 @media (prefers-reduced-motion: no-preference) {
-  :root:root:root:root:root:root:root:root:root:root:root .flash-band-link { transition: color .18s ease; }
+  :root:root:root:root:root:root:root:root:root:root:root .flash-band-link { transition: background-color .18s ease, color .18s ease; }
   :root:root:root:root:root:root:root:root:root:root:root .flash-band-link svg { transition: translate .18s ease; }
   :root:root:root:root:root:root:root:root:root:root:root .flash-band-link:hover svg { translate: 4px 0; }
+}
+/* Narrower screens: the countdown goes under the name, so two programs and the button still share one line. */
+@media (max-width: 1180px) {
+  :root:root:root:root:root:root:root:root:root:root:root .flash-band-program { grid-template-columns: auto minmax(0, 1fr); column-gap: 12px; }
+  :root:root:root:root:root:root:root:root:root:root:root .flash-band-discount { grid-row: span 2; align-self: center; min-width: 70px; font-size: 20px; }
+  :root:root:root:root:root:root:root:root:root:root:root .flash-band-clock { grid-column: 2; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+  :root:root:root:root:root:root:root:root:root:root:root .flash-band-tiles { gap: 8px; }
+  :root:root:root:root:root:root:root:root:root:root:root .flash-band-tile { min-width: 28px; padding: 5px 5px; font-size: 14px; }
+  :root:root:root:root:root:root:root:root:root:root:root .flash-band-tile:not(.is-days) + .flash-band-tile::before { inset-inline-start: -6px; }
+  :root:root:root:root:root:root:root:root:root:root:root .flash-band-name { font-size: 17px; }
+}
+/* Tablet portrait and phone: the programs stack with a hairline between, the button takes the width under them. */
+@media (max-width: 900px) {
+  :root:root:root:root:root:root:root:root:root:root:root .flash-band-inner { grid-template-columns: minmax(0, 1fr); gap: 14px; padding-block: 16px; }
+  :root:root:root:root:root:root:root:root:root:root:root .flash-band-programs { display: grid; gap: 14px; }
+  :root:root:root:root:root:root:root:root:root:root:root .flash-band-program + .flash-band-program {
+    margin-inline-start: 0; padding-inline-start: 0; padding-block-start: 14px; border-inline-start: 0; border-block-start: 1px solid var(--fb-line);
+  }
+}
+/* Phone: the label sits over the tiles for every program, so a longer countdown does not wrap one of them alone. */
+@media (max-width: 520px) {
+  :root:root:root:root:root:root:root:root:root:root:root .flash-band-clock { display: grid; justify-items: start; }
 }
 :root:root:root:root:root:root:root:root:root:root:root .detail-sale-program { margin: 8px 0 20px; font-size: 13px; line-height: 1.5; }
 :root:root:root:root:root:root:root:root:root:root:root .detail-sale-program b { margin-right: 4px; padding: 1px 6px; background: var(--hy-accent); color: var(--hy-on-accent, #ffffff); font-weight: 700; }
@@ -4755,7 +4814,6 @@ body.route-admin .analytics-custom + button { margin-bottom: 12px; }
 :root:root:root:root:root:root:root:root:root:root:root body.route-admin .campaign-preview-code small { font-size: 12px; color: var(--adm-body); }
 :root:root:root:root:root:root:root:root:root:root:root body.route-admin .campaign-sent-body { white-space: pre-wrap; }
 @media (max-width: 520px) {
-  :root:root:root:root:root:root:root:root:root:root:root .flash-band-link { margin-left: 0; }
   :root:root:root:root:root:root:root:root:root:root:root body.route-admin .sale-form-row { grid-template-columns: minmax(0, 1fr); }
 }
 /* Account role changes in the audit log. */
@@ -5131,6 +5189,29 @@ body.route-admin .analytics-custom + button { margin-bottom: 12px; }
 @media (prefers-reduced-motion: reduce) {
   :root:root:root:root:root:root:root:root:root:root:root:root body.studio :is(.home-promise svg, .style-corner-caption span svg) { transition: none; }
 }
+/* The promises as cards (10/12/2026, owner: "không có khung"): each promise in its own rounded, hairline-framed card with
+   air between them, instead of dividers. On hover the frame turns ink, the card lifts 2px with a soft shadow and the icon
+   badge turns ink; the card stays white (the grey fill of the shared hover drowned the short line). */
+:root:root:root:root:root:root:root:root:root:root:root:root body.studio .home-promises ul { gap: clamp(12px, 1.4vw, 20px); }
+:root:root:root:root:root:root:root:root:root:root:root:root body.studio .home-promises li { border: 0; }
+:root:root:root:root:root:root:root:root:root:root:root:root body.studio .home-promise {
+  padding: clamp(24px, 2.4vw, 34px) clamp(16px, 2vw, 24px); border: 1px solid var(--hy-divider); border-radius: 16px;
+  background: var(--hyma-bg); transition: border-color .2s ease, box-shadow .2s ease, translate .2s ease;
+}
+:root:root:root:root:root:root:root:root:root:root:root:root body.studio .home-promise:is(:hover, :focus-visible) {
+  border-color: var(--hyma-text); background: var(--hyma-bg); color: var(--hyma-text); box-shadow: 0 10px 24px rgb(0 0 0 / .08); translate: 0 -2px;
+}
+:root:root:root:root:root:root:root:root:root:root:root:root body.studio .home-promise:is(:hover, :focus-visible) small { color: var(--hyma-muted, #6b6b6b); }
+:root:root:root:root:root:root:root:root:root:root:root:root body.studio .home-promise:focus-visible svg { background: var(--hy-accent); color: var(--hy-on-accent); }
+:root:root:root:root:root:root:root:root:root:root:root:root body.studio .home-promise:focus-visible { outline: 2px solid var(--hyma-text); outline-offset: 3px; }
+@media (max-width: 520px) {
+  :root:root:root:root:root:root:root:root:root:root:root:root body.studio .home-promises ul { gap: 10px; }
+  :root:root:root:root:root:root:root:root:root:root:root:root body.studio .home-promise { padding: 20px 12px; border-radius: 14px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  :root:root:root:root:root:root:root:root:root:root:root:root body.studio .home-promise { transition: none; }
+  :root:root:root:root:root:root:root:root:root:root:root:root body.studio .home-promise:is(:hover, :focus-visible) { translate: none; }
+}
 
 /* Keep the gap above Shop the Look small and keep the taller stage on desktop. */
 :root:root:root:root:root:root:root:root:root:root:root body.studio .look-section { padding-top: clamp(4px, .55vw, 10px); }
@@ -5194,8 +5275,22 @@ body.route-admin .analytics-custom + button { margin-bottom: 12px; }
   font: 500 14px/1.45 'Be Vietnam Pro', system-ui, sans-serif !important; letter-spacing: 0; text-transform: none; }
 :root:root:root:root:root:root:root:root:root:root:root:root body.studio .assistant-hint-close { margin: -4px -2px 0 0; }
 :root:root:root:root:root:root:root:root:root:root:root:root body.studio .assistant-hint-text:focus-visible { outline: 2px solid var(--hyma-text, #111111); outline-offset: 2px; }
-/* Tucked away from a page control, the launcher takes its bubble with it. */
-:root:root:root:root:root:root:root:root:root:root:root:root body.studio:has(.assistant-launcher.is-tucked:not(:hover, :focus-visible)) .assistant-hint { visibility: hidden; opacity: 0; }
+/* Hide and show the launcher (owner, 10/12/2026: "nút có thể ẩn chatbot và có thể nhấn để nó hiện trở ra"). A small ×
+   sits on the face's upper right (Assistant.tsx, .assistant-hide); hidden, the launcher leaves a tab with the assistant's
+   face on the right edge, above the back-to-top square (.assistant-tab). Hover turns both to the site's grey. */
+:root:root:root:root:root:root:root:root:root:root:root:root body.studio .assistant-hide { position: fixed; right: 57px; bottom: 96px; z-index: 71; display: grid; place-items: center; width: 24px; height: 24px; padding: 0;
+  border: 1px solid var(--hy-divider, #e5e5e5); border-radius: 50%; background: var(--hyma-bg, #ffffff); color: var(--hyma-text, #111111); box-shadow: 0 2px 8px rgb(0 0 0 / .16);
+  cursor: pointer; transition: background-color .2s ease, color .2s ease, border-color .2s ease; }
+:root:root:root:root:root:root:root:root:root:root:root:root body.studio .assistant-hide svg { width: 12px; height: 12px; }
+:root:root:root:root:root:root:root:root:root:root:root:root body.studio .assistant-tab { position: fixed; right: 0; bottom: 84px; z-index: 70; display: grid; place-items: center; width: 46px; height: 52px; padding: 0 0 0 4px;
+  border: 0; border-radius: 26px 0 0 26px; background: var(--hyma-text, #111111); box-shadow: -4px 6px 18px rgb(0 0 0 / .2); cursor: pointer; transition: width .2s ease, background-color .2s ease; }
+:root:root:root:root:root:root:root:root:root:root:root:root body.studio .assistant-tab img { display: block; width: 36px; height: 36px; border-radius: 50%; object-fit: contain; background: var(--hyma-bg, #ffffff); }
+@media (hover: hover) and (pointer: fine) {
+  :root:root:root:root:root:root:root:root:root:root:root:root body.studio .assistant-hide:hover { background: var(--hy-hover-bg); border-color: var(--hy-hover-bg); color: var(--hy-hover-ink); }
+  :root:root:root:root:root:root:root:root:root:root:root:root body.studio .assistant-tab:hover { width: 56px; background: var(--hy-hover-bg); }
+}
+:root:root:root:root:root:root:root:root:root:root:root:root body.studio :is(.assistant-hide, .assistant-tab):focus-visible { outline: 2px solid var(--hyma-text, #111111); outline-offset: 3px; }
+@media (prefers-reduced-motion: reduce) { :root:root:root:root:root:root:root:root:root:root:root:root body.studio :is(.assistant-hide, .assistant-tab) { transition: none; } }
 @keyframes hyma-hint-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { :root:root:root:root:root:root:root:root:root:root:root:root body.studio .assistant-hint { animation: none; } :root:root:root:root:root:root:root:root:root:root:root:root body.studio .assistant-launcher-face { transition: none; } }
 
@@ -5207,6 +5302,9 @@ body.route-admin .analytics-custom + button { margin-bottom: 12px; }
   :root:root:root:root:root:root:root:root:root:root:root:root body.studio .assistant-hint { right: 114px; bottom: 34px; max-width: min(220px, calc(100vw - 130px)); padding: 10px 8px 10px 12px; }
   :root:root:root:root:root:root:root:root:root:root:root:root body.studio .assistant-hint::after { bottom: 18px; }
   :root:root:root:root:root:root:root:root:root:root:root:root body.studio .assistant-hint-text { font-size: 13px !important; }
+  :root:root:root:root:root:root:root:root:root:root:root:root body.studio .assistant-hide { right: 39px; bottom: 73px; width: 22px; height: 22px; }
+  :root:root:root:root:root:root:root:root:root:root:root:root body.studio .assistant-tab { bottom: 76px; width: 42px; height: 48px; }
+  :root:root:root:root:root:root:root:root:root:root:root:root body.studio .assistant-tab img { width: 32px; height: 32px; }
 }
 :root:root:root:root:root:root:root:root:root:root:root:root body.studio .assistant-avatar { background: transparent; overflow: hidden; }
 :root:root:root:root:root:root:root:root:root:root:root:root body.studio .assistant-avatar img { display: block; width: 100%; height: 100%; object-fit: contain; }
@@ -5507,7 +5605,7 @@ body:has(.confirmation-dialog[open]) { overflow: hidden; }
 :root:root:root:root:root:root:root:root:root:root:root:root body.studio .foryou-page .muse-modes .muse-mode b { font-size: 14px; font-weight: 600; }
 :root:root:root:root:root:root:root:root:root:root:root:root body.studio .foryou-page .muse-modes .muse-mode .muse-mode-icon { display: inline-grid; place-items: center; width: auto; height: auto; padding: 0; border: 0; background: none; color: inherit; }
 :root:root:root:root:root:root:root:root:root:root:root:root body.studio .foryou-page .muse-modes .muse-mode svg { width: 17px; height: 17px; }
-:root:root:root:root:root:root:root:root:root:root:root:root body.studio .foryou-page .muse-modes .muse-mode:not(.active):hover { background: var(--hy-paper); }
+:root:root:root:root:root:root:root:root:root:root:root:root body.studio .foryou-page .muse-modes .muse-mode:not(.active):hover { background: var(--hy-hover-bg); color: var(--hy-hover-ink); }
 :root:root:root:root:root:root:root:root:root:root:root:root body.studio .foryou-page .muse-modes .muse-mode.active { background: var(--hy-accent); color: var(--hy-on-accent); }
 :root:root:root:root:root:root:root:root:root:root:root:root body.studio .foryou-page .foryou-filters { display: flex; flex-wrap: wrap; align-items: end; gap: 10px; margin: 0; }
 :root:root:root:root:root:root:root:root:root:root:root:root body.studio .foryou-page .foryou-filters label span { color: var(--hyma-muted); font-size: 12px; font-weight: 600; }
@@ -5557,11 +5655,11 @@ body:has(.confirmation-dialog[open]) { overflow: hidden; }
 :root:root:root:root:root:root:root:root:root:root:root:root body.studio .policy-table + .form-hint { margin: 10px 0 18px; }
 
 /* The offers page (owner, 09/12/2026: "sửa lại trang sale"). The running sale's countdown sits under the title as a
-   rounded ink strip without its link (it would point at this page), and the polaroids of the deepest cuts wear a red
+   rounded sale strip, and the polaroids of the deepest cuts wear a red
    "−%" stamp (white on the brand red, 4.6:1) with their price under the name in ink (.polaroid-sub, also the season table's count); the old price is struck at
    .72 opacity (5.9:1 on the cream frame, 8:1 on the black one). A small red price on the grey frame would miss AA. */
-:root:root:root:root:root:root:root:root:root:root:root:root body.studio .flash-band.is-here { margin: 2px 0 clamp(14px, 1.8vw, 26px); border-radius: 14px; }
-:root:root:root:root:root:root:root:root:root:root:root:root body.studio .flash-band.is-here .flash-band-inner { padding-inline: clamp(16px, 2vw, 26px); }
+:root:root:root:root:root:root:root:root:root:root:root:root body.studio .flash-band.is-here { margin: 2px 0 clamp(14px, 1.8vw, 26px); }
+:root:root:root:root:root:root:root:root:root:root:root:root body.studio .flash-band.is-here .flash-band-inner { max-width: none; grid-template-columns: minmax(0, 1fr); }
 :root:root:root:root:root:root:root:root:root:root:root:root body.studio .polaroid-off { position: absolute; top: 5cqi; right: 5cqi; z-index: 1; padding: .3em .65em; border-radius: 999px;
   background: #da381c; color: #ffffff; font: 700 clamp(11px, 7cqi, 22px)/1.15 var(--display, inherit); font-variant-numeric: tabular-nums; letter-spacing: 0;
   box-shadow: 0 4px 10px rgb(0 0 0 / .18); }
@@ -5691,3 +5789,66 @@ body:has(.confirmation-dialog[open]) { overflow: hidden; }
 :root:root:root:root:root:root:root:root:root:root:root:root body.route-admin .store-summary dd small { display: block; color: var(--adm-hint); font-size: 12px; font-weight: 400; }
 :root:root:root:root:root:root:root:root:root:root:root:root body.route-admin .is-recharts :is(line.target-line, .target-line line) { stroke: var(--adm-hint); stroke-width: 1.5; }
 :root:root:root:root:root:root:root:root:root:root:root:root body.route-admin .is-recharts .target-label { fill: var(--adm-hint); font-size: 12px; font-weight: 600; }
+
+/* ==== UI polish, wave 1 (plan 2026-12-10-ui-polish-all-pages, owner 10/12/2026: "chỉnh đẹp lên", colours unchanged) =======
+   L1: a figure on an admin card stays on one line (no "1.471.075.00 / 0đ", no "đ" falling to the next line); its size follows
+   the card's width instead. L2: the stock page's card icon sits above its label. L3: a page's own buttons passed into the
+   head's actions (products, content, evaluation, methodology) join the export button in one wrapping row. */
+:root:root:root:root:root:root:root:root:root:root body.route-admin .kpi-tile { container-type: inline-size; }
+:root:root:root:root:root:root:root:root:root:root body.route-admin .kpi-value { white-space: nowrap; overflow-wrap: normal; font-size: clamp(15px, 11cqi, 24px); }
+:root:root:root:root:root:root:root:root:root:root body.route-admin :is(.admin-stat-tile > b, .metric-card strong) { white-space: nowrap; overflow-wrap: normal; font-size: clamp(15px, 10cqi, 28px); }
+:root:root:root:root:root:root:root:root:root:root body.route-admin .inventory-metrics .metric-card > strong { white-space: nowrap; overflow-wrap: normal; font-size: clamp(15px, 10cqi, 28px); }
+:root:root:root:root:root:root:root:root:root:root body.route-admin .inventory-metrics .metric-card > svg { display: block; }
+:root:root:root:root:root:root:root:root:root:root body.route-admin .admin-head-actions :is(.admin-head-actions, .content-actions) { display: contents; }
+
+/* ==== UI polish, wave 2: shop pages (same plan) ================================================================
+   D1: the product page's style ("Năng động") is information, not a choice, so it no longer looks like a chosen grey button:
+   a light pill on the paper ground. D2: collection covers sit on the paper ground and multiply into it like product photos,
+   so a cut-out on white (the beanie) matches the studio shots beside it (light theme only, as for .product-photo). */
+:root:root:root:root:root:root:root:root:root:root body.studio .detail-copy .detail-option-row .detail-chip.is-active { background-color: var(--hy-paper); border-color: var(--hy-divider); color: var(--hy-ink);
+  border-radius: 999px; font-weight: 600; }
+:root:root:root:root:root:root:root:root:root:root body.studio .collection-card-photo { background: var(--hy-paper); }
+:root:root:root:root:root:root:root:root:root:root body.studio .collection-card-photo img { mix-blend-mode: multiply; }
+:root:root:root:root:root:root:root:root:root:root[data-theme="dark"] body.studio .collection-card-photo img { mix-blend-mode: normal; }
+@media (prefers-color-scheme: dark) { :root:root:root:root:root:root:root:root:root:root:not([data-theme="light"]) body.studio .collection-card-photo img { mix-blend-mode: normal; } }
+
+/* ==== UI polish, wave 3: admin (same plan, owner 10/12/2026 "làm tiếp đợt 3") ===========================================
+   T1: every admin cell was nowrap (admin.css), so names, emails and product lists pushed six tables past their box at 1440px
+   (warranty, returns, admin accounts, customers, suppliers, the report's recent orders) and cut the last columns. Text now
+   wraps; numbers, prices, dates, status pills and action cells stay on one line. T2: on a computer the filter tabs wrap onto a
+   second line instead of hiding tabs past the edge (orders, returns, customer reviews); phones keep the sideways scroll.
+   T3: one header height for every table (a table without sort buttons, like the stock alerts, was 37px against 49px).
+   T4: a list of ten columns or more (customers, admin accounts) is still wider than the page, since an e-mail does not break;
+   its cells get tighter padding, its headers may wrap, and the action column stays pinned at the right edge while the rest
+   scrolls, so edit, lock and delete are always in view. Phones show these lists as cards, so the pin is for a computer only.
+   T5: the report's two small tables share the row evenly (1.45 : 1 left the recent orders 117px too narrow). */
+:root:root:root:root:root:root:root:root:root:root:root:root body.route-admin .admin-table td { white-space: normal; }
+:root:root:root:root:root:root:root:root:root:root:root:root body.route-admin .admin-table td:is(.num, .admin-table-index),
+:root:root:root:root:root:root:root:root:root:root:root:root body.route-admin .admin-table td:has(> :is(.icon-action, .table-action, select, .status-pill, .stock-pill, .role-pill, .tier-badge)),
+:root:root:root:root:root:root:root:root:root:root:root:root body.route-admin .admin-table :is(.status-pill, .stock-pill, .role-pill, .tier-badge, .order-status-cell) { white-space: nowrap; }
+:root:root:root:root:root:root:root:root:root:root:root:root body.route-admin .admin-table thead th { height: 48px; }
+:root:root:root:root:root:root:root:root:root:root:root:root body.route-admin .analytics-grid.revenue-board { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+:root:root:root:root:root:root:root:root:root:root:root:root body.route-admin .revenue-board .admin-table :is(th, td) { padding-inline: 10px; }
+@media (min-width: 761px) {
+  :root:root:root:root:root:root:root:root:root:root:root:root body.route-admin .filter-tabs { flex-wrap: wrap; overflow-x: visible; row-gap: 3px; }
+  :root:root:root:root:root:root:root:root:root:root:root:root body.route-admin .admin-table:has(thead th:nth-child(10)) :is(th, td) { padding-inline: 10px; }
+  :root:root:root:root:root:root:root:root:root:root:root:root body.route-admin .admin-table:has(thead th:nth-child(10)) th { white-space: normal; }
+  :root:root:root:root:root:root:root:root:root:root:root:root body.route-admin .admin-table:has(thead th:nth-child(10)) :is(th, td):last-child {
+    position: sticky; right: 0; z-index: 1; background: var(--adm-paper); box-shadow: inset 1px 0 0 var(--adm-soft); }
+  :root:root:root:root:root:root:root:root:root:root:root:root body.route-admin .admin-table:has(thead th:nth-child(10)) tbody tr:nth-child(even) td:last-child { background: var(--adm-zebra); }
+  :root:root:root:root:root:root:root:root:root:root:root:root body.route-admin .admin-table:has(thead th:nth-child(10)) tbody tr:hover td:last-child { background: var(--adm-hover); }
+  :root:root:root:root:root:root:root:root:root:root:root:root body.route-admin .admin-table:has(thead th:nth-child(10)) thead th:last-child { z-index: 2; background: var(--adm-head, var(--adm-ink)); box-shadow: none; }
+}
+
+/* ==== Assistant: send a photo (plan 2026-12-10-assistant-photo-search, owner 10/12/2026) ====================================
+   A camera button at the start of the field, quiet like the header's icon buttons (no fill, a light round tint on hover),
+   so the black send button stays the one strong mark. The field gives up its left padding to it. The shopper's photo sits
+   above their bubble, rounded like it; the search's hints (a photo too small to read well) sit in small grey type. */
+:root:root:root:root:root:root:root:root:root:root:root:root:root body.studio .assistant-form { padding-left: 6px; }
+:root:root:root:root:root:root:root:root:root:root:root:root:root body.studio .assistant-form .assistant-photo-btn { background: transparent; color: var(--as-ink, var(--hyma-text, #111111)); border-radius: 50%; }
+:root:root:root:root:root:root:root:root:root:root:root:root:root body.studio .assistant-form .assistant-photo-btn:hover:not(:disabled) { transform: none; background: color-mix(in srgb, var(--as-ink, #111111) 8%, transparent); }
+:root:root:root:root:root:root:root:root:root:root:root:root:root body.studio .assistant-form .assistant-photo-btn:disabled { background: transparent; color: var(--as-muted, var(--hyma-muted, #6b6b6b)); }
+:root:root:root:root:root:root:root:root:root:root:root:root:root body.studio .assistant-form .assistant-photo-btn svg { width: 19px; height: 19px; }
+:root:root:root:root:root:root:root:root:root:root:root:root:root body.studio .assistant-msg .assistant-photo { display: block; width: auto; max-width: min(160px, 100%); max-height: 200px; margin-bottom: 6px;
+  object-fit: cover; border-radius: 16px 4px 16px 16px; border: 1px solid var(--as-card-line, var(--hy-divider, #e5e5e5)); }
+:root:root:root:root:root:root:root:root:root:root:root:root:root body.studio .assistant-msg .assistant-note { display: block; margin-top: 6px; font-size: 12px; line-height: 1.45; color: var(--as-muted, var(--hyma-muted, #6b6b6b)); }

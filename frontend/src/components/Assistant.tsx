@@ -3,6 +3,7 @@ import { useLocation } from 'react-router';
 import { api, errorMessage } from '../api';
 import { money, priceNow } from '../format';
 import { Icon } from '../icons';
+import { invalidPhoto, PHOTO_TYPES, type PhotoSearchResult } from '../photo';
 import { recentlyViewed } from '../track';
 import type { AssistantReply, Product, ProductPage } from '../types';
 import { useApp } from '../context';
@@ -22,6 +23,9 @@ import { useQuickView } from './ProductDetail';
 type Message = {
   from: 'me' | 'bot'; text: string; products?: Product[]; links?: AssistantReply['links']; actions?: AssistantReply['actions'];
   at?: number; source?: AssistantReply['source'] | 'claude'; private?: boolean; numbered?: boolean;
+  // A photo the shopper sent (plan 2026-12-10-assistant-photo-search): a blob: URL kept in memory only, never in the
+  // saved transcript; `notes` are the image search's hints, such as a photo too small to read well.
+  photo?: string; notes?: string[];
 };
 type Conversation = { owner: number | null; id: string | null; messages: Message[]; chips: string[] };
 const REPLY_LABEL = { rules: 'Trợ lý', gemini: 'Trợ lý · Gemini soạn', nvidia: 'Trợ lý · NVIDIA soạn', claude: 'Trợ lý · Claude soạn' };
@@ -35,6 +39,9 @@ const STORE = 'hyma_assistant';
 // The speech bubble beside the launcher shows once per visit; closing it or opening the chat puts it away for the tab.
 const HINT_OFF = 'hyma_assistant_hint_off';
 const HINT_TEXT = 'Cần tìm mẫu, chọn size hay xem đơn hàng? Hỏi mình nhé!';
+// The shopper can put the launcher away (owner, 10/12/2026: "nút có thể ẩn chatbot và có thể nhấn để nó hiện trở ra"): it
+// leaves a small tab with the assistant's face on the right edge, and the choice holds on every page and the next visit.
+const HIDDEN = 'hyma_assistant_hidden';
 const KEEP = 30;
 const LIMIT = 500;
 const WELCOME: Message = {
@@ -44,6 +51,10 @@ const WELCOME: Message = {
 // The first questions in the row over the field; after an answer the row holds the server's follow-ups.
 const FIRST_CHIPS = ['Đơn hàng của tôi', 'Đổi trả thế nào?', 'Phí giao hàng', 'Đầm dưới 1 triệu', 'Áo khoác màu be', 'Gợi ý cho tôi'];
 const WELCOME_CATEGORIES = ['Đầm dạo phố', 'Quần jeans', 'Túi'];  // the welcome polaroids: a dress, a top with jeans, a bag
+// A photo turn: what the shopper's bubble says beside the photo, and in its place once the page reloads (the photo is not kept).
+const PHOTO_ASK = 'Tìm mẫu giống ảnh này';
+const PHOTO_SENT = 'Ảnh đã gửi';
+const PHOTO_CARDS = 6;  // owner, 10/12/2026: six cards fit the chat; the image search page has the full twelve and filters
 
 function loadConversation(owner: number | null): Conversation {
   try {
@@ -81,18 +92,27 @@ function AssistantPanel({ owner }: { owner: number | null }) {
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
   const [hint, setHint] = useState(false);
+  // The bubble steps away while the footer is on screen: it sat on the newsletter's "Đăng ký" (plan 2026-12-10-ui-polish, L5).
+  const [atFooter, setAtFooter] = useState(false);
+  const [hidden, setHidden] = useState(() => { try { return localStorage.getItem(HIDDEN) === '1'; } catch { return false; } });
   // The welcome screen's photos, fetched the first time the panel opens: the most viewed dress, jeans (worn with a top) and
   // bag, so the greeting shows clothes and a bag (owner, 09/12/2026); the most viewed designs fill any gap.
   const [picks, setPicks] = useState<Product[]>([]);
   const input = useRef<HTMLTextAreaElement>(null);
+  const photoInput = useRef<HTMLInputElement>(null);
+  // The photos' blob: URLs, let go when the chat restarts or the panel goes away.
+  const photoUrls = useRef<string[]>([]);
   const launcher = useRef<HTMLButtonElement>(null);
+  const tab = useRef<HTMLButtonElement>(null);
+  // After hiding or showing the launcher, focus moves to what took its place (not on the first render).
+  const swapFocus = useRef(false);
   const log = useRef<HTMLDivElement>(null);
   const requestVersion = useRef(0);
   const resetThrough = useRef(0);
   const inFlight = useRef(false);
   // The launcher hides while the panel is open, so focus goes back to it once it shows again.
   const returnFocus = useRef(false);
-  const { favorites, toggleFavorite, providers, user, categories } = useApp();
+  const { favorites, toggleFavorite, providers, user, categories, toast, requireLogin } = useApp();
   const provider = providers.assistant_provider ?? (providers.assistant_llm ? 'gemini' : 'rules');
   const openQuick = useQuickView();
   // Only the greeting so far: the welcome screen with the starters stands in for the conversation.
@@ -103,10 +123,12 @@ function AssistantPanel({ owner }: { owner: number | null }) {
   };
 
   useEffect(() => {
-    const saved: Conversation = { owner, id: conversationId, messages: messages.filter(m => !m.private).slice(-KEEP), chips };
+    const kept = messages.filter(m => !m.private).slice(-KEEP).map(({ photo, ...m }) => (photo ? { ...m, text: PHOTO_SENT } : m));
+    const saved: Conversation = { owner, id: conversationId, messages: kept, chips };
     try { sessionStorage.setItem(STORE, JSON.stringify(saved)); } catch { /* storage blocked: the chat still works in memory */ }
   }, [owner, conversationId, messages, chips]);
   useEffect(() => () => { requestVersion.current += 1; }, []);
+  useEffect(() => () => { photoUrls.current.forEach(url => URL.revokeObjectURL(url)); }, []);
   // A link followed from the chat opens its page; on a phone the full-screen chat would hide it, so it closes.
   useEffect(() => { setOpen(false); }, [pathname]);
   useEffect(() => {
@@ -132,9 +154,21 @@ function AssistantPanel({ owner }: { owner: number | null }) {
     return () => window.clearTimeout(timer);
   }, []);
   useEffect(() => {
+    const footer = document.querySelector('.footer-pro');
+    if (!hint || !footer || typeof IntersectionObserver !== 'function') return;
+    const watch = new IntersectionObserver(([entry]) => setAtFooter(entry.isIntersecting));
+    watch.observe(footer);
+    return () => watch.disconnect();
+  }, [hint, pathname]);
+  useEffect(() => {
     if (open) { input.current?.focus(); putHintAway(); }
     else if (returnFocus.current) { returnFocus.current = false; launcher.current?.focus(); }
   }, [open]);
+  useEffect(() => {
+    if (!swapFocus.current) return;
+    swapFocus.current = false;
+    (hidden ? tab : launcher).current?.focus();
+  }, [hidden]);
   useEffect(() => { log.current?.scrollTo({ top: fresh ? 0 : log.current.scrollHeight }); }, [messages, busy, open, fresh]);
   useEffect(() => {
     if (!open) return;
@@ -158,6 +192,13 @@ function AssistantPanel({ owner }: { owner: number | null }) {
   function close() {
     returnFocus.current = true;
     setOpen(false);
+  }
+
+  function setLauncherHidden(next: boolean) {
+    swapFocus.current = true;
+    setHidden(next);
+    try { if (next) localStorage.setItem(HIDDEN, '1'); else localStorage.removeItem(HIDDEN); } catch { /* storage blocked: for this page only */ }
+    if (next) toast('Đã ẩn trợ lý. Bấm vào ảnh trợ lý ở mép phải màn hình để hiện lại.');
   }
 
   async function send(message: string) {
@@ -197,6 +238,41 @@ function AssistantPanel({ owner }: { owner: number | null }) {
       }
     }
   }
+  // A photo goes to the CLIP image search, the same as on /tim-bang-anh: never to the language model, never into the
+  // server's conversation. It needs an account, like that page (owner's choice, 10/12/2026).
+  function pickPhoto() {
+    if (busy || inFlight.current || !requireLogin()) return;
+    photoInput.current?.click();
+  }
+  async function sendPhoto(file: File | undefined) {
+    if (!file || inFlight.current) return;
+    const problem = invalidPhoto(file);
+    if (problem) { toast(problem, true); return; }
+    const version = ++requestVersion.current;
+    inFlight.current = true;
+    const photo = URL.createObjectURL(file);
+    photoUrls.current.push(photo);
+    setMessages(list => [...list, { from: 'me', text: PHOTO_ASK, photo, at: Date.now() }]);
+    setBusy(true);
+    const form = new FormData();
+    form.append('file', file);
+    try {
+      const result = await api<PhotoSearchResult>('/recommendations/image-search', { method: 'POST', body: form });
+      if (version !== requestVersion.current) return;
+      const found = result.items.slice(0, PHOTO_CARDS);
+      setMessages(list => [...list, found.length
+        ? { from: 'bot', text: `Mình tìm được ${found.length} mẫu giống ảnh của bạn.`, products: found, notes: result.notes,
+            links: [{ label: 'Mở trang Tìm bằng ảnh để lọc thêm', href: '/tim-bang-anh' }], at: Date.now() }
+        : { from: 'bot', text: 'Mình chưa tìm thấy mẫu nào giống ảnh này. Bạn thử ảnh rõ hơn, chụp gần món đồ nhé.', notes: result.notes, at: Date.now() }]);
+    } catch (err) {
+      if (version === requestVersion.current) setMessages(list => [...list, { from: 'bot', text: errorMessage(err), at: Date.now() }]);
+    } finally {
+      if (version === requestVersion.current) {
+        inFlight.current = false;
+        setBusy(false);
+      }
+    }
+  }
   const submit = (event: FormEvent) => { event.preventDefault(); void send(text); };
   // Enter sends and Shift+Enter breaks the line; not while an input method (Vietnamese Telex, VNI) is still composing a letter.
   const onFieldKey = (event: ReactKeyboardEvent<HTMLTextAreaElement>) => {
@@ -209,6 +285,8 @@ function AssistantPanel({ owner }: { owner: number | null }) {
     if (conversationId) void forget(conversationId);
     setConversationId(null);
     setMessages([WELCOME]);
+    photoUrls.current.forEach(url => URL.revokeObjectURL(url));
+    photoUrls.current = [];
     setChips(FIRST_CHIPS);
     setText('');
     setBusy(false);
@@ -217,12 +295,21 @@ function AssistantPanel({ owner }: { owner: number | null }) {
 
   return (
     <>
-      {/* One way to close while the panel is open (its own ×): the launcher steps aside instead of turning into a second close. */}
-      <button ref={launcher} type="button" className={`assistant-launcher ${open ? 'is-open' : ''}`.trim()} aria-expanded={open} aria-controls="assistant-panel" title="Hỏi trợ lý" onClick={() => setOpen(true)}>
-        <img className="assistant-launcher-face" src={AVATAR} alt="" width={84} height={84} decoding="async" data-tuck-part="14" />
-        <span className="assistant-launcher-name" data-tuck-part="6"><i aria-hidden="true" />Trợ lý HỲ.MA</span>
-      </button>
-      {hint && !open && (
+      {hidden && !open ? (
+        <button ref={tab} type="button" className="assistant-tab" aria-label="Hiện trợ lý HỲ.MA" title="Hiện trợ lý HỲ.MA" onClick={() => setLauncherHidden(false)}>
+          <img src={AVATAR} alt="" width={36} height={36} decoding="async" />
+        </button>
+      ) : (
+        <>
+          {/* One way to close while the panel is open (its own ×): the launcher steps aside instead of turning into a second close. */}
+          <button ref={launcher} type="button" className={`assistant-launcher ${open ? 'is-open' : ''}`.trim()} aria-expanded={open} aria-controls="assistant-panel" title="Hỏi trợ lý" onClick={() => setOpen(true)}>
+            <img className="assistant-launcher-face" src={AVATAR} alt="" width={84} height={84} decoding="async" />
+            <span className="assistant-launcher-name"><i aria-hidden="true" />Trợ lý HỲ.MA</span>
+          </button>
+          {!open && <button type="button" className="assistant-hide" aria-label="Ẩn trợ lý HỲ.MA" title="Ẩn trợ lý" onClick={() => setLauncherHidden(true)}><Icon name="close" /></button>}
+        </>
+      )}
+      {hint && !open && !hidden && !atFooter && (
         <div className="assistant-hint">
           <button type="button" className="assistant-hint-text" onClick={() => setOpen(true)}>{HINT_TEXT}</button>
           <button type="button" className="assistant-hint-close" aria-label="Ẩn lời nhắc của trợ lý" title="Ẩn" onClick={putHintAway}><Icon name="close" /></button>
@@ -271,7 +358,9 @@ function AssistantPanel({ owner }: { owner: number | null }) {
             <div key={i} className={`assistant-msg from-${m.from}`}>
               {m.from === 'bot' && <Mark />}
               <div className="assistant-msg-body">
+                {m.photo && <img className="assistant-photo" src={m.photo} alt="Ảnh bạn gửi" />}
                 <p>{m.text}</p>
+                {m.notes?.map(note => <small key={note} className="assistant-note">{note}</small>)}
                 {!!m.products?.length && (
                   // Cards to act on (owner, 02/12/2026: "AI Stylist có thẻ sản phẩm tương tác"): photo and name open the design,
                   // "Chọn size" opens the quick view to put it in the bag, the heart saves it.
@@ -319,6 +408,11 @@ function AssistantPanel({ owner }: { owner: number | null }) {
         )}
         <form className="assistant-form" onSubmit={submit}>
           <label className="visually-hidden" htmlFor="assistant-input">Câu hỏi cho trợ lý</label>
+          <button type="button" className="assistant-photo-btn" onClick={pickPhoto} disabled={busy}
+            aria-label="Gửi ảnh để tìm mẫu giống" title="Gửi ảnh để tìm mẫu giống"><Icon name="camera" /></button>
+          {/* No `capture`: a phone then offers both the camera and the photo library. */}
+          <input ref={photoInput} type="file" accept={PHOTO_TYPES.join(',')} hidden data-assistant-photo
+            onChange={event => { void sendPhoto(event.target.files?.[0]); event.target.value = ''; }} />
           <textarea ref={input} id="assistant-input" rows={1} value={text} onChange={event => setText(event.target.value)} onKeyDown={onFieldKey}
             maxLength={LIMIT} autoComplete="off" placeholder="Hỏi bất kỳ điều gì…" />
           <button type="submit" disabled={busy || !text.trim()} aria-label="Gửi câu hỏi"><Icon name="send" /></button>

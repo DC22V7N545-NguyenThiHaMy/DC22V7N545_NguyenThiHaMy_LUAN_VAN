@@ -82,3 +82,5 @@ Kế hoạch triển khai trước khi code. Đây là **quy ước của dự �
 | [2026-12-09-admin-sidebar-trim.md](2026-12-09-admin-sidebar-trim.md) | done (10 nhóm, 44 liên kết; thay D2 "giữ 9 nhóm" của admin-reference-ui) |
 | [2026-12-09-receipt-received-by.md](2026-12-09-receipt-received-by.md) | done (revision 0035, 09/12/2026) |
 | [2026-12-09-slow-sellers.md](2026-12-09-slow-sellers.md) | done (web, 09/12/2026; câu trong luận văn làm cùng hình luận văn) |
+| [2026-12-10-ui-polish-all-pages.md](2026-12-10-ui-polish-all-pages.md) | done (đợt 1–3) |
+| [2026-12-10-assistant-photo-search.md](2026-12-10-assistant-photo-search.md) | done |

@@ -38,3 +38,37 @@ def test_render_home_looks_match_storefront(client):
         remaining = shop_the_look(db, stage=True)['looks']
         assert [Path(look['cutout']).stem for look in remaining] == expected[:3] + expected[4:]
     engine.dispose()
+
+
+def test_stage_piece_survives_a_new_main_photo(monkeypatch):
+    # The owner replaced the beanie's main photo in the admin (10/12/2026) and it fell out of its look: a piece is found
+    # by its product id while its other photos still carry the shop's sp<id>- name, and not when none do.
+    from app.ai import outfit
+    from app.models import ProductImage
+    engine = create_engine('sqlite://')
+    Base.metadata.create_all(engine)
+    with Session(engine) as db:
+        seed(db, demo_login=False)
+        seed_render_looks(db)
+        trousers = next(item for look in shop_the_look(db, stage=True)['looks'] for item in look['items']
+                        if item['name'] == 'Quần ống suông kem')
+        piece = db.get(Product, trousers['id'])
+        monkeypatch.setitem(outfit.STAGE_PIECES, 'sp354-1', (f'sp{piece.id}-1',))
+        piece.thumbnail = '/static/uploads/new-main-photo.jpg'
+        for image in list(piece.images):
+            db.delete(image)
+        db.add(ProductImage(product_id=piece.id, image_path='/static/uploads/new-main-photo.jpg', is_primary=True))
+        named = ProductImage(product_id=piece.id, image_path=f'/static/uploads/sp{piece.id}-2.jpg', is_primary=False)
+        db.add(named)
+        db.flush()
+        db.expire(piece)
+
+        def ids():
+            look = next(look for look in shop_the_look(db, stage=True)['looks'] if Path(look['cutout']).stem == 'sp354-1')
+            return [item['id'] for item in look['items']]
+        assert ids()[1:] == [piece.id]
+        db.delete(named)
+        db.flush()
+        db.expire(piece)
+        assert ids()[1:] == []
+    engine.dispose()

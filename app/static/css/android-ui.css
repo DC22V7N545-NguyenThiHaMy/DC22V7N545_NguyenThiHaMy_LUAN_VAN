@@ -45,7 +45,7 @@ html.hyma-android { --android-bottom: env(safe-area-inset-bottom, 0px); --androi
 .android-tab-icon { position: relative; display: grid; place-items: center; width: 42px; min-height: 26px; border-radius: 5px; }
 .android-tab-count { position: absolute; inset: -2px -2px auto auto; min-width: 16px; padding-inline: 4px; border-radius: 8px;
   color: var(--hyma-bg, var(--paper)); background: var(--hyma-text, var(--ink)); font-weight: 700; line-height: 16px; }
-.has-android-tabs body.studio :is(.assistant-launcher, .assistant-hint, .back-top) { margin-bottom: var(--android-rail); }
+.has-android-tabs body.studio :is(.assistant-launcher, .assistant-hint, .assistant-hide, .assistant-tab, .back-top) { margin-bottom: var(--android-rail); }
 .has-android-tabs body.studio:not(.drawer-open) .toast-root { margin-bottom: var(--android-rail); }
 .has-android-tabs:has(:is(input[type="text"], input[type="search"], input[type="email"], input[type="password"], input[type="tel"], textarea):focus) .android-tabs { visibility: hidden; }
 .hyma-android body.studio :is(.mobile-buy-bar, .checkout-mobile-bar) { margin-bottom: var(--android-bottom); }
@@ -71,7 +71,7 @@ html.hyma-android { --android-bottom: env(safe-area-inset-bottom, 0px); --androi
   border: 1px solid var(--hyma-border, var(--line)); border-radius: 0; font-size: 13px; white-space: normal; overflow-wrap: anywhere;
 }
 .android-account-menu > summary:focus-visible { outline: 2px solid currentColor; outline-offset: -3px; }
-.has-android-tabs body.studio:has(.android-account-menu[open]) :is(.assistant-launcher, .assistant-hint, .back-top) { visibility: hidden; }
+.has-android-tabs body.studio:has(.android-account-menu[open]) :is(.assistant-launcher, .assistant-hint, .assistant-hide, .assistant-tab, .back-top) { visibility: hidden; }
 @media (max-width: 800px) {
   .hyma-android body.studio .account-layout { grid-template-columns: minmax(0, 1fr); gap: 18px; }
   :root.hyma-android body.studio .foryou-page .muse-style-pass {

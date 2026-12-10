@@ -5,6 +5,21 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  {%- if request.url.path.rstrip('/') == '/san-pham' %}
+  <!-- Reset the catalogue on reload while keeping native scroll restoration for browser history. -->
+  <script>
+    if (!location.hash && 'scrollRestoration' in history && performance.getEntriesByType?.('navigation')[0]?.type === 'reload') {
+      const scrollRestoration = history.scrollRestoration;
+      history.scrollRestoration = 'manual';
+      window.addEventListener('pageshow', () => {
+        requestAnimationFrame(() => {
+          window.scrollTo({ top: 0, behavior: 'instant' });
+          requestAnimationFrame(() => { history.scrollRestoration = scrollRestoration; });
+        });
+      }, { once: true });
+    }
+  </script>
+  {%- endif %}
   <meta name="color-scheme" content="light dark">
   <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#111111" media="(prefers-color-scheme: dark)">

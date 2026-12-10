@@ -266,7 +266,7 @@ export function ProductDetailView({ p, modal = false, preferredSize }: { p: Prod
             {/* The product's own warranty term (owner, 09/12/2026: "mục bảo hành"), same shape as the returns line. */}
             {!!p.warranty_days && (
               <details className="detail-perk-return detail-perk-warranty">
-                <summary><Icon name="shield" /> <span>Bảo hành {warrantyTerm(p.warranty_days)} lỗi đường may, khóa kéo, khuy cài</span><em aria-hidden="true"><Icon name="chevron-down" /></em></summary>
+                <summary><Icon name="shield" /> <span>Bảo hành {warrantyTerm(p.warranty_days)}</span><em aria-hidden="true"><Icon name="chevron-down" /></em></summary>
                 <div className="detail-perk-note">
                   <b><Icon name="shield" /> Bảo hành {warrantyTerm(p.warranty_days)}</b>
                   <p>Tính từ ngày bạn nhận hàng thành công. Bảo hành lỗi đường may, bung chỉ, khóa kéo, khuy cài do nhà sản xuất; không bảo hành hư hỏng do sử dụng hoặc bảo quản không đúng cách. Gửi yêu cầu ở Chi tiết đơn hàng. <A href="/thong-tin/giao-hang#bao-hanh">Xem chính sách bảo hành</A></p>

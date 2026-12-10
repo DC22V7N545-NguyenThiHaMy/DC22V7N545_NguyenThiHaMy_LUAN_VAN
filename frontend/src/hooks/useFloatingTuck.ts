@@ -1,12 +1,15 @@
 import { useEffect } from 'react';
 
-// The floating buttons (assistant, back to top) and what counts as something they must not cover: a button, a field, a
-// tab, a text link, or a price. A link or button around a photo does not count, so the buttons do not jump away from every product picture.
-const FLOATING = '.assistant-launcher, .back-top';
+// The floating button that steps aside (back to top), the floating buttons that never count as page controls, and what
+// counts as something it must not cover: a button, a field, a tab, a text link, or a price. A link or button around a photo
+// does not count, so the button does not jump away from every product picture. The assistant's launcher stays where it is
+// since 10/12/2026 (owner: it came and went while scrolling past products); the shopper can hide it instead (Assistant.tsx).
+const FLOATING = '.back-top';
+const OVERLAY = '.assistant-launcher, .assistant-hide, .assistant-tab, .assistant-hint, .back-top';
 const CONTROL = 'button:not(:has(img, picture)), input, select, textarea, [role="button"]:not(:has(img, picture)), [role="tab"], a:not(:has(img, picture, video)), [class*="price"]';
 
 /**
- * While a floating button sits over a control of the page (an "Add to bag" button, a rail arrow, a price), it slides into the
+ * While the floating button sits over a control of the page (an "Add to bag" button, a rail arrow, a price), it slides into the
  * right edge and leaves a 14px tab; pointing at the tab or tabbing to it brings it back (CSS: `.is-tucked`, end of
  * editorial.css). Checked on scroll and resize, and once a second for content that moves on its own.
  */
@@ -23,7 +26,7 @@ export function useFloatingTuck() {
     };
     const covers = (el: HTMLElement) => parts(el).some(([x, y, w, h, i]) => {  // layout boxes, before the tuck's transform
       const points = [[x + w / 2, y + h / 2], [x + i, y + i], [x + w - i, y + i], [x + i, y + h - i], [x + w - i, y + h - i]];
-      return points.some(([px, py]) => document.elementsFromPoint(px, py).some(hit => !hit.closest(FLOATING) && !!hit.closest(CONTROL)));
+      return points.some(([px, py]) => document.elementsFromPoint(px, py).some(hit => !hit.closest(OVERLAY) && !!hit.closest(CONTROL)));
     });
     const check = () => {
       frame = 0;

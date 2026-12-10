@@ -114,7 +114,7 @@ function RelatedStories({ slug }: { slug: string }) {
 function Article({ slug }: { slug: string }) {
   const { data: j, error, reload } = useAsync(() => api<JournalArticle>('/journal/' + encodeURIComponent(slug)), [slug]);
   usePageReady(!!j, '/cam-hung/' + slug);
-  if (error) return <ErrorState error={error} onRetry={reload} />;
+  if (error) return <ErrorState error={error} onRetry={reload} missingTitle="Không tìm thấy bài viết này" />;
   if (!j) return <PageLoading label="Đang tải bài viết…" />;
   return (
     <article className="article-page container page-space">
@@ -395,7 +395,7 @@ export function InfoPageView() {
     return () => window.clearTimeout(timer);
   }, [p]);
   if (moved) return <Navigate to={moved + window.location.hash} replace />;
-  if (error) return <ErrorState error={error} onRetry={reload} />;
+  if (error) return <ErrorState error={error} onRetry={reload} missingTitle="Không tìm thấy trang thông tin này" />;
   if (!p) return <PageLoading label="Đang tải trang…" />;
   // A page rewritten in the admin shows its own words, plain; the designed layout returns when it is restored.
   const Body = p.edited ? undefined : STRUCTURED[slug];

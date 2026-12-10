@@ -136,7 +136,7 @@ export function ReviewsSection() {
       ]} />
       {!current ? <Metrics items={[
         ['Tổng lượt đánh giá', num(all.length), `${num(published.length)} đánh giá đang hiển thị trên website`],
-        ['Điểm trung bình', published.length ? `${num(average)}★` : '—', 'Trên 5 sao, chỉ đánh giá đang hiện'],
+        ['Điểm trung bình', published.length ? <>{num(average)}<span className="review-stars" aria-hidden="true">★</span></> : '—', 'Trên 5 sao, chỉ đánh giá đang hiện'],
         ['Chờ duyệt', num(all.filter(r => r.status === 'pending').length), moderation ? 'Đánh giá mới chờ bạn duyệt' : 'Đang tắt duyệt: đánh giá mới hiện ngay'],
         ['Bị báo cáo', num(all.filter(r => r.reports > 0).length), `${num(reports.length)} báo cáo chưa xử lý`],
       ]} /> : <>

@@ -1,6 +1,5 @@
 import { createContext, useContext, useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore, type ButtonHTMLAttributes, type Dispatch, type KeyboardEvent, type ReactNode, type SetStateAction } from 'react';
 import { ChevronLeft, ChevronRight, Ellipsis, Table2 } from 'lucide-react';
-import { createPortal } from 'react-dom';
 import { useLocation } from 'react-router';
 import { Bar, BarChart as RBarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { api } from '../../api';
@@ -346,9 +345,7 @@ export function AdminShell({ section, children }: { section: string; children: R
     setCollapsePreference(collapsed);
     try { localStorage.setItem(SIDEBAR_KEY, String(collapsed)); } catch { /* Keep the in-memory preference. */ }
   };
-  const [breadcrumbHost, setBreadcrumbHost] = useState<HTMLElement | null>(null);
   const [breadcrumbTabs, setBreadcrumbTabs] = useState<BreadcrumbTabs>({});
-  useLayoutEffect(() => { setBreadcrumbHost(document.getElementById('admin-breadcrumb-slot')); }, []);
   const nav = navFor(user);
   const shown = (href?: string) => !href || canOpen(user, sectionOf(href));
   const active = activeHref(pathname, search, hash);
@@ -445,20 +442,6 @@ export function AdminShell({ section, children }: { section: string; children: R
   const sidebarAction = sidebarCollapsed ? 'Mở rộng thanh bên' : 'Thu gọn thanh bên';
   return (
     <div className={sidebarCollapsed ? 'admin-wrapper is-sidebar-collapsed' : 'admin-wrapper'}>
-      {breadcrumbHost && createPortal(
-        <nav className="admin-breadcrumb" aria-label="Đường dẫn quản trị">
-          <ol>
-            <li>{rootHref ? <A href={rootHref}>Admin</A> : <span>Admin</span>}</li>
-            <li>
-              <span aria-hidden="true">/</span>
-              {trail && canOpen(user, section) ? <A href={sectionHref} title={title}>{title}</A>
-                : <span aria-current={trail ? undefined : 'page'} title={title}>{title}</span>}
-            </li>
-            {trail && <li><span aria-hidden="true">/</span><span aria-current="page" title={trail}>{trail}</span></li>}
-          </ol>
-        </nav>,
-        breadcrumbHost,
-      )}
       <aside className={menuOpen ? 'admin-sidebar is-menu-open' : 'admin-sidebar'}>
         {!phone && <div className="admin-sidebar-controls">
           <button type="button" className="admin-sidebar-toggle" aria-label={sidebarAction} title={sidebarAction}
@@ -518,7 +501,19 @@ export function AdminShell({ section, children }: { section: string; children: R
           })}
         </nav>
       </aside>
-      <section className="admin-main"><DataStamp section={section} />
+      <section className="admin-main">
+        <nav className="admin-breadcrumb" aria-label="Đường dẫn quản trị">
+          <ol>
+            <li>{rootHref ? <A href={rootHref}>Admin</A> : <span>Admin</span>}</li>
+            <li>
+              <span aria-hidden="true">/</span>
+              {trail && canOpen(user, section) ? <A href={sectionHref} title={title}>{title}</A>
+                : <span aria-current={trail ? undefined : 'page'} title={title}>{title}</span>}
+            </li>
+            {trail && <li><span aria-hidden="true">/</span><span aria-current="page" title={trail}>{trail}</span></li>}
+          </ol>
+        </nav>
+        <DataStamp section={section} />
         <AdminBreadcrumbContext.Provider value={setBreadcrumbTabs}>{children}</AdminBreadcrumbContext.Provider>
       </section>
     </div>

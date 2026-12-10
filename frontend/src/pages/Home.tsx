@@ -75,7 +75,7 @@ function StyleCorner() {
   return (
     <section className="container section style-corner" aria-labelledby="style-corner-title">
       <div className="shop-cat-head">
-        <h2 className="shop-cat-title home-section-title" id="style-corner-title">Khám phá <em>phong cách</em></h2>
+        <h2 className="shop-cat-title home-section-title" id="style-corner-title">Khám phá phong cách</h2>
         <A href="/phoi-do" className="shop-cat-all">XEM BỘ PHỐI <Icon name="arrow" /></A>
       </div>
       {/* Same quiet note as "Dành riêng cho bạn" (09/12/2026): a pill saying these are illustration photos, then the note. */}
@@ -189,7 +189,7 @@ export default function Home() {
           {/* Block names from the owner's table (06/12/2026, Vietnamese column): Khám phá danh mục, Sản phẩm mới, Sản phẩm bán
               chạy, Xu hướng hiện nay, Gợi ý phối đồ, Dành riêng cho bạn, Bộ sưu tập nổi bật, Khám phá phong cách, Câu chuyện
               HỲ.MA, Tạp chí thời trang. */}
-          <h2 className="shop-cat-title home-section-title">Khám phá <em>danh mục</em></h2>
+          <h2 className="shop-cat-title home-section-title">Khám phá danh mục</h2>
           <A href="/san-pham" className="shop-cat-all">TẤT CẢ SẢN PHẨM <Icon name="arrow" /></A>
         </div>
         <div className="drop-grid">
@@ -280,7 +280,7 @@ function HomeRails({ latest, best, trend, onQuick }: { latest: Product[]; best: 
       {/* A visible section title like the other home blocks, the three lists as pill tabs beside it (owner, 09/12/2026: the
           tab names at heading size were too big). */}
       <div className="shop-cat-head home-rails-head">
-        <h2 className="shop-cat-title home-section-title" id="new-section-title">Sản phẩm <em>đáng chú ý</em></h2>
+        <h2 className="shop-cat-title home-section-title" id="new-section-title">Sản phẩm đáng chú ý</h2>
         <div className="home-rails-tabs" role="tablist" aria-label="Sản phẩm mới, bán chạy và xu hướng">
           {tabs.map((t, i) => (
             <button key={t.key} type="button" role="tab" id={`home-rails-tab-${t.key}`} className="home-rails-tab" aria-selected={t === tab}
@@ -342,7 +342,7 @@ export function HomeForYou({ onQuick }: { onQuick: (id: number) => void }) {
   return (
     <section className="container section best-section home-foryou" aria-labelledby="home-foryou-title">
       <div className="shop-cat-head">
-        <h2 className="shop-cat-title home-section-title" id="home-foryou-title">Dành riêng <em>cho bạn</em></h2>
+        <h2 className="shop-cat-title home-section-title" id="home-foryou-title">Dành riêng cho bạn</h2>
         <A href="/danh-rieng-cho-ban" className="shop-cat-all">XEM TẤT CẢ GỢI Ý <Icon name="arrow" /></A>
       </div>
       <p className="list-basis" data-foryou-status={data.status}>

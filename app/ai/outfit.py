@@ -5,6 +5,7 @@ anchor's category calls for (a top asks for trousers, shoes and an accessory), c
   0.55 x CLIP aesthetic similarity (min-max scaled within the slot) + 0.30 x colour harmony + 0.15 x same style,
 restricted to the same audience and to items in stock. Without CLIP embeddings the visual term is dropped.
 """
+import re
 from pathlib import Path
 
 import numpy as np
@@ -123,11 +124,31 @@ LINEUPS = {'home': STAGE_ORDER, 'book': BOOK_ORDER}
 # Pieces sold in the shop that the model also wears in a stage photo, keyed by photo so the links work across catalogs.
 # They are shown only while
 # on sale and in stock. Every photo's pieces were looked for in the shop and checked by eye (29/11/2026); the ones not
-# listed (bags, most shoes, skirts…) are not sold here. Look 5 at home: the cream trousers (590, named by the owner).
+# listed (bags, most shoes, skirts…) are not sold here. Look 5 at home: the cream trousers (590, named by the owner);
+# look 1 at home: the wine shoulder bag the model carries with the blue floral dress (owner, 10/12/2026: 2 = bag).
 # Lookbook: the rust-washed jeans with the striped polo, the blue sweatshirt with the white cargo pants, the velvet
-# pants with the velvet jacket, the studded fold-over boots with the brown teddy coat.
+# pants with the velvet jacket, the studded fold-over boots with the brown teddy coat, and (owner, 10/12/2026) the beige
+# wide-leg trousers and the wine shoulder bag the model wears with the short red puffer (look 5: 1 jacket, 2 bag, 3 trousers),
+# and the cream cat-ear beanie with the cream puffer (look 6 of the lookbook, also on the home stage; the model's beanie is
+# the shop's closest, named by the owner), and the pink tweed bag and the pink monogram sneakers with the long pink
+# puffer (look 3 of the lookbook: 1 jacket, 2 bag, 3 sneakers; the shop's closest to hers, named by the owner), and the
+# wine shoulder bag and the tan suede clogs with the red Nordic knit set (look 8: 1 set, 2 bag, 3 shoes; named by the
+# owner, the bag is also in look 5), and the dark brown flared skirt under the brown teddy coat (look 9: 1 coat, 2 skirt,
+# 3 boots; named by the owner), the tan suede clogs again with the long peach puffer (look 10: 1 jacket, 2 shoes), and the
+# wine shoulder bag and the chocolate cap-toe flats with the red striped cardigan (look 11: 1 cardigan, 2 bag, 3 shoes),
+# and the beige wide-leg trousers and the tan suede clogs with the yellow sweater (look 12: 1 sweater, 2 trousers, 3 shoes). A piece is found by its photo first; the shop's own photos are named after
+# their product (sp683-1 is product 683), so a piece whose main photo the owner later replaced in the admin (the beanie,
+# 10/12/2026) is still found by that id, as long as its other photos still carry the name (another catalog may give the
+# id to an unrelated product).
 STAGE_PIECES = {'sp354-1': ('sp590-1',), 'sp40-1': ('sp32-1',), 'sp200-1': ('sp264-1',),
-                'sp24-1': ('sp28-1',), 'sp235-1': ('sp45-1',)}
+                'sp24-1': ('sp28-1',), 'sp235-1': ('sp597-1', 'sp45-1'), 'sp694-1': ('sp593-1', 'sp664-1'), 'sp697-1': ('sp683-1',),
+                'sp695-1': ('sp667-1', 'sp221-1'), 'sp559-1': ('sp664-1', 'sp620-1'),
+                'sp693-1': ('sp620-1',), 'sp555-1': ('sp664-1', 'sp58-1'),
+                'sp556-1': ('sp593-1', 'sp620-1'), 'sp566-1': ('sp664-1',)}
+
+def _piece_id(stem):
+    match = re.match(r'sp(\d+)-', stem)
+    return int(match.group(1)) if match else None
 
 def shop_the_look(db, who=None, limit=8, stage=False, lineup='home'):
     """`stage`: only looks whose main piece has a cut-out model: the home page's line-up (`lineup='home'`) or the /phoi-do
@@ -139,12 +160,15 @@ def shop_the_look(db, who=None, limit=8, stage=False, lineup='home'):
         # Only the line-up's photos and their STAGE_PIECES are read for stock: touching every product's variants cost one
         # query per product (about 700, the slowest call of the home page, 09/12/2026).
         lineup_stems = LINEUPS[lineup]
-        wanted = set(lineup_stems) | {piece for stem in lineup_stems for piece in STAGE_PIECES.get(stem, ())}
-        by_photo = {}
+        pieces = {piece for stem in lineup_stems for piece in STAGE_PIECES.get(stem, ())}
+        wanted, piece_ids = set(lineup_stems) | pieces, {_piece_id(piece) for piece in pieces} - {None}
+        by_photo, by_id = {}, {}
         for product in catalog:
             stem = Path(product.thumbnail).stem
-            if stem in wanted and stem not in by_photo and any(v.stock > 0 and not v.hidden for v in product.variants):
-                by_photo[stem] = product
+            if (stem in wanted and stem not in by_photo or product.id in piece_ids) and any(v.stock > 0 and not v.hidden for v in product.variants):
+                if stem in wanted: by_photo.setdefault(stem, product)
+                if product.id in piece_ids and any(Path(i.image_path).stem.startswith(f'sp{product.id}-') for i in product.images):
+                    by_id[product.id] = product
         order = [by_photo[stem] for stem in LINEUPS[lineup] if stem in by_photo and cutout_for(by_photo[stem].thumbnail)
                  and (who is None or audience(by_photo[stem]) in (who, 'Unisex'))]
     else:
@@ -168,7 +192,7 @@ def shop_the_look(db, who=None, limit=8, stage=False, lineup='home'):
             # các sản phẩm khác không liên quan"). Looked at by eye the same day: of each photo's pieces (bag, shoes, hat,
             # skirt…) only the main one is sold in the shop, so the look is that piece, not pieces picked by CLIP, plus the
             # pieces the owner names in STAGE_PIECES.
-            extra = [by_photo[stem] for stem in STAGE_PIECES.get(Path(anchor.thumbnail).stem, ()) if stem in by_photo]
+            extra = [p for p in (by_photo.get(stem) or by_id.get(_piece_id(stem)) for stem in STAGE_PIECES.get(Path(anchor.thumbnail).stem, ())) if p]
             items = [{**serialize_product(anchor), 'slot': 'Món chính'}] + [{**serialize_product(p), 'slot': 'Trong ảnh'} for p in extra]
             clip = False
         else:

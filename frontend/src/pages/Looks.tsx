@@ -15,7 +15,7 @@ interface Anchors { size: number[]; head: number[] | null; upper: number[] | nul
 const ANCHORS = anchorData as Record<string, Anchors>;
 const stemOf = (path: string) => path.split('/').pop()!.replace(/\.[a-z]+$/i, '');
 /** Where a piece sits on the model: the main garment on itself (a top on the chest, a dress or set at the skirt or
- *  trousers), a jacket on the chest, shoes at the feet, a bag or accessory at the hand. */
+ *  trousers), a jacket on the chest, shoes at the feet, a hat or cap on the head, a bag or other accessory at the hand. */
 function anchorOf(item: LookItem, a: Anchors) {
   // By the kind of garment (categoryGroup), so the owner's categories (Áo thun, Quần jeans, Chân váy ngắn…) place too.
   const group = categoryGroup(item.category);
@@ -23,7 +23,8 @@ function anchorOf(item: LookItem, a: Anchors) {
   const kind = item.slot === 'Món chính' ? (group === 'top' || group === 'outer' ? 'upper' : 'lower')
     : group === 'outer' || group === 'top' ? 'upper'
     : group === 'bottom' || group === 'skirt' ? 'lower'
-    : group === 'shoes' ? 'feet' : 'hand';
+    : group === 'shoes' ? 'feet'
+    : /^(mũ|nón)\s/i.test(item.name) ? 'head' : 'hand';
   const at = [...(a[kind as keyof Anchors] as number[] | null || a.upper || [50, 50])];
   if (kind === 'feet') at[1] = Math.min(at[1], 94) - 3;
   return at;

@@ -20,6 +20,16 @@ from make_cutouts import MODEL, OUT  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 TARGET = ROOT / 'frontend' / 'src' / 'cutoutAnchors.json'
+# Points the model finds in the wrong place, set by eye (in %, 10/12/2026). On the long pink puffer the lowest hand is the
+# one folded on the chest, above the jacket's centre, so the bag she carries on her arm was numbered before the jacket.
+# On the red knit set the lower garment, the hand and the feet fell on the socks and the skirt's hem: the set's dot went
+# below its bag; they now sit on the skirt, the bag and the boots. On the long peach puffer the feet fell on the socks,
+# on the red striped cardigan at the edge of a sock, on the yellow sweater between the shoes under the trousers' hem.
+# On the cream puffer the head's centre is her face; the beanie's dot goes on the beanie, where the owner marked it.
+FIXED = {'sp695-1': {'hand': [22.0, 44.5]},
+         'sp559-1': {'lower': [45.0, 53.0], 'hand': [18.6, 68.6], 'feet': [44.0, 95.5]},
+         'sp693-1': {'feet': [56.0, 96.0]}, 'sp555-1': {'feet': [27.0, 96.0]},
+         'sp556-1': {'feet': [19.0, 97.4]}, 'sp697-1': {'head': [61.5, 7.5]}}
 
 
 def centre(mask: np.ndarray):
@@ -63,7 +73,8 @@ def main() -> None:
                 low_part = ay > ay.max() - (ay.max() - ay.min()) * 0.15
                 hand = (float(ax[low_part].mean()), float(ay[low_part].mean()))
         pct = lambda p: None if p is None else [round(100 * p[0] / w, 1), round(100 * p[1] / h, 1)]
-        anchors[path.stem] = {'size': [w, h], 'head': pct(head), 'upper': pct(up), 'lower': pct(low), 'feet': pct(feet), 'hand': pct(hand)}
+        anchors[path.stem] = {'size': [w, h], 'head': pct(head), 'upper': pct(up), 'lower': pct(low), 'feet': pct(feet),
+                              'hand': pct(hand), **FIXED.get(path.stem, {})}
         print(path.stem, anchors[path.stem])
     TARGET.write_text(json.dumps(anchors, separators=(',', ':')), encoding='utf-8')
 

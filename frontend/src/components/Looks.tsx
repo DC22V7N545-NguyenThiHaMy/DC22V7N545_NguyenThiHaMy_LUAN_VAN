@@ -221,7 +221,7 @@ export function LookStage({ looks }: { looks: Look[] }) {
       <div className="look-stage" aria-roledescription="carousel" aria-label="Các bộ phối">
         {/* The title stays inside the stage with the same type as the other home sections. */}
         <div className="look-stage-head">
-          <h2 className="look-stage-title shop-cat-title home-section-title" id="look-section-title">Gợi ý <em>phối đồ</em></h2>
+          <h2 className="look-stage-title shop-cat-title home-section-title" id="look-section-title">Gợi ý phối đồ</h2>
           <p>Mỗi bộ phối là một bộ trang phục hoàn chỉnh. Bấm vào bộ bạn thích, chọn size và thêm cả bộ vào giỏ.</p>
         </div>
         <div className="look-stage-figures">
