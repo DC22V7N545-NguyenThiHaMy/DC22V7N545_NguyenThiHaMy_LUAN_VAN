@@ -4,7 +4,7 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
 
 from app.ai.outfit import shop_the_look
-from app.database import Base
+from app.core.database import Base
 from app.models import Product
 from app.services.render_looks import seed_render_looks
 from app.services.seed import seed

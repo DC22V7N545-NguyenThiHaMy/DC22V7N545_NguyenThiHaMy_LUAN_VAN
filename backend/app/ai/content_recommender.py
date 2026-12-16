@@ -2,7 +2,7 @@ from collections import Counter
 
 import numpy as np
 from sqlalchemy import select
-from app.config import ROOT, settings
+from app.core.config import ROOT, settings
 from app.models import ProductEmbedding
 from .clip_encoder import DEFAULT_DIMENSION, DEFAULT_MODEL, fingerprint, read_vector
 from .preprocessing import normalize

@@ -6,11 +6,11 @@ import secrets
 from PIL import Image
 from sqlalchemy import create_engine, inspect, text
 
-from app.config import ROOT
-from app.database import Base
+from app.core.config import ROOT
+from app.core.database import Base
 from app.routes import storefront
 from app.services.articles import SEED
-from app.services.migrations import upgrade_database
+from app.core.migrations import upgrade_database
 
 DEFAULT = json.loads((ROOT / 'app/services/site_content_default.json').read_text(encoding='utf-8'))
 

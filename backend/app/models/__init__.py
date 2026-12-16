@@ -1,7 +1,7 @@
 from datetime import datetime, timezone
 from sqlalchemy import String, Text, Integer, Float, ForeignKey, DateTime, UniqueConstraint, CheckConstraint, Boolean, Index, JSON, false, text, true as sa_true
 from sqlalchemy.orm import Mapped, mapped_column, relationship
-from app.database import Base
+from app.core.database import Base
 
 def now():
     return datetime.now(timezone.utc).replace(tzinfo=None)

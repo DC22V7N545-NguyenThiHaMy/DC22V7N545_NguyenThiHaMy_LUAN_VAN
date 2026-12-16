@@ -9,7 +9,7 @@ from zipfile import BadZipFile
 from zlib import error as ZlibError
 import numpy as np
 from PIL import Image
-from app.config import settings, ROOT
+from app.core.config import settings, ROOT
 from app.models import ProductEmbedding, now
 from .preprocessing import normalize
 

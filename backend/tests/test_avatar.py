@@ -2,7 +2,7 @@ import io
 import pytest
 from fastapi.testclient import TestClient
 from PIL import Image
-from app.config import ROOT
+from app.core.config import ROOT
 from app.main import app
 
 def encoded(image, kind='PNG', **options):

@@ -6,7 +6,7 @@ from sqlalchemy import delete, func, select
 
 from app.ai import content_recommender, evaluation
 from app.ai.hybrid_recommender import fitted
-from app.database import SessionLocal
+from app.core.database import SessionLocal
 from app.main import app
 from app.models import Interaction, ProductVariant, RecEvent, User
 from app.services.admin_ops import product_usage

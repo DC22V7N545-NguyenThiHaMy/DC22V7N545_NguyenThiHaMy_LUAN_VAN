@@ -123,7 +123,7 @@ def test_fixed_vectors_cosine_and_combination():
 def test_real_clip_image_and_text():
     from PIL import Image
     from app.ai.clip_encoder import get_encoder
-    from app.config import ROOT
+    from app.core.config import ROOT
     model=get_encoder()
     with Image.open(ROOT/'app/static/images/dress-linen.jpg') as image:
         image_vector=model.image(image)

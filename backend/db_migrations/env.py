@@ -1,6 +1,6 @@
 from alembic import context
-from app.config import settings
-from app.database import Base, engine
+from app.core.config import settings
+from app.core.database import Base, engine
 import app.models  # noqa: F401  (register tables on Base.metadata)
 
 config = context.config

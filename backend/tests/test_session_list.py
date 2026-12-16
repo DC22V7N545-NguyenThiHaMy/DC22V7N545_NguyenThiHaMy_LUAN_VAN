@@ -3,7 +3,7 @@ out one of them; nothing in the list can be used to sign in."""
 from datetime import timedelta
 from fastapi.testclient import TestClient
 from sqlalchemy import select
-from app.database import SessionLocal
+from app.core.database import SessionLocal
 from app.main import app
 from app.models import Session as AuthSession, User, now
 from app.services.auth import device_label, throttle

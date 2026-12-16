@@ -9,7 +9,7 @@ from fastapi import HTTPException
 from sqlalchemy import func, select, update
 
 from app.models import Order, OrderItem, Product, ProductVariant, StockIssue, StockIssueItem, Stocktake, StocktakeItem, StockReceipt, StockReceiptItem, User, now
-from app.services.local_time import day_start_utc, local_date, local_today
+from app.core.local_time import day_start_utc, local_date, local_today
 
 OPENING_NOTE = 'Tồn đầu kỳ (mô phỏng): tồn kho có sẵn khi bắt đầu ghi phiếu nhập; giá nhập ước tính 50% giá bán.'
 FIRST_NOTE = 'Nhập lần đầu khi tạo sản phẩm.'

@@ -1,7 +1,7 @@
 """Sample products matching the curated home looks on the public demo."""
 from sqlalchemy import select
 
-from app.config import ROOT
+from app.core.config import ROOT
 from app.models import Brand, Category, Product, ProductImage, ProductVariant
 from app.services.inventory import create_opening_receipts
 

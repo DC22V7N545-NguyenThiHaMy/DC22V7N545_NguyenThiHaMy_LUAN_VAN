@@ -3,7 +3,7 @@ import threading
 import numpy as np
 from sqlalchemy import func, select
 from app.models import Interaction, Product, ProductVariant, Setting, RecommendationLog
-from app.config import settings
+from app.core.config import settings
 from app.repositories.catalog import active_products, serialize_product
 from app.repositories.interactions import interaction_version, shopper_only
 from .als import ALSRecommender

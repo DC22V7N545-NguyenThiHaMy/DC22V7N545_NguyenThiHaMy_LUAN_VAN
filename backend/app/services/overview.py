@@ -1,7 +1,7 @@
 """The admin overview charts (plan 2026-12-03-admin-dashboard-charts): six figures against the period before, daily series,
 revenue by month and by category, the best seller, the most viewed designs and the most searched keywords.
 
-A period is the last `days` days in Việt Nam time, today included (app.services.local_time); the period before is the same
+A period is the last `days` days in Việt Nam time, today included (app.core.local_time); the period before is the same
 number of days just ahead of it. Cancelled orders never count as revenue, as on the rest of the admin. Views come from the
 interactions table, which only holds signed-in shoppers (simulated ones included); guests' views are not in it.
 """
@@ -12,7 +12,7 @@ from app.models import Category, Interaction, Order, OrderItem, Product, Product
 from app.repositories.interactions import shopper_only
 from app.repositories.orders import order_line
 from app.services.analytics import recommendation_sales
-from app.services.local_time import day_start_utc, local_date, local_today
+from app.core.local_time import day_start_utc, local_date, local_today
 from app.services.search_log import top_searches
 
 PERIODS = (7, 30, 90)

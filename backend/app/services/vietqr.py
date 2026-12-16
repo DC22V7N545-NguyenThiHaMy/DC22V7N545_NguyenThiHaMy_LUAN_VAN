@@ -5,7 +5,7 @@ Vietnamese banking app can scan and pay. A bank account sends no callback, so th
 reports the transfer and an admin who sees the money arrive marks the order as paid.
 """
 from urllib.parse import quote
-from app.config import settings
+from app.core.config import settings
 
 def configured():
     return bool(settings.vietqr_bank and settings.vietqr_account_no)

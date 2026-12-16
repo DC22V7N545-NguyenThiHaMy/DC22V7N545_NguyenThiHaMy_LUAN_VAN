@@ -6,7 +6,7 @@ from pathlib import Path
 from fastapi import HTTPException
 from sqlalchemy import select
 
-from app.config import ROOT
+from app.core.config import ROOT
 from app.models import Article, Collection, OrderItem, Product, ProductImage, ReturnRequest, Review, User
 
 UPLOADS = ROOT / 'app/static/uploads'

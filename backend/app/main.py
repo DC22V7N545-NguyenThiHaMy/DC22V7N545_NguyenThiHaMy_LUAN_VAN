@@ -12,11 +12,11 @@ from sqlalchemy import update
 from starlette.exceptions import HTTPException as StarletteHTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from starlette.middleware.gzip import GZipMiddleware
-from app.config import ROOT, settings
-from app.database import engine, SessionLocal
+from app.core.config import ROOT, settings
+from app.core.database import engine, SessionLocal
 from app.models import ModelRun, now
 from app.routes import api, admin, auth, storefront
-from app.services.migrations import upgrade_database
+from app.core.migrations import upgrade_database
 
 logging.basicConfig(level=logging.INFO, format='%(asctime)s %(levelname)s %(name)s %(message)s')
 

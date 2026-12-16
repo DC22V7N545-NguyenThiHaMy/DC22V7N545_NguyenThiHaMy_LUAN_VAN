@@ -1,8 +1,8 @@
 """Suppliers (#20), the header menu (#22) and information pages (#24): plan 2026-12-05-admin-l6-suppliers-menu-pages."""
 from sqlalchemy import create_engine, inspect, text
 
-from app.database import Base
-from app.services.migrations import upgrade_database
+from app.core.database import Base
+from app.core.migrations import upgrade_database
 from tests.test_admin_l5 import cleanup, pending_login, staff
 
 MENU_DEFAULT_HREFS = ['/san-pham?sale=true', '/phoi-do', '/cam-hung', '/danh-rieng-cho-ban', '/gioi-thieu', '/lien-he']

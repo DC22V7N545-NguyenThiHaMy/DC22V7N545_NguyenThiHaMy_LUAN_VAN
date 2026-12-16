@@ -5,7 +5,7 @@ what is served. Read-only.
 import hashlib
 import json
 from sqlalchemy import func, inspect, select, text
-from app.config import settings
+from app.core.config import settings
 from app.models import Interaction, ModelRun, Product, ProductEmbedding, User
 from app.repositories.interactions import interaction_version, shopper_only
 from app.repositories.catalog import active_products

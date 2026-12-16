@@ -8,7 +8,7 @@ import sys
 import json
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from app.database import SessionLocal
+from app.core.database import SessionLocal
 from app.services.catalog_import import check, import_rows, read_rows
 
 if __name__ == '__main__':

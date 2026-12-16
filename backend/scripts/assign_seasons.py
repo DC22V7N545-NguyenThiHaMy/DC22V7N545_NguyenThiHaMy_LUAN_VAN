@@ -15,8 +15,8 @@ from datetime import date
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from sqlalchemy import inspect, select
-from app.config import ROOT
-from app.database import SessionLocal, engine
+from app.core.config import ROOT
+from app.core.database import SessionLocal, engine
 from app.models import Product
 from app.services.seasons import SEASONS, season_rule
 

@@ -20,7 +20,7 @@ from datetime import timedelta
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from sqlalchemy import delete, inspect, select
-from app.database import SessionLocal, engine
+from app.core.database import SessionLocal, engine
 from app.models import Interaction, Product, SearchLog, User
 from app.services import search_log
 from app.services.search import fold, match

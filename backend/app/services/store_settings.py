@@ -32,7 +32,7 @@ def save(db, key, value):
 def seo_for_page():
     """The title and description for the HTML shell. Its own short session; any database trouble falls back to the defaults,
     so a page is always served."""
-    from app.database import SessionLocal
+    from app.core.database import SessionLocal
     try:
         with SessionLocal() as db:
             return read(db, SEO_KEY, SEO_DEFAULT)

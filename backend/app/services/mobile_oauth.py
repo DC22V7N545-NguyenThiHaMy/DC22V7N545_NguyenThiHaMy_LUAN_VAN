@@ -6,7 +6,7 @@ from urllib.parse import urlsplit
 
 from sqlalchemy import delete, select, update
 
-from app.config import settings
+from app.core.config import settings
 from app.models import MobileOAuth, now
 from app.services import facebook_oauth, google_oauth
 

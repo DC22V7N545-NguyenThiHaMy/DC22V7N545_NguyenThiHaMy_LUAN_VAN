@@ -13,9 +13,9 @@ from app.order_status import ORDERS_TO_SHIP, ORDER_TRANSITIONS, order_status_lab
 from app.repositories.interactions import shopper_only
 from app.services import analytics, audit, inventory, media, pages, points, site_content, store_settings, suppliers, warranty
 from app.services.admin_ops import order_totals
-from app.services.local_time import OFFSET, day_start_utc, local_today
+from app.core.local_time import OFFSET, day_start_utc, local_today
 from app.services.segments import SEGMENTS, segments_of
-from app.services.xlsx import Sheet, workbook
+from app.core.xlsx import Sheet, workbook
 
 
 @dataclass
@@ -489,9 +489,9 @@ def _media(db, options):
 
 
 def _settings(db, options):
-    from app.config import settings
+    from app.core.config import settings
     from app.services.commerce import FREE_SHIPPING_FROM, ZONES
-    from app.services.integrations import describe
+    from app.core.integrations import describe
 
     store = store_settings.read(db, store_settings.STORE_KEY, store_settings.STORE_DEFAULT)
     seo = store_settings.read(db, store_settings.SEO_KEY, store_settings.SEO_DEFAULT)
@@ -633,7 +633,7 @@ def _ai_status(db, options):
     from app.ai.content_recommender import embedding_health
     from app.ai.hybrid_recommender import get_alpha
     from app.ai.model_config import get_config
-    from app.config import settings
+    from app.core.config import settings
     from app.repositories.catalog import active_products
     from app.services.methodology import cf_stats
 

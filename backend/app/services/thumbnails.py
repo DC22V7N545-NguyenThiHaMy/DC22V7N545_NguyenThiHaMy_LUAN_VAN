@@ -13,7 +13,7 @@ from pathlib import Path
 
 from PIL import Image
 
-from app.config import ROOT
+from app.core.config import ROOT
 
 WIDTHS = (240, 360, 480, 720, 960)
 SOURCES = {'uploads': ROOT / 'app/static/uploads', 'cutout': ROOT / 'app/static/images/cutout'}

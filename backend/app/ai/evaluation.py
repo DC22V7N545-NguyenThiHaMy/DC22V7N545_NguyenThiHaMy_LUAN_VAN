@@ -3,7 +3,7 @@ from bisect import bisect_right
 from collections import Counter, defaultdict
 import numpy as np
 from sqlalchemy import select
-from app.config import settings
+from app.core.config import settings
 from app.models import Interaction
 from app.repositories.catalog import active_products
 from app.repositories.interactions import shopper_only

@@ -2,7 +2,7 @@ from sqlalchemy import create_engine, select
 from sqlalchemy.orm import Session
 
 from app.ai.outfit import shop_the_look
-from app.database import Base
+from app.core.database import Base
 from app.models import Product, User
 from app.services.collections import public_detail
 from app.services.render_catalog import install_render_catalog

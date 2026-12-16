@@ -6,8 +6,9 @@ from urllib.parse import parse_qs, urlsplit
 from xml.etree import ElementTree
 from PIL import Image
 from sqlalchemy import select
-from app.config import ROOT, settings
-from app.services import mailer, payos
+from app.core.config import ROOT, settings
+from app.services import payos
+from app.core import mailer
 from tests.test_auth import register_verified, register_verified_admin
 
 ADDRESS = {'full_name': 'Myy Nguyễn', 'phone': '0901234567', 'address': '12 Nguyễn Huệ, Phường Sài Gòn', 'province': 'TP. Hồ Chí Minh'}
@@ -180,7 +181,7 @@ def test_payos_link_return_and_webhook(user, monkeypatch):
 
 def backdate(order_id, minutes):
     from datetime import timedelta
-    from app.database import SessionLocal
+    from app.core.database import SessionLocal
     from app.models import Order
     with SessionLocal() as db:
         order = db.get(Order, order_id)
@@ -188,7 +189,7 @@ def backdate(order_id, minutes):
         db.commit()
 
 def stock_and_uses(variant_ids, code):
-    from app.database import SessionLocal
+    from app.core.database import SessionLocal
     from app.models import ProductVariant, Voucher
     with SessionLocal() as db:
         return ([db.get(ProductVariant, v).stock for v in variant_ids], db.scalar(select(Voucher.used_count).where(Voucher.code == code)))
@@ -289,7 +290,7 @@ def test_payos_link_is_closed_on_cancel_and_replaced_on_pay_again(user, monkeypa
 
 def test_customer_cancels_and_gets_confirmation_email(client):
     from sqlalchemy import select
-    from app.database import SessionLocal
+    from app.core.database import SessionLocal
     from app.models import User, Voucher
     client.post('/api/auth/login', json={'email': 'myy@hyma.vn', 'password': 'Hyma@12345'})
     with SessionLocal() as db:
@@ -319,7 +320,7 @@ def test_customer_cancels_and_gets_confirmation_email(client):
     assert product['id'] == order['id']
 
 def test_pending_order_count_ignores_seeded_orders_and_orders_without_items(admin):
-    from app.database import SessionLocal
+    from app.core.database import SessionLocal
     from app.models import Order, OrderEvent, OrderItem, ProductVariant, User
     from app.services.commerce import ORDER_PLACED_NOTE
 
@@ -354,7 +355,7 @@ def test_status_change_adds_timeline_notification_and_email(client):
     client.post('/api/auth/login', json={'email': 'admin@hyma.vn', 'password': 'Hyma@12345'})
     assert client.get(count_url).json() == {'count': pending_before + 1}
     from sqlalchemy import select
-    from app.database import SessionLocal
+    from app.core.database import SessionLocal
     from app.models import User
     with SessionLocal() as db:
         linh = db.scalar(select(User).where(User.email == 'myy@hyma.vn'))
@@ -507,7 +508,7 @@ def test_analytics_and_csv_export(admin):
             assert sheet.find('s:sheetViews/s:sheetView/s:pane', ns).get('topLeftCell') == 'A6'
 
 def test_xlsx_writer_escapes_and_sanitises():
-    from app.services.xlsx import workbook
+    from app.core.xlsx import workbook
     data = workbook([('Thử: [sheet]/tên rất dài vượt quá ba mươi mốt ký tự', ['A', 'B'], [['<b>&"x"</b>\x07', 1.5], [None, True]])])
     with zipfile.ZipFile(io.BytesIO(data)) as archive:
         sheet = archive.read('xl/worksheets/sheet1.xml').decode('utf-8')
@@ -517,8 +518,8 @@ def test_xlsx_writer_escapes_and_sanitises():
 
 def test_commerce_migration_adds_columns_to_an_old_database(tmp_path):
     from sqlalchemy import create_engine, inspect, text
-    from app.database import Base
-    from app.services.migrations import upgrade_database
+    from app.core.database import Base
+    from app.core.migrations import upgrade_database
     engine = create_engine('sqlite:///' + (tmp_path / 'old.db').as_posix())
     Base.metadata.create_all(engine)
     with engine.begin() as connection:
@@ -539,7 +540,7 @@ def test_voucher_expiry_from_admin(admin):
     """The admin sets the last day a code works (Việt Nam date); the server stores the start of the next local day and the
     checkout refuses the code after it (plan 2026-12-02-admin-redesign)."""
     from datetime import timedelta
-    from app.services.local_time import day_start_utc, local_today
+    from app.core.local_time import day_start_utc, local_today
     today = local_today()
     created = admin.post('/api/admin/vouchers', json={'code': 'hethan', 'kind': 'fixed', 'value': 10000, 'expires_on': today.isoformat()}).json()
     assert created['expires_on'] == today.isoformat()

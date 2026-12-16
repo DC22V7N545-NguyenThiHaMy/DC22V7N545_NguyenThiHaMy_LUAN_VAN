@@ -10,9 +10,9 @@ from argon2.exceptions import VerificationError, InvalidHashError
 from fastapi import Depends, HTTPException, Request, Response
 from sqlalchemy import delete, update
 from sqlalchemy.orm import Session as DBSession
-from app.database import get_db
+from app.core.database import get_db
 from app.models import User, Session, now
-from app.config import settings
+from app.core.config import settings
 
 hasher = PasswordHasher()
 _dummy_hash = hasher.hash(secrets.token_urlsafe(32))

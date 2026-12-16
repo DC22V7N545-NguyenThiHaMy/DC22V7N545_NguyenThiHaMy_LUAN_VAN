@@ -5,7 +5,7 @@ from xml.etree import ElementTree as ET
 
 from sqlalchemy import delete, inspect, select, text
 
-from app.database import SessionLocal
+from app.core.database import SessionLocal
 from app.models import ModelRun, Order, OrderEvent, ReturnRequest, Review, User
 from app.services import analytics
 
@@ -46,7 +46,7 @@ def test_full_workbook_keeps_transaction_open_without_alembic_marker():
 def test_saved_evaluation_config_compares_matching_fields():
     from app.ai.hybrid_recommender import get_alpha
     from app.ai.model_config import get_config
-    from app.config import settings
+    from app.core.config import settings
     from app.services.methodology import describe
 
     with SessionLocal() as db:

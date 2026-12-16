@@ -1,6 +1,6 @@
 from fastapi import APIRouter, Depends
 from sqlalchemy import select, func
-from app.database import get_db
+from app.core.database import get_db
 from app.models import Product, Category, Brand
 from app.services.seasons import SEASONS
 

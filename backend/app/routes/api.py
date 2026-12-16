@@ -8,7 +8,7 @@ from PIL import Image, ImageOps, UnidentifiedImageError
 from sqlalchemy import Float, case, cast, delete, false, select, func, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
-from app.database import get_db
+from app.core.database import get_db
 from app.models import (Product, ProductVariant, Category, Brand,
                         Review, Interaction, Favorite, Cart, CartItem, Order, OrderItem)
 from app.schemas import AddressIn, AssistantIn, CartAdd, CartRemoveSelected, CartVariantId, Checkout, ContactIn, InteractionIn, NewsletterIn, Profile, Quantity, RecEventBatch, ReturnIn, ReviewIn, ReviewReportIn, SearchLogIn, SelectedCheckout, WarrantyIn
@@ -21,7 +21,7 @@ from app.services.pricing import effective_price_expression, effective_prices, r
 from app.repositories.catalog import CATEGORY_GROUPS, category_group, category_ids_with_children, serialize_product, active_products, shopping_filters
 from app.repositories.interactions import shopper_only
 from app.repositories.orders import order_line
-from app.config import ROOT, settings
+from app.core.config import ROOT, settings
 
 router = APIRouter(prefix='/api')
 

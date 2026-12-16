@@ -4,9 +4,9 @@ from datetime import datetime
 
 from sqlalchemy import delete, select
 
-from app.database import SessionLocal
+from app.core.database import SessionLocal
 from app.models import Notification, Order, OrderEvent, Product, ReturnRequest, Review, StaffRole, User
-from app.services import mailer
+from app.core import mailer
 from app.services.auth import hasher
 from app.services.commerce import notify, notify_product_change
 from app.services.reviews import set_status
@@ -74,7 +74,7 @@ def test_notice_switches_turn_notices_and_their_emails_off(admin):
 
 
 def test_integrations_name_keys_and_callbacks_but_never_secrets(admin, monkeypatch):
-    from app.config import settings
+    from app.core.config import settings
     secrets = {'smtp_password': 'MATKHAU-SMTP-9f2', 'google_client_secret': 'GOOGLE-SECRET-77a', 'facebook_app_secret': 'FB-SECRET-31c',
                'payos_api_key': 'PAYOS-KEY-5d1', 'payos_checksum_key': 'PAYOS-CHECK-8e4', 'vietqr_account_no': '0123456789999',
                'gemini_api_key': 'GEMINI-KEY-TEST-6b2', 'nvidia_api_key': 'NVIDIA-KEY-TEST-2b6'}
@@ -87,7 +87,7 @@ def test_integrations_name_keys_and_callbacks_but_never_secrets(admin, monkeypat
     services = {i['key']: i for i in data['integrations']}
     assert all(services[k]['configured'] for k in ('email', 'google', 'facebook', 'vietqr', 'payos', 'assistant_nvidia'))
     # The suite runs on SQLite by default and on PostgreSQL with TEST_DATABASE_URL (as in CI): name the one in use.
-    from app.database import engine
+    from app.core.database import engine
     kind = {'postgresql': 'PostgreSQL', 'sqlite': 'SQLite'}[engine.dialect.name]
     assert 'SMTP_PASSWORD' in services['email']['env'] and services['database']['facts'] == [['Loại', kind]]
     assert ['Webhook khai báo ở payOS', 'https://shop.example.vn/api/payments/payos/webhook'] in services['payos']['facts']

@@ -3,7 +3,7 @@ import logging
 
 import httpx
 
-from app.config import settings
+from app.core.config import settings
 from app.services import assistant as rules
 
 API_URL = 'https://integrate.api.nvidia.com/v1/chat/completions'

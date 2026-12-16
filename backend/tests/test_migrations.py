@@ -4,10 +4,10 @@ from alembic.operations import Operations
 from alembic.script import ScriptDirectory
 from sqlalchemy import create_engine, inspect, text
 from sqlalchemy.orm import Session
-from app.config import ROOT
-from app.database import Base
+from app.core.config import ROOT
+from app.core.database import Base
 from app.models import Interaction, Order, OrderItem, ProductVariant, User
-from app.services.migrations import upgrade_database
+from app.core.migrations import upgrade_database
 from app.services.seed import seed
 
 def head():

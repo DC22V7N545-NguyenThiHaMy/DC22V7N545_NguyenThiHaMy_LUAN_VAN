@@ -1,7 +1,7 @@
 """Checks a product must pass before it is saved: shared by the admin product form (routes/admin.py) and the CSV import
 (services/catalog_import.py), so both refuse the same things with the same Vietnamese messages."""
 from fastapi import HTTPException
-from app.config import ROOT
+from app.core.config import ROOT
 from app.models import Brand, Category
 
 

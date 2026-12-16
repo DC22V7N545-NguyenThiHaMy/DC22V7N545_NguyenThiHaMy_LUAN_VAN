@@ -9,7 +9,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from sqlalchemy import and_, func, or_, select, text
 
-from app.database import SessionLocal, engine
+from app.core.database import SessionLocal, engine
 from app.models import Order, OrderEvent, OrderItem, Product, ProductVariant, Review, User, now
 from app.services.reviews import delivered_purchase
 from scripts.seed_demo_sales import DEMO_ADDRESS

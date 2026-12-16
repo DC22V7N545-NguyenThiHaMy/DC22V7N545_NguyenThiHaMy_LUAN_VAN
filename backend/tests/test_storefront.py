@@ -1,7 +1,7 @@
 import json
 import re
 from sqlalchemy import select, func
-from app.database import SessionLocal
+from app.core.database import SessionLocal
 from app.models import Product, ProductVariant, Review, Interaction, Order
 from app.services.demo_data import expand_demo
 from app.services.reviews import delivered_purchase

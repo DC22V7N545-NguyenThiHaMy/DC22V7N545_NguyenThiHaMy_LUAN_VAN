@@ -7,7 +7,7 @@ from datetime import timedelta
 from fastapi import HTTPException
 from sqlalchemy import func, select
 
-from app.config import ROOT
+from app.core.config import ROOT
 from app.models import Article, now
 from app.services.search import slugify
 

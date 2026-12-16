@@ -2,7 +2,7 @@
 from fastapi.testclient import TestClient
 from sqlalchemy import func, select
 
-from app.database import SessionLocal
+from app.core.database import SessionLocal
 from app.main import app
 from app.models import Interaction, User
 from tests.test_commerce import ADDRESS, fill_cart

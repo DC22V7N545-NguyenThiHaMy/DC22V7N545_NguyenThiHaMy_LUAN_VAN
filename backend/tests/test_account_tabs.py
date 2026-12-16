@@ -5,7 +5,7 @@ from datetime import timedelta
 from fastapi.testclient import TestClient
 from sqlalchemy import delete, select
 
-from app.database import SessionLocal
+from app.core.database import SessionLocal
 from app.main import app
 from app.models import Order, OrderEvent, OrderItem, Product, ProductVariant, Review, User, Voucher, now
 

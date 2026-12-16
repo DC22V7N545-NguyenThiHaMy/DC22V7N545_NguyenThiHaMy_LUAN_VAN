@@ -3,10 +3,10 @@ the new address; the change signs out every other session and tells the old addr
 import uuid
 from fastapi.testclient import TestClient
 from sqlalchemy import select
-from app.database import SessionLocal
+from app.core.database import SessionLocal
 from app.main import app
 from app.models import User
-from app.services import mailer
+from app.core import mailer
 from app.services.auth import throttle
 from tests.test_auth import last_code, register_verified
 

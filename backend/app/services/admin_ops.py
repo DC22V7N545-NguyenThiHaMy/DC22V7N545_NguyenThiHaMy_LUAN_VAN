@@ -7,7 +7,7 @@ orders are never deleted. Callers commit; each function raises HTTPException wit
 from fastapi import HTTPException
 from sqlalchemy import and_, case, delete, func, select, update
 
-from app.config import ROOT
+from app.core.config import ROOT
 from app.models import (Address, Cart, CartItem, CollectionProduct, EmailCode, Favorite, Interaction, Notification, Order, OrderEvent, OrderItem,
                         PointEntry, ProductEmbedding, ProductImage, ProductVariant, RecEvent, RecommendationLog, Review, ReviewReport, SaleProgramProduct, Session, StockIssue, StockReceipt, Stocktake,
                         StockReceiptItem, StockIssueItem, StocktakeItem, User, VietQRReconciliation, now)

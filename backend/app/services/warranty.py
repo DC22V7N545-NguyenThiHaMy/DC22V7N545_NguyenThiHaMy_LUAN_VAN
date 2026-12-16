@@ -6,7 +6,7 @@ from fastapi import HTTPException
 from sqlalchemy import func, select, update
 
 from app.models import Order, OrderEvent, OrderItem, Product, ProductVariant, ReturnItem, ReturnRequest, User, WarrantyRequest, now
-from app.services.local_time import day_start_utc
+from app.core.local_time import day_start_utc
 
 WARNING_DAYS = 7
 ELIGIBLE = ('active', 'expiring')

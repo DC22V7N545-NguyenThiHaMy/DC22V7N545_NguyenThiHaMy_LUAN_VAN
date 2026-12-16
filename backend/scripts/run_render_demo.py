@@ -36,9 +36,9 @@ def main():
             os.environ[name] = os.environ.get(name, '') if hosted else ''
         os.environ[f'{provider.upper()}_REDIRECT_URI'] = f'{origin}/api/auth/{provider}/callback'
 
-    from app.database import SessionLocal, engine
+    from app.core.database import SessionLocal, engine
     from app.main import app
-    from app.services.migrations import upgrade_database
+    from app.core.migrations import upgrade_database
     from app.services.render_catalog import install_render_catalog
     from app.services.seed import seed
 

@@ -4,7 +4,7 @@ from urllib.parse import quote
 
 import httpx
 
-from app.config import settings
+from app.core.config import settings
 from app.services import assistant as rules, assistant_nvidia
 
 log = logging.getLogger(__name__)

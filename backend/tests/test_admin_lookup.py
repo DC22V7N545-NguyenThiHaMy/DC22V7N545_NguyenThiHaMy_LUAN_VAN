@@ -1,7 +1,7 @@
 """The admin header's search box and bell: /api/admin/search and /api/admin/alerts (app/services/admin_lookup.py)."""
 from sqlalchemy import select
 
-from app.database import SessionLocal
+from app.core.database import SessionLocal
 from app.models import Order, Product, Review, User
 from app.services.search import fold
 

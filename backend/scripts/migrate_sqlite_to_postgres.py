@@ -12,10 +12,10 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from sqlalchemy import create_engine, func, inspect, select, text
-from app.config import ROOT, settings
-from app.database import Base
+from app.core.config import ROOT, settings
+from app.core.database import Base
 import app.models  # noqa: F401  (register tables on Base.metadata)
-from app.services.migrations import upgrade_database
+from app.core.migrations import upgrade_database
 
 BATCH = 1000
 # Money, stock and behaviour: a row count alone would not notice values changing on the way across.

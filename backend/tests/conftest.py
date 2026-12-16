@@ -20,10 +20,10 @@ os.environ['CLIP_WARMUP'] = 'false'
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import select, text
-from app.database import Base, engine, SessionLocal
+from app.core.database import Base, engine, SessionLocal
 from app.main import app
 from app.models import Order, OrderItem, ProductVariant, User
-from app.services.migrations import upgrade_database
+from app.core.migrations import upgrade_database
 from app.services.seed import seed
 from app.services.auth import ai_throttle, assistant_throttle, search_log_throttle, throttle
 

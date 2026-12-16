@@ -5,10 +5,10 @@ import secrets
 from PIL import Image
 from sqlalchemy import create_engine, inspect, select, text
 
-from app.config import ROOT
-from app.database import Base, SessionLocal
+from app.core.config import ROOT
+from app.core.database import Base, SessionLocal
 from app.models import Category, CollectionProduct, Product
-from app.services.migrations import upgrade_database
+from app.core.migrations import upgrade_database
 
 
 def category_with_designs(admin):

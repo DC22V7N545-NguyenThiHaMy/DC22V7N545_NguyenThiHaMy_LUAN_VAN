@@ -2,7 +2,7 @@ import threading
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine, func, select, text, update
-from app.database import Base, SessionLocal, engine, is_sqlite
+from app.core.database import Base, SessionLocal, engine, is_sqlite
 from app.main import app
 from app.models import Product, ProductVariant, User
 from scripts.migrate_sqlite_to_postgres import copy_database, read_only_sqlite

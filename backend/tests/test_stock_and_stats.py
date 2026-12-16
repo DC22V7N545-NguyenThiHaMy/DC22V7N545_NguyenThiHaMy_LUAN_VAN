@@ -3,9 +3,9 @@ from datetime import datetime, timedelta
 
 from sqlalchemy import func, select
 
-from app.database import SessionLocal
+from app.core.database import SessionLocal
 from app.models import Order, Product, ProductVariant, StockReceipt, now
-from app.services.local_time import day_start_utc, local_today
+from app.core.local_time import day_start_utc, local_today
 from tests.test_admin_manage import login
 from tests.test_admin_reports import read_sheet
 from tests.test_commerce import ADDRESS

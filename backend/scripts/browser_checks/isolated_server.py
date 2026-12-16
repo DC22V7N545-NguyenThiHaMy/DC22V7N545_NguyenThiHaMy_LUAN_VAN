@@ -25,7 +25,7 @@ for name in ['SMTP_HOST', 'SMTP_USER', 'SMTP_PASSWORD', 'SMTP_FROM', 'GOOGLE_CLI
 os.environ['CLIP_WARMUP'] = 'false'
 sys.path.insert(0, os.getcwd())
 
-from app.database import Base, SessionLocal, engine  # noqa: E402
+from app.core.database import Base, SessionLocal, engine  # noqa: E402
 from app.services.seed import seed  # noqa: E402
 
 assert engine.url.get_backend_name() == 'sqlite' and DB.name in str(engine.url), engine.url  # never the real database
@@ -37,7 +37,7 @@ with SessionLocal() as db:
 
         from sqlalchemy import select
 
-        from app.config import settings
+        from app.core.config import settings
         from app.models import User
         from app.services import facebook_oauth, google_oauth
 

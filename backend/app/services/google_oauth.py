@@ -1,7 +1,7 @@
 """Google OAuth 2.0 authorization-code flow using httpx (no extra dependency)."""
 from urllib.parse import urlencode
 import httpx
-from app.config import settings
+from app.core.config import settings
 
 AUTH_URL = 'https://accounts.google.com/o/oauth2/v2/auth'
 TOKEN_URL = 'https://oauth2.googleapis.com/token'

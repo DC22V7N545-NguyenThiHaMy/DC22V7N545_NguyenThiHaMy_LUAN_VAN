@@ -24,8 +24,8 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import numpy as np
 from sqlalchemy import select
-from app.config import ROOT
-from app.database import SessionLocal
+from app.core.config import ROOT
+from app.core.database import SessionLocal
 from app.models import Interaction, User, now
 from app.repositories.catalog import active_products
 from app.repositories.interactions import shopper_only

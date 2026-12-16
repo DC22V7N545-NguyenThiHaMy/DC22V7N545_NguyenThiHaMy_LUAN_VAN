@@ -5,10 +5,10 @@ from datetime import timedelta
 
 from sqlalchemy import create_engine, delete, func, inspect, select
 
-from app.database import Base, SessionLocal
+from app.core.database import Base, SessionLocal
 from app.models import Cart, Notification, Session, StaffRole, User, now
 from app.services.auth import hasher
-from app.services.migrations import upgrade_database
+from app.core.migrations import upgrade_database
 from app.services.permissions import KEYS
 from app.services.segments import audience
 

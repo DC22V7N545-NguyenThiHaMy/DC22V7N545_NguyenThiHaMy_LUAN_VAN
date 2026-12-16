@@ -2,8 +2,8 @@
 from alembic import command
 from alembic.config import Config
 from sqlalchemy import inspect, text
-from app.config import ROOT
-from app.database import Base
+from app.core.config import ROOT
+from app.core.database import Base
 import app.models  # noqa: F401  (register tables before create_all)
 
 USER_COLUMNS = [

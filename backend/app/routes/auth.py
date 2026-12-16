@@ -12,11 +12,12 @@ from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 from sqlalchemy import delete, func, select, or_, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
-from app.config import settings
-from app.database import get_db
+from app.core.config import settings
+from app.core.database import get_db
 from app.models import User, Session as AuthSession, now
 from app.schemas import Register, Login, VerifyEmail, ResendCode, EmailIn, ResetPassword, ChangePassword, ChangeEmailStart, ChangeEmailConfirm
-from app.services import facebook_oauth, google_oauth, mailer, mobile_oauth
+from app.services import facebook_oauth, google_oauth, mobile_oauth
+from app.core import mailer
 from app.services.auth import account_block, current_user, optional_user, require_active_account, start_session, hasher, verify_password, public_user, throttle, revoke_sessions, device_label, session_key, login_destination, safe_return_path
 from app.services.verification import issue_code, check_code
 

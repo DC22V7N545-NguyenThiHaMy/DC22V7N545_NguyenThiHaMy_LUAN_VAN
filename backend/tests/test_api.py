@@ -1,6 +1,6 @@
 import json
 from sqlalchemy import select, func
-from app.database import SessionLocal
+from app.core.database import SessionLocal
 from app.models import Interaction, Product, ProductVariant
 
 def test_register_login_session_and_logout(client):
@@ -308,7 +308,7 @@ def test_admin_audit_undo_and_settings_overview(admin):
     # Credentials are reported as set or not set, never by value.
     overview=admin.get('/api/admin/settings/overview').json()
     assert isinstance(overview['operations']['payos'],bool) and isinstance(overview['operations']['email'],bool)
-    from app.config import settings
+    from app.core.config import settings
     for secret in [settings.payos_api_key,settings.payos_checksum_key,settings.smtp_password,settings.google_client_secret,settings.facebook_app_secret]:
         assert not secret or secret not in json.dumps(overview)
     cf=admin.get('/api/admin/ai/status').json()['cf']
@@ -394,7 +394,7 @@ def test_quiz_answers_give_a_preferences_list_not_a_history_one(client):
     assert {i['method'] for i in client.get('/api/recommendations/history').json()['items']}=={'preferences'}
 
 def test_methodology_describes_the_live_system(admin):
-    from app.config import settings
+    from app.core.config import settings
     data=admin.get('/api/admin/methodology').json()
     assert [s['key'] for s in data['stages']]==['catalog','validate','clip','cf','fusion','cache','evaluate','serve']
     assert data['serving']['version'].startswith('v-') and data['serving']['alpha']==admin.get('/api/admin/ai/status').json()['alpha']

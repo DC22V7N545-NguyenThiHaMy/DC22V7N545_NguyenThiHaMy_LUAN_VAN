@@ -1,7 +1,7 @@
 """Facebook Login, OAuth 2.0 authorization-code flow, using httpx (no extra dependency)."""
 from urllib.parse import urlencode
 import httpx
-from app.config import settings
+from app.core.config import settings
 
 AUTH_URL = 'https://www.facebook.com/v21.0/dialog/oauth'
 TOKEN_URL = 'https://graph.facebook.com/v21.0/oauth/access_token'

@@ -21,8 +21,8 @@ from datetime import date
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from sqlalchemy import select
-from app.config import ROOT
-from app.database import SessionLocal
+from app.core.config import ROOT
+from app.core.database import SessionLocal
 from app.models import OrderItem, Product, ProductVariant
 
 FIELDS = ['id', 'name', 'category', 'active', 'bao_hanh_hien_tai', 'bao_hanh_de_xuat']

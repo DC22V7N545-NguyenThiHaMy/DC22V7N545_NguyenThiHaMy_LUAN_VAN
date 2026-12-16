@@ -2,7 +2,7 @@
 import json
 import httpx
 import pytest
-from app.config import settings
+from app.core.config import settings
 from app.services import assistant_llm
 from app.services.auth import assistant_throttle
 

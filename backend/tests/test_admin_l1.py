@@ -2,10 +2,10 @@
 moderation and review reports."""
 from sqlalchemy import create_engine, inspect, select, text
 
-from app.database import Base, SessionLocal
+from app.core.database import Base, SessionLocal
 from app.models import Notification, ProductVariant, Review, ReviewReport, User
-from app.services.local_time import local_today
-from app.services.migrations import upgrade_database
+from app.core.local_time import local_today
+from app.core.migrations import upgrade_database
 from tests.test_auth import register_verified
 
 

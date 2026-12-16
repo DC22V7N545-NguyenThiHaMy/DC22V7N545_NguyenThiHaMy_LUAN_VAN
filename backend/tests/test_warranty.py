@@ -2,7 +2,7 @@ from datetime import datetime, timedelta
 
 from sqlalchemy import update
 
-from app.database import SessionLocal
+from app.core.database import SessionLocal
 from app.models import OrderEvent
 from app.services import warranty
 from tests.test_admin_reports import read_sheet

@@ -8,11 +8,11 @@ from datetime import datetime
 from PIL import Image
 from sqlalchemy import func, select
 
-from app.config import ROOT
-from app.database import SessionLocal
+from app.core.config import ROOT
+from app.core.database import SessionLocal
 from app.models import Notification, Order, OrderItem, ProductVariant, Review, User
-from app.services import mailer
-from app.services.local_time import local_today
+from app.core import mailer
+from app.core.local_time import local_today
 from app.services.segments import segments_of
 from tests.test_commerce import ADDRESS, fill_cart
 

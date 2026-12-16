@@ -1,7 +1,7 @@
 from fastapi.testclient import TestClient
 from sqlalchemy import select
 
-from app.database import SessionLocal
+from app.core.database import SessionLocal
 from app.main import app
 from app.models import User
 from app.services import facebook_oauth, google_oauth

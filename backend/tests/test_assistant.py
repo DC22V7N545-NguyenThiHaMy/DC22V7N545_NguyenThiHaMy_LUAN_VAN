@@ -1,7 +1,7 @@
 """Shop assistant, stage 1 (plan 2026-12-02-shop-assistant-chatbot): rules over the shop's own data, nothing stored."""
 import pytest
 from sqlalchemy import func, select
-from app.database import SessionLocal
+from app.core.database import SessionLocal
 from app.models import Interaction, Order, RecommendationLog
 from app.repositories.catalog import category_group
 from app.services.assistant import intent_of, price_range, price_text
@@ -115,7 +115,7 @@ def test_input_is_validated_and_cross_site_blocked(client):
 
 
 def test_assistant_is_rate_limited(client):
-    from app.config import settings
+    from app.core.config import settings
     codes = [client.post('/api/assistant', json={'message': 'chào'}).status_code for _ in range(settings.ai_rate_limit_per_minute + 1)]
     assert codes[:-1] == [200] * settings.ai_rate_limit_per_minute and codes[-1] == 429
 

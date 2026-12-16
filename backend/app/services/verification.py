@@ -6,9 +6,9 @@ import secrets
 from datetime import timedelta
 from fastapi import HTTPException
 from sqlalchemy import select, update
-from app.config import settings
+from app.core.config import settings
 from app.models import EmailCode, now
-from app.services.mailer import send_mail
+from app.core.mailer import send_mail
 
 log = logging.getLogger(__name__)
 MAX_ATTEMPTS = 5

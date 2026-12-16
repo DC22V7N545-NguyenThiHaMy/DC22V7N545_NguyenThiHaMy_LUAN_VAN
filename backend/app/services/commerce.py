@@ -5,10 +5,10 @@ from datetime import timedelta, timezone
 from fastapi import HTTPException
 from sqlalchemy import func, select, update
 from sqlalchemy.exc import IntegrityError
-from app.config import settings
+from app.core.config import settings
 from app.models import Favorite, Notification, Order, OrderEvent, ProductVariant, User, VietQRReconciliation, Voucher, now
 from app.order_status import ORDER_CANCELLABLE, ORDER_TRANSITIONS, order_status_label
-from app.services.mailer import send_mail
+from app.core.mailer import send_mail
 
 log = logging.getLogger(__name__)
 GATEWAYS = {'vietqr': 'VietQR', 'payos': 'payOS'}

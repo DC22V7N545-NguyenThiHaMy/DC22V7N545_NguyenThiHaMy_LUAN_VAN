@@ -2,7 +2,7 @@ from types import SimpleNamespace
 
 import numpy as np
 import pytest
-from app.database import SessionLocal
+from app.core.database import SessionLocal
 from app.ai import clip_encoder, content_recommender, evaluation
 from app.ai.model_config import PRESETS
 from app.ai.preprocessing import normalize

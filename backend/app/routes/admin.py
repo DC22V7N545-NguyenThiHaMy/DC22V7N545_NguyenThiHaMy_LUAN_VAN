@@ -7,7 +7,7 @@ from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile
 from sqlalchemy import delete, select, func
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import selectinload
-from app.database import get_db, SessionLocal
+from app.core.database import get_db, SessionLocal
 from app.models import Product, ProductVariant, ProductImage, User, Order, OrderItem, ReturnRequest, Interaction, ProductEmbedding, ModelRun, ModelEvaluation, Setting, Category, Brand, NewsletterSubscriber, VietQRReconciliation, now
 from app.schemas import NoticeSettingsIn, PointAdjustIn, ReturnUpdate, ProductIn, TaxonomyIn, AISettings, OrderStatus, Experiment, ModelSettings, VoucherIn, PaymentConfirm, AdminUserIn, AdminUserUpdate, ReceiptIn, NoticeIn, StoreInfoIn, SeoIn, IssueIn, StocktakeIn, ReviewModerationIn, CollectionIn, CollectionProductsIn, SiteContentIn, ArticleIn, ArticleCategoryIn, SaleProgramIn, CampaignIn, StaticPageIn, SupplierIn
 from app.services import admin_lookup, admin_ops, audit, inventory
@@ -15,7 +15,7 @@ from app.services.auth import account_block, account_role, admin_user, hasher, r
 from app.schemas import ThresholdsIn, UserLockIn, WarrantyUpdate
 from app.services.permissions import KEYS, allow, permissions_of
 from app.services.seasons import guess_season
-from app.services.local_time import day_start_utc, local_date, local_today
+from app.core.local_time import day_start_utc, local_date, local_today
 from app.services.product_checks import validate_product
 from app.repositories.catalog import parent_problem, serialize_product, active_products
 from app.repositories.interactions import shopper_only
@@ -689,7 +689,7 @@ def vouchers(db=Depends(get_db)):
 
 def serialize_voucher(v):
     from datetime import timedelta
-    from app.services.local_time import local_date
+    from app.core.local_time import local_date
     # expires_at is the first moment the code no longer works (the start of the next Việt Nam day); expires_on is the last
     # day it works, as the admin form shows it.
     return {'id': v.id, 'code': v.code, 'description': v.description, 'kind': v.kind, 'value': v.value, 'min_order': v.min_order,
@@ -700,7 +700,7 @@ def serialize_voucher(v):
 def voucher_values(payload: VoucherIn) -> dict:
     """The columns of a voucher from the form: the code in capitals, the last valid day turned into the moment it ends."""
     from datetime import timedelta
-    from app.services.local_time import day_start_utc
+    from app.core.local_time import day_start_utc
     values = payload.model_dump(exclude={'expires_on'})
     values['code'] = payload.code.upper()
     values['expires_at'] = day_start_utc(payload.expires_on + timedelta(days=1)) if payload.expires_on else None
@@ -748,7 +748,7 @@ def interactions(db=Depends(get_db)):
 
 @router.get('/ai/status', dependencies=allow('ai'))
 def ai_status(db=Depends(get_db)):
-    from app.config import settings
+    from app.core.config import settings
     from app.services.methodology import cf_stats
     from app.ai.content_recommender import load_embeddings
     products = active_products(db)
@@ -817,8 +817,8 @@ def revert_change(entry_id: int, db=Depends(get_db), user=Depends(admin_user)):
 @router.get('/settings/overview', dependencies=allow('he-thong'))
 def settings_overview(db=Depends(get_db)):
     """What is configured, never the values of secrets: each credential is reported only as set or not set."""
-    from app.config import settings
-    from app.services.integrations import describe as describe_integrations
+    from app.core.config import settings
+    from app.core.integrations import describe as describe_integrations
     from app.services.commerce import ZONES, FREE_SHIPPING_FROM
     return {
         'appearance': {'frontend': settings.frontend, 'theme': 'HỲ.MA Modern Atelier (sáng / tối theo hệ thống hoặc nút trên header)'},
@@ -863,7 +863,7 @@ def run_task(run_id, kind, k):
             elif kind == 'rebuild-cf':
                 import numpy as np
                 from app.ai.collaborative_filtering import CollaborativeFiltering
-                from app.config import ROOT
+                from app.core.config import ROOT
                 products = active_products(db)
                 rows = list(db.scalars(shopper_only(select(Interaction))))
                 model = CollaborativeFiltering().fit(rows, [p.id for p in products])

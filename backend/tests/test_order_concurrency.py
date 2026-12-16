@@ -7,8 +7,8 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import func, select, text
 
-from app.config import settings
-from app.database import SessionLocal, get_db, is_sqlite
+from app.core.config import settings
+from app.core.database import SessionLocal, get_db, is_sqlite
 from app.main import app
 from app.models import (
     Notification, Order, OrderEvent, PointEntry, Product, ProductVariant, VietQRReconciliation, Voucher, now,

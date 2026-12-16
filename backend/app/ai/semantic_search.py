@@ -7,7 +7,7 @@ white dresses first when the visual similarity is close. Without embeddings the 
 import re
 import unicodedata
 import numpy as np
-from app.config import settings
+from app.core.config import settings
 from app.repositories.catalog import active_products, audience, category_group, serialize_product
 from .content_recommender import load_embeddings
 

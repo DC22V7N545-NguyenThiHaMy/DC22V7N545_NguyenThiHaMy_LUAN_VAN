@@ -4,15 +4,22 @@ from pathlib import Path
 
 APP = Path(__file__).resolve().parents[1] / 'app'
 ROUTE_IMPORT = re.compile(r'^\s*(from|import)\s+app\.routes\b', re.MULTILINE)
+SERVICE_IMPORT = re.compile(r'^\s*(from|import)\s+app\.services\b', re.MULTILINE)
 
 
 def test_lower_layers_never_import_routes():
     offenders = [f'{path.relative_to(APP.parent)}:{text[:match.start()].count(chr(10)) + 1}'
-                 for layer in ('services', 'repositories', 'ai', 'models', 'schemas')
+                 for layer in ('core', 'services', 'repositories', 'ai', 'models', 'schemas')
                  for path in sorted((APP / layer).rglob('*.py'))
                  for text in [path.read_text(encoding='utf-8')]
                  for match in ROUTE_IMPORT.finditer(text)]
     assert offenders == [], 'Lớp dưới import ngược lên routes: ' + ', '.join(offenders)
+    # app/core is infrastructure (settings, database, migrations, mail, Excel): every layer uses it, it uses no service.
+    core = [f'{path.relative_to(APP.parent)}:{text[:match.start()].count(chr(10)) + 1}'
+            for path in sorted((APP / 'core').rglob('*.py'))
+            for text in [path.read_text(encoding='utf-8')]
+            for match in SERVICE_IMPORT.finditer(text)]
+    assert core == [], 'app/core import services: ' + ', '.join(core)
 
 
 def test_every_admin_route_requires_an_administrator_and_declares_its_group():

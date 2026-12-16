@@ -21,7 +21,7 @@ from scripts.browser_checks.auth_session_guard import (
     BlockedSQL,
     SessionGuard,
 )
-from app.database import Base, engine
+from app.core.database import Base, engine
 from app.main import app
 from app.models import AssistantConversation, User, now
 from app.models import Session as LoginSession

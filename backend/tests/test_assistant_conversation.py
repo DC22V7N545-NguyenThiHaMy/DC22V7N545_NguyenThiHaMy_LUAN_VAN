@@ -6,7 +6,7 @@ from sqlalchemy import create_engine, event, update
 from sqlalchemy.orm import Session
 from sqlalchemy.pool import StaticPool
 
-from app.database import get_db
+from app.core.database import get_db
 from app.main import app
 from app.models import AssistantConversation, Base, Brand, Category, Product, ProductVariant, SaleProgram, SaleProgramProduct, User, now
 from app.services.auth import hasher

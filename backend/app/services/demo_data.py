@@ -4,7 +4,7 @@ import math
 import random
 from datetime import timedelta
 from sqlalchemy import insert, select
-from app.config import ROOT
+from app.core.config import ROOT
 from app.services.seasons import guess_season
 from app.models import (Product, ProductVariant, ProductImage, User, Category, Brand, Interaction,
                         Review, Order, OrderItem, Setting, now)

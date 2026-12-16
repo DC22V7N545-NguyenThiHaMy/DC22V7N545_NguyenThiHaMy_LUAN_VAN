@@ -4,10 +4,10 @@ from datetime import timedelta
 
 from sqlalchemy import select
 
-from app.database import SessionLocal
+from app.core.database import SessionLocal
 from app.models import Order, StockReceipt, StockReceiptItem, now
 from app.services.inventory import OPENING_NOTE
-from app.services.local_time import local_date, local_today
+from app.core.local_time import local_date, local_today
 from app.services.store_settings import THRESHOLD_DEFAULT
 from tests.test_admin_manage import login
 from tests.test_commerce import ADDRESS

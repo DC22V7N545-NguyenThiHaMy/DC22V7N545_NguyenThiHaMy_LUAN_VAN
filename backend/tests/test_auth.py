@@ -6,9 +6,9 @@ from urllib.parse import parse_qs, urlsplit
 
 import pytest
 from sqlalchemy import select
-from app.database import SessionLocal
+from app.core.database import SessionLocal
 from app.models import EmailCode, Session as AuthSession, User
-from app.services import mailer
+from app.core import mailer
 
 def new_payload(**changes):
     tag = uuid.uuid4().hex[:10]

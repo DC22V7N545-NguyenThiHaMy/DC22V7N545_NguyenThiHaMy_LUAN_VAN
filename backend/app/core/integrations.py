@@ -4,7 +4,7 @@ reported as set or not set, and the database only by its kind (its URL may hold 
 shown because the owner has to enter them at Google, Facebook and payOS; they are not secret."""
 from urllib.parse import urlsplit
 
-from app.config import settings
+from app.core.config import settings
 
 
 def _origin(url):

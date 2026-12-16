@@ -4,7 +4,7 @@ import smtplib
 import ssl
 from collections import deque
 from email.message import EmailMessage
-from app.config import settings
+from app.core.config import settings
 
 log = logging.getLogger(__name__)
 # Dev mode only: last messages kept in memory so local testing can read the code.

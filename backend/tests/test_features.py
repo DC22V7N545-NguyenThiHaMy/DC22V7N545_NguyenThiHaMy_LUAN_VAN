@@ -27,7 +27,7 @@ def test_semantic_search_without_embeddings_falls_back_to_attributes(client):
     assert client.get('/api/search/semantic', params={'q': 'x'}).status_code == 422
 
 def test_ai_search_is_rate_limited(client, monkeypatch):
-    from app.config import settings
+    from app.core.config import settings
     monkeypatch.setattr(settings, 'ai_rate_limit_per_minute', 2)
     assert [client.get('/api/search/semantic', params={'q': 'đầm đỏ'}).status_code for _ in range(3)] == [200, 200, 429]
     # Image search shares the AI budget; the normal catalogue is not limited by it.
@@ -38,7 +38,7 @@ def test_fitted_models_are_reused_until_interactions_change():
     from sqlalchemy import select
     from app.ai import hybrid_recommender as h
     from app.ai.model_config import get_config
-    from app.database import SessionLocal
+    from app.core.database import SessionLocal
     from app.models import Interaction, User
     from app.repositories.catalog import active_products
     with SessionLocal() as db:
@@ -57,7 +57,7 @@ def test_fitted_models_are_reused_until_interactions_change():
 
 def test_semantic_search_ranks_by_clip_similarity_with_boosts(client):
     from app.ai import semantic_search as module
-    from app.database import SessionLocal
+    from app.core.database import SessionLocal
     from app.repositories.catalog import active_products
     with SessionLocal() as db:
         products = active_products(db)

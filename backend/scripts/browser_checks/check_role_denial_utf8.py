@@ -48,8 +48,8 @@ def run(db_path):
     )
     import uvicorn
 
-    from app.config import ROOT, settings
-    from app.database import Base, SessionLocal, engine
+    from app.core.config import ROOT, settings
+    from app.core.database import Base, SessionLocal, engine
     from app.main import app
     from app.models import Cart, User
     from app.services.auth import hasher

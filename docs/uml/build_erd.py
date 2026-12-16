@@ -14,7 +14,7 @@ from sqlalchemy import UniqueConstraint
 from build_usecase import STYLE, new_id, ref
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'backend'))
-from app.database import Base  # noqa: E402
+from app.core.database import Base  # noqa: E402
 import app.models  # noqa: E402, F401 — register the mapped tables
 
 OUT = Path(__file__).with_name('HYMA-ERD.mdj')

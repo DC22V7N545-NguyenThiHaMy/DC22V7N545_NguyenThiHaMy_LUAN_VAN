@@ -1,10 +1,10 @@
 """Address book: plan 2026-12-03-account-addresses-returns-points, part A."""
 from sqlalchemy import create_engine, delete, inspect, select, text
 
-from app.database import Base, SessionLocal
+from app.core.database import Base, SessionLocal
 from app.models import Address, Interaction, Order, User
 from app.services.auth import hasher
-from app.services.migrations import upgrade_database
+from app.core.migrations import upgrade_database
 
 
 def login(client, email):

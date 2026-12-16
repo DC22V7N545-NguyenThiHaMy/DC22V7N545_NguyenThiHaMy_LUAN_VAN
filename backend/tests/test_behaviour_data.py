@@ -1,6 +1,6 @@
 import random
 from sqlalchemy import select, func
-from app.database import SessionLocal
+from app.core.database import SessionLocal
 from app.models import Interaction, User
 from app.services.demo_data import expand_behaviour, simulate_shoppers
 

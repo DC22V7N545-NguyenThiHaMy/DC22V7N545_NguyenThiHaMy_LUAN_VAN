@@ -11,7 +11,7 @@ import hashlib
 import hmac
 import time
 import httpx
-from app.config import settings
+from app.core.config import settings
 
 API = 'https://api-merchant.payos.vn/v2/payment-requests'
 # orderCode must be a unique integer per attempt: order id followed by five digits of the clock.

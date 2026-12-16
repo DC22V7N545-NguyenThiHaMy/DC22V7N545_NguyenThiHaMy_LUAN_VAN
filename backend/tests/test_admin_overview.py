@@ -1,10 +1,10 @@
 """Search log and admin overview charts (plan 2026-12-03-admin-dashboard-charts)."""
 from datetime import timedelta
 from sqlalchemy import create_engine, delete, inspect, select, text
-from app.database import Base, SessionLocal, engine
+from app.core.database import Base, SessionLocal, engine
 from app.models import SearchLog, now
 from app.services import search_log
-from app.services.migrations import upgrade_database
+from app.core.migrations import upgrade_database
 
 VISITOR = 'test-visitor-0001'
 
@@ -88,7 +88,7 @@ def test_overview_shape_and_periods(admin):
 
 
 def test_overview_custom_range_and_card_series(admin):
-    from app.services.local_time import local_today
+    from app.core.local_time import local_today
     today = local_today()
     start, end = today - timedelta(days=13), today - timedelta(days=4)
     data = admin.get('/api/admin/overview', params={'start': start.isoformat(), 'end': end.isoformat()}).json()
