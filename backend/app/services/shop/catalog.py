@@ -1,5 +1,6 @@
 """What the shop routes in app/routes/shop/catalog.py do: reads, writes and checks behind each endpoint."""
 import logging
+import secrets
 from fastapi import HTTPException, Request, UploadFile
 from sqlalchemy import Float, case, cast, false, func, select
 from sqlalchemy.orm import Session
@@ -8,7 +9,10 @@ from app.models import Brand, Category, Interaction, Product, Review
 from app.repositories.catalog import CATEGORY_GROUPS, category_group, category_ids_with_children, serialize_product, shopping_filters
 from app.repositories.interactions import shopper_only
 from app.schemas import ReviewIn, ReviewReportIn, SearchLogIn
+from app.services.accounts.auth import throttle
+from app.services.catalog import reviews as review_rules, search_log as search_logs
 from app.services.catalog.media import read_image
+from app.services.catalog.reviews import require_delivered_purchase, status_for_new_review
 from app.services.catalog.search import match as search_match
 from app.services.catalog.seasons import SEASONS
 from app.services.commerce.pricing import effective_price_expression, running as running_sales
@@ -92,8 +96,6 @@ def product_detail(product_id: int, request: Request, user, db: Session):
     return serialize_product(product, db)
 
 async def review_photo(product_id: int, file: UploadFile, user, db: Session):
-    import secrets
-    from app.services.catalog.reviews import require_delivered_purchase
 
     review = db.scalar(select(Review).where(Review.user_id == user.id, Review.product_id == product_id, Review.simulated.is_(False)))
     if not review: raise HTTPException(404, 'Hãy gửi đánh giá trước khi thêm ảnh.')
@@ -114,7 +116,6 @@ async def review_photo(product_id: int, file: UploadFile, user, db: Session):
     return {'image': review.image_path}
 
 def add_review(product_id: int, payload: ReviewIn, user, db: Session):
-    from app.services.catalog.reviews import require_delivered_purchase, status_for_new_review
 
     get_product(db, product_id)
     require_delivered_purchase(db, user.id, product_id)
@@ -131,8 +132,6 @@ def add_review(product_id: int, payload: ReviewIn, user, db: Session):
     return {'ok': True, 'status': review.status}
 
 def report_review(review_id: int, payload: ReviewReportIn, request: Request, user, db: Session):
-    from app.services.catalog import reviews as review_rules
-    from app.services.accounts.auth import throttle
     throttle(request)
     review = db.get(Review, review_id)
     if not review: raise HTTPException(404, 'Không tìm thấy đánh giá.')
@@ -141,9 +140,8 @@ def report_review(review_id: int, payload: ReviewReportIn, request: Request, use
     return {'ok': True}
 
 def search_log(payload: SearchLogIn, request: Request, user, db: Session):
-    from app.services.catalog import search_log as log
     if not automated(request):
-        if log.record(db, payload.q, payload.mode, payload.results, f'user:{user.id}' if user else f'visitor:{payload.visitor}'):
+        if search_logs.record(db, payload.q, payload.mode, payload.results, f'user:{user.id}' if user else f'visitor:{payload.visitor}'):
             db.commit()
 
 def storefront(db):

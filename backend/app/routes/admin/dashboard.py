@@ -6,7 +6,8 @@ from app.core.local_time import local_today
 from app.services.accounts import audit
 from app.services.accounts.auth import admin_user
 from app.services.accounts.permissions import allow
-from app.services.admin import dashboard as dashboard_service, lookup as admin_lookup
+from app.services.admin import analytics as admin_analytics, dashboard as dashboard_service, lookup as admin_lookup
+from app.services.admin.overview import MAX_RANGE_DAYS, PERIODS, overview as build
 
 router = APIRouter(prefix='/api/admin', dependencies=[Depends(admin_user)])
 
@@ -19,7 +20,6 @@ def overview(days: int = Query(30), start: date | None = None, end: date | None 
     """The overview charts: six figures against the period before, daily series, months, categories, best seller, most
     viewed designs and most searched keywords (plan 2026-12-03-admin-dashboard-charts). `days`: 7, 30 or 90; or a range
     `start`–`end` (both included, Việt Nam dates) up to a year long, ending today at the latest (09/12/2026)."""
-    from app.services.admin.overview import MAX_RANGE_DAYS, PERIODS, overview as build
     if start or end:
         if not (start and end): raise HTTPException(422, 'Vui lòng chọn cả ngày bắt đầu và ngày kết thúc.')
         if start > end: raise HTTPException(422, 'Ngày bắt đầu phải trước hoặc bằng ngày kết thúc.')
@@ -35,8 +35,7 @@ def admin_alerts(db=Depends(get_db)):
 
 @router.get('/analytics', dependencies=allow('tong-quan', 'phan-tich'))
 def analytics(days: int = Query(30, ge=1, le=365), db=Depends(get_db)):
-    from app.services.admin.analytics import shop_analytics
-    return shop_analytics(db, days)
+    return admin_analytics.shop_analytics(db, days)
 
 @router.get('/audit', dependencies=allow('tong-quan', 'ban-hang', 'san-pham', 'khach-hang', 'marketing', 'ai', 'noi-dung', 'phan-tich', 'he-thong'))
 def audit_log(area: str = Query('', max_length=40), db=Depends(get_db)):

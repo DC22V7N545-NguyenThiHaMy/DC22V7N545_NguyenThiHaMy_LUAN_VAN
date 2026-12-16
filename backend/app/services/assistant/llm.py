@@ -6,6 +6,7 @@ import httpx
 
 from app.core.config import settings
 from app.services.assistant import rules, nvidia as assistant_nvidia
+from app.services.content.pages import info
 
 log = logging.getLogger(__name__)
 API_URL = 'https://generativelanguage.googleapis.com/v1beta/models'
@@ -72,7 +73,6 @@ def run_tool(db, name, args, user, viewed):
         topic = args.get('topic')
         if topic not in TOPICS:
             raise ValueError(f'unknown topic {topic!r}')
-        from app.services.content.pages import info
         slug = rules.POLICY[topic]
         page = info(db, slug)
         link = {'label': rules.POLICY_LINKS.get(slug, page['title']), 'href': f'/thong-tin/{slug}'}

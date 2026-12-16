@@ -1,4 +1,5 @@
 """Admin API, group "Sản phẩm" (/api/admin, admin session required; each route declares its permission group)."""
+import secrets
 from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
 from app.core.config import ROOT
 from app.core.database import get_db
@@ -7,6 +8,7 @@ from app.services.accounts.auth import admin_user
 from app.services.accounts.permissions import allow
 from app.services.admin import products as products_service
 from app.services.admin.products import read_csv_upload
+from app.services.catalog.importer import check, read_rows
 from app.services.catalog.media import read_image
 
 router = APIRouter(prefix='/api/admin', dependencies=[Depends(admin_user)])
@@ -53,7 +55,6 @@ def delete_taxonomy(kind: str, item_id: int, db=Depends(get_db)):
 @router.post('/import/preview', dependencies=allow('san-pham', 'ai'))
 async def import_preview(file: UploadFile = File(...), db=Depends(get_db)):
     """Check a product CSV row by row; nothing is written."""
-    from app.services.catalog.importer import check, read_rows
     try:
         return check(db, read_rows(await read_csv_upload(file)))
     except ValueError as exc:
@@ -89,7 +90,6 @@ def delete_collection(collection_id: int, db=Depends(get_db), user=Depends(admin
 # Pictures for designs, collections, banners and articles: Sản phẩm or Nội dung website (plan 2026-12-05-admin-l5-roles).
 @router.post('/uploads', dependencies=allow('san-pham', 'noi-dung'))
 async def upload_image(file: UploadFile = File(...), user=Depends(admin_user)):
-    import secrets
     image = await read_image(file)
     image.thumbnail((1800, 2400))
     # 12 random hex characters: short to read, still unguessable and collision-free at this scale.

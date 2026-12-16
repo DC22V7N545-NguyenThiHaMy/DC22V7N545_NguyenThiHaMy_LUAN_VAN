@@ -10,11 +10,17 @@ from sqlalchemy import update
 from starlette.exceptions import HTTPException as StarletteHTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from starlette.middleware.gzip import GZipMiddleware
+from app.ai import clip_encoder, content_recommender
+from app.ai.hybrid_recommender import recommend, session_recommend
 from app.core.config import ROOT, settings
 from app.core.database import engine, SessionLocal
 from app.models import ModelRun, now
+from app.repositories.catalog import active_products
 from app.routes import admin, auth, pages, shop
 from app.core.migrations import upgrade_database
+from app.services.commerce.orders import expire_unpaid_orders
+from app.services.commerce.points import ensure_backfill
+from app.services.content.articles import ensure_articles
 
 logging.basicConfig(level=logging.INFO, format='%(asctime)s %(levelname)s %(name)s %(message)s')
 
@@ -25,10 +31,8 @@ async def lifespan(app):
         db.execute(update(ModelRun).where(ModelRun.status == 'running').values(status='failed', message='Tác vụ bị gián đoạn khi máy chủ khởi động lại.', finished_at=now()))
         db.commit()
         # The first three Cảm hứng articles, once, when the table is empty (plan 2026-12-05-admin-l4-site-content).
-        from app.services.content.articles import ensure_articles
         ensure_articles(db)
         # Points for the orders delivered before reward points existed, once (plan 2026-12-03-account-addresses-returns-points).
-        from app.services.commerce.points import ensure_backfill
         ensure_backfill(db)
     if settings.clip_warmup:
         threading.Thread(target=warm_up_recommenders, daemon=True).start()
@@ -41,7 +45,6 @@ async def lifespan(app):
 
 def sweep_unpaid_orders(stop, every=60):
     """Once a minute: cancel online orders whose payment window closed, so their stock goes back on sale."""
-    from app.services.commerce.orders import expire_unpaid_orders
     while not stop.wait(every):
         try:
             with SessionLocal() as db:
@@ -54,8 +57,6 @@ def warm_up_recommenders():
     # The first page after a restart used to wait about 6 s while the behaviour models were fitted (and sklearn, which the
     # recommenders now import only when they need it, was loaded): fit them here, behind the open port, for a guest's home
     # page and a viewing session. Nothing is written (log=False); a failure only means the first request fits them itself.
-    from app.ai.hybrid_recommender import recommend, session_recommend
-    from app.repositories.catalog import active_products
     try:
         with SessionLocal() as db:
             products = active_products(db)
@@ -68,13 +69,10 @@ def warm_up_recommenders():
 
 def warm_up_clip():
     # Only worth it when embeddings exist; failures are logged and the first request simply loads the model itself.
-    from app.ai.content_recommender import load_embeddings
-    from app.repositories.catalog import active_products
     try:
         with SessionLocal() as db:
-            if load_embeddings(db, active_products(db), kind='image'):
-                from app.ai.clip_encoder import get_encoder
-                get_encoder()
+            if content_recommender.load_embeddings(db, active_products(db), kind='image'):
+                clip_encoder.get_encoder()
                 logging.getLogger(__name__).info('CLIP warm-up finished')
     except Exception:
         logging.getLogger(__name__).exception('CLIP warm-up failed')

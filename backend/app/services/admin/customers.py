@@ -1,14 +1,19 @@
 """What the admin routes of group "Khách hàng" do (app/routes/admin/customers.py): reads, writes and checks behind each endpoint."""
+from datetime import timedelta
 from fastapi import HTTPException
-from sqlalchemy import func, select
+from sqlalchemy import func, select, update
 from sqlalchemy.exc import IntegrityError
 from app.core.local_time import local_date
-from app.models import Interaction, NewsletterSubscriber, Order, Product, User, now
+from app.models import Interaction, NewsletterSubscriber, Order, Product, Review, ReviewReport, User, now
 from app.repositories.interactions import shopper_only
 from app.schemas import AdminUserIn, AdminUserUpdate, PointAdjustIn, ReviewModerationIn, UserLockIn
 from app.services.accounts import audit
 from app.services.accounts.auth import account_block, account_role, hasher, revoke_sessions
 from app.services.admin import ops as admin_ops
+from app.services.catalog import reviews as rules
+from app.services.catalog.reviews import REPORT_REASONS, open_report_counts
+from app.services.commerce.points import adjust, summary
+from app.services.recommendation.interactions import WEIGHTS
 
 
 def serialize_admin_user(u, orders=0, kept_orders=0, spent=0, last_order_at=None, contact=('', '')):
@@ -129,7 +134,6 @@ def shopper_or_404(db, user_id):
     return account
 
 def adjust_points(user_id: int, payload: PointAdjustIn, db, user):
-    from app.services.commerce.points import adjust, summary
     account = shopper_or_404(db, user_id)
     adjust(db, user, account, payload.change, payload.reason)
     audit.record(db, user, 'user', f'{"Cộng" if payload.change > 0 else "Trừ"} {abs(payload.change)} điểm thưởng cho {account.email}', None,
@@ -144,8 +148,6 @@ def interactions(db):
              'order_id': r.order_id, 'purchase_order_code': r.purchase_order_code} for r, product, name, role in rows]
 
 def interactions_summary(days: int, db):
-    from datetime import timedelta
-    from app.services.recommendation.interactions import WEIGHTS
     since = now() - timedelta(days=days)
     query = select(Interaction.user_id, Interaction.product_id, Interaction.interaction_type, Interaction.simulated, Interaction.created_at)
     rows = db.execute(shopper_only(query.where(Interaction.created_at >= since))).all()
@@ -166,8 +168,6 @@ def interactions_summary(days: int, db):
                       'Tương tác mô phỏng được dùng để huấn luyện như tương tác thật và luôn có nhãn mô phỏng.']}
 
 def all_reviews(status: str, db):
-    from app.models import Review
-    from app.services.catalog.reviews import open_report_counts
     query = (select(Review, Product.name, Product.thumbnail, User.full_name, User.email).join(Product, Product.id == Review.product_id)
              .join(User, User.id == Review.user_id).order_by(Review.created_at.desc(), Review.id.desc()))
     if status: query = query.where(Review.status == status)
@@ -178,7 +178,6 @@ def all_reviews(status: str, db):
              'status': r.status, 'reports': reports.get(r.id, 0)} for r, name, thumb, who, email in rows]
 
 def delete_review(review_id: int, db, user):
-    from app.models import Review
     review = db.get(Review, review_id)
     if not review: raise HTTPException(404, 'Không tìm thấy đánh giá.')
     product = db.get(Product, review.product_id)
@@ -190,18 +189,14 @@ def delete_review(review_id: int, db, user):
     return {'ok': True}
 
 def review_or_404(db, review_id):
-    from app.models import Review
     review = db.get(Review, review_id)
     if not review: raise HTTPException(404, 'Không tìm thấy đánh giá.')
     return review
 
 def resolve_reports(db, review_id):
-    from sqlalchemy import update
-    from app.models import ReviewReport
     return db.execute(update(ReviewReport).where(ReviewReport.review_id == review_id, ReviewReport.resolved.is_(False)).values(resolved=True)).rowcount
 
 def moderate_review(review_id: int, action: str, db, user):
-    from app.services.catalog import reviews as rules
     if action not in ('approve', 'reject', 'keep'): raise HTTPException(404, 'Không có thao tác này.')
     review = review_or_404(db, review_id)
     product = db.get(Product, review.product_id)
@@ -218,15 +213,12 @@ def moderate_review(review_id: int, action: str, db, user):
     return {'id': review.id, 'status': review.status, 'reports': 0}
 
 def review_reports(db):
-    from app.models import ReviewReport
-    from app.services.catalog.reviews import REPORT_REASONS
     rows = db.execute(select(ReviewReport, User.full_name).join(User, User.id == ReviewReport.user_id)
                       .where(ReviewReport.resolved.is_(False)).order_by(ReviewReport.created_at.desc(), ReviewReport.id.desc()))
     return [{'id': r.id, 'review_id': r.review_id, 'reason': r.reason, 'reason_label': REPORT_REASONS.get(r.reason, r.reason), 'note': r.note,
              'by': name, 'created_at': r.created_at.isoformat()} for r, name in rows]
 
 def save_review_moderation(payload: ReviewModerationIn, db, user):
-    from app.services.catalog import reviews as rules
     before = rules.moderation_on(db)
     rules.set_moderation(db, payload.on)
     if before != payload.on:

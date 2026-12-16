@@ -15,6 +15,7 @@ Designs whose name holds every word come first.
 import re
 import unicodedata
 from sqlalchemy import select
+from app.ai.semantic_search import with_accents
 from app.models import Category, Product
 
 
@@ -57,7 +58,6 @@ def match(db, query: str) -> tuple[set[int], set[int]] | None:
     if typed and lower(query) == fold(query):
         # Typed without accents: try the fashion words with their accents first, as the AI search reads them ("dam" →
         # "đầm"), so "dam" no longer brings jeans named "xanh đậm". Nothing found that way: the accent-free match below.
-        from app.ai.semantic_search import with_accents
         guess = with_accents(query)
         if guess != fold(query):
             typed = lower(guess).split()

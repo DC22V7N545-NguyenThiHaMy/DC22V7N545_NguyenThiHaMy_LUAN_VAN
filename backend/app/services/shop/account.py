@@ -2,10 +2,15 @@
 import json
 from fastapi import HTTPException, Request
 from sqlalchemy import func, select, update
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 from app.core.config import ROOT
+from app.models import NewsletterSubscriber, Notification, User
 from app.schemas import AddressIn, ContactIn, NewsletterIn, Profile
-from app.services.accounts.auth import public_user
+from app.services.accounts.auth import public_user, throttle
+from app.services.commerce import addresses
+from app.services.commerce.addresses import LIMIT, mine, serialize
+from app.services.commerce.orders import notify
 
 
 def profile(payload: Profile, user, db: Session):
@@ -26,50 +31,40 @@ def set_avatar(db, user, path):
 
 # ---- Address book (plan 2026-12-03-account-addresses-returns-points, part A) ----
 def address_book(db, user):
-    from app.services.commerce.addresses import LIMIT, mine, serialize
     return {'limit': LIMIT, 'addresses': [serialize(a) for a in mine(db, user)]}
 
 def add_address(payload: AddressIn, user, db: Session):
-    from app.services.commerce import addresses
     addresses.create(db, user, payload)
     db.commit()
     return address_book(db, user)
 
 def edit_address(address_id: int, payload: AddressIn, user, db: Session):
-    from app.services.commerce import addresses
     addresses.edit(db, user, addresses.owned(db, user, address_id), payload)
     db.commit()
     return address_book(db, user)
 
 def default_address(address_id: int, user, db: Session):
-    from app.services.commerce import addresses
     addresses.make_default(db, user, addresses.owned(db, user, address_id))
     db.commit()
     return address_book(db, user)
 
 def delete_address(address_id: int, user, db: Session):
-    from app.services.commerce import addresses
     addresses.remove(db, user, addresses.owned(db, user, address_id))
     db.commit()
     return address_book(db, user)
 
 def notifications(user, db: Session):
-    from app.models import Notification
     rows = db.scalars(select(Notification).where(Notification.user_id == user.id).order_by(Notification.created_at.desc(), Notification.id.desc()).limit(30))
     unread = db.scalar(select(func.count(Notification.id)).where(Notification.user_id == user.id, Notification.read.is_(False)))
     return {'unread': unread, 'items': [{'id': n.id, 'kind': n.kind, 'title': n.title, 'body': n.body, 'read': n.read, 'product_id': n.product_id,
                                          'order_id': n.order_id, 'created_at': n.created_at.isoformat()} for n in rows]}
 
 def notifications_read(user, db: Session):
-    from app.models import Notification
     db.execute(update(Notification).where(Notification.user_id == user.id, Notification.read.is_(False)).values(read=True))
     db.commit()
     return {'unread': 0}
 
 def contact(payload: ContactIn, request: Request, user, db: Session):
-    from app.models import User
-    from app.services.accounts.auth import throttle
-    from app.services.commerce.orders import notify
     throttle(request)
     if payload.website:
         return {'ok': True}
@@ -83,9 +78,6 @@ def contact(payload: ContactIn, request: Request, user, db: Session):
     return {'ok': True, 'delivered_to': len(admins)}
 
 def newsletter(payload: NewsletterIn, request: Request, user, db: Session):
-    from sqlalchemy.exc import IntegrityError
-    from app.models import NewsletterSubscriber
-    from app.services.accounts.auth import throttle
     throttle(request)
     if payload.website:
         return {'ok': True, 'already': False}

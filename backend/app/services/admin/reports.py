@@ -9,10 +9,21 @@ from sqlalchemy import case, func, or_, select
 from sqlalchemy.orm import aliased
 
 from app import models as m
+from app.ai import content_recommender
+from app.ai.content_recommender import embedding_health
+from app.ai.hybrid_recommender import get_alpha
+from app.ai.model_config import get_config
+from app.core.config import settings
+from app.core.integrations import describe
+from app.repositories.catalog import active_products
 from app.services.commerce.order_status import ORDERS_TO_SHIP, ORDER_TRANSITIONS, order_status_label
 from app.repositories.interactions import shopper_only
 from app.services.admin import analytics
 from app.services.accounts import audit
+from app.services.commerce.orders import FREE_SHIPPING_FROM, ZONES
+from app.services.commerce.reconciliation import reconcile
+from app.services.commerce.returns import FINISHED, OPEN
+from app.services.content.campaigns import serialize
 from app.services.inventory import stock as inventory, suppliers
 from app.services.catalog import media
 from app.services.content import pages, site_content, store_settings
@@ -21,6 +32,8 @@ from app.services.admin.ops import order_totals
 from app.core.local_time import OFFSET, day_start_utc, local_today
 from app.services.admin.segments import SEGMENTS, segments_of
 from app.core.xlsx import Sheet, workbook
+from app.services.recommendation.experiments import get_experiment, online_metrics
+from app.services.recommendation.methodology import DATASET_SOURCE, catalog_quality, cf_stats, describe as describe_methodology
 
 
 @dataclass
@@ -166,11 +179,9 @@ def _products(db, options):
         if options.price_max is not None:
             conditions.append(P.price <= options.price_max)
         if options.tab == 'clip' or options.clip:
-            from app.ai.content_recommender import load_embeddings
-            from app.repositories.catalog import active_products
 
             products = active_products(db)
-            valid = load_embeddings(db, products)
+            valid = content_recommender.load_embeddings(db, products)
             saved = set(db.scalars(select(m.ProductEmbedding.product_id)))
             states = {p.id: ('ok' if p.id in valid else 'stale' if p.id in saved else 'missing') for p in products}
             conditions.append(P.id.in_([pid for pid, state in states.items() if (options.tab != 'clip' or state != 'ok')
@@ -272,7 +283,6 @@ def _movements(db, options):
 
 
 def _payment_refunds(db):
-    from app.services.commerce.returns import OPEN
 
     R, O, U = m.ReturnRequest, m.Order, m.User
     def rows():
@@ -291,7 +301,6 @@ def _payment_refunds(db):
 
 
 def _returns(db, options):
-    from app.services.commerce.returns import FINISHED, OPEN
 
     R = m.ReturnRequest
     open_request = R.status.in_(OPEN)
@@ -494,9 +503,6 @@ def _media(db, options):
 
 
 def _settings(db, options):
-    from app.core.config import settings
-    from app.services.commerce.orders import FREE_SHIPPING_FROM, ZONES
-    from app.core.integrations import describe
 
     store = store_settings.read(db, store_settings.STORE_KEY, store_settings.STORE_DEFAULT)
     seo = store_settings.read(db, store_settings.SEO_KEY, store_settings.SEO_DEFAULT)
@@ -520,7 +526,6 @@ def _settings(db, options):
 
 
 def _reconciliation(db, options):
-    from app.services.commerce.reconciliation import reconcile
 
     report = reconcile(db, *options.bounds())
     tab = options.tab
@@ -564,7 +569,6 @@ def _statistics(db, options):
                       [*((name, value, None) for name, value in buyers.items()),
                        *(('Khách đăng ký mới', count, day) for day, count in sorted(joined.items()))])
     if options.panel == 'marketing':
-        from app.services.content.campaigns import serialize
         E = m.EmailCampaign
         sent = db.scalars(select(E).where(E.status == 'sent', E.sent_at >= since, E.sent_at < until).order_by(E.sent_at.desc())).all()
         def campaign_rows():
@@ -635,12 +639,6 @@ def _model_runs(db, options):
 
 
 def _ai_status(db, options):
-    from app.ai.content_recommender import embedding_health
-    from app.ai.hybrid_recommender import get_alpha
-    from app.ai.model_config import get_config
-    from app.core.config import settings
-    from app.repositories.catalog import active_products
-    from app.services.recommendation.methodology import cf_stats
 
     panel = options.panel
     if panel == 'lich-su':
@@ -685,9 +683,7 @@ def _interactions(db, options):
 
 
 def _methodology(db, options):
-    from app.services.recommendation.methodology import describe
-
-    data = describe(db)
+    data = describe_methodology(db)
     sections = {'du-lieu': ('dataset', 'simulation'), 'clip': ('clip',), 'cf': ('cf',), 'hybrid': ('hybrid',),
                 'xep-hang': ('candidates', 'updates'), 'danh-gia': ('evaluation',), 'ab': ('ab',)}
     if options.panel == 'tong-quan':
@@ -706,8 +702,6 @@ def _methodology(db, options):
 
 
 def _dataset(db, options):
-    from app.services.recommendation.methodology import DATASET_SOURCE, catalog_quality
-    from app.repositories.catalog import active_products
 
     products = active_products(db)
     missing = catalog_quality(db, products)['missing']
@@ -720,7 +714,6 @@ def _dataset(db, options):
 
 
 def _online(db, options):
-    from app.services.recommendation.experiments import get_experiment, online_metrics
 
     config = get_experiment(db)
     fields = [('Nhóm hoặc vị trí', 'text'), ('Mô hình', 'text'), ('Hiển thị', 'count'), ('Nhấp', 'count'), ('CTR', 'rate'),
@@ -801,7 +794,6 @@ def _recommendation_report(db, days, include_online):
     sales = analytics.shop_analytics(db, days)
     rows = [('Doanh thu từ đề xuất', sales['recommendation_revenue'], 'đ')]
     if include_online:
-        from app.services.recommendation.experiments import online_metrics
         slots = online_metrics(db, days)['slots']
         impressions = sum(row['impressions'] for row in slots)
         clicks = sum(row['clicks'] for row in slots)

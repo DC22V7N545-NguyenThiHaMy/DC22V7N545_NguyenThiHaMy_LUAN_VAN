@@ -9,6 +9,7 @@ so a page of 60 designs does not query once per design. Writes to programs call 
 """
 from datetime import timedelta
 
+from fastapi import HTTPException
 from sqlalchemy import case, func, select
 from sqlalchemy.orm import object_session
 from sqlalchemy.orm.exc import UnmappedInstanceError
@@ -85,7 +86,6 @@ def serialize_program(db, program):
 
 def apply_program(db, program, payload):
     """Copy a checked SaleProgramIn onto `program`; times come in Việt Nam time and are kept as UTC. Unknown designs → 422."""
-    from fastapi import HTTPException
     found = set(db.scalars(select(Product.id).where(Product.id.in_(payload.product_ids))))
     missing = [pid for pid in payload.product_ids if pid not in found]
     if missing: raise HTTPException(422, f'Không tìm thấy sản phẩm #{missing[0]}.')

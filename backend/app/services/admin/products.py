@@ -2,18 +2,22 @@
 from fastapi import HTTPException, UploadFile
 from sqlalchemy import delete, select
 from sqlalchemy.exc import IntegrityError
-from app.models import Brand, Category, Product, ProductEmbedding, ProductImage, ProductVariant
+from app.ai import content_recommender
+from app.models import Brand, CartItem, Category, Collection, OrderItem, Product, ProductEmbedding, ProductImage, ProductVariant
 from app.repositories.catalog import active_products, parent_problem, serialize_product
 from app.schemas import CollectionIn, CollectionProductsIn, ProductIn, TaxonomyIn
 from app.services.accounts import audit
 from app.services.admin import ops as admin_ops
+from app.services.admin.analytics import recent_activity
+from app.services.catalog.collections import product_ids, serialize, set_products, unique_slug
+from app.services.catalog.importer import import_rows, read_rows
 from app.services.catalog.product_checks import validate_product
 from app.services.catalog.seasons import guess_season
+from app.services.commerce.orders import notify_product_change
 from app.services.inventory import stock as inventory
 
 
 def products(archived: bool, db):
-    from app.ai.content_recommender import load_embeddings
     # `usage`: what refers to each design (orders, shopper interactions, reviews, recommendation logs); only one with none
     # can be deleted for good (plan 2026-12-01).
     if archived:
@@ -22,13 +26,12 @@ def products(archived: bool, db):
         usage = admin_ops.product_usage_map(db, [p.id for p in rows])
         return [{**serialize_product(p), 'usage': usage[p.id]} for p in rows]
     catalog = active_products(db)
-    vectors = load_embeddings(db, catalog)
+    vectors = content_recommender.load_embeddings(db, catalog)
     stored = set(db.scalars(select(ProductEmbedding.product_id)))
     usage = admin_ops.product_usage_map(db, [p.id for p in catalog])
     # ok: CLIP can use it; stale: image, text or model changed since it was made; missing: never made.
     last = inventory.last_receipts(db, [p.id for p in catalog])
     # Units sold and shopper views of the last 30 days (plan 2026-12-09-admin-reference-ui, FR3).
-    from app.services.admin.analytics import recent_activity
     activity = recent_activity(db, 30)
     return [{**serialize_product(p), 'clip_text': p.clip_text, 'usage': usage[p.id], 'last_receipt': last.get(p.id),
              'sold_30d': activity.get(p.id, (0, 0))[0], 'views_30d': activity.get(p.id, (0, 0))[1],
@@ -51,7 +54,6 @@ def create_product(payload: ProductIn, db, user):
     return serialize_product(product)
 
 def edit_product(product_id: int, payload: ProductIn, db, user):
-    from app.services.commerce.orders import notify_product_change
     validate_product(payload, db)
     product = db.get(Product, product_id)
     if not product or not product.active: raise HTTPException(404, 'Không tìm thấy sản phẩm.')
@@ -78,7 +80,6 @@ def edit_product(product_id: int, payload: ProductIn, db, user):
             stock_changes.append((added, size, 0, added.stock))
     # A size taken off the list goes (25/11/2026: it used to stay at stock 0 and still showed), and so do the carts holding
     # it. A size that is in an order stays, at stock 0, so the order still shows what was bought.
-    from app.models import CartItem, OrderItem
     for size, variant in existing.items():
         if size in payload.sizes: continue
         # Either way the size leaves every cart (25/11/2026: a hidden size was still sitting in a cart).
@@ -179,7 +180,6 @@ async def read_csv_upload(file):
         raise HTTPException(422, 'File cần mã hóa UTF-8.')
 
 async def import_commit(file: UploadFile, db, user):
-    from app.services.catalog.importer import import_rows, read_rows
     try:
         result = import_rows(db, read_rows(await read_csv_upload(file)), user)
     except ValueError as exc:
@@ -191,19 +191,14 @@ async def import_commit(file: UploadFile, db, user):
 
 # Collections (plan 2026-12-05-admin-l2-categories-collections, #18).
 def collection_or_404(db, collection_id):
-    from app.models import Collection
     collection = db.get(Collection, collection_id)
     if not collection: raise HTTPException(404, 'Không tìm thấy bộ sưu tập.')
     return collection
 
 def collections(db):
-    from app.models import Collection
-    from app.services.catalog.collections import serialize
     return [serialize(db, c) for c in db.scalars(select(Collection).order_by(Collection.position, Collection.id))]
 
 def create_collection(payload: CollectionIn, db, user):
-    from app.models import Collection
-    from app.services.catalog.collections import serialize, unique_slug
     collection = Collection(**payload.model_dump(), slug=unique_slug(db, payload.name))
     db.add(collection); db.flush()
     audit.record(db, user, 'collection', f'Tạo bộ sưu tập “{collection.name}”', None, payload.model_dump())
@@ -211,7 +206,6 @@ def create_collection(payload: CollectionIn, db, user):
     return serialize(db, collection)
 
 def edit_collection(collection_id: int, payload: CollectionIn, db, user):
-    from app.services.catalog.collections import serialize
     collection = collection_or_404(db, collection_id)
     before = {key: getattr(collection, key) for key in payload.model_dump()}
     for key, value in payload.model_dump().items(): setattr(collection, key, value)
@@ -220,7 +214,6 @@ def edit_collection(collection_id: int, payload: CollectionIn, db, user):
     return serialize(db, collection)
 
 def save_collection_products(collection_id: int, payload: CollectionProductsIn, db, user):
-    from app.services.catalog.collections import product_ids, serialize, set_products
     collection = collection_or_404(db, collection_id)
     before = product_ids(collection)
     set_products(db, collection, payload.product_ids)

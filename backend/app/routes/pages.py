@@ -3,9 +3,12 @@
 in a browser gets the shop's own "lost" page with status 404 (lost_page, registered in app/main.py)."""
 from fastapi import APIRouter, Request
 from fastapi.exception_handlers import http_exception_handler
+from fastapi.responses import FileResponse, Response
 from fastapi.templating import Jinja2Templates
 from starlette.exceptions import HTTPException as StarletteHTTPException
 from app.core.config import ROOT, settings
+from app.services.catalog.thumbnails import WIDTHS, source_for, thumbnail
+from app.services.content.store_settings import seo_for_page
 
 router = APIRouter()
 templates = Jinja2Templates(directory=ROOT / 'app/templates')
@@ -14,8 +17,6 @@ templates = Jinja2Templates(directory=ROOT / 'app/templates')
 def thumb(width: int, folder: str, name: str, request: Request):
     """A smaller WebP of a product photo or an outfit cut-out (app/services/catalog/thumbnails.py), for <Img>'s srcset. Like the
     photos it revalidates by ETag (no-cache), so a replaced photo shows at once."""
-    from fastapi.responses import FileResponse, Response
-    from app.services.catalog.thumbnails import WIDTHS, source_for, thumbnail
     source = source_for(folder, name) if width in WIDTHS else None
     if source is None:
         raise StarletteHTTPException(404, 'Không tìm thấy ảnh.')
@@ -59,7 +60,6 @@ def page(request: Request, status_code: int = 200):
         # One version for the bundle and the stylesheets, from the newest of them: a changed file gets a new URL, so the
         # browser never pairs a new bundle with a cached old stylesheet.
         version = int(max(path.stat().st_mtime for path in [bundle, *(ROOT / 'app/static/css').rglob('*.css')]))
-        from app.services.content.store_settings import seo_for_page
         return templates.TemplateResponse(request=request, name='react.html', context={'version': version, 'seo': seo_for_page()}, status_code=status_code)
     return templates.TemplateResponse(request=request, name='base.html', context={}, status_code=status_code)
 

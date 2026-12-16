@@ -1,4 +1,5 @@
 import hashlib
+import json
 import re
 import secrets
 import time
@@ -160,8 +161,8 @@ def account_role(user):
     return 'admin' if user.role == 'admin' else 'user'
 
 def public_user(user):
-    import json
-    from app.services.accounts.permissions import permissions_of  # it imports this module
+    # Imported here, not at the top: import cycle, services.accounts.permissions imports this module.
+    from app.services.accounts.permissions import permissions_of
     return {'id': user.id, 'full_name': user.full_name, 'email': user.email, 'username': user.username, 'phone': user.phone,
             'avatar': user.avatar_path, 'role': account_role(user), 'google_linked': bool(user.google_sub),
             'facebook_linked': bool(user.facebook_id), 'has_password': bool(user.password_hash),

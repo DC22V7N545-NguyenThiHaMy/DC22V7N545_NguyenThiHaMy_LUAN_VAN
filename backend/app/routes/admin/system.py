@@ -1,20 +1,22 @@
 """Admin API, group "Hệ thống" (/api/admin, admin session required; each route declares its permission group)."""
 from fastapi import APIRouter, Depends, HTTPException
 from app.ai.hybrid_recommender import get_alpha
+from app.core.config import settings
 from app.core.database import get_db
+from app.core.integrations import describe as describe_integrations
 from app.schemas import NoticeSettingsIn, SeoIn, StoreInfoIn, ThresholdsIn
 from app.services.accounts.auth import admin_user
 from app.services.accounts.permissions import allow
 from app.services.admin import system as system_service
+from app.services.commerce.orders import FREE_SHIPPING_FROM, ZONES
+from app.services.content import store_settings as ss
+from app.services.content.store_settings import notice_settings, thresholds as read_thresholds
 
 router = APIRouter(prefix='/api/admin', dependencies=[Depends(admin_user)])
 
 @router.get('/settings/overview', dependencies=allow('he-thong'))
 def settings_overview(db=Depends(get_db)):
     """What is configured, never the values of secrets: each credential is reported only as set or not set."""
-    from app.core.config import settings
-    from app.core.integrations import describe as describe_integrations
-    from app.services.commerce.orders import ZONES, FREE_SHIPPING_FROM
     return {
         'appearance': {'frontend': settings.frontend, 'theme': 'HỲ.MA Modern Atelier (sáng / tối theo hệ thống hoặc nút trên header)'},
         'operations': {'free_shipping_from': FREE_SHIPPING_FROM, 'zones': len(ZONES), 'payment_timeout_minutes': settings.payment_timeout_minutes,
@@ -31,7 +33,6 @@ def settings_overview(db=Depends(get_db)):
 
 @router.get('/store', dependencies=allow('he-thong'))
 def store_info(db=Depends(get_db)):
-    from app.services.content import store_settings as ss
     return ss.read(db, ss.STORE_KEY, ss.STORE_DEFAULT)
 
 @router.put('/store', dependencies=allow('he-thong'))
@@ -41,7 +42,6 @@ def save_store_info(payload: StoreInfoIn, db=Depends(get_db), user=Depends(admin
 
 @router.get('/notification-settings', dependencies=allow('he-thong'))
 def notification_settings(db=Depends(get_db)):
-    from app.services.content.store_settings import notice_settings
     return notice_settings(db)
 
 @router.put('/notification-settings', dependencies=allow('he-thong'))
@@ -52,7 +52,6 @@ def save_notification_settings(payload: NoticeSettingsIn, db=Depends(get_db), us
 @router.get('/thresholds', dependencies=allow('tong-quan', 'san-pham', 'phan-tich', 'he-thong'))
 def stock_thresholds(db=Depends(get_db)):
     """The stock limits and the monthly revenue target (plan 2026-12-09-admin-reference-ui, G2): read by Sản phẩm, Kho, Thống kê."""
-    from app.services.content.store_settings import thresholds as read_thresholds
     return read_thresholds(db)
 
 @router.put('/thresholds', dependencies=allow('he-thong'))
@@ -61,7 +60,6 @@ def save_thresholds(payload: ThresholdsIn, db=Depends(get_db), user=Depends(admi
 
 @router.get('/seo', dependencies=allow('he-thong'))
 def seo_info(db=Depends(get_db)):
-    from app.services.content import store_settings as ss
     return ss.read(db, ss.SEO_KEY, ss.SEO_DEFAULT)
 
 @router.put('/seo', dependencies=allow('he-thong'))

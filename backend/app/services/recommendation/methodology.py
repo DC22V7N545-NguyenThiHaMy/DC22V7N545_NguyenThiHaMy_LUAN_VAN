@@ -5,13 +5,14 @@ what is served. Read-only.
 import hashlib
 import json
 from sqlalchemy import func, inspect, select, text
+from app.ai import clip_encoder
 from app.core.config import settings
 from app.models import Interaction, ModelRun, Product, ProductEmbedding, User
 from app.repositories.interactions import interaction_version, shopper_only
 from app.repositories.catalog import active_products
 from app.ai.content_recommender import embedding_health
 from app.ai.evaluation import ALPHAS, BOOT, COLD, GLOBAL_CUT, KS, SHORT
-from app.ai.hybrid_recommender import PREFERENCE_BOOSTS, get_alpha
+from app.ai.hybrid_recommender import PREFERENCE_BOOSTS, _fitted, get_alpha
 from app.ai.model_config import get_config
 from app.ai.reasons import REASONS
 from app.services.recommendation.experiments import get_experiment
@@ -75,7 +76,6 @@ DATASET_SOURCE = ('Catalog gồm ảnh biên tập Unsplash và 240 sản phẩm
 
 def cf_stats(db, products):
     """What the behaviour model is built from right now, and whether the in-memory model matches the current data."""
-    from app.ai.hybrid_recommender import _fitted
     rows = db.execute(shopper_only(select(Interaction.user_id, Interaction.product_id))).all()
     ids = {p.id for p in products}
     pairs = {(u, p) for u, p in rows if p in ids}
@@ -89,13 +89,12 @@ def cf_stats(db, products):
 
 def catalog_quality(db, products):
     """Fields the recommenders read (CLIP uses the photo and the text; filters use colour and size), and how recent the data is."""
-    from app.ai.clip_encoder import image_path
     blank = lambda value: not (value or '').strip()
     # Some local databases have the ORM schema without an Alembic marker. Avoid aborting the
     # caller's transaction, which may hold PostgreSQL cursors for other sheets in the workbook.
     schema = db.scalar(text('SELECT version_num FROM alembic_version')) if inspect(db.connection()).has_table('alembic_version') else None
     latest = lambda query: (lambda v: v.isoformat() if v else None)(db.scalar(query))
-    return {'missing': {'image': sum(image_path(p) is None for p in products), 'description': sum(blank(p.description) for p in products),
+    return {'missing': {'image': sum(clip_encoder.image_path(p) is None for p in products), 'description': sum(blank(p.description) for p in products),
                         'material': sum(blank(p.material) for p in products), 'clip_text': sum(blank(p.clip_text) for p in products),
                         'variants_in_stock': sum(not any(v.stock > 0 for v in p.variants) for p in products)},
             'latest_product': latest(select(func.max(Product.created_at))), 'latest_interaction': latest(shopper_only(select(func.max(Interaction.created_at)))),

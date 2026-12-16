@@ -4,6 +4,7 @@ from typing import Annotated, Literal
 from pydantic import BaseModel, Field, field_validator, model_validator
 
 from app.schemas.base import clean_email
+from app.services.commerce.orders import PROVINCES
 
 
 class EmailIn(BaseModel):
@@ -177,6 +178,5 @@ class AddressIn(BaseModel):
     @field_validator('province')
     @classmethod
     def known_province(cls, value):
-        from app.services.commerce.orders import PROVINCES
         if value not in PROVINCES: raise ValueError('Vui lòng chọn tỉnh/thành phố nhận hàng')
         return value

@@ -8,7 +8,7 @@ from datetime import datetime, time
 from fastapi import HTTPException
 from sqlalchemy import func, select, update
 
-from app.models import Order, OrderItem, Product, ProductVariant, StockIssue, StockIssueItem, Stocktake, StocktakeItem, StockReceipt, StockReceiptItem, User, now
+from app.models import Order, OrderItem, Product, ProductVariant, StockIssue, StockIssueItem, Stocktake, StocktakeItem, StockReceipt, StockReceiptItem, User, now, OrderEvent
 from app.core.local_time import day_start_utc, local_date, local_today
 
 OPENING_NOTE = 'Tồn đầu kỳ (mô phỏng): tồn kho có sẵn khi bắt đầu ghi phiếu nhập; giá nhập ước tính 50% giá bán.'
@@ -159,7 +159,6 @@ def stock_movements(db, since, until, limit=MOVEMENT_LIMIT):
     Sources: goods-in slips (+), goods-out slips (−), stock counts (±, sizes that did not match), orders placed (−, cancelled ones included, since stock left when they were placed) and
     orders cancelled (+, the stock given back, at the time of their "Đã hủy" event). Since 05/12/2026 a direct edit of
     stock on the product form is kept as a stock count slip (record_direct_edit), so it shows here too. Returns (rows, truncated)."""
-    from app.models import Order, OrderEvent, OrderItem
 
     def code(order_id):
         return f'HYMA{order_id:05d}'

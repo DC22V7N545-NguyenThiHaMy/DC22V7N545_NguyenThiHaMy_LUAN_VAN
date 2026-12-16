@@ -1,3 +1,5 @@
+from app.services.commerce.order_status import ORDER_CANCELLABLE, ORDER_TRANSITIONS
+from app.services.commerce.orders import PAYMENT_EVENTS, payment_deadline
 def order_line(item):
     """Use checkout-time details where available; older lines still read the catalog."""
     variant = item.variant
@@ -14,8 +16,7 @@ def order_line(item):
 
 
 def serialize_order(order):
-    from app.services.commerce.order_status import ORDER_CANCELLABLE, ORDER_TRANSITIONS
-    from app.services.commerce.orders import PAYMENT_EVENTS, payment_deadline
+    # Imported here, not at the top: import cycle, services.commerce.returns imports this module.
     from app.services.commerce.returns import EVENT
     deadline = payment_deadline(order) if order.payment_status == 'Chờ thanh toán' else None
     kinds = {**dict.fromkeys(ORDER_TRANSITIONS, 'order'), **dict.fromkeys(PAYMENT_EVENTS, 'payment'), **dict.fromkeys(EVENT.values(), 'return')}

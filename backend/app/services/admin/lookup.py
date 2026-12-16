@@ -8,6 +8,7 @@ from sqlalchemy import func, select
 from app.models import Category, Order, Product, ProductVariant, ReturnRequest, Review, ReviewReport, User, WarrantyRequest, now
 from app.services.admin import ops as admin_ops
 from app.services.catalog.search import fold
+from app.services.content.store_settings import thresholds
 
 SHOWN = 5  # rows per group in the search box; the group's link opens the full filtered list
 LOW_REVIEW_DAYS = 7
@@ -50,7 +51,6 @@ def search(db, q):
 
 def alerts(db):
     """Each kind of waiting work with the admin page (and filter tab) that holds it; kinds with nothing waiting are left out."""
-    from app.services.content.store_settings import thresholds
     count = db.scalar
     size_low = thresholds(db)['low_stock_size']  # a size with 1 to this many left is "sắp hết" (Cài đặt › Ngưỡng, 2 by default)
     sizes = select(func.count(ProductVariant.id)).join(Product, Product.id == ProductVariant.product_id) \

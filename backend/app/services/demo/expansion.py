@@ -8,6 +8,7 @@ from app.core.config import ROOT
 from app.services.catalog.seasons import guess_season
 from app.models import (Product, ProductVariant, ProductImage, User, Category, Brand, Interaction,
                         Review, Order, OrderItem, Setting, now)
+from app.services.recommendation.interactions import WEIGHTS
 
 BEHAVIOUR_KEY = 'expanded_behaviour_v3'
 BEHAVIOUR_SEED = 11092026
@@ -94,7 +95,6 @@ def expand_behaviour(db, users=600, days=90):
     products = list(db.scalars(select(Product).where(Product.active.is_(True)).order_by(Product.id)))
     if not products:
         return {'status': 'no_products'}
-    from app.services.recommendation.interactions import WEIGHTS
     items = catalog_attributes(products)
     shoppers = simulate_shoppers(items, users, random.Random(BEHAVIOUR_SEED), days)
     start = now() - timedelta(days=days)

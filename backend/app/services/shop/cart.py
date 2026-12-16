@@ -5,6 +5,7 @@ from sqlalchemy.orm import Session
 from app.models import CartItem, Favorite, Product, ProductVariant
 from app.repositories.catalog import serialize_product
 from app.schemas import CartAdd, CartRemoveSelected, Quantity
+from app.services.commerce.orders import shipping_fee
 from app.services.commerce.pricing import effective_prices
 from app.services.recommendation.interactions import record
 from app.services.shop.common import cart_items, get_product, user_cart
@@ -25,7 +26,6 @@ def favorite(product_id: int, user, db: Session):
     return {'favorite': not bool(found)}
 
 def cart_payload(db, user_id, variant_ids=None):
-    from app.services.commerce.orders import shipping_fee
     items = sorted(cart_items(db, user_cart(db, user_id), variant_ids), key=lambda item: item.id)
     result = [{'id': i.id, 'quantity': i.quantity, 'size': i.variant.size, 'stock': i.variant.stock, 'variant_id': i.product_variant_id, 'product': serialize_product(i.variant.product)} for i in items]
     # The price after a running sale program (services/commerce/pricing.py); vouchers and free shipping count from this subtotal.

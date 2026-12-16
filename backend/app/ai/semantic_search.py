@@ -4,9 +4,11 @@ CLIP ViT-B/32 only understands English, so a fashion glossary translates the que
 Words the glossary recognises as a colour, category, audience or style also become soft boosts, so "váy trắng" still ranks
 white dresses first when the visual similarity is close. Without embeddings the same attributes give a plain filter ranking.
 """
+import logging
 import re
 import unicodedata
 import numpy as np
+from .clip_encoder import get_encoder
 from app.core.config import settings
 from app.repositories.catalog import active_products, audience, category_group, serialize_product
 from .content_recommender import load_embeddings
@@ -185,7 +187,6 @@ def semantic_search(db, query, k=24, encode=None):
                 z[valid] = (raw[valid] - raw[valid].mean()) / spread
                 scores, similarity = z + boost, raw
         except Exception:
-            import logging
             logging.getLogger(__name__).exception('Semantic search encoder failed; using attribute ranking')
     if scores is None:
         # Attribute-only fallback: only products that match at least one detected attribute are shown.
@@ -203,5 +204,4 @@ def semantic_search(db, query, k=24, encode=None):
     return {**meaning, 'items': items, 'status': status, 'model': settings.clip_model}
 
 def _encode(prompt):
-    from .clip_encoder import get_encoder
     return get_encoder().text(prompt)

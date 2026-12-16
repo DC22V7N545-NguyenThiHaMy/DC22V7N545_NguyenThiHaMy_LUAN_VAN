@@ -1,10 +1,13 @@
 """Admin API, group "Trí tuệ nhân tạo" (/api/admin, admin session required; each route declares its permission group)."""
 from fastapi import APIRouter, Depends, Query
+from app.ai.model_config import PRESETS, get_config
 from app.core.database import get_db
 from app.schemas import AISettings, Experiment, ModelSettings
 from app.services.accounts.auth import admin_user
 from app.services.accounts.permissions import allow
 from app.services.admin import ai as ai_service
+from app.services.recommendation.experiments import online_metrics
+from app.services.recommendation.methodology import describe
 
 router = APIRouter(prefix='/api/admin', dependencies=[Depends(admin_user)])
 
@@ -18,7 +21,6 @@ def ai_settings(payload: AISettings, db=Depends(get_db), user=Depends(admin_user
 
 @router.get('/ai/models', dependencies=allow('ai'))
 def model_settings(db=Depends(get_db)):
-    from app.ai.model_config import PRESETS, get_config
     return {**get_config(db), 'presets': PRESETS}
 
 @router.put('/ai/models', dependencies=allow('ai'))
@@ -32,7 +34,6 @@ def revert_change(entry_id: int, db=Depends(get_db), user=Depends(admin_user)):
 
 @router.get('/online', dependencies=allow('ai'))
 def online(days: int = Query(30, ge=1, le=365), db=Depends(get_db)):
-    from app.services.recommendation.experiments import online_metrics
     return online_metrics(db, days)
 
 @router.put('/experiment', dependencies=allow('ai'))
@@ -54,7 +55,6 @@ def evaluations(db=Depends(get_db)):
 @router.get('/methodology', dependencies=allow('ai'))
 def methodology(db=Depends(get_db)):
     """The recommender as it runs now, for the thesis page and its export (app/services/recommendation/methodology.py). Read-only."""
-    from app.services.recommendation.methodology import describe
     return describe(db)
 
 @router.get('/dataset', dependencies=allow('ai'))

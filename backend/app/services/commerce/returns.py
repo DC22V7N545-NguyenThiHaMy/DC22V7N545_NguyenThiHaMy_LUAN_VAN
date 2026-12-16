@@ -13,6 +13,7 @@ from sqlalchemy import func, select, update
 from app.models import OrderItem, ProductVariant, ReturnItem, ReturnRequest, Voucher, now
 from app.repositories.orders import order_line
 from app.services.commerce import points
+from app.services.commerce.orders import add_order_event
 
 WINDOW_DAYS = 30
 KINDS = {'exchange': 'Đổi size', 'refund': 'Trả hàng hoàn tiền'}
@@ -141,7 +142,6 @@ def create(db, user, order, payload):
 
 
 def add_event(db, order, status, note, tell=False):
-    from app.services.commerce.orders import add_order_event
     add_order_event(db, order, EVENT[status], note, notify_customer=tell)
 
 

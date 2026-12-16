@@ -9,7 +9,9 @@ from pydantic import ValidationError
 from sqlalchemy import select
 from app.models import Brand, Category, Product, ProductImage, ProductVariant
 from app.schemas import ProductIn
+from app.services.catalog.product_checks import check_assets, validate_product
 from app.services.catalog.seasons import guess_season
+from app.services.inventory.stock import first_receipt
 
 MAX_ROWS = 1000
 # `parent`: the name of the category's parent (plan 2026-12-05-admin-l2-categories-collections), optional.
@@ -80,7 +82,6 @@ def _parent_check(row, categories):
 
 def check(db, rows):
     """One verdict per row: new (will be added), duplicate (skipped) or error (with the reasons). Writes nothing."""
-    from app.services.catalog.product_checks import check_assets
     existing = set(db.scalars(select(Product.name)))
     tree = {c.name: c for c in db.scalars(select(Category).order_by(Category.id))}
     categories = {name: c.id for name, c in tree.items()}
@@ -114,7 +115,6 @@ def check(db, rows):
 
 def import_rows(db, rows, actor=None):
     """Add the rows that check() calls new, each in its own transaction; returns the same report plus what was added."""
-    from app.services.catalog.product_checks import validate_product
     report = check(db, rows)
     added = 0
     for row, verdict in zip(rows, report['rows']):
@@ -143,7 +143,6 @@ def import_rows(db, rows, actor=None):
             product.images = [ProductImage(image_path=payload.thumbnail, is_primary=True)]
             db.add(product); db.flush()
             # Its starting stock is recorded as a goods-in slip by the admin who imported it.
-            from app.services.inventory.stock import first_receipt
             first_receipt(db, product, actor, note='Nhập lần đầu khi nhập sản phẩm từ CSV.')
             db.commit(); added += 1
             verdict['status'] = 'added'

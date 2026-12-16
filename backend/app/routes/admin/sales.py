@@ -8,12 +8,13 @@ from app.services.accounts.auth import admin_user
 from app.services.accounts.permissions import allow
 from app.services.admin import lookup as admin_lookup, ops as admin_ops, sales as sales_service
 from app.services.admin.common import date_window
+from app.services.commerce import warranty
+from app.services.commerce.reconciliation import reconcile
 
 router = APIRouter(prefix='/api/admin', dependencies=[Depends(admin_user)])
 
 @router.get('/warranties', dependencies=allow('ban-hang'))
 def warranties(product_id: int | None = Query(default=None, gt=0), db=Depends(get_db)):
-    from app.services.commerce import warranty
     rows = warranty.warranty_rows(db, product_id)
     history = warranty.request_history(db, rows)
     return [{**row, 'requests': history[row['id']]} for row in rows]
@@ -66,6 +67,5 @@ def export(kind: str, db=Depends(get_db), user=Depends(admin_user)):
 @router.get('/reconciliation', dependencies=allow('ban-hang', 'phan-tich'))
 def reconciliation(start: date | None = None, end: date | None = None, db=Depends(get_db)):
     """#21 Đối soát: money each way of paying should bring in for orders placed in the chosen Việt Nam days, against what is recorded."""
-    from app.services.commerce.reconciliation import reconcile
     start, end = date_window(start, end)
     return {'start': start.isoformat(), 'end': end.isoformat(), **reconcile(db, day_start_utc(start), day_start_utc(end + timedelta(days=1)))}

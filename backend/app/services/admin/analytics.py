@@ -4,9 +4,14 @@ import io
 from collections import Counter, defaultdict
 from datetime import date, datetime, timedelta
 from sqlalchemy import case, func, select
+from app.core.xlsx import Sheet
 from app.models import Brand, Category, Interaction, ModelEvaluation, Order, OrderItem, Product, ProductVariant, RecEvent, Review, User, now
 from app.repositories.interactions import public_rec_events, shopper_only
 from app.core.local_time import OFFSET, day_start_utc, local_date
+from app.services.catalog.reviews import PUBLISHED, delivered_purchase
+from app.services.commerce.warranty import warranty_rows
+from app.services.content.store_settings import thresholds
+from app.services.inventory.stock import average_costs, receipts_between, stock_by_product
 
 ATTRIBUTION_WINDOW = timedelta(hours=24)
 PAYMENT_LABELS = {'cod': 'COD', 'vietqr': 'VietQR', 'payos': 'payOS'}
@@ -82,8 +87,6 @@ def revenue_board(db, since):
     """Thống kê › Doanh thu (plan 2026-12-09-admin-reference-ui, G2): the five customers who spent most since `since`, the five
     latest orders, the shop in three figures, and the last six months (Việt Nam time) against the owner's monthly target.
     Admin accounts are left out of the customer figures, as on Khách hàng; cancelled orders never count."""
-    from app.services.catalog.reviews import PUBLISHED, delivered_purchase
-    from app.services.content.store_settings import thresholds
     kept = Order.status != 'Đã hủy'
     customer = User.role != 'admin'
     spent = func.sum(Order.total_amount)
@@ -189,7 +192,6 @@ SHEET_SUBTITLES = {
 }
 
 def analytics_sheets(db, days):
-    from app.core.xlsx import Sheet
     a = shop_analytics(db, days)
     period = f'{days} ngày gần nhất'
     summary = [
@@ -249,7 +251,6 @@ def recent_activity(db, days=30):
 
 
 def product_sales(db, start, end):
-    from app.services.inventory.stock import stock_by_product
 
     sold = product_sales_query(day_start_utc(start), day_start_utc(end + timedelta(days=1))).subquery()
     stock = stock_by_product(db)
@@ -261,8 +262,6 @@ def product_sales(db, start, end):
 
 
 def product_summary(db, start, end, low):
-    from app.services.inventory.stock import stock_by_product
-    from app.services.commerce.warranty import warranty_rows
 
     stock = stock_by_product(db)
     policies = list(db.scalars(select(Product.warranty_days)))
@@ -283,7 +282,6 @@ def sales_stats(db, start, end, low=5, limit=20):
     """The seller's own report (plan 2026-12-01-stock-receipts-and-sales-stats) for the days start..end (Việt Nam dates,
     plan 2026-12-02-report-days-in-vietnam-time): totals, revenue and gross profit by day, best sellers by units, and what is running out at the seller's threshold.
     Cost is estimated from the goods-in slips' weighted average cost price; products without one are left out of it."""
-    from app.services.inventory.stock import average_costs, receipts_between, stock_by_product
     since, until = day_start_utc(start), day_start_utc(end + timedelta(days=1))
     days = (end - start).days + 1
     window = sale_window(since, until)

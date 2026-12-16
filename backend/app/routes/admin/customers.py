@@ -6,6 +6,8 @@ from app.services.accounts.auth import admin_user
 from app.services.accounts.permissions import allow
 from app.services.admin import customers as customers_service
 from app.services.admin.customers import shopper_or_404
+from app.services.catalog.reviews import moderation_on
+from app.services.commerce.points import RATE, TIERS, members as member_list, summary
 
 router = APIRouter(prefix='/api/admin', dependencies=[Depends(admin_user)])
 
@@ -46,12 +48,10 @@ def remove_newsletter_subscriber(subscriber_id: int, db=Depends(get_db)):
 
 @router.get('/members', dependencies=allow('khach-hang'))
 def members(db=Depends(get_db)):
-    from app.services.commerce.points import RATE, TIERS, members as member_list
     return {'rate': RATE, 'tiers': [{'key': key, 'label': label, 'from': floor} for floor, key, label in reversed(TIERS)], 'members': member_list(db)}
 
 @router.get('/members/{user_id}/points', dependencies=allow('khach-hang'))
 def member_points(user_id: int, db=Depends(get_db)):
-    from app.services.commerce.points import summary
     return summary(db, shopper_or_404(db, user_id))
 
 @router.post('/members/{user_id}/points', status_code=201, dependencies=allow('khach-hang'))
@@ -89,7 +89,6 @@ def review_reports(db=Depends(get_db)):
 
 @router.get('/review-moderation', dependencies=allow('khach-hang'))
 def review_moderation(db=Depends(get_db)):
-    from app.services.catalog.reviews import moderation_on
     return {'on': moderation_on(db)}
 
 @router.put('/review-moderation', dependencies=allow('khach-hang'))

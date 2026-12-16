@@ -5,6 +5,8 @@ from sqlalchemy import select
 from app.models import User, Category, Brand, Product, ProductVariant, ProductImage, Interaction, Favorite, now
 from app.services.accounts.auth import hasher
 from app.services.catalog.seasons import guess_season
+from app.services.commerce.orders import ensure_demo_vouchers
+from app.services.inventory.stock import create_opening_receipts
 
 # Small curated catalog: do not fabricate hundreds of different products from the same photo.
 CATALOG = [
@@ -79,10 +81,8 @@ def seed(db, *, demo_login=True, use_existing_catalog=False):
     for p in products[1:3]:
         db.add(Favorite(user_id=demo.id, product_id=p.id))
     # Last, after every random draw: the starting stock as simulated "Tồn đầu kỳ" goods-in slips (revision 0014 does the same).
-    from app.services.inventory.stock import create_opening_receipts
     db.flush()
     create_opening_receipts(db)
     db.commit()
-    from app.services.commerce.orders import ensure_demo_vouchers
     ensure_demo_vouchers(db)
     return {'products': len(products), 'users': 52, 'interactions': 51 * 24, 'simulated': True}

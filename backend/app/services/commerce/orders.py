@@ -7,8 +7,12 @@ from sqlalchemy import func, select, update
 from sqlalchemy.exc import IntegrityError
 from app.core.config import settings
 from app.models import Favorite, Notification, Order, OrderEvent, ProductVariant, User, VietQRReconciliation, Voucher, now
+from app.services.commerce import payos, vietqr
 from app.services.commerce.order_status import ORDER_CANCELLABLE, ORDER_TRANSITIONS, order_status_label
 from app.core.mailer import send_mail
+from app.services.commerce.points import earn_for_order, restored_on_cancellation
+from app.services.commerce.vietqr import transfer_content
+from app.services.content.store_settings import EMAIL_SWITCH, notice_settings
 
 log = logging.getLogger(__name__)
 GATEWAYS = {'vietqr': 'VietQR', 'payos': 'payOS'}
@@ -104,7 +108,6 @@ def claim_voucher(db, voucher):
     return changed.rowcount == 1
 
 def notify(db, user, kind, title, body, product_id=None, order_id=None, email=True):
-    from app.services.content.store_settings import EMAIL_SWITCH, notice_settings
     switches = notice_settings(db)
     # Notices the shop switched off in Cài đặt › Thông báo are not made at all; others may lose only their e-mail copy.
     if kind in ('price_drop', 'back_in_stock') and not switches[kind]: return
@@ -135,7 +138,6 @@ def order_for_update(db, order_id, user_id=None):
 
 
 def close_payos_reference(order_id, reference, reason):
-    from app.services.commerce import payos
     if not reference or not payos.configured():
         return
     try:
@@ -151,7 +153,6 @@ def close_payos_link(order, reason):
 
 def cancel_order(db, order, note, notify_customer=True):
     """Cancel an order and give its stock, voucher use and spent points back."""
-    from app.services.commerce.points import restored_on_cancellation
     changed = db.execute(update(Order).where(Order.id == order.id, Order.status.in_(ORDER_CANCELLABLE),
                                             Order.status == order.status, Order.payment_status == order.payment_status)
                          .values(status='Đã hủy'))
@@ -201,7 +202,6 @@ def advance_order(db, order, status):
         if changed.rowcount == 1:
             note = ORDER_NOTES[status]
             if status == 'Đã giao':
-                from app.services.commerce.points import earn_for_order
                 earned = earn_for_order(db, order)
                 if earned:
                     note += f' Bạn nhận được {earned} điểm thưởng.'
@@ -229,7 +229,6 @@ def report_vietqr_payment(db, order):
         return
     if order.payment_status != 'Chờ thanh toán':
         raise HTTPException(409, 'Đơn hàng không ở trạng thái chờ chuyển khoản.')
-    from app.services.commerce.vietqr import transfer_content
     order.payment_status = 'Chờ xác nhận chuyển khoản'
     add_order_event(db, order, 'Đã báo chuyển khoản', f'Nội dung chuyển khoản {transfer_content(order)}; cửa hàng sẽ xác nhận khi nhận được tiền.')
 
@@ -245,7 +244,6 @@ def serialize_payment_evidence(evidence):
 
 def reconcile_vietqr(db, order, actor, payload):
     """Record the admin's manual statement match and the order transition in one transaction."""
-    from app.services.commerce import vietqr
 
     if order.payment_method != 'vietqr':
         raise HTTPException(409, 'Đơn này không thanh toán bằng VietQR.')
@@ -316,7 +314,6 @@ def expire_unpaid_orders(db):
     shopper is told. A transfer the shopper reported ("Chờ xác nhận chuyển khoản") waits for the shop instead.
     A payOS order is first read back from payOS: one paid with a missed webhook is settled, not cancelled, and when payOS
     cannot be reached the order is left for the next round. Returns the number of orders cancelled."""
-    from app.services.commerce import payos
     if settings.payment_timeout_minutes <= 0:
         return 0
     cutoff = now() - timedelta(minutes=settings.payment_timeout_minutes + PAYMENT_GRACE_MINUTES)
@@ -365,7 +362,6 @@ def notify_product_change(db, product, old_price, old_stock):
                          f'Thiết kế bạn yêu thích “{product.name}” giảm từ {old_price:,}đ còn {product.price:,}đ.'.replace(',', '.')))
     if old_stock == 0 and new_stock > 0:
         messages.append(('back_in_stock', f'{product.name} đã có hàng trở lại', f'Thiết kế bạn yêu thích “{product.name}” đã có hàng trở lại. Nhanh tay nhé!'))
-    from app.services.content.store_settings import notice_settings
     switches = notice_settings(db)
     messages = [m for m in messages if switches[m[0]]]
     if not messages:

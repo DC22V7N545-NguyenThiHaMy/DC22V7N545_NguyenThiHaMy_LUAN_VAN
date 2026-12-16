@@ -1,11 +1,14 @@
 """Admin API, group "Thống kê" (/api/admin, admin session required; each route declares its permission group)."""
 from datetime import date
 from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi.responses import Response
 from app.core.database import get_db
 from app.core.local_time import local_today
 from app.services.accounts.auth import admin_user
 from app.services.accounts.permissions import KEYS, allow, permissions_of
+from app.services.admin.analytics import product_sales, product_summary as summarize_products, sales_stats
 from app.services.admin.common import date_window
+from app.services.admin.reports import REPORTS, ReportOptions, report_xlsx
 from app.services.admin.statistics import low_limit
 
 router = APIRouter(prefix='/api/admin', dependencies=[Depends(admin_user)])
@@ -14,19 +17,16 @@ router = APIRouter(prefix='/api/admin', dependencies=[Depends(admin_user)])
 def stats(start: date | None = None, end: date | None = None, low: int | None = Query(None, ge=0, le=1000), limit: int = Query(20, ge=1, le=100), db=Depends(get_db)):
     """The seller's report for the days they choose: totals, best sellers and what is running out (`low`: the design limit
     of Cài đặt › Ngưỡng when left out)."""
-    from app.services.admin.analytics import sales_stats
     start, end = date_window(start, end)
     return sales_stats(db, start, end, low_limit(db, low), limit)
 
 @router.get('/stats/products', dependencies=allow('phan-tich'))
 def product_stats(start: date | None = None, end: date | None = None, db=Depends(get_db)):
-    from app.services.admin.analytics import product_sales
     start, end = date_window(start, end)
     return product_sales(db, start, end)
 
 @router.get('/stats/product-summary', dependencies=allow('phan-tich'))
 def product_summary(start: date | None = None, end: date | None = None, low: int | None = Query(None, ge=0, le=1000), db=Depends(get_db)):
-    from app.services.admin.analytics import product_summary as summarize_products
     start, end = date_window(start, end)
     return summarize_products(db, start, end, low_limit(db, low))
 
@@ -41,8 +41,6 @@ def report(
     price_min: int | None = Query(None, ge=0, le=1_000_000_000), price_max: int | None = Query(None, ge=0, le=1_000_000_000),
     db=Depends(get_db), user=Depends(admin_user),
 ):
-    from fastapi.responses import Response
-    from app.services.admin.reports import REPORTS, ReportOptions, report_xlsx
 
     if kind and kind not in REPORTS: raise HTTPException(404, 'Không có báo cáo này.')
     permissions = set(permissions_of(user))

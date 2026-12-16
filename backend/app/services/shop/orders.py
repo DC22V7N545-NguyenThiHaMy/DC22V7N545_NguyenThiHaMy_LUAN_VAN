@@ -1,21 +1,27 @@
 """What the shop routes in app/routes/shop/orders.py do: reads, writes and checks behind each endpoint."""
+from urllib.parse import urlsplit
+import logging
+import secrets
 from fastapi import HTTPException, UploadFile
 from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session
 from app.core.config import ROOT, settings
-from app.models import Order, OrderItem, Product, ProductVariant
+from app.models import Order, OrderItem, Product, ProductVariant, ReturnRequest
 from app.repositories.orders import serialize_order
 from app.schemas import ReturnIn, WarrantyIn
 from app.services.catalog.media import read_image
-from app.services.commerce.orders import GATEWAYS, settle_payment
+from app.services.commerce import payos, points, returns, vietqr, warranty
+from app.services.commerce.addresses import save_from_checkout
+from app.services.commerce.order_status import ORDER_CANCELLABLE
+from app.services.commerce.orders import FREE_SHIPPING_FROM, GATEWAYS, ORDER_PLACED_NOTE, VoucherError, ZONES, add_order_event, cancel_order, claim_voucher, close_payos_link, close_payos_reference, confirm_order, expire_unpaid_orders, now, order_for_update, payment_deadline, price_with_voucher, report_vietqr_payment, settle_payment, shipping_fee, unix_time
+from app.services.commerce.points import redemption_discount, spend_for_order
 from app.services.commerce.pricing import effective_prices
+from app.services.commerce.returns import WINDOW_DAYS, serialize
 from app.services.recommendation.interactions import record
 from app.services.shop.common import cart_items, user_cart
 
 
 def shipping_zones(db: Session):
-    from app.services.commerce.orders import FREE_SHIPPING_FROM, ZONES
-    from app.services.commerce.returns import WINDOW_DAYS
     # The policy page's facts (owner, 09/12/2026): the return window and the shortest and longest warranty of the designs on
     # sale, so the page follows the terms instead of repeating them in its own text.
     low, high = db.execute(select(func.min(Product.warranty_days), func.max(Product.warranty_days))
@@ -25,14 +31,12 @@ def shipping_zones(db: Session):
                       for key, (label, fee, days, provinces) in ZONES.items()]}
 
 def gateway_module(method):
-    from app.services.commerce import payos, vietqr
     return {'vietqr': vietqr, 'payos': payos}[method]
 
 def payos_return_urls(request):
     """Where payOS sends the shopper back. The login cookie belongs to the host the shopper is using, and localhost and
     127.0.0.1 keep separate cookies, so a local setup returns to the request's own host; a configured public URL
     (a deployment) is used as is."""
-    from urllib.parse import urlsplit
     if request is None or urlsplit(settings.payos_return_url).hostname not in ('127.0.0.1', 'localhost'):
         return settings.payos_return_url, settings.payos_cancel_url
     back = str(request.base_url).rstrip('/') + '/api/payments/payos/return'
@@ -41,8 +45,6 @@ def payos_return_urls(request):
 def online_payment(db, order, request=None):
     """What the shopper needs to pay an order online: VietQR transfer details, or a payOS checkout link that closes at the
     order's payment deadline. Past the deadline the order no longer holds its stock, so it cannot be paid."""
-    from app.services.commerce import payos, vietqr
-    from app.services.commerce.orders import close_payos_link, close_payos_reference, now, order_for_update, payment_deadline, unix_time
     if order.status == 'Đã hủy' or order.payment_status == 'Đã thanh toán':
         raise HTTPException(409, 'Đơn hàng này không cần thanh toán trực tuyến.')
     if not gateway_module(order.payment_method).configured():
@@ -68,7 +70,6 @@ def online_payment(db, order, request=None):
         return_url, cancel_url = payos_return_urls(request)
         url, code = payos.create_link(order, unix_time(deadline) if deadline else None, return_url=return_url, cancel_url=cancel_url)
     except Exception as error:
-        import logging
         logging.getLogger(__name__).warning('payOS link failed for order %s: %s', order.id, error)
         raise HTTPException(502, 'Chưa kết nối được payOS. Bạn có thể thử thanh toán lại trong mục Đơn hàng.')
     current = order_for_update(db, order.id)
@@ -85,8 +86,6 @@ def online_payment(db, order, request=None):
     return {'payment_url': url}
 
 def place_order(db, user, payload, request, variant_ids=None):
-    from app.services.commerce.orders import ORDER_PLACED_NOTE, VoucherError, add_order_event, claim_voucher, confirm_order, price_with_voucher, shipping_fee
-    from app.services.commerce.points import redemption_discount, spend_for_order
     # One checkout at a time per shopper. A repeated selection is rejected if the first order already removed its items.
     cart = user_cart(db, user.id, lock=True, create=False)
     items = cart_items(db, cart, variant_ids)
@@ -146,7 +145,6 @@ def place_order(db, user, payload, request, variant_ids=None):
     if points_discount:
         result.update(points_used=payload.points_to_use, points_discount=points_discount)
     if payload.save_address:
-        from app.services.commerce.addresses import save_from_checkout
         result['address_saved'] = save_from_checkout(db, user, payload)
     if order.payment_method != 'cod':
         # The order is kept even when payOS is unreachable: the shopper can pay again from the order list.
@@ -157,10 +155,8 @@ def place_order(db, user, payload, request, variant_ids=None):
     return result
 
 def orders(user, db: Session):
-    from app.services.commerce.orders import expire_unpaid_orders
     # The background sweep runs every minute; sweeping here too means the list never shows a stale "awaiting payment".
     expire_unpaid_orders(db)
-    from app.services.commerce import points, returns, warranty
     mine = list(db.scalars(select(Order).where(Order.user_id == user.id).order_by(Order.created_at.desc())))
     # Delivered orders say until when they can be returned, and how many pieces of each line are left to return.
     state = returns.states(db, mine)
@@ -178,19 +174,16 @@ def orders(user, db: Session):
     return records
 
 def owned_order(db, user, order_id, *, lock=False):
-    from app.services.commerce.orders import order_for_update
     order = order_for_update(db, order_id, user.id) if lock else db.get(Order, order_id)
     if not order or order.user_id != user.id: raise HTTPException(404, 'Không tìm thấy đơn hàng.')
     return order
 
 def request_warranty(order_id: int, item_id: int, payload: WarrantyIn, user, db: Session):
-    from app.services.commerce import warranty
     request = warranty.create_request(db, owned_order(db, user, order_id, lock=True), item_id, payload)
     db.commit()
     return warranty.serialize_request(request)
 
 def report_transfer(order_id: int, user, db: Session):
-    from app.services.commerce.orders import report_vietqr_payment
     order = owned_order(db, user, order_id, lock=True)
     report_vietqr_payment(db, order)
     db.commit()
@@ -198,12 +191,10 @@ def report_transfer(order_id: int, user, db: Session):
     return serialize_order(order)
 
 def cancel_own_order(order_id: int, user, db: Session):
-    from app.services.commerce.orders import cancel_order, close_payos_link
     order = owned_order(db, user, order_id, lock=True)
     if order.status == 'Đã hủy':
         return serialize_order(order)  # cancelling twice is a no-op, not an error
     # Only before shipping and before an online payment went through (a paid order needs a refund, handled by the shop).
-    from app.services.commerce.order_status import ORDER_CANCELLABLE
     if order.status not in ORDER_CANCELLABLE or order.payment_status == 'Đã thanh toán':
         raise HTTPException(409, 'Đơn hàng đã được xử lý hoặc đã thanh toán, vui lòng liên hệ cửa hàng để hủy.')
     changed = cancel_order(db, order, 'Khách hàng tự hủy đơn.', notify_customer=False)
@@ -219,25 +210,20 @@ def cancel_own_order(order_id: int, user, db: Session):
 
 # ---- Exchanges, returns and reward points (plan 2026-12-03-account-addresses-returns-points, parts B and C) ----
 def owned_return(db, user, request_id):
-    from app.models import ReturnRequest
     request = db.get(ReturnRequest, request_id)
     if not request or request.user_id != user.id: raise HTTPException(404, 'Không tìm thấy yêu cầu đổi trả.')
     return request
 
 def my_returns(user, db: Session):
-    from app.models import ReturnRequest
-    from app.services.commerce.returns import serialize
     return [serialize(r) for r in db.scalars(select(ReturnRequest).where(ReturnRequest.user_id == user.id).order_by(ReturnRequest.created_at.desc(), ReturnRequest.id.desc()))]
 
 def request_return(order_id: int, payload: ReturnIn, user, db: Session):
-    from app.services.commerce import returns
     request = returns.create(db, user, owned_order(db, user, order_id, lock=True), payload)
     db.commit()
     db.refresh(request)
     return returns.serialize(request)
 
 async def return_photo(request_id: int, file: UploadFile, user, db: Session):
-    import secrets
     request = owned_return(db, user, request_id)
     if request.status != 'Chờ duyệt': raise HTTPException(409, 'Chỉ thêm ảnh được khi yêu cầu đang chờ duyệt.')
     image = await read_image(file)
@@ -254,7 +240,6 @@ async def return_photo(request_id: int, file: UploadFile, user, db: Session):
     return {'image': request.image_path}
 
 def withdraw_return(request_id: int, user, db: Session):
-    from app.services.commerce import returns
     request = owned_return(db, user, request_id)
     returns.withdraw(db, request)
     db.commit()

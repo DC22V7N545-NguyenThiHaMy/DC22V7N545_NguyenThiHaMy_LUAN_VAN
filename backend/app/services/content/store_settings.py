@@ -3,6 +3,7 @@ and the page title and description in the first HTML. Until the admin saves them
 import json
 import logging
 
+from app.core.database import SessionLocal
 from app.models import Setting
 
 log = logging.getLogger(__name__)
@@ -32,7 +33,6 @@ def save(db, key, value):
 def seo_for_page():
     """The title and description for the HTML shell. Its own short session; any database trouble falls back to the defaults,
     so a page is always served."""
-    from app.core.database import SessionLocal
     try:
         with SessionLocal() as db:
             return read(db, SEO_KEY, SEO_DEFAULT)

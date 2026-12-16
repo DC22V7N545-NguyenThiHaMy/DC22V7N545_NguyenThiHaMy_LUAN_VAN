@@ -6,6 +6,7 @@ from app.services.accounts.auth import admin_user
 from app.services.accounts.permissions import allow
 from app.services.admin import marketing as marketing_service
 from app.services.admin.marketing import campaign_or_404
+from app.services.content.campaigns import AUDIENCES, masked, recipients
 
 router = APIRouter(prefix='/api/admin', dependencies=[Depends(admin_user)])
 
@@ -69,7 +70,6 @@ def delete_campaign(campaign_id: int, db=Depends(get_db), user=Depends(admin_use
 @router.get('/campaigns/{campaign_id}/audience', dependencies=allow('marketing'))
 def campaign_audience(campaign_id: int, db=Depends(get_db)):
     """How many people the campaign reaches now, and the first five addresses, partly hidden."""
-    from app.services.content.campaigns import AUDIENCES, masked, recipients
     campaign = campaign_or_404(db, campaign_id)
     found = recipients(db, campaign.audience)
     return {'audience': campaign.audience, 'label': AUDIENCES.get(campaign.audience, campaign.audience), 'count': len(found), 'sample': [masked(e) for e in found[:5]]}

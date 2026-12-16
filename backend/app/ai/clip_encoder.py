@@ -23,6 +23,8 @@ DEFAULT_DIMENSION = 512
 class ClipEncoder:
     """Dual image/text encoder. Works with CLIP and with SigLIP / SigLIP 2 (set CLIP_MODEL, e.g. google/siglip2-base-patch16-224)."""
     def __init__(self):
+        # Imported here, not at the top: torch and transformers take seconds and a lot of memory to load,
+        # so they load only when the encoder is first built.
         import torch
         from transformers import AutoConfig, AutoModel, AutoProcessor, CLIPModel, CLIPProcessor
         self.torch = torch

@@ -2,9 +2,10 @@
 from fastapi import Request
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
-from app.models import Interaction, Product
+from app.models import Interaction, Product, RecEvent, RecommendationLog
 from app.repositories.catalog import active_products, serialize_product
 from app.schemas import InteractionIn, RecEventBatch
+from app.services.recommendation.experiments import EXPERIMENT_SLOT, assign, get_experiment
 from app.services.recommendation.interactions import automated, record
 from app.services.shop.common import get_product
 
@@ -22,7 +23,6 @@ def history(user, db: Session):
     return [serialize_product(db.get(Product, row.product_id)) for row in rows if db.get(Product, row.product_id).active]
 
 def recommendation_history(k: int, user, db: Session):
-    from app.models import RecommendationLog
     latest = select(RecommendationLog.product_id, func.max(RecommendationLog.id).label('last')).where(RecommendationLog.user_id == user.id) \
         .group_by(RecommendationLog.product_id).subquery()
     rows = db.execute(select(RecommendationLog).join(latest, RecommendationLog.id == latest.c.last).order_by(RecommendationLog.id.desc()).limit(k)).scalars().all()
@@ -31,8 +31,6 @@ def recommendation_history(k: int, user, db: Session):
                       for r in rows if r.product_id in products]}
 
 def rec_events(payload: RecEventBatch, request: Request, user, db: Session):
-    from app.models import RecEvent
-    from app.services.recommendation.experiments import EXPERIMENT_SLOT, assign, get_experiment
     if user and user.role == 'admin':
         return {'ok': True}
     known = set(db.scalars(select(Product.id).where(Product.id.in_({e.product_id for e in payload.events}))))

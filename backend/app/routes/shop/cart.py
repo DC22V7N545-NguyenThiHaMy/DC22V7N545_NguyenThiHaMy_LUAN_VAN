@@ -4,6 +4,7 @@ from sqlalchemy.orm import Session
 from app.core.database import get_db
 from app.schemas import CartAdd, CartRemoveSelected, CartVariantId, Quantity
 from app.services.accounts.auth import current_user
+from app.services.commerce.orders import VoucherError, price_with_voucher, shipping_fee, vouchers_for
 from app.services.shop import cart as cart_service
 from app.services.shop.cart import cart_payload
 
@@ -41,7 +42,6 @@ def remove_cart_selection(payload: CartRemoveSelected, user=Depends(current_user
 def voucher_preview(code: str = Query(min_length=1, max_length=30), province: str = Query('', max_length=40),
                     variant_ids: list[CartVariantId] | None = Query(None, min_length=1),
                     user=Depends(current_user), db: Session = Depends(get_db)):
-    from app.services.commerce.orders import VoucherError, price_with_voucher, shipping_fee
     subtotal = cart_payload(db, user.id, variant_ids)['total']
     try:
         voucher, discount, shipping_discount = price_with_voucher(db, code, subtotal, province or None)
@@ -53,5 +53,4 @@ def voucher_preview(code: str = Query(min_length=1, max_length=30), province: st
 
 @router.get('/vouchers')
 def my_vouchers(user=Depends(current_user), db: Session = Depends(get_db)):
-    from app.services.commerce.orders import vouchers_for
     return vouchers_for(db, user)

@@ -11,6 +11,7 @@ from app.models import Article, Collection, OrderItem, Product, ProductImage, Re
 import io
 from PIL import Image, UnidentifiedImageError
 from app.core.config import settings
+from app.services.content.site_content import images as banner_images
 
 UPLOADS = ROOT / 'app/static/uploads'
 PREFIX = '/static/uploads/'
@@ -42,7 +43,6 @@ def usage(db):
     for name, path in db.execute(select(Collection.name, Collection.cover_image).where(Collection.cover_image.is_not(None)).order_by(Collection.id)):
         add(path, f'Bộ sưu tập · {name}')
     # The campaign banner and the articles' covers (plan 2026-12-05-admin-l4-site-content).
-    from app.services.content.site_content import images as banner_images
     for number, path in enumerate(banner_images(db), start=1):
         add(path, f'Banner trang chủ · ảnh {number}')
     for title, path in db.execute(select(Article.title, Article.image).order_by(Article.id)):

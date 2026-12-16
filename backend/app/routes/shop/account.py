@@ -1,5 +1,6 @@
 """The shopper's account under /api: profile and avatar, own reviews, points, addresses, notifications; contact form
 and newsletter."""
+import secrets
 from PIL import Image, ImageOps
 from fastapi import APIRouter, Depends, File, Request, UploadFile
 from sqlalchemy.orm import Session
@@ -8,6 +9,8 @@ from app.core.database import get_db
 from app.schemas import AddressIn, ContactIn, NewsletterIn, Profile
 from app.services.accounts.auth import current_user, optional_user, public_user
 from app.services.catalog.media import read_image
+from app.services.catalog.reviews import mine
+from app.services.commerce.points import summary
 from app.services.shop import account as account_service
 from app.services.shop.account import address_book, set_avatar
 
@@ -19,7 +22,6 @@ def profile(payload: Profile, user=Depends(current_user), db: Session = Depends(
 
 @router.post('/profile/avatar')
 async def upload_avatar(file: UploadFile = File(...), user=Depends(current_user), db: Session = Depends(get_db)):
-    import secrets
     image = await read_image(file)
     # Phones store portrait photos sideways plus an EXIF flag; the flag does not survive the re-encode, so it is applied here.
     image = ImageOps.fit(ImageOps.exif_transpose(image), (512, 512), Image.Resampling.LANCZOS)
@@ -38,12 +40,10 @@ def delete_avatar(user=Depends(current_user), db: Session = Depends(get_db)):
 
 @router.get('/my/reviews')
 def my_reviews(user=Depends(current_user), db: Session = Depends(get_db)):
-    from app.services.catalog.reviews import mine
     return mine(db, user)
 
 @router.get('/points')
 def my_points(user=Depends(current_user), db: Session = Depends(get_db)):
-    from app.services.commerce.points import summary
     return summary(db, user)
 
 @router.get('/addresses')

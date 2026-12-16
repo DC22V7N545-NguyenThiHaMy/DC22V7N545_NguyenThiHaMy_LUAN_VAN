@@ -6,6 +6,7 @@ from fastapi import HTTPException
 from sqlalchemy import case, func, select
 
 from app.models import Notification, Order, OrderEvent, OrderItem, Product, ProductVariant, Review, ReviewReport, Setting, User
+from app.services.content.store_settings import notice_settings
 
 MODERATION_KEY = 'review_moderation'
 PUBLISHED = Review.status == 'published'
@@ -122,7 +123,6 @@ def set_status(db, review, status):
         return False
     review.status = status
     user = review.user
-    from app.services.content.store_settings import notice_settings
     if user and not review.simulated and notice_settings(db)['review_result']:
         product = db.get(Product, review.product_id)
         name = product.name if product else 'sản phẩm'

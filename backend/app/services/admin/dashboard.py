@@ -1,7 +1,9 @@
 """What the admin routes of group "Tổng quan" do (app/routes/admin/dashboard.py): reads, writes and checks behind each endpoint."""
 import json
 from collections import defaultdict
+from datetime import timedelta
 from sqlalchemy import func, select
+from app.ai import content_recommender
 from app.ai.hybrid_recommender import get_alpha
 from app.core.local_time import local_date
 from app.models import Interaction, ModelRun, Order, Product, ProductEmbedding, ProductVariant, User, now
@@ -9,6 +11,8 @@ from app.repositories.catalog import active_products, serialize_product
 from app.repositories.interactions import shopper_only
 from app.services.admin import ops as admin_ops
 from app.services.admin.common import serialize_run
+from app.services.content.store_settings import thresholds
+from app.services.recommendation.experiments import get_experiment
 
 
 def dashboard(db):
@@ -33,7 +37,6 @@ def dashboard(db):
 
 def view_to_purchase(db, days=30):
     """Share of people who viewed a product in the last 30 days and also bought something in that window (simulated included)."""
-    from datetime import timedelta
     since = now() - timedelta(days=days)
     query = shopper_only(select(Interaction.user_id).where(Interaction.created_at >= since).distinct())
     viewers = set(db.scalars(query.where(Interaction.interaction_type == 'view')))
@@ -42,8 +45,6 @@ def view_to_purchase(db, days=30):
 
 def recommender_summary(db):
     """One line each for the overview: CLIP features, the latest offline evaluation (Hybrid against CF), the A/B test."""
-    from app.ai.content_recommender import load_embeddings
-    from app.services.recommendation.experiments import get_experiment
     products = active_products(db)
     run = db.scalars(select(ModelRun).where(ModelRun.kind == 'evaluate', ModelRun.status == 'completed').order_by(ModelRun.id.desc()).limit(1)).first()
     evaluation = None
@@ -55,7 +56,7 @@ def recommender_summary(db):
                       'best': best['model_name'], 'hybrid_minus_cf': rows['hybrid']['ndcg_at_k'] - rows['collaborative']['ndcg_at_k'] if 'hybrid' in rows and 'collaborative' in rows else None}
     failed = db.scalar(select(func.count(ModelRun.id)).where(ModelRun.status == 'failed', ModelRun.created_at >= now().replace(hour=0, minute=0, second=0, microsecond=0)))
     experiment = get_experiment(db)
-    return {'embeddings': len(load_embeddings(db, products)), 'products': len(products), 'evaluation': evaluation, 'failed_runs_today': failed,
+    return {'embeddings': len(content_recommender.load_embeddings(db, products)), 'products': len(products), 'evaluation': evaluation, 'failed_runs_today': failed,
             'experiment': {'enabled': experiment['enabled'], 'name': experiment.get('name') or '', 'a': experiment['a'], 'b': experiment['b']}}
 
 def sizes_out(db, limit=5):
@@ -75,8 +76,6 @@ def sizes_out(db, limit=5):
 def attention(db):
     """What the shop owner should act on today: orders to hand to the carrier, transfers to confirm, designs running out,
     designs the CLIP recommenders cannot use yet."""
-    from app.ai.content_recommender import load_embeddings
-    from app.services.content.store_settings import thresholds
     products = active_products(db)
     limit = thresholds(db)['low_stock_product']  # units left across all sizes (Cài đặt › Ngưỡng, 5 by default)
     stock = func.coalesce(func.sum(ProductVariant.stock), 0)
@@ -86,4 +85,4 @@ def attention(db):
             'low_stock_count': db.scalar(select(func.count()).select_from(low.subquery())),
             'low_stock': [{'id': i, 'name': n, 'thumbnail': t, 'stock': int(q)} for i, n, t, q in db.execute(low.order_by(stock, Product.name).limit(5))],
             'low_stock_limit': limit, **sizes_out(db),
-            'embeddings_missing': len(products) - len(load_embeddings(db, products))}
+            'embeddings_missing': len(products) - len(content_recommender.load_embeddings(db, products))}

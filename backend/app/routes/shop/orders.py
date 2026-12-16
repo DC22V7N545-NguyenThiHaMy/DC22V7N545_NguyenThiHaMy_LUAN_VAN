@@ -1,9 +1,11 @@
 """Checkout, orders, payments (PayOS return and webhook, bank transfer), shipping zones, returns and warranty under /api."""
 from fastapi import APIRouter, Depends, File, HTTPException, Request, UploadFile
+from fastapi.responses import RedirectResponse
 from sqlalchemy.orm import Session
 from app.core.database import get_db
 from app.schemas import Checkout, ReturnIn, SelectedCheckout, WarrantyIn
 from app.services.accounts.auth import current_user
+from app.services.commerce import payos
 from app.services.commerce.orders import GATEWAYS, settle_payment
 from app.services.shop import orders as orders_service
 from app.services.shop.orders import online_payment, owned_order, place_order
@@ -66,8 +68,6 @@ def withdraw_return(request_id: int, user=Depends(current_user), db: Session = D
 @router.get('/payments/payos/return')
 def payos_return(orderCode: str = '', cancel: str = '', db: Session = Depends(get_db)):
     # The browser return is not signed, so the status is read back from payOS before anything changes.
-    from fastapi.responses import RedirectResponse
-    from app.services.commerce import payos
     order_id = payos.order_id(orderCode)
     outcome = 'invalid'
     if payos.configured() and order_id:
@@ -84,7 +84,6 @@ def payos_return(orderCode: str = '', cancel: str = '', db: Session = Depends(ge
 
 @router.post('/payments/payos/webhook')
 async def payos_webhook(request: Request, db: Session = Depends(get_db)):
-    from app.services.commerce import payos
     try:
         body = await request.json()
     except ValueError:

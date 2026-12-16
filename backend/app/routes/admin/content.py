@@ -5,13 +5,14 @@ from app.schemas import ArticleCategoryIn, ArticleIn, SiteContentIn, StaticPageI
 from app.services.accounts.auth import admin_user
 from app.services.accounts.permissions import allow
 from app.services.admin import content as content_service
+from app.services.catalog import media
+from app.services.content.pages import admin_list
 
 router = APIRouter(prefix='/api/admin', dependencies=[Depends(admin_user)])
 
 @router.get('/media', dependencies=allow('noi-dung'))
 def media_library(db=Depends(get_db)):
     """#25: the uploaded pictures and where each is used."""
-    from app.services.catalog import media
     return media.library(db)
 
 @router.delete('/media', dependencies=allow('noi-dung'))
@@ -64,7 +65,6 @@ def rename_article_category(payload: ArticleCategoryIn, db=Depends(get_db), user
 # ---- Information pages (#24, same plan); the audit area is `content`. ----
 @router.get('/pages', dependencies=allow('noi-dung'))
 def static_pages(db=Depends(get_db)):
-    from app.services.content.pages import admin_list
     return admin_list(db)
 
 @router.post('/pages', dependencies=allow('noi-dung'), status_code=201)

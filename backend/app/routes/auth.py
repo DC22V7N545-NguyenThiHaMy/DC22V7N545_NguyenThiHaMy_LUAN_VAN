@@ -11,13 +11,13 @@ from app.services.accounts import auth_flows, facebook_oauth, google_oauth, mobi
 from app.services.accounts.auth import current_user, device_label, login_destination, optional_user, public_user, safe_return_path, session_key, throttle, verify_password
 from app.services.accounts.auth_flows import live_sessions, new_email_purpose, begin_oauth, finish_oauth
 from app.services.accounts.verification import issue_code
+from app.services.assistant import llm as assistant_llm
+from app.services.commerce import payos, vietqr
 
 router = APIRouter(prefix='/api/auth')
 
 @router.get('/providers')
 def providers(request: Request):
-    from app.services.assistant import llm as assistant_llm
-    from app.services.commerce import payos, vietqr
     provider = assistant_llm.provider()
     return {'google': google_oauth.configured(), 'facebook': facebook_oauth.configured(), 'email_delivery': mailer.configured(),
             'mobile_google': mobile_oauth.available(request, 'google'), 'mobile_facebook': mobile_oauth.available(request, 'facebook'),

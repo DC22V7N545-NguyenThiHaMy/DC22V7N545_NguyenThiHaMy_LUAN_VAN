@@ -9,6 +9,7 @@ from app.services.accounts.permissions import allow
 from app.services.admin import inventory as inventory_service
 from app.services.admin.common import date_window
 from app.services.inventory import stock as inventory
+from app.services.inventory.suppliers import listing
 
 router = APIRouter(prefix='/api/admin', dependencies=[Depends(admin_user)])
 
@@ -59,7 +60,6 @@ def stocktakes(start: date | None = None, end: date | None = None, db=Depends(ge
 
 @router.get('/suppliers', dependencies=allow('san-pham'))
 def suppliers(db=Depends(get_db)):
-    from app.services.inventory.suppliers import listing
     return listing(db)
 
 @router.post('/suppliers', dependencies=allow('san-pham'), status_code=201)

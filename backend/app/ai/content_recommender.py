@@ -1,4 +1,5 @@
 from collections import Counter
+from datetime import datetime
 
 import numpy as np
 from sqlalchemy import select
@@ -43,7 +44,6 @@ def fused_embeddings(db, products, image_weight=0.6):
 
 def embedding_health(db, products):
     """Which products have a usable CLIP embedding, and why the others do not (for the admin AI page)."""
-    from datetime import datetime
     metas = {m.product_id: m for m in db.scalars(select(ProductEmbedding).where(ProductEmbedding.product_id.in_([p.id for p in products])))}
     vectors = load_embeddings(db, products)
     missing = [p for p in products if p.id not in metas]

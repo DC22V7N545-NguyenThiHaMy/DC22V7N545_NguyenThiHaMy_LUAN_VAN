@@ -3,6 +3,7 @@ from bisect import bisect_right
 from collections import Counter, defaultdict
 import numpy as np
 from sqlalchemy import select
+from .diversity import POOL, mmr
 from app.core.config import settings
 from app.models import Interaction
 from app.repositories.catalog import active_products
@@ -381,7 +382,6 @@ MMR_LAMBDAS = (1.0, 0.9, 0.8, 0.7, 0.5)
 def diversity_tradeoff(cases, ids, vectors, k, fallback, configured=1.0):
     """Hybrid's top-K re-ranked by MMR (app/ai/diversity.py) for several λ, on the same test users and the same scores:
     how much NDCG / Hit Rate each step of intra-list diversity costs. λ = 1 is the main table's Hybrid row."""
-    from .diversity import POOL, mmr
     index = {pid: i for i, pid in enumerate(ids)}
     rows = []
     for lam in sorted({*MMR_LAMBDAS, float(configured)}, reverse=True):

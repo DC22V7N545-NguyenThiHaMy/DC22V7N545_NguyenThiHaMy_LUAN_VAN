@@ -13,11 +13,14 @@ from decimal import Decimal
 from urllib.parse import quote, urlencode
 from sqlalchemy import select
 from sqlalchemy.orm import joinedload, selectinload
-from app.ai.semantic_search import FILTER_GROUPS, attribute_matches, interpret
+from app.ai.hybrid_recommender import recommend, session_recommend
+from app.ai.semantic_search import FILTER_GROUPS, attribute_matches, interpret, semantic_search
 from app.models import Order, Product
 from app.repositories.catalog import category_group, serialize_product, shopping_filters
 from app.services.commerce.pricing import effective_price_expression, effective_prices
 from app.services.catalog.search import fold, lower, match as search_match
+from app.services.content.pages import info
+from app.services.recommendation.feedback import hidden_products
 
 MAX_PRODUCTS = 4
 CHIPS = ['Đầm dưới 1 triệu', 'Áo khoác màu be', 'Gợi ý cho tôi', 'Đổi trả thế nào?', 'Phí giao hàng', 'Đơn hàng của tôi']
@@ -227,7 +230,6 @@ def product_answer(db, message: str, criteria: dict | None = None):
     if criteria is None and not items and interpret(message)['terms']:
         # Nothing matched word for word: rank by meaning with CLIP, only when the catalog has embeddings (status 'clip');
         # without them semantic_search falls back to the same attributes, which already found nothing.
-        from app.ai.semantic_search import semantic_search
         clip = semantic_search(db, message, k=12)
         size = filters.get('size')
         found = [p for p in clip['items'] if (low is None or p['current_price'] >= low) and (high is None or p['current_price'] <= high)
@@ -254,7 +256,6 @@ def product_answer(db, message: str, criteria: dict | None = None):
 
 # ---- other intents -----------------------------------------------------------------------------------------------
 def policy_answer(db, slug: str, intent: str):
-    from app.services.content.pages import info
     page = info(db, slug)
     title, content = page['title'], page['content']
     sentences = [s.strip() for s in re.split(r'(?<=[.!?])\s+', content) if s.strip()]
@@ -283,8 +284,6 @@ def order_answer(db, user):
 
 
 def suggest_answer(db, user, viewed: list[int]):
-    from app.ai.hybrid_recommender import recommend, session_recommend
-    from app.services.recommendation.feedback import hidden_products
     hidden = hidden_products(db, user.id if user else None)
     result = None
     if not user and viewed:
