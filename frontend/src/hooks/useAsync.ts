@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { notifyPageReady } from './transition';
+import { notifyPageReady } from '../lib/transition';
 
 let pending = 0;
 // Drives the thin progress bar in experience.css while any page data is loading.

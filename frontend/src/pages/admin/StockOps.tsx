@@ -1,11 +1,11 @@
 import { useState, type FormEvent } from 'react';
-import { api, errorMessage } from '../../api';
+import { api, errorMessage } from '../../api/api';
 import { A, ErrorState, SectionLoading } from '../../components/common';
 import { useApp } from '../../context';
-import { formatDate, formatDay, formatTime, num } from '../../format';
+import { formatDate, formatDay, formatTime, num } from '../../lib/format';
 import type { Product } from '../../types';
-import { AdminHead, ProductCell, ReportButton, reportUrl, sortCell, sortDateCell, Table, Tabs, useFilterTab } from './adminUi';
-import { useSection } from './hooks';
+import { AdminHead, ProductCell, ReportButton, reportUrl, sortCell, sortDateCell, Table, Tabs, useFilterTab } from '../../components/admin/adminUi';
+import { useSection } from '../../hooks/admin';
 import { DateRange } from './Stock';
 
 /* Goods out and stock counts (plan 2026-12-05-admin-l1-stock-reviews, #19). Both pages list the designs on sale with

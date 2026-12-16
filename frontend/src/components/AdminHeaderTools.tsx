@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useLocation } from 'react-router';
-import { api } from '../api';
+import { api } from '../api/api';
 import { useApp } from '../context';
-import { formatDate, money, num, orderCode, productSku } from '../format';
-import { Icon } from '../icons';
+import { formatDate, money, num, orderCode, productSku } from '../lib/format';
+import { Icon } from './icons';
 import { A } from './common';
 import { Img } from './Img';
 

@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { ProfitByDay } from '../pages/admin/adminCharts';
+import { ProfitByDay } from '../components/admin/adminCharts';
 
 const rows = [
   { date: '2026-12-01', revenue: 800000, cost: 600000, profit: 200000 },

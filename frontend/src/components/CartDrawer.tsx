@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
-import { api, errorMessage } from '../api';
-import { FREE_SHIPPING_FROM } from '../cartSelection';
+import { api, errorMessage } from '../api/api';
+import { FREE_SHIPPING_FROM } from '../lib/cartSelection';
 import { useApp } from '../context';
-import { money, priceNow } from '../format';
-import { Icon } from '../icons';
+import { money, priceNow } from '../lib/format';
+import { Icon } from './icons';
 import type { Cart } from '../types';
 import { A } from './common';
 import { Img } from './Img';

@@ -1,12 +1,12 @@
 import type { ReactNode } from 'react';
-import { api } from '../../api';
+import { api } from '../../api/api';
 import { A, ErrorState, SectionLoading } from '../../components/common';
-import { decimal, formatDate, num } from '../../format';
+import { decimal, formatDate, num } from '../../lib/format';
 import { useAsync } from '../../hooks/useAsync';
 import { usePageReady } from '../../hooks/usePageReady';
-import { REC_GLOSSARY } from '../../recGlossary';
+import { REC_GLOSSARY } from '../../constants/recGlossary';
 import type { Confidence, EvalResult, GlobalSplit, Leakage, Methodology, ShortHistory } from '../../types';
-import { AdminHead, downloadFile, Fold, methodLabels, sortCell, Table, Tabs, type TabDef } from './adminUi';
+import { AdminHead, downloadFile, Fold, methodLabels, sortCell, Table, Tabs, type TabDef } from '../../components/admin/adminUi';
 
 const STATUS: Record<string, [string, string]> = { ok: ['Đạt', 'completed'], warn: ['Cần chú ý', 'warning'], error: ['Lỗi', 'failed'], info: ['Thông tin', 'info'] };
 const ORDER = ['collaborative', 'als', 'ease', 'rp3beta', 'clip', 'hybrid', 'popular'];

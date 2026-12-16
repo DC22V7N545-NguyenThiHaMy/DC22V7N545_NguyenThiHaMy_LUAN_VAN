@@ -1,11 +1,11 @@
-import { api } from '../api';
+import { api } from '../api/api';
 import { A, Breadcrumb, MonoTitle } from '../components/common';
 import { Img } from '../components/Img';
 import { useApp } from '../context';
-import { STYLES } from '../format';
+import { STYLES } from '../lib/format';
 import { useAsync } from '../hooks/useAsync';
 import { usePageReady } from '../hooks/usePageReady';
-import { Icon } from '../icons';
+import { Icon } from '../components/icons';
 import type { ProductPage } from '../types';
 
 /** What HỲ.MA holds to (owner, 25/11/2026: an "about the shop" page of its own). */

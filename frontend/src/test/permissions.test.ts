@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { canDownload, canOpen, holds, NAV_GROUP_KEYS, NAV_SECTIONS, navFor, pageReport, PERMISSIONS, reportUrl, SECTION_PERMISSIONS } from '../pages/admin/adminUi';
+import { canDownload, canOpen, holds, NAV_GROUP_KEYS, NAV_SECTIONS, navFor, pageReport, PERMISSIONS, reportUrl, SECTION_PERMISSIONS } from '../components/admin/adminUi';
 import type { User } from '../types';
 
 const person = (role: User['role'], permissions: string[] = []) => ({ id: 1, full_name: 'Lan', email: 'lan@hyma.vn', username: null, phone: null, avatar: null,

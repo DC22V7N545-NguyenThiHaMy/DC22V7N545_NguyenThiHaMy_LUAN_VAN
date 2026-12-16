@@ -1,9 +1,9 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type Dispatch, type ReactNode, type SetStateAction } from 'react';
 import { useLocation, useNavigate } from 'react-router';
-import { api, errorMessage } from './api';
+import { api, errorMessage } from './api/api';
 import { ConfirmationDialog, useConfirmation, type ConfirmationOptions } from './components/ConfirmationDialog';
-import { calmRoute } from './format';
-import { navigateWithTransition } from './hooks/transition';
+import { calmRoute } from './lib/format';
+import { navigateWithTransition } from './lib/transition';
 import { usePending } from './hooks/usePending';
 import { EMPTY_CART, type Cart, type Named, type Providers, type User } from './types';
 

@@ -1,14 +1,14 @@
 import { useEffect, useState, type CSSProperties } from 'react';
-import { api, errorMessage } from '../api';
+import { api, errorMessage } from '../api/api';
 import { A, ErrorState, MonoTitle, PageLoading } from '../components/common';
 import { Img } from '../components/Img';
 import { useApp } from '../context';
-import { categoryGroup, money, priceNow, saleOff, wasPrice } from '../format';
+import { categoryGroup, money, priceNow, saleOff, wasPrice } from '../lib/format';
 import { useAsync } from '../hooks/useAsync';
 import { usePageReady } from '../hooks/usePageReady';
-import { Icon } from '../icons';
+import { Icon } from '../components/icons';
 import type { Cart, Look, LookItem, LookPage } from '../types';
-import anchorData from '../cutoutAnchors.json';
+import anchorData from '../data/cutoutAnchors.json';
 
 /** Points on each cut-out model, in % of the picture (scripts/make_cutout_anchors.py). */
 interface Anchors { size: number[]; head: number[] | null; upper: number[] | null; lower: number[] | null; feet: number[] | null; hand: number[] | null }

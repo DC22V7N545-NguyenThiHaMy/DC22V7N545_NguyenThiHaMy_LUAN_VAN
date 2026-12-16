@@ -1,17 +1,17 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { useLocation } from 'react-router';
-import { api } from '../api';
+import { api } from '../api/api';
 import { ClothesLine, lineTitle } from '../components/ClothesLine';
 import { FlashSaleBand } from '../components/FlashSaleBand';
 import { boardFor, BrowsePolaroidBoard, categoryBoard, hasCategoryBoard, PolaroidBoard } from '../components/PolaroidBoard';
 import { Breadcrumb, EmptyState, ErrorState, MonoTitle, PageLoading, ProductGrid } from '../components/common';
 import { useQuickView } from '../components/ProductDetail';
 import { useApp } from '../context';
-import { categoryTree, colorHex, GENDERS, genderLabel, groupPageLabel, money, motionAllowed, SEASONS, seasonLabel, STYLES } from '../format';
+import { categoryTree, colorHex, GENDERS, genderLabel, groupPageLabel, money, motionAllowed, SEASONS, seasonLabel, STYLES } from '../lib/format';
 import { useAsync } from '../hooks/useAsync';
 import { usePageReady } from '../hooks/usePageReady';
-import { Icon } from '../icons';
-import { useSearchLog, type Tracking } from '../track';
+import { Icon } from '../components/icons';
+import { useSearchLog, type Tracking } from '../api/track';
 import type { ProductPage, SemanticResult } from '../types';
 
 const PRICES: [string, string][] = [['', 'Tất cả mức giá'], ['700000', 'Dưới 700.000đ'], ['1000000', 'Dưới 1.000.000đ'], ['1500000', 'Dưới 1.500.000đ'], ['2500000', 'Dưới 2.500.000đ']];

@@ -4,7 +4,7 @@ The lookbook marks every piece of an open look with a numbered dot on the model:
 on the chest, shoes at the feet, a bag or accessory at the hand. This script reads each cut-out in
 app/static/images/cutout/ with the same clothes segmentation model as make_cutouts.py and writes, in % of the cut-out
 picture, the centre of the head, the upper body, the lower garment, the feet and the lower hand, plus the picture's size:
-frontend/src/cutoutAnchors.json. Only that file is written. Run after make_cutouts.py.
+frontend/src/data/cutoutAnchors.json. Only that file is written. Run after make_cutouts.py.
 """
 from __future__ import annotations
 
@@ -19,7 +19,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from make_cutouts import MODEL, OUT  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
-TARGET = ROOT.parent / 'frontend' / 'src' / 'cutoutAnchors.json'
+TARGET = ROOT.parent / 'frontend' / 'src' / 'data' / 'cutoutAnchors.json'
 # Points the model finds in the wrong place, set by eye (in %, 10/12/2026). On the long pink puffer the lowest hand is the
 # one folded on the chest, above the jacket's centre, so the bag she carries on her arm was numbered before the jacket.
 # On the red knit set the lower garment, the hand and the feet fell on the socks and the skirt's hem: the set's dot went

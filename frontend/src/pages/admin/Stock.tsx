@@ -1,13 +1,13 @@
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { useLocation } from 'react-router';
-import { api, errorMessage } from '../../api';
+import { api, errorMessage } from '../../api/api';
 import { SectionLoading } from '../../components/common';
 import { useApp } from '../../context';
-import { formatDate, money, num } from '../../format';
+import { formatDate, money, num } from '../../lib/format';
 import { useAsync } from '../../hooks/useAsync';
-import { Icon } from '../../icons';
+import { Icon } from '../../components/icons';
 import type { Product } from '../../types';
-import { ProductCell, ReportButton, reportUrl, sortCell, sortDateCell, Table } from './adminUi';
+import { ProductCell, ReportButton, reportUrl, sortCell, sortDateCell, Table } from '../../components/admin/adminUi';
 import type { Supplier } from './Suppliers';
 
 /* Goods-in slips (plan 2026-12-01-stock-receipts-and-sales-stats): what came in, when, who entered it, at what cost

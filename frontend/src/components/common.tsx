@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState, type AnchorHTMLAttributes, type ReactNode } from 'react';
 import { useApp } from '../context';
-import { calmRoute, colorHex, money, motionAllowed, priceNow, saleOff, titleParts, wasPrice } from '../format';
-import { Icon } from '../icons';
+import { calmRoute, colorHex, money, motionAllowed, priceNow, saleOff, titleParts, wasPrice } from '../lib/format';
+import { Icon } from './icons';
 import { usePending } from '../hooks/usePending';
-import { sendFeedback, track, type Tracking } from '../track';
+import { sendFeedback, track, type Tracking } from '../api/track';
 import { Img } from './Img';
-import { api, errorMessage } from '../api';
+import { api, errorMessage } from '../api/api';
 import type { Cart, Product } from '../types';
 
 /** Internal link: client-side navigation for plain left clicks, normal browser behaviour otherwise. */

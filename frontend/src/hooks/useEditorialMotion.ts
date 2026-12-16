@@ -1,5 +1,5 @@
 import { useEffect, type RefObject } from 'react';
-import { motionAllowed } from '../format';
+import { motionAllowed } from '../lib/format';
 
 /**
  * Entrance animation for the editorial covers (home hero, "for you" hero) and the soft pointer drift

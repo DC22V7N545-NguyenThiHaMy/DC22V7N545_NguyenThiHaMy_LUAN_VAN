@@ -1,10 +1,10 @@
 import { useEffect, useLayoutEffect, useRef, useState, type FormEvent, type KeyboardEvent as ReactKeyboardEvent } from 'react';
 import { useLocation } from 'react-router';
-import { api, errorMessage } from '../api';
-import { money, priceNow } from '../format';
-import { Icon } from '../icons';
-import { invalidPhoto, PHOTO_TYPES, type PhotoSearchResult } from '../photo';
-import { recentlyViewed } from '../track';
+import { api, errorMessage } from '../api/api';
+import { money, priceNow } from '../lib/format';
+import { Icon } from './icons';
+import { invalidPhoto, PHOTO_TYPES, type PhotoSearchResult } from '../lib/photo';
+import { recentlyViewed } from '../api/track';
 import type { AssistantReply, Product, ProductPage } from '../types';
 import { useApp } from '../context';
 import { A } from './common';

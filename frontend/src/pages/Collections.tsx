@@ -1,11 +1,11 @@
 import { useParams } from 'react-router';
-import { api } from '../api';
+import { api } from '../api/api';
 import { A, EmptyState, ErrorState, MonoTitle, PageLoading, ProductGrid } from '../components/common';
 import { Img } from '../components/Img';
 import { useQuickView } from '../components/ProductDetail';
 import { useAsync } from '../hooks/useAsync';
 import { usePageReady } from '../hooks/usePageReady';
-import { Icon } from '../icons';
+import { Icon } from '../components/icons';
 import type { CollectionCard, CollectionDetail } from '../types';
 
 /* The owner's collections (plan 2026-12-05-admin-l2-categories-collections): /bo-suu-tap lists the ones on show,

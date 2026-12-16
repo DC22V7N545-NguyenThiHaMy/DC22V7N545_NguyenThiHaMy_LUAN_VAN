@@ -1,16 +1,16 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { api, errorMessage } from '../../api';
+import { api, errorMessage } from '../../api/api';
 import { A, ErrorState, LoadError, SectionLoading } from '../../components/common';
 import { useApp } from '../../context';
 import type { ConfirmationOptions } from '../../components/ConfirmationDialog';
-import { decimal as dec, formatDate, num, percent } from '../../format';
+import { decimal as dec, formatDate, num, percent } from '../../lib/format';
 import { useAsync } from '../../hooks/useAsync';
 import { usePending } from '../../hooks/usePending';
-import { Icon } from '../../icons';
+import { Icon } from '../../components/icons';
 import type { AIStatus, AuditEntry, ModelConfig, ModelRun } from '../../types';
-import { AdminHead, IconAction, methodLabels, runLabels, sortCell, sortDateCell, Table } from './adminUi';
-import { useRunPolling, useSection } from './hooks';
-import { Tabs } from './adminUi';
+import { AdminHead, IconAction, methodLabels, runLabels, sortCell, sortDateCell, Table } from '../../components/admin/adminUi';
+import { useRunPolling, useSection } from '../../hooks/admin';
+import { Tabs } from '../../components/admin/adminUi';
 
 /* Gợi ý AI: model tasks, run history and the model configuration panel. */
 const seconds = (run: ModelRun) => (run.finished_at ? Math.max(0, (new Date(run.finished_at).getTime() - new Date(run.created_at).getTime()) / 1000) : null);

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { motionAllowed } from '../format';
-import { Icon } from '../icons';
+import { motionAllowed } from '../lib/format';
+import { Icon } from './icons';
 import { A } from './common';
 import { Img } from './Img';
 

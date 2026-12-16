@@ -4,7 +4,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { Assistant } from '../components/Assistant';
 
 const toast = vi.fn();
-vi.mock('../api', async importOriginal => ({ ...await importOriginal<typeof import('../api')>(), api: vi.fn(async () => ({ items: [] })) }));
+vi.mock('../api/api', async importOriginal => ({ ...await importOriginal<typeof import('../api/api')>(), api: vi.fn(async () => ({ items: [] })) }));
 vi.mock('../components/ProductDetail', () => ({ useQuickView: () => vi.fn() }));
 vi.mock('../context', () => ({
   useApp: () => ({ user: null, ready: true, favorites: new Set<number>(), toggleFavorite: vi.fn(), providers: {}, categories: [], toast }),

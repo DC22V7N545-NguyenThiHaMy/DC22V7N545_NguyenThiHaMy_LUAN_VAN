@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, expect, it, vi } from 'vitest';
-import { api } from '../api';
+import { api } from '../api/api';
 import { ProductGrid } from '../components/common';
 import { ProductDetailView } from '../components/ProductDetail';
 import { EMPTY_CART, type Product } from '../types';
@@ -15,7 +15,7 @@ const app = vi.hoisted(() => ({
   toast: vi.fn(),
 }));
 vi.mock('../context', () => ({ useApp: () => app }));
-vi.mock('../api', async original => ({ ...await original<typeof import('../api')>(), api: vi.fn() }));
+vi.mock('../api/api', async original => ({ ...await original<typeof import('../api/api')>(), api: vi.fn() }));
 
 const product: Product = {
   id: 1, name: 'Áo cardigan', description: '', price: 420000, original_price: null,

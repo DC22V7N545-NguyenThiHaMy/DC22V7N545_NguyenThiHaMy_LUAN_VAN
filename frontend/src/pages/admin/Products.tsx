@@ -1,16 +1,16 @@
 import { Fragment, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
-import { api, errorMessage } from '../../api';
+import { api, errorMessage } from '../../api/api';
 import { A, EmptyState, ErrorState, SectionLoading } from '../../components/common';
 import { useApp } from '../../context';
-import { catalogCategoryColumns, categoryGroup, categoryTree, COLOR_CHOICES, formatDate, GENDERS, genderLabel, money, motionAllowed, num, productSku, SEASONS, seasonLabel, STYLES } from '../../format';
+import { catalogCategoryColumns, categoryGroup, categoryTree, COLOR_CHOICES, formatDate, GENDERS, genderLabel, money, motionAllowed, num, productSku, SEASONS, seasonLabel, STYLES } from '../../lib/format';
 import { Img } from '../../components/Img';
 import { useAsync } from '../../hooks/useAsync';
 import { usePageReady } from '../../hooks/usePageReady';
-import { Icon } from '../../icons';
+import { Icon } from '../../components/icons';
 import type { Named, Product } from '../../types';
-import { AdminHead, canDownload, FilterTabs, IconAction, plain, ProductCell, sortCell, sortDateCell, Table, useFilterTab, useUrlQuery } from './adminUi';
+import { AdminHead, canDownload, FilterTabs, IconAction, plain, ProductCell, sortCell, sortDateCell, Table, useFilterTab, useUrlQuery } from '../../components/admin/adminUi';
 import { CsvImport } from './Dataset';
-import { useSection, useThresholds } from './hooks';
+import { useSection, useThresholds } from '../../hooks/admin';
 import { ReceiptForm, ReceiptsList } from './Stock';
 
 /** A design taken off sale, with what still refers to it (GET /admin/products?archived=1, plan 2026-12-01). */

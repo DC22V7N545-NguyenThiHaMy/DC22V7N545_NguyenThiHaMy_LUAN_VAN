@@ -1,13 +1,13 @@
 import { useState, type FormEvent } from 'react';
-import { api, errorMessage } from '../../api';
+import { api, errorMessage } from '../../api/api';
 import { EmptyState, ErrorState, LoadError, SectionLoading } from '../../components/common';
 import { useApp } from '../../context';
-import { decimal, formatDate, num } from '../../format';
+import { decimal, formatDate, num } from '../../lib/format';
 import { useAsync } from '../../hooks/useAsync';
-import { Icon } from '../../icons';
+import { Icon } from '../../components/icons';
 import type { AuditEntry, OnlineMetrics } from '../../types';
-import { AdminHead, BarChart, methodLabels, sortCell, Table, Tabs } from './adminUi';
-import { useSection } from './hooks';
+import { AdminHead, BarChart, methodLabels, sortCell, Table, Tabs } from '../../components/admin/adminUi';
+import { useSection } from '../../hooks/admin';
 
 /* Online / A-B: live recommendation metrics and experiments. */
 const SLOT_LABELS: Record<string, string> = {

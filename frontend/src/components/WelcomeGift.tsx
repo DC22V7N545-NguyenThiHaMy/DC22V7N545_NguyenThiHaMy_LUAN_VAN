@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
 import { useLocation } from 'react-router';
-import { AUTOMATED } from '../api';
+import { AUTOMATED } from '../api/api';
 import { useApp } from '../context';
-import { calmRoute } from '../format';
-import { onFirstPageReady } from '../hooks/transition';
+import { calmRoute } from '../lib/format';
+import { onFirstPageReady } from '../lib/transition';
 
 /**
  * "Quà chào bạn mới": a two-panel welcome pop-up (owner, 29/11/2026, from a sample: colour panel with a sticker and a big

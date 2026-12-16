@@ -1,4 +1,4 @@
-import type { WalletVoucher } from './types';
+import type { WalletVoucher } from '../types';
 
 export const money = (n: number | null | undefined) => new Intl.NumberFormat('vi-VN').format(n || 0) + '₫';
 

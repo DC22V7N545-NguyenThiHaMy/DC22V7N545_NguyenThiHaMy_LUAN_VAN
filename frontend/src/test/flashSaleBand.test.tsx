@@ -1,10 +1,10 @@
 import { act, render, screen, within } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
-import { api } from '../api';
+import { api } from '../api/api';
 import { FlashSaleBand } from '../components/FlashSaleBand';
 import type { CurrentSale } from '../types';
 
-vi.mock('../api', () => ({ api: vi.fn() }));
+vi.mock('../api/api', () => ({ api: vi.fn() }));
 vi.mock('../context', () => ({ useApp: () => ({ go: vi.fn() }) }));
 
 afterEach(() => { vi.useRealTimers(); });

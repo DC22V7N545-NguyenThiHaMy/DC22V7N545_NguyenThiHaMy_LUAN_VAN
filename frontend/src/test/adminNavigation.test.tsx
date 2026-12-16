@@ -2,9 +2,9 @@ import { fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { beforeEach, expect, it, vi } from 'vitest';
 import { usePhone } from '../hooks/usePhone';
-import { AdminShell } from '../pages/admin/adminUi';
+import { AdminShell } from '../components/admin/adminUi';
 
-vi.mock('../api', () => ({ api: vi.fn(async () => ({ count: 3 })) }));
+vi.mock('../api/api', () => ({ api: vi.fn(async () => ({ count: 3 })) }));
 vi.mock('../hooks/usePhone', () => ({ usePhone: vi.fn() }));
 vi.mock('../context', async () => {
   const { useNavigate } = await import('react-router');

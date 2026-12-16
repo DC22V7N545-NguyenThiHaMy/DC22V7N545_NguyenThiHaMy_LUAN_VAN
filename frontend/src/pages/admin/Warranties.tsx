@@ -1,13 +1,13 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { useLocation } from 'react-router';
-import { api, errorMessage } from '../../api';
+import { api, errorMessage } from '../../api/api';
 import { A, ErrorState, SectionLoading } from '../../components/common';
 import { useApp } from '../../context';
-import { formatDate, formatTime, num, orderCode } from '../../format';
+import { formatDate, formatTime, num, orderCode } from '../../lib/format';
 import type { OrderWarranty, WarrantyRequest, WarrantyRequestStatus } from '../../types';
-import { REQUEST_LABEL, WARRANTY_TONE, warrantyLabel, warrantyTerm } from '../../warranty';
-import { AdminHead, FilterTabs, IconAction, sortCell, sortDateCell, Table, useFilterTab } from './adminUi';
-import { useSection } from './hooks';
+import { REQUEST_LABEL, WARRANTY_TONE, warrantyLabel, warrantyTerm } from '../../constants/warranty';
+import { AdminHead, FilterTabs, IconAction, sortCell, sortDateCell, Table, useFilterTab } from '../../components/admin/adminUi';
+import { useSection } from '../../hooks/admin';
 
 interface WarrantyRow extends OrderWarranty {
   id: number; order_id: number; product_id: number; product_name: string; size: string; color: string;

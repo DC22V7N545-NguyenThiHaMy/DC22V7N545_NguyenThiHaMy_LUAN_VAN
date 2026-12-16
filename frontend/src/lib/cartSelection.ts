@@ -1,5 +1,5 @@
 import { priceNow } from './format';
-import type { Cart } from './types';
+import type { Cart } from '../types';
 
 export const FREE_SHIPPING_FROM = 999000;
 

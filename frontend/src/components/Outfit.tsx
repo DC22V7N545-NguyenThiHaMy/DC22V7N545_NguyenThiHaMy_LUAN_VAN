@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { useApp } from '../context';
-import { money, priceNow } from '../format';
-import { Icon } from '../icons';
-import type { Tracking } from '../track';
+import { money, priceNow } from '../lib/format';
+import { Icon } from './icons';
+import type { Tracking } from '../api/track';
 import type { Outfit, OutfitSlot } from '../types';
 import { A, useTracking } from './common';
 import { Img } from './Img';

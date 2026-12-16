@@ -1,14 +1,14 @@
 import { useState } from 'react';
-import { api, errorMessage } from '../../api';
+import { api, errorMessage } from '../../api/api';
 import { ErrorState, SectionLoading } from '../../components/common';
 import { Img } from '../../components/Img';
 import { useApp } from '../../context';
-import { formatDate, formatTime, money, orderCode, PAYMENT_LABEL } from '../../format';
+import { formatDate, formatTime, money, orderCode, PAYMENT_LABEL } from '../../lib/format';
 import { useAsync } from '../../hooks/useAsync';
 import type { Order, ReturnRequest, ReturnStatus } from '../../types';
-import { returnStatusLabel, returnSteps, returnTone } from '../../returns';
-import { AdminHead, FilterTabs, IconAction, sortCell, Table, useFilterTab } from './adminUi';
-import { useSection } from './hooks';
+import { returnStatusLabel, returnSteps, returnTone } from '../../constants/returns';
+import { AdminHead, FilterTabs, IconAction, sortCell, Table, useFilterTab } from '../../components/admin/adminUi';
+import { useSection } from '../../hooks/admin';
 
 /* Đổi trả & hoàn tiền (admin backlog #9, plan 2026-12-03-account-addresses-returns-points part B). Steps in order:
    approve or refuse (with a reason) → parcel received (the pieces go back to stock) → refund (SIMULATED, no money moves,

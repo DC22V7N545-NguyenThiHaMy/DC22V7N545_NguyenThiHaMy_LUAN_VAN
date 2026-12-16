@@ -1,12 +1,12 @@
 import { useId, useMemo, useState, type ReactNode } from 'react';
 import { Area, AreaChart, Bar, BarChart as RBarChart, CartesianGrid, Cell, Line, LineChart, Pie, PieChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis,
   type ActiveDotProps, type DotItemDotProps } from 'recharts';
-import { api } from '../../api';
-import { A, LoadError, SectionLoading } from '../../components/common';
-import { formatDate, formatDay, money, num, orderCode, percent } from '../../format';
+import { api } from '../../api/api';
+import { A, LoadError, SectionLoading } from '../common';
+import { formatDate, formatDay, money, num, orderCode, percent } from '../../lib/format';
 import { useAsync } from '../../hooks/useAsync';
-import { Icon } from '../../icons';
-import { orderStatusLabel } from '../../orderStatuses';
+import { Icon } from '../icons';
+import { orderStatusLabel } from '../../constants/orderStatuses';
 import type { Dashboard, Overview, OverviewFigure } from '../../types';
 import { BarChart, ChartBarGradient, ChartView, ProductCell, sortCell, Table } from './adminUi';
 

@@ -1,13 +1,13 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { api, errorMessage } from '../../api';
+import { api, errorMessage } from '../../api/api';
 import { ErrorState, SectionLoading } from '../../components/common';
 import { useApp } from '../../context';
-import { formatDate, formatTime, money, num, saleDiscounted } from '../../format';
-import { Icon } from '../../icons';
+import { formatDate, formatTime, money, num, saleDiscounted } from '../../lib/format';
+import { Icon } from '../../components/icons';
 import type { AdminCampaign, AdminSaleProgram, CampaignAudience, Product, Voucher } from '../../types';
-import { AdminHead, FilterTabs, IconAction, plain, ProductCell, sortCell, sortDateCell, StatTiles, Table, Tabs, useFilterTab } from './adminUi';
-import { useSection } from './hooks';
-import { SEGMENTS } from './segments';
+import { AdminHead, FilterTabs, IconAction, plain, ProductCell, sortCell, sortDateCell, StatTiles, Table, Tabs, useFilterTab } from '../../components/admin/adminUi';
+import { useSection } from '../../hooks/admin';
+import { SEGMENTS } from '../../lib/admin/segments';
 
 /* Marketing, round L part 3 (plan 2026-12-05-admin-l3-sales-campaigns):
    - Flash Sale and Chương trình giảm giá (#12): a percent off chosen designs between two times (Việt Nam time). The

@@ -1,14 +1,14 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { api } from '../api';
+import { api } from '../api/api';
 import { CheckoutPage } from '../pages/Cart';
 import type { Cart, VoucherWallet, WalletVoucher } from '../types';
 
 // The shopper's own codes under the checkout code field (11/12/2026): a click applies, a second click takes it off, and a
 // code the order cannot use yet is locked with its reason.
 const app = vi.hoisted(() => ({ go: () => {}, setCart: () => {}, toast: () => {} }));
-vi.mock('../api', async importOriginal => ({ ...await importOriginal<typeof import('../api')>(), api: vi.fn() }));
+vi.mock('../api/api', async importOriginal => ({ ...await importOriginal<typeof import('../api/api')>(), api: vi.fn() }));
 vi.mock('../context', () => ({ useApp: () => ({
   ...app, user: { id: 2, full_name: 'Khách thử nghiệm', email: 'test@example.com', phone: '0901234567' }, providers: { vietqr: false, payos: false },
 }) }));

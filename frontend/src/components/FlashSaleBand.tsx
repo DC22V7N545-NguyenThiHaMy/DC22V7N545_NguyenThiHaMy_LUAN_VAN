@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
-import { api } from '../api';
-import { Icon } from '../icons';
+import { api } from '../api/api';
+import { Icon } from './icons';
 import type { CurrentSale } from '../types';
 import { A } from './common';
 

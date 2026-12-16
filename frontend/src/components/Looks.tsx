@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
-import { api, errorMessage } from '../api';
+import { api, errorMessage } from '../api/api';
 import { useApp } from '../context';
-import { money, motionAllowed, priceNow, saleOff, wasPrice } from '../format';
+import { money, motionAllowed, priceNow, saleOff, wasPrice } from '../lib/format';
 import { useAsync } from '../hooks/useAsync';
-import { Icon } from '../icons';
+import { Icon } from './icons';
 import type { Cart, Look, LookItem, LookPage } from '../types';
 import { A } from './common';
 import { Img } from './Img';

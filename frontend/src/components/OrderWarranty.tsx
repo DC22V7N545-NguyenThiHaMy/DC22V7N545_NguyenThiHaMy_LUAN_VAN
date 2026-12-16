@@ -1,9 +1,9 @@
 import { useState, type FormEvent } from 'react';
-import { api, errorMessage } from '../api';
+import { api, errorMessage } from '../api/api';
 import { useApp } from '../context';
-import { formatDate, formatTime, num } from '../format';
+import { formatDate, formatTime, num } from '../lib/format';
 import type { OrderItem } from '../types';
-import { REQUEST_LABEL, WARRANTY_LABEL, warrantyTerm } from '../warranty';
+import { REQUEST_LABEL, WARRANTY_LABEL, warrantyTerm } from '../constants/warranty';
 
 function WarrantyForm({ orderId, itemId, name, quantity, onSaved }: {
   orderId: number; itemId: number; name: string; quantity: number; onSaved: () => void;

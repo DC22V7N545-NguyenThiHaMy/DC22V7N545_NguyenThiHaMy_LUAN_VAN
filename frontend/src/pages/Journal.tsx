@@ -1,19 +1,19 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { Navigate, useParams } from 'react-router';
-import { api } from '../api';
+import { api } from '../api/api';
 import { A, Breadcrumb, ErrorState, MonoTitle, LoadError, PageLoading, ProductGrid, SectionHeading, Skeletons } from '../components/common';
 import { SizeGuide } from '../components/modals';
 import { useQuickView } from '../components/ProductDetail';
-import { money } from '../format';
+import { money } from '../lib/format';
 import { useApp } from '../context';
-import { warrantyShort } from '../warranty';
+import { warrantyShort } from '../constants/warranty';
 import { Img } from '../components/Img';
 import { useAsync } from '../hooks/useAsync';
 import { usePageReady } from '../hooks/usePageReady';
-import { Icon } from '../icons';
+import { Icon } from '../components/icons';
 import type { InfoPage, JournalArticle, JournalItem, ProductPage, ShippingZone } from '../types';
 import { JournalCard } from '../components/JournalCard';
-import { journalImage } from '../siteContent';
+import { journalImage } from '../api/siteContent';
 
 
 function JournalList() {

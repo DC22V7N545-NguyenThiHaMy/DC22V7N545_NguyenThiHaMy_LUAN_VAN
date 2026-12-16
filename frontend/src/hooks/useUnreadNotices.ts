@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { api } from '../api';
+import { api } from '../api/api';
 
 export function useUnreadNotices(userId: number | undefined, pathname: string) {
   const [notices, setNotices] = useState({ userId, count: 0 });

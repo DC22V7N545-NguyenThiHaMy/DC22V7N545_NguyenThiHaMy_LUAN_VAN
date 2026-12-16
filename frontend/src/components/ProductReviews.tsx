@@ -1,10 +1,10 @@
 import { useId, useRef, useState, type FormEvent } from 'react';
-import { api, errorMessage } from '../api';
+import { api, errorMessage } from '../api/api';
 import { A, LoadError, SectionLoading } from './common';
 import { useApp } from '../context';
-import { formatDate, num, percent } from '../format';
+import { formatDate, num, percent } from '../lib/format';
 import { useAsync } from '../hooks/useAsync';
-import { Icon } from '../icons';
+import { Icon } from './icons';
 import type { MyReviews, OwnProductReview, ProductReviews as ReviewData, Review } from '../types';
 
 const STARS = [5, 4, 3, 2, 1];

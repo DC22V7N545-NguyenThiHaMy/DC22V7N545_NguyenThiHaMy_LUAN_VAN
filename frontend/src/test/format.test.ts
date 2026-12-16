@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { callName, formatDate, money, orderCode, SEASONS, seasonLabel } from '../format';
+import { callName, formatDate, money, orderCode, SEASONS, seasonLabel } from '../lib/format';
 
 describe('format helpers', () => {
   it('names seasons like the filter and the admin form', () => {

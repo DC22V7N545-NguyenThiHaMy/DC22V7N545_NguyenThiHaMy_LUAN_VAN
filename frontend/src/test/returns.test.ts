@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { RETURN_REASONS, returnStatusLabel, returnSteps, returnTone } from '../returns';
+import { RETURN_REASONS, returnStatusLabel, returnSteps, returnTone } from '../constants/returns';
 
 describe('exchanges and returns (plan 2026-12-03-account-addresses-returns-points)', () => {
   it('shows the steps of each kind, and a closed request ends where it stopped', () => {

@@ -1,16 +1,16 @@
 import { useEffect, useRef, useState } from 'react';
 import { useLocation } from 'react-router';
-import { api, errorMessage } from '../../api';
+import { api, errorMessage } from '../../api/api';
 import { ErrorState, SectionLoading } from '../../components/common';
 import { useApp } from '../../context';
-import { localDay, money, num, orderCode } from '../../format';
+import { localDay, money, num, orderCode } from '../../lib/format';
 import { usePending } from '../../hooks/usePending';
-import { ORDER_FILTERS, ORDER_TRANSITIONS, ORDERS_TO_SHIP, orderStatusConfirmation, orderStatusLabel } from '../../orderStatuses';
+import { ORDER_FILTERS, ORDER_TRANSITIONS, ORDERS_TO_SHIP, orderStatusConfirmation, orderStatusLabel } from '../../constants/orderStatuses';
 import type { AdminOrder, Order } from '../../types';
-import { daysBack, orderKpis, QUICK_RANGES } from './adminKpis';
-import { AdminHead, canDownload, FilterTabs, holds, IconAction, RowMenu, sortCell, sortDateCell, StatTiles, Table, useFilterTab, useUrlQuery } from './adminUi';
+import { daysBack, orderKpis, QUICK_RANGES } from '../../lib/admin/adminKpis';
+import { AdminHead, canDownload, FilterTabs, holds, IconAction, RowMenu, sortCell, sortDateCell, StatTiles, Table, useFilterTab, useUrlQuery } from '../../components/admin/adminUi';
 import { PAYMENT_SHORT } from './Dashboard';
-import { useSection } from './hooks';
+import { useSection } from '../../hooks/admin';
 import { canAdvanceOrder, OrderDetail } from './OrderDetail';
 
 /* Đơn hàng: orders by status. */

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import defaults from '../../../backend/app/services/content/site_content_default.json';
-import { journalImage, SITE_CONTENT_DEFAULT } from '../siteContent';
+import { journalImage, SITE_CONTENT_DEFAULT } from '../api/siteContent';
 
 describe('site content defaults', () => {
   it('are the server file itself: one copy of the words the shop always had', () => {

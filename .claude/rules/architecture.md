@@ -35,7 +35,8 @@ core/ (config, database, migrations, local_time, mailer, xlsx, integrations)
 ## Frontend
 
 - Giao diện chính là React 19 + TypeScript + Vite trong `frontend/` (build → `backend/app/static/dist/`, template `react.html`). Route trang mới phải thêm cả ở `app/routes/pages.py` (thêm decorator `@router.get` trên hàm `page`) và trong `frontend/src/App.tsx`. Sửa `frontend/src` thì chạy `npm run build` và commit `backend/app/static/dist`.
-- Trạng thái dùng chung (user, giỏ, yêu thích, modal, toast) ở `frontend/src/context.tsx`; gọi API qua `frontend/src/api.ts`; dữ liệu trang qua `useAsync`. Markup/class/`data-*` giữ nguyên như bản cũ vì CSS và script QA dựa vào chúng.
+- Gốc `frontend/src/` chỉ giữ `main.tsx`, `App.tsx`, `context.tsx`, `types.ts`. Tệp mới vào đúng thư mục: gọi API → `api/`, tiện ích thuần → `lib/` (`lib/admin/` cho quản trị), hằng số nghiệp vụ → `constants/`, JSON sinh bởi script → `data/`, thành phần dùng chung → `components/` (`components/admin/`), hook → `hooks/`; `pages/` chỉ chứa trang.
+- Trạng thái dùng chung (user, giỏ, yêu thích, modal, toast) ở `frontend/src/context.tsx`; gọi API qua `frontend/src/api/api.ts`; dữ liệu trang qua `useAsync`. Markup/class/`data-*` giữ nguyên như bản cũ vì CSS và script QA dựa vào chúng.
 - Giao diện JS thuần cũ trong `app/static/js/` chỉ còn là dự phòng (`FRONTEND=legacy` hoặc chưa có build). Không phát triển tính năng mới ở đó, trừ sửa lỗi để dự phòng không hỏng.
 - Không thêm CDN script. Font và ảnh phục vụ cục bộ; CSS dùng chung ở `app/static/css`.
 

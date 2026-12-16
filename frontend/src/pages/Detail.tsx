@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useParams } from 'react-router';
-import { api } from '../api';
+import { api } from '../api/api';
 import { Breadcrumb, ErrorState, LoadError, PageLoading, ProductGrid, type RecSource } from '../components/common';
 import { OutfitBuilder } from '../components/Outfit';
 import { ProductDetailView, useQuickView } from '../components/ProductDetail';
@@ -8,7 +8,7 @@ import { ProductReviews } from '../components/ProductReviews';
 import { useApp } from '../context';
 import { useAsync } from '../hooks/useAsync';
 import { usePageReady } from '../hooks/usePageReady';
-import { recentlyViewed, rememberView, visitorId, type Tracking } from '../track';
+import { recentlyViewed, rememberView, visitorId, type Tracking } from '../api/track';
 import type { Outfit, Product, Recommendations, Similar } from '../types';
 
 const SIMILAR_TRACKING: Tracking = { slot: 'similar', method: 'clip' };

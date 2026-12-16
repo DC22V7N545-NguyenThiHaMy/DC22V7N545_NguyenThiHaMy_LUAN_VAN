@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useApp } from '../context';
-import { money } from '../format';
-import { Icon } from '../icons';
+import { money } from '../lib/format';
+import { Icon } from './icons';
 import type { VietQRInfo } from '../types';
 
 /** Bank-transfer QR with the details typed out (and copyable) for shoppers who transfer by hand. */

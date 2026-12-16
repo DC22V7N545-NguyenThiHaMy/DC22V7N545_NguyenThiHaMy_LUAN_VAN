@@ -2,10 +2,10 @@ import { act, render, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Img } from '../components/Img';
 import { internalHref } from '../components/common';
-import { formatDay, num } from '../format';
-import { navigateWithTransition } from '../hooks/transition';
+import { formatDay, num } from '../lib/format';
+import { navigateWithTransition } from '../lib/transition';
 import { useTheme } from '../hooks/useTheme';
-import manifest from '../imageManifest.json';
+import manifest from '../data/imageManifest.json';
 
 describe('number formatting for the admin charts', () => {
   it('groups thousands the Vietnamese way and keeps one decimal at most', () => {

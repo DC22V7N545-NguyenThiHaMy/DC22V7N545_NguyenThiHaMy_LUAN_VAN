@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
-import { api, errorMessage } from '../api';
-import { COMPARE_LIMIT, toggleCompare, useCompare } from '../compare';
+import { api, errorMessage } from '../api/api';
+import { COMPARE_LIMIT, toggleCompare, useCompare } from '../lib/compare';
 import { useApp } from '../context';
-import { LETTER_SIZES, adviseSize, careFor, useMeasurements } from '../fit';
-import { colorHex, formatDate, formatTime, money, priceNow, productSku, saleOff, wasPrice } from '../format';
-import { warrantyTerm } from '../warranty';
-import { Icon } from '../icons';
+import { LETTER_SIZES, adviseSize, careFor, useMeasurements } from '../lib/fit';
+import { colorHex, formatDate, formatTime, money, priceNow, productSku, saleOff, wasPrice } from '../lib/format';
+import { warrantyTerm } from '../constants/warranty';
+import { Icon } from './icons';
 import type { Cart, Product } from '../types';
 import { A } from './common';
 import { createPortal } from 'react-dom';

@@ -1,5 +1,5 @@
 import { api } from './api';
-import type { ProductPage, Recommendations } from './types';
+import type { ProductPage, Recommendations } from '../types';
 
 export const catalogFallbackMessage = 'Chưa tải được gợi ý cá nhân · đang hiện thiết kế được quan tâm';
 

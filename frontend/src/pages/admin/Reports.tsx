@@ -1,14 +1,14 @@
 import type { ReactNode } from 'react';
-import { api } from '../../api';
+import { api } from '../../api/api';
 import { A, ErrorState, SectionLoading } from '../../components/common';
 import { useApp } from '../../context';
 import { useAsync } from '../../hooks/useAsync';
-import { formatDate, formatDay, formatTime, localDay, money, num, orderCode, PAYMENT_LABEL, percent } from '../../format';
-import { ORDER_STATUSES, ORDER_TRANSITIONS, orderStatusLabel } from '../../orderStatuses';
+import { formatDate, formatDay, formatTime, localDay, money, num, orderCode, PAYMENT_LABEL, percent } from '../../lib/format';
+import { ORDER_STATUSES, ORDER_TRANSITIONS, orderStatusLabel } from '../../constants/orderStatuses';
 import type { AdminOrder, AdminUser, AuditEntry, Order, Product, ReturnRequest } from '../../types';
-import { AdminHead, BarChart, ColumnChart, FilterTabs, IconAction, PaymentTabs, PERMISSIONS, ProductCell, sortCell, sortDateCell, Table, useFilterTab } from './adminUi';
+import { AdminHead, BarChart, ColumnChart, FilterTabs, IconAction, PaymentTabs, PERMISSIONS, ProductCell, sortCell, sortDateCell, Table, useFilterTab } from '../../components/admin/adminUi';
 import { AUDIT_AREAS } from './Dashboard';
-import { useSection, useThresholds } from './hooks';
+import { useSection, useThresholds } from '../../hooks/admin';
 
 /* The five small screens of the admin backlog (plan 2026-12-05-admin-backlog, items 1–5), built only on data the admin
    API already returns: the audit log, the order list, the user list and the product list. No endpoint or table is new.

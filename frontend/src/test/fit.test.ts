@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { adviseSize, careFor, saveMeasurements, savedMeasurements } from '../fit';
+import { adviseSize, careFor, saveMeasurements, savedMeasurements } from '../lib/fit';
 
 describe('adviseSize', () => {
   it('names the size both measurements fall in', () => {

@@ -1,7 +1,7 @@
 import { Fragment, useEffect, useId, useRef, useState, type CSSProperties } from 'react';
-import { onFirstPageReady } from '../hooks/transition';
-import { motionAllowed } from '../format';
-import { Icon } from '../icons';
+import { onFirstPageReady } from '../lib/transition';
+import { motionAllowed } from '../lib/format';
+import { Icon } from './icons';
 import { A } from './common';
 import { Img } from './Img';
 

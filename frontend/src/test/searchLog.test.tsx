@@ -1,6 +1,6 @@
 import { renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { useSearchLog } from '../track';
+import { useSearchLog } from '../api/track';
 
 // The products page logs a search once the results are shown and the words have stayed the same for 1.5 s.
 let fetchMock: ReturnType<typeof vi.fn>;

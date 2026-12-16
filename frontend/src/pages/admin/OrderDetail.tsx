@@ -1,14 +1,14 @@
 import { useState, type FormEvent } from 'react';
-import { api, errorMessage } from '../../api';
+import { api, errorMessage } from '../../api/api';
 import { Img } from '../../components/Img';
 import { A } from '../../components/common';
 import { OrderTimeline } from '../../components/OrderTimeline';
 import { useApp } from '../../context';
-import { formatDate, formatTime, money, num, orderCode, PAYMENT_LABEL } from '../../format';
+import { formatDate, formatTime, money, num, orderCode, PAYMENT_LABEL } from '../../lib/format';
 import { usePending } from '../../hooks/usePending';
-import { Icon } from '../../icons';
-import { ORDER_TRANSITIONS, orderStatusConfirmation, orderStatusLabel } from '../../orderStatuses';
-import { returnStatusLabel } from '../../returns';
+import { Icon } from '../../components/icons';
+import { ORDER_TRANSITIONS, orderStatusConfirmation, orderStatusLabel } from '../../constants/orderStatuses';
+import { returnStatusLabel } from '../../constants/returns';
 import type { AdminOrder, Order } from '../../types';
 
 function Facts({ rows }: { rows: [string, string][] }) {

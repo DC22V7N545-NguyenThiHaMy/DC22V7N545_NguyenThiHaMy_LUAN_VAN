@@ -1,13 +1,13 @@
 import { useState, type FormEvent } from 'react';
-import { api, errorMessage } from '../api';
+import { api, errorMessage } from '../api/api';
 import { Img } from '../components/Img';
 import { A, Breadcrumb, LoadError, MonoTitle, SectionLoading } from '../components/common';
 import { useApp } from '../context';
-import { formatDate, money, num, orderCode } from '../format';
+import { formatDate, money, num, orderCode } from '../lib/format';
 import { useAsync } from '../hooks/useAsync';
 import { usePageReady } from '../hooks/usePageReady';
-import { Icon } from '../icons';
-import { RETURN_REASONS, returnStatusLabel, returnSteps, returnTone } from '../returns';
+import { Icon } from '../components/icons';
+import { RETURN_REASONS, returnStatusLabel, returnSteps, returnTone } from '../constants/returns';
 import type { Order, PointsSummary, ReturnRequest } from '../types';
 import { AccountSidebar } from './Account';
 import { AuthPanel } from './Auth';

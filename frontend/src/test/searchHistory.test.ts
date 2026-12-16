@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { clearSearchHistory, forgetSearch, rememberSearch, searchHistory } from '../searchHistory';
+import { clearSearchHistory, forgetSearch, rememberSearch, searchHistory } from '../lib/searchHistory';
 
 describe('search history', () => {
   beforeEach(() => localStorage.clear());

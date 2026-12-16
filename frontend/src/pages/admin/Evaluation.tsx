@@ -1,15 +1,15 @@
 import { useEffect, useState } from 'react';
-import { api, errorMessage } from '../../api';
+import { api, errorMessage } from '../../api/api';
 import { A, EmptyState, ErrorState, LoadError, SectionLoading } from '../../components/common';
 import { useApp } from '../../context';
-import { decimal, formatDate, formatTime, num } from '../../format';
+import { decimal, formatDate, formatTime, num } from '../../lib/format';
 import { useAsync } from '../../hooks/useAsync';
-import { Icon } from '../../icons';
+import { Icon } from '../../components/icons';
 import type { AIStatus, EvalRow, EvalRun, ModelConfig } from '../../types';
 import { ByKTable, ConfidencePanel, GlobalSplitPanel, LeakageList, ShortHistoryTable } from './Methodology';
-import { AdminHead, BarChart, downloadFile, Fold, methodLabels, sortCell, sortDateCell, StatTiles, Table, Tabs } from './adminUi';
+import { AdminHead, BarChart, downloadFile, Fold, methodLabels, sortCell, sortDateCell, StatTiles, Table, Tabs } from '../../components/admin/adminUi';
 import { pct } from './Online';
-import { useRunPolling, useSection } from './hooks';
+import { useRunPolling, useSection } from '../../hooks/admin';
 
 /* Đánh giá offline: evaluation runs, their reading and warnings. */
 export function EvaluationSection() {

@@ -1,12 +1,12 @@
 import { useState } from 'react';
-import { api, errorMessage } from '../../api';
+import { api, errorMessage } from '../../api/api';
 import { A, ErrorState, SectionLoading } from '../../components/common';
 import { useApp } from '../../context';
-import { decimal, money, num } from '../../format';
+import { decimal, money, num } from '../../lib/format';
 import { useAsync } from '../../hooks/useAsync';
 import type { NoticeSettings, SettingsOverview, Thresholds } from '../../types';
-import { AdminHead } from './adminUi';
-import { useSection } from './hooks';
+import { AdminHead } from '../../components/admin/adminUi';
+import { useSection } from '../../hooks/admin';
 import { StoreSettingsPanels } from './Operations';
 
 /* Cài đặt › Thông báo (plan 2026-12-05-admin-settings-reconciliation, #27): the automatic notices, all on by default. */

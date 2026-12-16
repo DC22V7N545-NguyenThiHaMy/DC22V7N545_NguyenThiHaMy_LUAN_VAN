@@ -1,15 +1,15 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { api } from '../api';
+import { api } from '../api/api';
 import { A, Breadcrumb, MonoTitle, ErrorState, LoadError, PageLoading, SectionLoading } from '../components/common';
 import { Img } from '../components/Img';
 import { useQuickView } from '../components/ProductDetail';
-import { clearCompare, COMPARE_LIMIT, toggleCompare, useCompare } from '../compare';
+import { clearCompare, COMPARE_LIMIT, toggleCompare, useCompare } from '../lib/compare';
 import { useApp } from '../context';
-import { recentlyViewed } from '../track';
-import { colorHex, money, priceNow, saleOff, wasPrice } from '../format';
+import { recentlyViewed } from '../api/track';
+import { colorHex, money, priceNow, saleOff, wasPrice } from '../lib/format';
 import { useAsync } from '../hooks/useAsync';
 import { usePageReady } from '../hooks/usePageReady';
-import { Icon } from '../icons';
+import { Icon } from '../components/icons';
 import type { Product, ProductPage } from '../types';
 
 export default function ComparePage() {

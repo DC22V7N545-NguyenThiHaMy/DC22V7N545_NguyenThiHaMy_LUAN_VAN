@@ -1,4 +1,4 @@
-import type { ConfirmationOptions } from './components/ConfirmationDialog';
+import type { ConfirmationOptions } from '../components/ConfirmationDialog';
 
 export const ORDER_TRANSITIONS: Record<string, readonly string[]> = {
   'Chờ xác nhận': ['Đã xác nhận', 'Đã hủy'],

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { motionAllowed } from '../format';
-import { Icon } from '../icons';
-import { useSiteContent } from '../siteContent';
+import { motionAllowed } from '../lib/format';
+import { Icon } from './icons';
+import { useSiteContent } from '../api/siteContent';
 import { A } from './common';
 import { Img } from './Img';
 

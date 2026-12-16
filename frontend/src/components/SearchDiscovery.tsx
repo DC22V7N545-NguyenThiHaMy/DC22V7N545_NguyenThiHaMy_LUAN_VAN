@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
-import { api } from '../api';
-import { money, motionAllowed, priceNow } from '../format';
-import { Icon } from '../icons';
-import { clearSearchHistory, forgetSearch, searchHistory } from '../searchHistory';
-import { recentlyViewed } from '../track';
+import { api } from '../api/api';
+import { money, motionAllowed, priceNow } from '../lib/format';
+import { Icon } from './icons';
+import { clearSearchHistory, forgetSearch, searchHistory } from '../lib/searchHistory';
+import { recentlyViewed } from '../api/track';
 import type { Named, Product } from '../types';
 import { A } from './common';
 import { Img } from './Img';

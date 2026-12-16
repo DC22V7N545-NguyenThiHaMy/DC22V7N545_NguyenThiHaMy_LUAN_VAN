@@ -1,14 +1,14 @@
 import { useState } from 'react';
-import { api } from '../../api';
+import { api } from '../../api/api';
 import { A, ErrorState, SectionLoading } from '../../components/common';
 import { useApp } from '../../context';
-import { decimal, formatDate, formatDay, localDay, money, num, orderCode, percent } from '../../format';
+import { decimal, formatDate, formatDay, localDay, money, num, orderCode, percent } from '../../lib/format';
 import { useAsync } from '../../hooks/useAsync';
 import type { AdminCampaign, Analytics, EvalResult, ModelRun, OnlineMetrics, Order, Overview, Product, ReturnRequest } from '../../types';
-import { BarChart, ChartView, ColumnChart, holds, methodLabels, ReportButton, reportUrl, sortCell, sortDateCell, StatTiles, Table } from './adminUi';
+import { BarChart, ChartView, ColumnChart, holds, methodLabels, ReportButton, reportUrl, sortCell, sortDateCell, StatTiles, Table } from '../../components/admin/adminUi';
 import type { SalesStats } from './Statistics';
-import { MonthlyRevenue, STATUS_PILL } from './adminCharts';
-import { orderStatusLabel } from '../../orderStatuses';
+import { MonthlyRevenue, STATUS_PILL } from '../../components/admin/adminCharts';
+import { orderStatusLabel } from '../../constants/orderStatuses';
 
 const STAGES = [
   ['session', 'Truy cập website'],

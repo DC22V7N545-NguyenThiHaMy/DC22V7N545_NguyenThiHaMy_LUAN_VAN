@@ -1,4 +1,4 @@
-import type { ReturnRequest } from './types';
+import type { ReturnRequest } from '../types';
 
 /* Shared by the shopper's return pages and the admin's (plan 2026-12-03-account-addresses-returns-points, part B), so the
    admin bundle does not pull in the account pages. Same keys and labels as app/services/returns.py. */

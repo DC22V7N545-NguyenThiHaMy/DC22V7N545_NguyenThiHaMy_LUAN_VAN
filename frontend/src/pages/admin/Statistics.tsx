@@ -1,14 +1,14 @@
 import { useState } from 'react';
 import { useLocation } from 'react-router';
-import { api } from '../../api';
+import { api } from '../../api/api';
 import { A, ErrorState, SectionLoading } from '../../components/common';
-import { formatDate, formatDay, localDay, money, num } from '../../format';
+import { formatDate, formatDay, localDay, money, num } from '../../lib/format';
 import { useAsync } from '../../hooks/useAsync';
-import { warrantyTerm } from '../../warranty';
-import { ProfitByDay, type ProfitDay } from './adminCharts';
-import { AdminHead, plain, ProductCell, sortCell, StatTiles, Table, Tabs } from './adminUi';
+import { warrantyTerm } from '../../constants/warranty';
+import { ProfitByDay, type ProfitDay } from '../../components/admin/adminCharts';
+import { AdminHead, plain, ProductCell, sortCell, StatTiles, Table, Tabs } from '../../components/admin/adminUi';
 import { CategoryAnalytics, CustomAnalytics, InventoryValue, MarketingAnalytics, ProductPerformance, RecommendationAnalytics, RevenueAnalytics } from './AnalyticsReports';
-import { useSection } from './hooks';
+import { useSection } from '../../hooks/admin';
 import { CustomerReport, OrderReport } from './Reports';
 import { DateRange } from './Stock';
 

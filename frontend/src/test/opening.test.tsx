@@ -1,7 +1,7 @@
 import { act, render } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MIN_VEIL_MS, OPENING_MS, PageVeil, VEIL_CLOSE_MS, VEIL_OPEN_MS, openPreloader } from '../components/Opening';
-import { navigateWithTransition, notifyPageReady } from '../hooks/transition';
+import { navigateWithTransition, notifyPageReady } from '../lib/transition';
 
 // Soft Fade + Luxury Reveal (Opening.tsx): the veil lifts, html.hyma-opening drives the CSS reveal for a while.
 function setMotion(reduced: boolean) {

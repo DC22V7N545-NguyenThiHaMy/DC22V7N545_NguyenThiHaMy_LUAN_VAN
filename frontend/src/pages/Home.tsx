@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import useEmblaCarousel from 'embla-carousel-react';
-import { api } from '../api';
+import { api } from '../api/api';
 import { A, ErrorState, LoadError, PageLoading, ProductCard, type RecSource } from '../components/common';
-import { catalogFallbackMessage, withCatalogFallback } from '../recommendationFallback';
+import { catalogFallbackMessage, withCatalogFallback } from '../api/recommendationFallback';
 import { Img } from '../components/Img';
 import { useQuickView } from '../components/ProductDetail';
 import { CampaignHero } from '../components/CampaignHero';
@@ -11,14 +11,14 @@ import { FlashSaleBand } from '../components/FlashSaleBand';
 import { HomeFilms } from '../components/HomeFilms';
 import { HomeLooks } from '../components/Looks';
 import { useApp } from '../context';
-import { categoryGroup, motionAllowed } from '../format';
-import { preferenceQuery } from '../guestPrefs';
+import { categoryGroup, motionAllowed } from '../lib/format';
+import { preferenceQuery } from '../lib/guestPrefs';
 import { useAsync } from '../hooks/useAsync';
 import { usePageReady } from '../hooks/usePageReady';
-import { Icon } from '../icons';
+import { Icon } from '../components/icons';
 import type { JournalItem, Product, ProductPage, Recommendations, Storefront } from '../types';
 import { JournalCard } from '../components/JournalCard';
-import { visitorId, type Tracking } from '../track';
+import { visitorId, type Tracking } from '../api/track';
 
 /**
  * Shop by category as three "windows" (owner's spec image, 22/11/2026): a wine-red panel, a white app window with a grey

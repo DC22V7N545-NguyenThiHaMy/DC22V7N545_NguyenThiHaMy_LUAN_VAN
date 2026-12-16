@@ -1,7 +1,7 @@
 import { act, fireEvent, render, renderHook, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { ErrorState, LoadError } from '../components/common';
-import { calmRoute } from '../format';
+import { calmRoute } from '../lib/format';
 import { usePending } from '../hooks/usePending';
 
 vi.mock('../context', () => ({ useApp: () => ({ go: vi.fn() }) }));

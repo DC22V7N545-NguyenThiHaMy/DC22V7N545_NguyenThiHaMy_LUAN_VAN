@@ -1,14 +1,14 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { CalendarDays, ListOrdered } from 'lucide-react';
-import { api, errorMessage } from '../../api';
+import { api, errorMessage } from '../../api/api';
 import { A, ErrorState, SectionLoading } from '../../components/common';
 import { Img } from '../../components/Img';
 import { useApp } from '../../context';
-import { num } from '../../format';
-import { Icon } from '../../icons';
+import { num } from '../../lib/format';
+import { Icon } from '../../components/icons';
 import type { AdminCollection, Product } from '../../types';
-import { AdminHead, FilterTabs, IconAction, plain, ProductCell, sortCell, Table, useFilterTab } from './adminUi';
-import { useSection } from './hooks';
+import { AdminHead, FilterTabs, IconAction, plain, ProductCell, sortCell, Table, useFilterTab } from '../../components/admin/adminUi';
+import { useSection } from '../../hooks/admin';
 import { MAX_PHOTO_BYTES, PHOTO_TYPES, uploadPhoto } from './Products';
 
 /* Bộ sưu tập (plan 2026-12-05-admin-l2-categories-collections, #18): the owner's collections, each with a cover, a

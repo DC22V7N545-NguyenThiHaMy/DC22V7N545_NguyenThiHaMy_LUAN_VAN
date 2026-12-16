@@ -1,12 +1,12 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { api, errorMessage } from '../api';
+import { api, errorMessage } from '../api/api';
 import { A, Breadcrumb, MonoTitle } from '../components/common';
 import { Img } from '../components/Img';
 import { useApp } from '../context';
-import { motionAllowed } from '../format';
+import { motionAllowed } from '../lib/format';
 import { usePageReady } from '../hooks/usePageReady';
-import { Icon } from '../icons';
-import { useStoreInfo, type StoreInfo } from '../storeInfo';
+import { Icon } from '../components/icons';
+import { useStoreInfo, type StoreInfo } from '../api/storeInfo';
 
 const TOPICS = ['Đơn hàng', 'Sản phẩm', 'Tài khoản', 'Gợi ý', 'Khác'];
 

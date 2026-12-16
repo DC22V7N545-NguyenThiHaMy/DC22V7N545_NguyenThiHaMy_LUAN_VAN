@@ -1,22 +1,22 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { useLocation } from 'react-router';
-import { api, ApiError, errorMessage } from '../api';
-import { cartWithItems, FREE_SHIPPING_FROM } from '../cartSelection';
+import { api, ApiError, errorMessage } from '../api/api';
+import { cartWithItems, FREE_SHIPPING_FROM } from '../lib/cartSelection';
 import { A, Breadcrumb, EmptyState, ErrorState, MonoTitle, LoadError, PageLoading, ProductGrid, SectionHeading, Skeletons } from '../components/common';
 import { useQuickView } from '../components/ProductDetail';
 import { Img } from '../components/Img';
 import { QuantityInput } from '../components/QuantityInput';
 import { useApp } from '../context';
-import { formatDate, formatTime, money, num, orderCode, PAYMENT_LABEL, priceNow, voucherOffer } from '../format';
+import { formatDate, formatTime, money, num, orderCode, PAYMENT_LABEL, priceNow, voucherOffer } from '../lib/format';
 import { useAsync } from '../hooks/useAsync';
 import { usePending } from '../hooks/usePending';
 import { usePageReady } from '../hooks/usePageReady';
-import { Icon } from '../icons';
+import { Icon } from '../components/icons';
 import { PaymentLogo } from '../components/PaymentLogo';
 import { VietQRCard } from '../components/VietQR';
 import { EMPTY_CART, type Address, type AddressBook, type Cart, type Order, type PlacedOrder, type PointsSummary, type ProductPage, type ShippingZone, type User, type VoucherPreview, type VoucherWallet, type WalletVoucher } from '../types';
-import { addressLine } from '../addresses';
-import { orderStatusLabel } from '../orderStatuses';
+import { addressLine } from '../constants/addresses';
+import { orderStatusLabel } from '../constants/orderStatuses';
 import { AuthPanel } from './Auth';
 
 /** Shipping is free from 999.000đ; otherwise the chosen province's zone, or the flat estimate before one is picked. */

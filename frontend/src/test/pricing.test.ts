@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { countdown } from '../components/FlashSaleBand';
-import { priceNow, saleDiscounted, saleOff, wasPrice } from '../format';
+import { priceNow, saleDiscounted, saleOff, wasPrice } from '../lib/format';
 
 describe('prices with a sale program (plan 2026-12-05-admin-l3-sales-campaigns)', () => {
   it('rounds down to a thousand like the server (services/pricing.discounted)', () => {

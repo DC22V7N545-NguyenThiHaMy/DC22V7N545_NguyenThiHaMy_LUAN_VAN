@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { motionAllowed } from '../format';
+import { motionAllowed } from '../lib/format';
 
 /**
  * Very light parallax for the large editorial photos marked `data-parallax` (value = largest drift in px, default and

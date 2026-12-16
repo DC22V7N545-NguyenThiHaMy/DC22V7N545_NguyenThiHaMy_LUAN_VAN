@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
-import { motionAllowed } from '../format';
-import { notifyPageReady, transitionRunning } from './transition';
+import { motionAllowed } from '../lib/format';
+import { notifyPageReady, transitionRunning } from '../lib/transition';
 
 // The home page's tab title is the SEO title the server put in the first HTML (Cài đặt › SEO, 05/12/2026).
 const FIRST_TITLE = typeof document === 'undefined' ? '' : document.title;

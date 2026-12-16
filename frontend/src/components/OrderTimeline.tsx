@@ -1,5 +1,5 @@
-import { formatDate, formatTime } from '../format';
-import { orderStatusLabel } from '../orderStatuses';
+import { formatDate, formatTime } from '../lib/format';
+import { orderStatusLabel } from '../constants/orderStatuses';
 import type { OrderEvent } from '../types';
 
 const EVENT_LABEL = { order: 'Đơn hàng', payment: 'Thanh toán', return: 'Đổi trả' };

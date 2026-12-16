@@ -1,6 +1,6 @@
 """Customer groups (plan 2026-12-05-admin-backlog-m, item #11), used to pick who gets an in-app notice (#13).
 
-The same rules are written once more in `frontend/src/pages/admin/segments.ts` for the admin page; both are checked against
+The same rules are written once more in `frontend/src/lib/admin/segments.ts` for the admin page; both are checked against
 `tests/fixtures/segment_cases.json`, so the count on the page is the count the notice reaches.
 """
 from datetime import timedelta

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
-import { api, ApiError, errorMessage } from '../api';
+import { api, ApiError, errorMessage } from '../api/api';
 import { oauthMessage, useApp } from '../context';
-import { FacebookMark, GoogleMark } from '../icons';
+import { FacebookMark, GoogleMark } from './icons';
 
 type Provider = 'google' | 'facebook';
 const LABEL = { google: 'Google', facebook: 'Facebook' } as const;

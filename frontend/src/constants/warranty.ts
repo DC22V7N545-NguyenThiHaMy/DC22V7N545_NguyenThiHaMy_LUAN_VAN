@@ -1,5 +1,5 @@
-import { num } from './format';
-import type { OrderWarranty, WarrantyRequestStatus, WarrantyStatus } from './types';
+import { num } from '../lib/format';
+import type { OrderWarranty, WarrantyRequestStatus, WarrantyStatus } from '../types';
 
 export const WARRANTY_LABEL: Record<WarrantyStatus, string> = {
   active: 'Còn hạn', expiring: 'Sắp hết hạn', expired: 'Hết hạn', none: 'Không bảo hành', unknown: 'Chưa có dữ liệu',

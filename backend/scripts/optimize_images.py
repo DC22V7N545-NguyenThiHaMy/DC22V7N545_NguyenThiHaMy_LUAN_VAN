@@ -1,7 +1,7 @@
 """Create responsive WebP/AVIF variants of app/static/images/*.jpg in app/static/images/opt/.
 
 The originals are never modified (CLIP embeddings and the database keep pointing at the .jpg files).
-Also writes frontend/src/imageManifest.json ({stem: [widths]}) which the React <Img> component uses
+Also writes frontend/src/data/imageManifest.json ({stem: [widths]}) which the React <Img> component uses
 to build <picture> srcset lists. Safe to re-run: existing variants are skipped.
 """
 import json
@@ -14,7 +14,7 @@ from PIL import Image
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / 'app/static/images'
 TARGET = SOURCE / 'opt'
-MANIFEST = ROOT.parent / 'frontend/src/imageManifest.json'
+MANIFEST = ROOT.parent / 'frontend/src/data/imageManifest.json'
 STEPS = [480, 960, 1440]
 
 def widths_for(width):

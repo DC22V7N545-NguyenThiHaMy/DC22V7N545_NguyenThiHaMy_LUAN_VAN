@@ -1,12 +1,12 @@
 import { useState, type FormEvent } from 'react';
 import { useLocation } from 'react-router';
-import { api } from '../api';
+import { api } from '../api/api';
 import { A, Breadcrumb, MonoTitle, LoadError, ProductGrid } from '../components/common';
 import { useQuickView } from '../components/ProductDetail';
 import { useApp } from '../context';
 import { useAsync } from '../hooks/useAsync';
 import { usePageReady } from '../hooks/usePageReady';
-import { Icon } from '../icons';
+import { Icon } from '../components/icons';
 import type { ProductPage } from '../types';
 
 const SHORTCUTS: [string, string][] = [

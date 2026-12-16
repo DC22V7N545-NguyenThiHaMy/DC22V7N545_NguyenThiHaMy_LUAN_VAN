@@ -1,5 +1,5 @@
-import { Icon } from '../icons';
-import { journalImage } from '../siteContent';
+import { Icon } from './icons';
+import { journalImage } from '../api/siteContent';
 import type { JournalItem } from '../types';
 import { A } from './common';
 import { Img } from './Img';

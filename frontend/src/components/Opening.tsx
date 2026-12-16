@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
-import { calmRoute, motionAllowed } from '../format';
-import { registerVeil } from '../hooks/transition';
+import { calmRoute, motionAllowed } from '../lib/format';
+import { registerVeil } from '../lib/transition';
 
 // Parallax reveal. The espresso silk drifts, then recedes as it fades. Under it the hero wash, the hanging designs and
 // the words travel different distances (plus.css), then the rest of the page rises line by line (modern.css).

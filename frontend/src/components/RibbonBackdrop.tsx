@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { onFirstPageReady } from '../hooks/transition';
+import { onFirstPageReady } from '../lib/transition';
 import type { RibbonPalette, Ribbons } from '../three/ribbon';
 import { allow3D } from '../three/support';
 

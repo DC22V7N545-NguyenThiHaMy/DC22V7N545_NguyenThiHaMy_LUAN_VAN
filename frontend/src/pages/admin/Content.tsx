@@ -1,14 +1,14 @@
 import { useState, type FormEvent, type ReactNode } from 'react';
-import { api, errorMessage } from '../../api';
+import { api, errorMessage } from '../../api/api';
 import { A, ErrorState, SectionLoading } from '../../components/common';
 import { Img } from '../../components/Img';
 import { useApp } from '../../context';
-import { formatDate, num } from '../../format';
-import { Icon } from '../../icons';
-import { journalImage, refreshSiteContent, SITE_CONTENT_DEFAULT, type ContentLink, type HeroSlide, type MenuCard, type SiteContent } from '../../siteContent';
+import { formatDate, num } from '../../lib/format';
+import { Icon } from '../../components/icons';
+import { journalImage, refreshSiteContent, SITE_CONTENT_DEFAULT, type ContentLink, type HeroSlide, type MenuCard, type SiteContent } from '../../api/siteContent';
 import type { AdminArticle } from '../../types';
-import { AdminHead, FilterTabs, IconAction, plain, sortCell, sortDateCell, Table, Tabs, useFilterTab } from './adminUi';
-import { useSection } from './hooks';
+import { AdminHead, FilterTabs, IconAction, plain, sortCell, sortDateCell, Table, Tabs, useFilterTab } from '../../components/admin/adminUi';
+import { useSection } from '../../hooks/admin';
 import { MAX_PHOTO_BYTES, PHOTO_TYPES, uploadPhoto } from './Products';
 
 /* Nội dung website (plan 2026-12-05-admin-l4-site-content): the words and pictures of the running strip, the campaign

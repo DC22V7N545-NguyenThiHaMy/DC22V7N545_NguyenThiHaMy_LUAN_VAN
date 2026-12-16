@@ -1,15 +1,15 @@
 import { useState } from 'react';
-import { api } from '../../api';
+import { api } from '../../api/api';
 import { A, ErrorState, LoadError, SectionLoading } from '../../components/common';
 import { useApp } from '../../context';
-import { formatDate, formatTime, money, num, orderCode, percent } from '../../format';
+import { formatDate, formatTime, money, num, orderCode, percent } from '../../lib/format';
 import { useAsync } from '../../hooks/useAsync';
-import { Icon } from '../../icons';
+import { Icon } from '../../components/icons';
 import type { Analytics, AuditEntry, Dashboard } from '../../types';
-import { OverviewBoard, type OverviewPeriod } from './adminCharts';
-import { AdminHead, BarChart, canDownload, ColumnChart, eventLabels, holds, ProductCell, ReportButton, reportUrl, RunList, runLabels, sortCell, statusLabels, Table, Tabs } from './adminUi';
+import { OverviewBoard, type OverviewPeriod } from '../../components/admin/adminCharts';
+import { AdminHead, BarChart, canDownload, ColumnChart, eventLabels, holds, ProductCell, ReportButton, reportUrl, RunList, runLabels, sortCell, statusLabels, Table, Tabs } from '../../components/admin/adminUi';
 import { shortName, signedPoints } from './Evaluation';
-import { useSection } from './hooks';
+import { useSection } from '../../hooks/admin';
 
 /* Tổng quan: the dashboard and the shop analytics. */
 export function Dashboard() {

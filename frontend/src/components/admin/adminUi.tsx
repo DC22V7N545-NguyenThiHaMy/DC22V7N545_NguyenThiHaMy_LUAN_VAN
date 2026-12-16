@@ -2,15 +2,15 @@ import { createContext, useContext, useEffect, useId, useLayoutEffect, useRef, u
 import { ChevronLeft, ChevronRight, Ellipsis, Table2 } from 'lucide-react';
 import { useLocation } from 'react-router';
 import { Bar, BarChart as RBarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
-import { api } from '../../api';
-import { A } from '../../components/common';
-import { Img } from '../../components/Img';
+import { api } from '../../api/api';
+import { A } from '../common';
+import { Img } from '../Img';
 import permissionList from '../../../../backend/app/services/accounts/admin_permissions.json';
 import { useApp } from '../../context';
-import { formatDate, formatDay } from '../../format';
+import { formatDate, formatDay } from '../../lib/format';
 import { usePhone } from '../../hooks/usePhone';
-import { Icon } from '../../icons';
-import { ORDER_FILTERS, orderStatusLabel } from '../../orderStatuses';
+import { Icon } from '../icons';
+import { ORDER_FILTERS, orderStatusLabel } from '../../constants/orderStatuses';
 import type { ModelRun, User } from '../../types';
 
 /** An icon-only admin action (owner, 01/12/2026: every action button shows only its icon): outlined for edit (pencil),

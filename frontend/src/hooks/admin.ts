@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react';
-import { api, errorMessage } from '../../api';
-import { useApp } from '../../context';
-import { useAsync } from '../../hooks/useAsync';
-import { usePageReady } from '../../hooks/usePageReady';
-import type { AIStatus, ModelRun, Thresholds } from '../../types';
-import { markFetched, sectionTitle } from './adminUi';
+import { api, errorMessage } from '../api/api';
+import { useApp } from '../context';
+import { useAsync } from './useAsync';
+import { usePageReady } from './usePageReady';
+import type { AIStatus, ModelRun, Thresholds } from '../types';
+import { markFetched, sectionTitle } from '../components/admin/adminUi';
 
 /* Data loading and run polling shared by the admin sections. */
 /** Loads a section's data and applies the shared page polish once it has arrived. */

@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState, type ChangeEvent, type KeyboardEvent, type PointerEvent } from 'react';
-import { api, errorMessage } from '../api';
+import { api, errorMessage } from '../api/api';
 import { useApp } from '../context';
-import { centredOffset, clampOffset, CROP_STAGE, cropScale, cropSource, MAX_ZOOM, zoomOffset, type Offset } from '../crop';
-import { Icon } from '../icons';
+import { centredOffset, clampOffset, CROP_STAGE, cropScale, cropSource, MAX_ZOOM, zoomOffset, type Offset } from '../lib/crop';
+import { Icon } from './icons';
 import type { User } from '../types';
 
 const ACCEPTED = ['image/jpeg', 'image/png', 'image/webp'];

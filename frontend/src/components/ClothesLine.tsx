@@ -1,11 +1,11 @@
 import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
-import { api } from '../api';
-import { type CategoryGroup, categoryGroup, money, priceNow, saleOff, titleParts } from '../format';
+import { api } from '../api/api';
+import { type CategoryGroup, categoryGroup, money, priceNow, saleOff, titleParts } from '../lib/format';
 import { useAsync } from '../hooks/useAsync';
 import { usePhone } from '../hooks/usePhone';
-import { Icon } from '../icons';
+import { Icon } from './icons';
 import type { ProductPage } from '../types';
-import hangers from '../hangerManifest.json';
+import hangers from '../data/hangerManifest.json';
 import { A } from './common';
 
 /**

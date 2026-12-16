@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { money } from '../format';
-import { sortCell, sortDateCell, Table } from '../pages/admin/adminUi';
+import { money } from '../lib/format';
+import { sortCell, sortDateCell, Table } from '../components/admin/adminUi';
 
 const cellsIn = (column: number) => screen.getAllByRole('row').slice(1).map(row => within(row).getAllByRole('cell')[column].textContent);
 

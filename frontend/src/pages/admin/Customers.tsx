@@ -1,16 +1,16 @@
 import { useState, type FormEvent } from 'react';
-import { api, errorMessage } from '../../api';
+import { api, errorMessage } from '../../api/api';
 import { A, ErrorState, LoadError, SectionLoading } from '../../components/common';
 import { useApp } from '../../context';
-import { formatDate, formatTime, money, num, orderCode, percent } from '../../format';
+import { formatDate, formatTime, money, num, orderCode, percent } from '../../lib/format';
 import { useAsync } from '../../hooks/useAsync';
-import { Icon } from '../../icons';
-import { orderStatusLabel } from '../../orderStatuses';
+import { Icon } from '../../components/icons';
+import { orderStatusLabel } from '../../constants/orderStatuses';
 import type { AdminEvent, AdminOrder, AdminUser, InteractionSummary, NewsletterSubscriber } from '../../types';
-import { AdminHead, BarChart, ColumnChart, eventLabels, FilterTabs, holds, IconAction, sortCell, sortDateCell, StatTiles, Table, Tabs, useFilterTab, useUrlQuery } from './adminUi';
+import { AdminHead, BarChart, ColumnChart, eventLabels, FilterTabs, holds, IconAction, sortCell, sortDateCell, StatTiles, Table, Tabs, useFilterTab, useUrlQuery } from '../../components/admin/adminUi';
 import { FUNNEL_LABELS } from './Dashboard';
-import { useSection } from './hooks';
-import { customerKpis, DORMANT_DAYS, NEW_CUSTOMER_DAYS, SEGMENTS, segmentsOf, VIP_SPEND } from './segments';
+import { useSection } from '../../hooks/admin';
+import { customerKpis, DORMANT_DAYS, NEW_CUSTOMER_DAYS, SEGMENTS, segmentsOf, VIP_SPEND } from '../../lib/admin/segments';
 
 /** Create or edit an account (plan 2026-12-01). The password is required for a new account; on an existing one it is
  *  optional and, when set, signs the person out everywhere. Passwords are never shown. */

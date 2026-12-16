@@ -1,11 +1,11 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { beforeEach, expect, it, vi } from 'vitest';
-import { api } from '../api';
-import { AdminShell } from '../pages/admin/adminUi';
+import { api } from '../api/api';
+import { AdminShell } from '../components/admin/adminUi';
 import { ReviewsSection } from '../pages/admin/Operations';
 
-vi.mock('../api', async original => ({ ...await original<typeof import('../api')>(), api: vi.fn() }));
+vi.mock('../api/api', async original => ({ ...await original<typeof import('../api/api')>(), api: vi.fn() }));
 vi.mock('../context', async () => {
   const { useNavigate } = await import('react-router');
   return { useApp: () => ({ user: { id: 1, role: 'admin' }, go: useNavigate() }) };

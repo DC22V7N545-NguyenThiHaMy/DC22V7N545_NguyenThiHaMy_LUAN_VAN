@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { BrowserRouter, Link } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { Tabs } from '../pages/admin/adminUi';
+import { Tabs } from '../components/admin/adminUi';
 
 vi.mock('../context', () => ({ useApp: () => ({ go: vi.fn() }) }));
 

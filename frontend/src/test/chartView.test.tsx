@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { ChartView } from '../pages/admin/adminUi';
+import { ChartView } from '../components/admin/adminUi';
 
 describe('ChartView', () => {
   it('shows the underlying data and returns to the chart using the same controls', () => {

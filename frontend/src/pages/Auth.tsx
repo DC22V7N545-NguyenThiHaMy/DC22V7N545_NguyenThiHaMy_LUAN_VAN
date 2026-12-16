@@ -1,12 +1,12 @@
 import { useEffect, useState, type FormEvent, type KeyboardEvent, type ReactNode } from 'react';
 import { useLocation } from 'react-router';
-import { api, ApiError, errorMessage } from '../api';
+import { api, ApiError, errorMessage } from '../api/api';
 import { A, Breadcrumb } from '../components/common';
 import { Img } from '../components/Img';
 import { useApp } from '../context';
-import { FacebookMark, GoogleMark, Icon } from '../icons';
+import { FacebookMark, GoogleMark, Icon } from '../components/icons';
 import { AndroidOAuth } from '../components/AndroidOAuth';
-import { isAndroidApp } from '../mobile';
+import { isAndroidApp } from '../lib/mobile';
 
 type Mode = 'login' | 'register' | 'verify' | 'forgot' | 'reset';
 const AUTH_TABS = [

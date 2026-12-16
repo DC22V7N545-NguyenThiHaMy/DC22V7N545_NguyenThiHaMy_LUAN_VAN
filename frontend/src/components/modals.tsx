@@ -1,11 +1,11 @@
 import { useId, useState } from 'react';
-import { api, errorMessage } from '../api';
+import { api, errorMessage } from '../api/api';
 import { useApp } from '../context';
-import { Icon } from '../icons';
-import { colorHex } from '../format';
-import { SIZE_TABLE, adviseSize, saveMeasurements, useMeasurements } from '../fit';
-import { saveGuestPreferences } from '../guestPrefs';
-import { REC_GLOSSARY } from '../recGlossary';
+import { Icon } from './icons';
+import { colorHex } from '../lib/format';
+import { SIZE_TABLE, adviseSize, saveMeasurements, useMeasurements } from '../lib/fit';
+import { saveGuestPreferences } from '../lib/guestPrefs';
+import { REC_GLOSSARY } from '../constants/recGlossary';
 import { Img } from './Img';
 import type { User } from '../types';
 

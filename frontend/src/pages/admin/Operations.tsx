@@ -1,16 +1,16 @@
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { useLocation } from 'react-router';
-import { api, errorMessage } from '../../api';
+import { api, errorMessage } from '../../api/api';
 import { A, ErrorState, SectionLoading } from '../../components/common';
 import { Img } from '../../components/Img';
 import { useApp } from '../../context';
 import { useAsync } from '../../hooks/useAsync';
-import { refreshStoreInfo } from '../../storeInfo';
-import { formatDate, formatTime, money, num } from '../../format';
+import { refreshStoreInfo } from '../../api/storeInfo';
+import { formatDate, formatTime, money, num } from '../../lib/format';
 import type { AdminUser, AuditEntry, Product } from '../../types';
-import { AdminHead, FilterTabs, IconAction, ProductCell, REVIEW_OVERVIEW_TAB, sortCell, sortDateCell, Table, useFilterTab } from './adminUi';
-import { useSection } from './hooks';
-import { SEGMENT_KEYS, SEGMENTS, segmentsOf, type SegmentKey } from './segments';
+import { AdminHead, FilterTabs, IconAction, ProductCell, REVIEW_OVERVIEW_TAB, sortCell, sortDateCell, Table, useFilterTab } from '../../components/admin/adminUi';
+import { useSection } from '../../hooks/admin';
+import { SEGMENT_KEYS, SEGMENTS, segmentsOf, type SegmentKey } from '../../lib/admin/segments';
 import { DateRange } from './Stock';
 
 /* The admin backlog's round M (plan 2026-12-05-admin-backlog-m): stock movements (#6), every review (#7), customer groups

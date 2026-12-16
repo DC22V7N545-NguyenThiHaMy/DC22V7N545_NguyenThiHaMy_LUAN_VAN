@@ -2,12 +2,12 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { MemoryRouter } from 'react-router';
 import { beforeEach, expect, it, vi } from 'vitest';
-import { api } from '../api';
+import { api } from '../api/api';
 import { UsersSection } from '../pages/admin/Customers';
 import type { AdminUser } from '../types';
 
 const { showModal, closeModal, toast } = vi.hoisted(() => ({ showModal: vi.fn(), closeModal: vi.fn(), toast: vi.fn() }));
-vi.mock('../api', async original => ({ ...await original<typeof import('../api')>(), api: vi.fn() }));
+vi.mock('../api/api', async original => ({ ...await original<typeof import('../api/api')>(), api: vi.fn() }));
 vi.mock('../context', () => ({ useApp: () => ({ user: { id: 1, role: 'admin' }, showModal, closeModal, toast, go: vi.fn() }) }));
 
 const customer: AdminUser = { id: 2, name: 'Khách thử', email: 'customer@example.test', username: null, phone: null,

@@ -1,12 +1,12 @@
 import { useState, type FormEvent } from 'react';
-import { api, errorMessage } from '../../api';
+import { api, errorMessage } from '../../api/api';
 import { ErrorState, SectionLoading } from '../../components/common';
 import { useApp } from '../../context';
-import { formatDate, money } from '../../format';
-import { Icon } from '../../icons';
+import { formatDate, money } from '../../lib/format';
+import { Icon } from '../../components/icons';
 import type { Voucher } from '../../types';
-import { AdminHead, IconAction } from './adminUi';
-import { useSection } from './hooks';
+import { AdminHead, IconAction } from '../../components/admin/adminUi';
+import { useSection } from '../../hooks/admin';
 
 /* Mã giảm giá: the voucher list and form. */
 const VOUCHER_KINDS: Record<string, string> = { percent: 'Giảm %', fixed: 'Giảm số tiền', shipping: 'Miễn phí vận chuyển' };

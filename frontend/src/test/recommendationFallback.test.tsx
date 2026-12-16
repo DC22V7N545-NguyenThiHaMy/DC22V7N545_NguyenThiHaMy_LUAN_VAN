@@ -1,15 +1,15 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { api } from '../api';
+import { api } from '../api/api';
 import Detail from '../pages/Detail';
 import ForYou from '../pages/ForYou';
 import { HomeForYou } from '../pages/Home';
-import { catalogFallbackMessage } from '../recommendationFallback';
+import { catalogFallbackMessage } from '../api/recommendationFallback';
 
 const { track } = vi.hoisted(() => ({ track: vi.fn() }));
-vi.mock('../api', async importOriginal => ({ ...await importOriginal<typeof import('../api')>(), api: vi.fn() }));
-vi.mock('../track', async importOriginal => ({ ...await importOriginal<typeof import('../track')>(), track, recentlyViewed: () => [] }));
+vi.mock('../api/api', async importOriginal => ({ ...await importOriginal<typeof import('../api/api')>(), api: vi.fn() }));
+vi.mock('../api/track', async importOriginal => ({ ...await importOriginal<typeof import('../api/track')>(), track, recentlyViewed: () => [] }));
 vi.mock('../context', () => ({ useApp: () => ({ user: null, favorites: new Set(), go: vi.fn(), openCart: vi.fn(), showModal: vi.fn() }) }));
 vi.mock('../components/ProductDetail', () => ({
   ProductDetailView: ({ p }: { p: { name: string } }) => <h1>{p.name}</h1>,

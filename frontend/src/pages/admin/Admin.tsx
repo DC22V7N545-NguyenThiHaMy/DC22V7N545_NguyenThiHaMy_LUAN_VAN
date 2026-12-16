@@ -4,7 +4,7 @@ import { useApp } from '../../context';
 import { usePageReady } from '../../hooks/usePageReady';
 import { AuthPanel } from '../Auth';
 import { MethodologySection } from './Methodology';
-import { AdminHead, AdminShell } from './adminUi';
+import { AdminHead, AdminShell } from '../../components/admin/adminUi';
 import { AiSection } from './AiModels';
 import { InteractionsSection, UsersSection } from './Customers';
 import { Dashboard } from './Dashboard';

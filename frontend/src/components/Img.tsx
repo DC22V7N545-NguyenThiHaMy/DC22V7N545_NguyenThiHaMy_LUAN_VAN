@@ -1,5 +1,5 @@
 import type { ComponentProps } from 'react';
-import manifest from '../imageManifest.json';
+import manifest from '../data/imageManifest.json';
 
 // {stem: [widths]} written by scripts/optimize_images.py for every /static/images/*.jpg.
 const widths: Record<string, number[]> = manifest;

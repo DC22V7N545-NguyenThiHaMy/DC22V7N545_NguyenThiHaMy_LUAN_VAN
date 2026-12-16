@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { daysBack, orderKpis } from '../pages/admin/adminKpis';
-import { customerKpis } from '../pages/admin/segments';
+import { daysBack, orderKpis } from '../lib/admin/adminKpis';
+import { customerKpis } from '../lib/admin/segments';
 
 // The tiles on top of Đơn hàng and Khách hàng (plan 2026-12-09-admin-reference-ui, G1).
 describe('order tiles', () => {

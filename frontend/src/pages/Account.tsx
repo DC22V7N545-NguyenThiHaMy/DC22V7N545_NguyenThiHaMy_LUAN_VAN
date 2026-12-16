@@ -1,24 +1,24 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useLocation } from 'react-router';
-import { api, errorMessage } from '../api';
+import { api, errorMessage } from '../api/api';
 import { AvatarDialog } from '../components/AvatarDialog';
 import { Img } from '../components/Img';
 import { A, Breadcrumb, EmptyState, LoadError, MonoTitle, ProductGrid, SectionLoading } from '../components/common';
 import { useQuickView } from '../components/ProductDetail';
 import { useApp } from '../context';
-import { COLOR_CHOICES, formatDate, formatTime, GENDERS, genderLabel, money, num, orderCode, PAYMENT_LABEL, STYLES, voucherOffer } from '../format';
+import { COLOR_CHOICES, formatDate, formatTime, GENDERS, genderLabel, money, num, orderCode, PAYMENT_LABEL, STYLES, voucherOffer } from '../lib/format';
 import { useAsync } from '../hooks/useAsync';
 import { usePending } from '../hooks/usePending';
 import { usePageReady } from '../hooks/usePageReady';
-import { Icon } from '../icons';
-import { isAndroidApp } from '../mobile';
+import { Icon } from '../components/icons';
+import { isAndroidApp } from '../lib/mobile';
 import { PaymentLogo } from '../components/PaymentLogo';
 import { OrderTimeline } from '../components/OrderTimeline';
 import { OrderWarranty } from '../components/OrderWarranty';
 import { VietQRCard } from '../components/VietQR';
 import type { Address, AddressBook as AddressBookData, AppNotification, MyReviews, Order, PointsSummary, Product, ReviewToWrite, ShippingZone, SignedInDevice, User, VietQRInfo, VoucherWallet, WalletVoucher } from '../types';
-import { addressKey, addressLine, splitOrderAddress } from '../addresses';
-import { ORDER_STATUSES, cancelOrderConfirmation, orderStatusLabel } from '../orderStatuses';
+import { addressKey, addressLine, splitOrderAddress } from '../constants/addresses';
+import { ORDER_STATUSES, cancelOrderConfirmation, orderStatusLabel } from '../constants/orderStatuses';
 import { AuthPanel, ResendButton } from './Auth';
 
 // Keep account section URLs shareable so direct links and browser history open the same panel as the menu.

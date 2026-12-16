@@ -1,4 +1,4 @@
-import { motionAllowed } from '../format';
+import { motionAllowed } from '../lib/format';
 
 let cached: boolean | null = null;
 

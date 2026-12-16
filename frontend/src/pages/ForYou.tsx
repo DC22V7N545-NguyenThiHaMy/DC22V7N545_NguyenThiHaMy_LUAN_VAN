@@ -2,19 +2,19 @@ import { useMemo, useState } from 'react';
 import { RingStage } from '../components/Stages';
 import { allow3D } from '../three/support';
 import { useLocation } from 'react-router';
-import { api } from '../api';
+import { api } from '../api/api';
 import { A, Breadcrumb, EmptyState, LoadError, MonoTitle, ProductGrid, type RecSource, RecSourceTag, Skeletons } from '../components/common';
 import { Img } from '../components/Img';
 import { MuseExplainer, StyleQuiz } from '../components/modals';
 import { useQuickView } from '../components/ProductDetail';
 import { useApp } from '../context';
-import { callName, COLOR_CHOICES, formatDate, genderLabel, GENDERS, money, motionAllowed, priceNow } from '../format';
-import { guestPreferences, preferenceQuery } from '../guestPrefs';
+import { callName, COLOR_CHOICES, formatDate, genderLabel, GENDERS, money, motionAllowed, priceNow } from '../lib/format';
+import { guestPreferences, preferenceQuery } from '../lib/guestPrefs';
 import { useAsync } from '../hooks/useAsync';
-import { catalogFallbackMessage, withCatalogFallback } from '../recommendationFallback';
+import { catalogFallbackMessage, withCatalogFallback } from '../api/recommendationFallback';
 import { usePageReady } from '../hooks/usePageReady';
-import { Icon } from '../icons';
-import { recentlyViewed, visitorId, type Tracking } from '../track';
+import { Icon } from '../components/icons';
+import { recentlyViewed, visitorId, type Tracking } from '../api/track';
 import type { Product, RecHistory, Recommendations } from '../types';
 
 // "als" is served by the API and measured in the admin evaluation, but is not offered as a shopper-facing mode.

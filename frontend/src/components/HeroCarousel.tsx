@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent } from 'react';
-import { api } from '../api';
+import { api } from '../api/api';
 import { useApp } from '../context';
-import { money, priceNow } from '../format';
+import { money, priceNow } from '../lib/format';
 import { useAsync } from '../hooks/useAsync';
-import { Icon } from '../icons';
+import { Icon } from './icons';
 import type { Product, ProductPage } from '../types';
 import { A, LoadError } from './common';
 import { Img } from './Img';

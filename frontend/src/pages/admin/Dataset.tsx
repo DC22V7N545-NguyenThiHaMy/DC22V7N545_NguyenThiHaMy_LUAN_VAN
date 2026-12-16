@@ -1,13 +1,13 @@
 import { useState } from 'react';
-import { api, errorMessage } from '../../api';
+import { api, errorMessage } from '../../api/api';
 import { ErrorState, SectionLoading } from '../../components/common';
 import { useApp } from '../../context';
-import { formatDate, num, percent } from '../../format';
-import { Icon } from '../../icons';
+import { formatDate, num, percent } from '../../lib/format';
+import { Icon } from '../../components/icons';
 import type { DatasetInfo, ImportReport } from '../../types';
-import { AdminHead, sortCell, Table } from './adminUi';
-import { useSection } from './hooks';
-import { Tabs } from './adminUi';
+import { AdminHead, sortCell, Table } from '../../components/admin/adminUi';
+import { useSection } from '../../hooks/admin';
+import { Tabs } from '../../components/admin/adminUi';
 
 /* Dữ liệu: dataset health and the CSV import. */
 export function DatasetSection() {

@@ -1,5 +1,5 @@
 /* Address book helpers (plan 2026-12-03-account-addresses-returns-points, part A), shared by the account page and checkout. */
-import type { Address } from './types';
+import type { Address } from '../types';
 
 type Where = Pick<Address, 'full_name' | 'phone' | 'province' | 'address'>;
 

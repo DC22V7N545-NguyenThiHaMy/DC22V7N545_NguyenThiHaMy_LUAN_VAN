@@ -1,13 +1,13 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { api } from '../api';
+import { api } from '../api/api';
 import { CheckoutPage } from '../pages/Cart';
 import { OrdersPage } from '../pages/Account';
 import type { Order } from '../types';
 
 const { toast } = vi.hoisted(() => ({ toast: vi.fn() }));
-vi.mock('../api', async importOriginal => ({ ...await importOriginal<typeof import('../api')>(), api: vi.fn() }));
+vi.mock('../api/api', async importOriginal => ({ ...await importOriginal<typeof import('../api/api')>(), api: vi.fn() }));
 vi.mock('../context', () => ({ useApp: () => ({ user: { id: 2, full_name: 'Khách thử nghiệm', email: 'test@example.com' }, toast }) }));
 
 const order: Order = {

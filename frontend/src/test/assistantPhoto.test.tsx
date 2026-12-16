@@ -1,14 +1,14 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { api, ApiError } from '../api';
+import { api, ApiError } from '../api/api';
 import { Assistant } from '../components/Assistant';
 
 // A photo sent in the assistant goes to the CLIP image search (plan 2026-12-10-assistant-photo-search).
 const toast = vi.fn();
 const requireLogin = vi.fn(() => true);
 let user: { id: number } | null = { id: 7 };
-vi.mock('../api', async importOriginal => ({ ...await importOriginal<typeof import('../api')>(), api: vi.fn() }));
+vi.mock('../api/api', async importOriginal => ({ ...await importOriginal<typeof import('../api/api')>(), api: vi.fn() }));
 vi.mock('../components/ProductDetail', () => ({ useQuickView: () => vi.fn() }));
 vi.mock('../context', () => ({
   useApp: () => ({ user, ready: true, favorites: new Set<number>(), toggleFavorite: vi.fn(), providers: {}, categories: [], toast, requireLogin }),

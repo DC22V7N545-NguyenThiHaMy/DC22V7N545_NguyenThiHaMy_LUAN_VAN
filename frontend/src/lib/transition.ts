@@ -1,4 +1,4 @@
-import { motionAllowed } from '../format';
+import { motionAllowed } from './format';
 
 // A route change waits for the new page to report it is ready, so the visitor never sees an empty shell.
 // With the page veil (Opening.tsx) the page fades into its own background colour, the route changes behind it, and the

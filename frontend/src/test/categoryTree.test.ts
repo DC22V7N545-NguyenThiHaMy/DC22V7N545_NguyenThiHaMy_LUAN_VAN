@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { catalogCategoryColumns, categoryTree } from '../format';
+import { catalogCategoryColumns, categoryTree } from '../lib/format';
 
 it('uses the storefront group order without creating or changing any category records', () => {
   const list = [

@@ -6,7 +6,7 @@ removed 01/12/2026 with its pictures: a bag, an arm or hair across the garment l
 Hung as a whole rectangle the hook would float over empty ground, so this script takes the ground away: the colour of
 the photo's border is the ground, every pixel near that colour and joined to the border is ground, the rest is the
 garment (the largest shape, small holes filled). The edge is softened and the picture cropped to the garment: a
-transparent WebP in app/static/images/hanger/<second photo>.webp. frontend/src/hangerManifest.json lists them
+transparent WebP in app/static/images/hanger/<second photo>.webp. frontend/src/data/hangerManifest.json lists them
 ({stem of the second photo: [w, h]}).
 
 When the second photo shows a model (her face, hair, arms or legs found by the clothes segmentation model that
@@ -36,7 +36,7 @@ sys.path.insert(0, str(ROOT))
 from app.repositories.catalog import category_group  # noqa: E402
 
 OUT = ROOT / 'app' / 'static' / 'images' / 'hanger'
-MANIFEST = ROOT.parent / 'frontend' / 'src' / 'hangerManifest.json'
+MANIFEST = ROOT.parent / 'frontend' / 'src' / 'data' / 'hangerManifest.json'
 # segformer_b2_clothes labels: 4 upper clothes, 5 skirt, 6 pants, 7 dress, 8 belt. Keyed by garment group
 # (category_group), so the owner's categories (Áo thun, Quần jeans, Chân váy ngắn, Váy ngắn…, 25/11/2026) take part too.
 CLASSES = {

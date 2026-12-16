@@ -1,10 +1,10 @@
 import { useState } from 'react';
-import { api } from '../../api';
+import { api } from '../../api/api';
 import { ErrorState, SectionLoading } from '../../components/common';
 import { useApp } from '../../context';
-import { formatDate, formatTime, money, num, orderCode, PAYMENT_LABEL } from '../../format';
-import { AdminHead, FilterTabs, holds, PaymentTabs, sortCell, sortDateCell, Table, useFilterTab } from './adminUi';
-import { useSection } from './hooks';
+import { formatDate, formatTime, money, num, orderCode, PAYMENT_LABEL } from '../../lib/format';
+import { AdminHead, FilterTabs, holds, PaymentTabs, sortCell, sortDateCell, Table, useFilterTab } from '../../components/admin/adminUi';
+import { useSection } from '../../hooks/admin';
 import { DateRange } from './Stock';
 
 /* Bán hàng › Thanh toán › Đối soát (plan 2026-12-05-admin-settings-reconciliation, #21): for the orders placed in the

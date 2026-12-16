@@ -1,13 +1,13 @@
 import { useEffect, useRef, useState, type DragEvent } from 'react';
-import { api, errorMessage } from '../api';
+import { api, errorMessage } from '../api/api';
 import { Breadcrumb, MonoTitle, ProductGrid, Skeletons } from '../components/common';
 import { Img } from '../components/Img';
 import { useQuickView } from '../components/ProductDetail';
 import { useApp } from '../context';
-import { GENDERS, STYLES, colorHex, genderLabel, money } from '../format';
+import { GENDERS, STYLES, colorHex, genderLabel, money } from '../lib/format';
 import { usePageReady } from '../hooks/usePageReady';
-import { Icon } from '../icons';
-import { invalidPhoto as invalid, type PhotoSearchResult } from '../photo';
+import { Icon } from '../components/icons';
+import { invalidPhoto as invalid, type PhotoSearchResult } from '../lib/photo';
 
 type SearchResult = PhotoSearchResult;
 /** Optional filters sent with the photo; the server narrows the candidates before the CLIP comparison. */

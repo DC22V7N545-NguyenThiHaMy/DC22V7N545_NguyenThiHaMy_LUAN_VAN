@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { centredOffset, clampOffset, CROP_STAGE, cropSource, zoomOffset } from '../crop';
+import { centredOffset, clampOffset, CROP_STAGE, cropSource, zoomOffset } from '../lib/crop';
 
 const wide = { width: 1000, height: 500 };
 

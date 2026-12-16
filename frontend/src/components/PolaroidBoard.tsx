@@ -1,7 +1,7 @@
 import { useMemo, useState, type CSSProperties, type ReactNode } from 'react';
-import { api } from '../api';
+import { api } from '../api/api';
 import { useApp } from '../context';
-import { categoryGroup, money, motionAllowed, priceNow, saleOff, SEASONS, seasonLabel, STYLES, wasPrice } from '../format';
+import { categoryGroup, money, motionAllowed, priceNow, saleOff, SEASONS, seasonLabel, STYLES, wasPrice } from '../lib/format';
 import { useAsync } from '../hooks/useAsync';
 import { usePhone } from '../hooks/usePhone';
 import type { Product, ProductPage } from '../types';

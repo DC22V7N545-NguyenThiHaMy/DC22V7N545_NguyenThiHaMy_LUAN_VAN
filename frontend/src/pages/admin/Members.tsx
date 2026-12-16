@@ -1,13 +1,13 @@
 import { useState, type FormEvent } from 'react';
-import { api, errorMessage } from '../../api';
+import { api, errorMessage } from '../../api/api';
 import { ErrorState, SectionLoading } from '../../components/common';
 import { useApp } from '../../context';
-import { formatDate, num, orderCode } from '../../format';
+import { formatDate, num, orderCode } from '../../lib/format';
 import { useAsync } from '../../hooks/useAsync';
-import { Icon } from '../../icons';
+import { Icon } from '../../components/icons';
 import type { Member, MemberList, PointsSummary } from '../../types';
-import { AdminHead, FilterTabs, IconAction, sortCell, sortDateCell, Table, useFilterTab } from './adminUi';
-import { useSection } from './hooks';
+import { AdminHead, FilterTabs, IconAction, sortCell, sortDateCell, Table, useFilterTab } from '../../components/admin/adminUi';
+import { useSection } from '../../hooks/admin';
 
 /* Thành viên (admin backlog #10, plan 2026-12-03-account-addresses-returns-points part C): every shopper's reward points
    and member tier. Points come from delivered orders (1 per 10.000đ), minus refunds; the shop may add or remove points
