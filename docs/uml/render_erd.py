@@ -10,7 +10,7 @@ import math
 from pathlib import Path
 from xml.sax.saxutils import escape
 
-from PIL import ImageFont
+from PIL import Image, ImageDraw, ImageFont
 from playwright.sync_api import sync_playwright
 
 HERE = Path(__file__).parent
@@ -28,7 +28,7 @@ def entity(view, model):
     key_w = max(FONT.getlength(k) for k in keys)
     split = x + PAD + key_w + PAD
     parts = [f'<rect x="{x + 5}" y="{y + 5}" width="{w}" height="{h}" fill="{SHADOW}"/>',
-             f'<rect x="{x}" y="{y}" width="{w}" height="{h}" fill="#fff" stroke="#000"/>',
+             f'<rect x="{x}" y="{y}" width="{w}" height="{h}" fill="{view.get("fillColor") or "#fff"}" stroke="#000"/>',
              f'<text x="{x + w / 2:.1f}" y="{y + PAD + 11}" text-anchor="middle" font-weight="bold">{escape(model["name"])}</text>',
              f'<line x1="{x}" y1="{y + HEAD}" x2="{x + w}" y2="{y + HEAD}" stroke="#000"/>',
              f'<line x1="{split:.1f}" y1="{y + HEAD}" x2="{split:.1f}" y2="{y + h}" stroke="#000"/>']
@@ -106,6 +106,57 @@ def main():
             portrait = 13 * min(1, 586 / width, 831 / height) * 0.75  # figure may fill 15.5 × 22 cm of the page
             print(f'{target.name}: {int(width) * 2} × {int(height) * 2} px, chữ ≈ {portrait:.1f} pt khi chèn vào báo cáo')
         browser.close()
+    poster(project, diagrams, models)
+
+def poster(project, diagrams, models):
+    """One image of the whole schema: the six domain figures (CSDL03–08) side by side under their titles, with the legend.
+    Every table appears white in exactly one figure and every foreign key is drawn once, so the poster shows the full ERD
+    without the crossing lines a single 50-table figure would need."""
+    groups = [d for d in diagrams if not d['name'].startswith('CSDL01')]
+    tables = sum(1 for m in models.values() if m.get('_type') == 'ERDEntity')
+    keys = sum(1 for m in models.values() if m.get('_type') == 'ERDRelationship')
+    bold = lambda size: ImageFont.truetype('C:/Windows/Fonts/arialbd.ttf', size)
+    plain = lambda size: ImageFont.truetype('C:/Windows/Fonts/arial.ttf', size)
+    panels = []
+    for number, diagram in enumerate(groups, 1):
+        own = sum(1 for v in diagram['ownedViews'] if v['_type'] == 'ERDEntityView' and (v.get('fillColor') or '#ffffff').lower() == '#ffffff')
+        lines = sum(1 for v in diagram['ownedViews'] if v['_type'] == 'ERDRelationshipView')
+        title = diagram['name'].split(' ', 1)[1]
+        panels.append((f'{number}. {title}', f'{own} bảng · {lines} khóa ngoại', Image.open(OUT / f"{diagram['name']}.png").convert('RGB')))
+    margin, gap, strip = 64, 64, 92
+    widths = [max(p[2].width for p in panels[c::2]) for c in range(2)]
+    rows = [panels[i:i + 2] for i in range(0, len(panels), 2)]
+    heights = [strip + max(p[2].height for p in row) for row in rows]
+    legend = [
+        'PK khóa chính · FK khóa ngoại · N cho phép rỗng · U giá trị duy nhất',
+        'Đầu đường: hai vạch = đúng 1 · vòng tròn và vạch = 0 hoặc 1 · chân chim và vòng tròn = 0 hoặc nhiều',
+        'Nét liền: khóa ngoại nằm trong khóa chính · nét đứt: quan hệ khác · nền xám: bảng của nhóm khác, vẽ để nối quan hệ',
+    ]
+    head = 250
+    width = margin * 2 + sum(widths) + gap
+    height = margin + head + sum(heights) + gap * (len(rows) - 1) + margin
+    image = Image.new('RGB', (width, height), '#ffffff')
+    draw = ImageDraw.Draw(image)
+    draw.text((margin, margin), f'Sơ đồ quan hệ thực thể đầy đủ của HỲ.MA ({tables} bảng, {keys} khóa ngoại)', font=bold(50), fill='#000000')
+    draw.text((margin, margin + 72), 'Đọc từ app/models (PostgreSQL 17); mỗi bảng thuộc đúng một nhóm, mỗi khóa ngoại vẽ một lần ở nhóm của bảng con',
+              font=plain(30), fill='#333333')
+    for i, text in enumerate(legend):
+        draw.text((margin, margin + 128 + i * 38), text, font=plain(28), fill='#333333')
+    y = margin + head
+    for row, row_height in zip(rows, heights):
+        x = margin
+        for column, (title, count, picture) in enumerate(row):
+            box_w = widths[column]
+            draw.rectangle([x, y, x + box_w, y + row_height], outline='#8a8a8a', width=3)
+            draw.rectangle([x, y, x + box_w, y + strip], fill='#141414')
+            draw.text((x + 28, y + 22), title, font=bold(40), fill='#ffffff')
+            draw.text((x + box_w - 28, y + 30), count, font=plain(32), fill='#ffffff', anchor='ra')
+            image.paste(picture, (x + (box_w - picture.width) // 2, y + strip + 4))
+            x += box_w + gap
+        y += row_height + gap
+    target = OUT / f'ERD-hyma-day-du-{tables}-bang.png'
+    image.save(target, optimize=True)
+    print(f'{target.name}: {width} × {height} px')
 
 if __name__ == '__main__':
     main()

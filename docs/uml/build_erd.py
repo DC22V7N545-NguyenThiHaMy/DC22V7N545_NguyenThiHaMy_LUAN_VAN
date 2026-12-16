@@ -34,24 +34,25 @@ DIAGRAMS = (
     {'title': 'CSDL03 Tài khoản và vận hành', 'context': ('orders', 'products'), 'layout': {
         'staff_roles': (0, 0, 1), 'users': (1, 0, 3), 'sessions': (2, 0), 'assistant_conversations': (3, 0),
         'addresses': (2, 1), 'newsletter_subscribers': (2, 2), 'notifications': (2, 3), 'products': (3, 3), 'orders': (3, 4),
-        'email_codes': (0, 3), 'settings': (0, 4)}},
+        'mobile_oauth': (0, 2), 'email_codes': (0, 3), 'settings': (0, 4)}},
     {'title': 'CSDL04 Danh mục, nội dung và tiếp thị', 'context': (), 'layout': {
         'categories': (0, 0), 'brands': (0, 1), 'products': (1, 0, 1), 'product_images': (2, 0), 'product_variants': (2, 1),
         'collections': (0, 2), 'collection_products': (1, 2), 'sale_program_products': (2, 2), 'sale_programs': (3, 2),
         'vouchers': (0, 3), 'articles': (1, 3), 'static_pages': (2, 3), 'email_campaigns': (3, 3)}},
     {'title': 'CSDL05 Giỏ hàng, đơn hàng và điểm thưởng', 'context': ('users', 'products', 'product_variants'), 'layout': {
         'users': (0, 0, 3), 'carts': (1, 0), 'cart_items': (2, 0), 'favorites': (1, 1), 'products': (2, 1),
-        'point_entries': (1, 2), 'orders': (1, 3), 'order_items': (2, 3), 'order_events': (1, 4), 'product_variants': (3, 0, 3)}},
+        'point_entries': (1, 2), 'orders': (1, 3), 'order_items': (2, 3), 'vietqr_reconciliations': (1, 4), 'order_events': (2, 4),
+        'product_variants': (3, 0, 3)}},
     {'title': 'CSDL06 Kho và nhà cung cấp', 'context': ('users', 'products', 'product_variants'), 'layout': {
         'suppliers': (1, 0), 'products': (0, 1), 'users': (0, 3), 'stock_receipts': (1, 1), 'stock_receipt_items': (2, 1),
         'stock_issues': (1, 2), 'stock_issue_items': (2, 2), 'stocktakes': (1, 3), 'stocktake_items': (2, 3),
         'product_variants': (3, 1, 3)}},
-    {'title': 'CSDL07 Tương tác và đánh giá gợi ý', 'context': ('users', 'products'), 'layout': {
+    {'title': 'CSDL07 Tương tác và đánh giá gợi ý', 'context': ('users', 'products', 'orders'), 'layout': {
         'users': (0, 0, 2), 'interactions': (1, 0), 'recommendation_logs': (1, 1), 'rec_events': (1, 2), 'products': (2, 0, 2),
-        'product_embeddings': (3, 0, 2), 'search_logs': (0, 3), 'model_runs': (1, 3), 'model_evaluations': (2, 3)}},
-    {'title': 'CSDL08 Đổi trả và đánh giá sản phẩm', 'context': ('users', 'products', 'product_variants', 'orders', 'order_items'), 'layout': {
+        'product_embeddings': (3, 0, 2), 'orders': (2, 3), 'search_logs': (0, 3), 'model_runs': (1, 3), 'model_evaluations': (1, 4)}},
+    {'title': 'CSDL08 Đổi trả, bảo hành và đánh giá sản phẩm', 'context': ('users', 'products', 'product_variants', 'orders', 'order_items'), 'layout': {
         'users': (0, 0, 2), 'review_reports': (1, 0), 'reviews': (1, 1), 'products': (2, 1), 'return_requests': (1, 2),
-        'return_items': (2, 2), 'product_variants': (3, 2), 'orders': (1, 3), 'order_items': (2, 3)}},
+        'return_items': (2, 2), 'product_variants': (3, 2), 'orders': (1, 3), 'order_items': (2, 3), 'warranty_requests': (3, 3)}},
 )
 
 # Only business fields useful to the diagrams are listed here. Every PK and FK comes from the model.
@@ -66,6 +67,8 @@ EXTRA = {
     'collections': 'slug', 'articles': 'slug status', 'static_pages': 'slug', 'sale_programs': 'kind active',
     'email_campaigns': 'status simulated', 'staff_roles': 'name permissions', 'return_requests': 'status',
     'point_entries': 'change simulated', 'addresses': 'province', 'suppliers': 'name', 'search_logs': 'query mode simulated',
+    'mobile_oauth': 'provider expires_at', 'vietqr_reconciliations': 'bank_reference amount_vnd confirmed_at',
+    'warranty_requests': 'quantity status', 'stock_receipts': 'received_by_name',
 }
 
 
@@ -249,9 +252,13 @@ def route_all(edges, boxes, gaps, xs, entities):
     return points
 
 
-def entity_view(diagram, entity, b):
+CONTEXT_FILL = '#eeeeee'  # a table owned by another figure, drawn only so its foreign keys here have an end
+
+
+def entity_view(diagram, entity, b, context=False):
     table = entity['name']
-    view = {'_type': 'ERDEntityView', '_id': new_id(), '_parent': ref(diagram), 'model': ref(entity), 'subViews': [], **STYLE, 'left': b['left'], 'top': b['top'],
+    view = {'_type': 'ERDEntityView', '_id': new_id(), '_parent': ref(diagram), 'model': ref(entity), 'subViews': [], **STYLE,
+            'fillColor': CONTEXT_FILL if context else STYLE['fillColor'], 'left': b['left'], 'top': b['top'],
             'width': b['width'], 'height': b['height'], 'autoResize': False, 'suppressColumns': False}
     name_label = {'_type': 'LabelView', '_id': new_id(), '_parent': ref(view), **STYLE, 'parentStyle': True, 'font': 'Arial;13;1', 'left': b['left'], 'top': b['top'] + PAD,
                   'width': b['width'], 'height': 13, 'text': table, 'horizontalAlignment': 2, 'verticalAlignment': 5}
@@ -325,7 +332,7 @@ def add_diagram(model, spec, entities, foreign_keys, default=False):
             lanes[min(a, b)] = lanes.get(min(a, b), 0) + 1
     boxes, gaps, xs = place(layout, entities, lanes)
     routes = route_all(edges, boxes, gaps, xs, entities)
-    views = {name: entity_view(diagram, entities[name], box) for name, box in boxes.items()}
+    views = {name: entity_view(diagram, entities[name], box, name in spec['context']) for name, box in boxes.items()}
     for (parent, child, _, relationship), points in zip(shown, routes):
         diagram['ownedViews'].append(relation_view(diagram, relationship, views[parent], views[child], points))
     return len(shown)

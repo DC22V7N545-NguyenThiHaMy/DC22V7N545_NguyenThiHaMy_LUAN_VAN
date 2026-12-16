@@ -1,12 +1,12 @@
-"""Generate HYMA-Flowchart.mdj (StarUML 7 Flowchart diagrams): the eight flow figures of the thesis report (Hình 1.8, 1.9, 3.4–3.9).
+"""Generate HYMA-Flowchart.mdj (StarUML 7 Flowchart diagrams): the eight flow figures of the thesis report (Hình 1.9, 1.10, 3.4–3.9).
 
 Run from the repository root:  .venv\\Scripts\\python.exe docs/uml/build_flowchart.py
 Each flowchart is plain data below: nodes on a (column, row) grid and flows between them. Shapes follow StarUML's Flowchart
 toolbox (Terminator, Process, Decision, Database, Flow); sizes are measured with Arial 13 so StarUML wraps the text on the same
 words, and flows get orthogonal waypoints (StarUML's rounded rectilinear style). render_flowchart.py is only a preview.
-The steps were checked against the code on 11/11/2026 and again on 06/12/2026 (app/routes/api.py checkout and login, app/main.py middleware,
+The steps were checked against the code on 11/11/2026, 06/12/2026 and 10/12/2026 (app/routes/api.py checkout, app/routes/auth.py login, app/main.py middleware,
 app/ai/hybrid_recommender.py, app/ai/model_config.py, app/ai/image_search.py, app/ai/clip_encoder.py, app/services/commerce.py,
-app/services/permissions.py, app/routes/admin.py jobs). The PNGs in flowchart/ are exported by StarUML itself (README).
+app/services/auth.py, app/services/points.py, app/services/interactions.py, app/routes/admin.py jobs). The PNGs in flowchart/ are exported by StarUML itself (README).
 """
 import base64
 import json
@@ -29,12 +29,12 @@ TERMINATOR = (96, 36)
 # a short horizontal above it; ('lane', 'left' | 'right') leaves from the side, runs along a lane outside the diagram and enters
 # the target's side (loops and the merge of error branches into Kết thúc); 'dot' draws a dotted flow.
 FLOWCHARTS = [
-    {'title': 'LĐ01 Khám phá và nhận gợi ý sản phẩm', 'figure': '1.8', 'wrap': 170, 'nodes': {
+    {'title': 'LĐ01 Khám phá và nhận gợi ý sản phẩm', 'figure': '1.9', 'wrap': 170, 'nodes': {
         'start': ('T', 'Bắt đầu', 1, 0),
         'browse': ('P', 'Người dùng duyệt cửa hàng: danh mục, từ khóa, chi tiết sản phẩm', 1, 1),
         'login': ('D', 'Đã đăng nhập?', 1, 2),
         'local': ('P', 'Trình duyệt lưu tối đa 10 món vừa xem, không ghi lên máy chủ', 0, 3),
-        'record': ('P', 'Máy chủ ghi tương tác: xem 1 · thích 3 · giỏ 4 · mua 5; hành vi trùng trong 30 phút chỉ ghi một lần, trừ mua', 2, 3),
+        'record': ('P', 'Máy chủ chỉ ghi tương tác của khách hàng: xem 1 · thích 3 · giỏ 4 · mua 5; hành vi trùng trong 30 phút chỉ ghi một lần, trừ mua', 2, 3),
         'recent': ('D', 'Có món vừa xem?', 0, 4),
         'history': ('D', 'Có lịch sử tương tác?', 2, 4),
         'session': ('P', 'Gợi ý theo phiên từ các món vừa xem', 0, 5),
@@ -53,7 +53,7 @@ FLOWCHARTS = [
         ('dismiss_q', 'dismiss', 'Có'), ('dismiss_q', 'end', 'Không'), ('dismiss', 'undo'),
         ('undo', 'restore', 'Có'), ('undo', 'end', 'Không'), ('restore', 'end'),
     ]},
-    {'title': 'LĐ02 Tìm kiếm sản phẩm bằng hình ảnh', 'figure': '1.9', 'wrap': 220, 'nodes': {
+    {'title': 'LĐ02 Tìm kiếm sản phẩm bằng hình ảnh', 'figure': '1.10', 'wrap': 220, 'nodes': {
         'start': ('T', 'Bắt đầu', 0, 0),
         'pick': ('P', 'Người mua chọn hoặc chụp ảnh; trình duyệt hiển thị ảnh xem trước', 0, 1),
         'send': ('P', 'Bấm “Tìm thiết kế tương tự”: POST /api/recommendations/image-search', 0, 2),
@@ -114,9 +114,9 @@ FLOWCHARTS = [
         ('more', 'next', 'Có', ('lane', 'right')), ('more', 'done', 'Không'), ('done', 'end'),
     ]},
     {'title': 'LĐ05 Luồng dữ liệu từ hành vi đến gợi ý và đánh giá', 'figure': '3.6', 'wrap': 170, 'nodes': {
-        'user': ('P', 'Người dùng đã đăng nhập: xem, yêu thích, thêm giỏ, mua', 1, 0),
+        'user': ('P', 'Khách hàng đã đăng nhập: xem, yêu thích, thêm giỏ, mua', 1, 0),
         'api': ('P', 'API FastAPI xác định user từ phiên; client chỉ được gửi “view”; thích, giỏ, mua do máy chủ ghi khi thao tác thành công', 1, 1),
-        'record': ('P', 'services.interactions.record: trọng số 1 / 3 / 4 / 5; trùng trong 30 phút bỏ qua, trừ mua', 1, 2),
+        'record': ('P', 'services.interactions.record: chỉ ghi cho tài khoản khách hàng; trọng số 1 / 3 / 4 / 5; trùng trong 30 phút bỏ qua, trừ mua', 1, 2),
         'interactions': ('DB', 'interactions', 1, 3),
         'aggregate': ('P', 'Gộp 1 hành vi/người/sản phẩm/loại/ngày, hệ số độ mới γ', 0, 4),
         'catalog': ('DB', 'products + product_embeddings + tệp NPZ', 2, 4),
@@ -141,21 +141,21 @@ FLOWCHARTS = [
     ]},
     {'title': 'LĐ06 Đặt hàng có giao dịch và bảo toàn tồn kho', 'figure': '3.7', 'wrap': 270, 'nodes': {
         'start': ('T', 'Bắt đầu', 0, 0),
-        'request': ('P', 'Người mua bấm “Đặt hàng”: POST /api/orders (đã đăng nhập, cùng origin); khóa giỏ trong transaction', 0, 1),
+        'request': ('P', 'Người mua bấm “Đặt hàng” cho cả giỏ hoặc các món đã chọn: POST /api/orders hoặc /api/orders/selected (đã đăng nhập, cùng origin); khóa giỏ trong transaction', 0, 1),
         'empty': ('D', 'Giỏ trống?', 0, 2),
         'e_empty': ('P', 'HTTP 400', 1, 2),
         'gateway': ('D', 'Thanh toán online chưa cấu hình?', 0, 3),
         'e_gateway': ('P', 'HTTP 422', 1, 3),
-        'price': ('P', 'Tính đơn giá với effective_prices theo chương trình giảm giá đang chạy, phí vận chuyển theo tỉnh và mã giảm giá nếu có', 0, 4),
-        'voucher': ('D', 'Mã giảm giá sai?', 0, 5),
+        'price': ('P', 'Tính đơn giá với effective_prices theo chương trình giảm giá đang chạy, phí vận chuyển theo tỉnh, mã giảm giá và điểm thưởng (100đ/điểm) nếu có', 0, 4),
+        'voucher': ('D', 'Mã giảm giá sai, hoặc điểm dùng vượt số dư hay tiền hàng?', 0, 5),
         'e_voucher': ('P', 'HTTP 409', 1, 5),
-        'order': ('P', 'Tạo đơn hàng; trừ một lượt mã giảm giá', 0, 6),
+        'order': ('P', 'Tạo đơn ở trạng thái “Chờ xác nhận”; sau đó trừ một lượt mã giảm giá', 0, 6),
         'stock': ('P', 'Từng dòng hàng: kiểm tra còn bán; UPDATE stock = stock − SL WHERE stock ≥ SL (SL: số lượng)', 0, 7),
-        'failed': ('D', 'Lỗi mã, ngừng bán hoặc thiếu kho?', 0, 8),
+        'failed': ('D', 'Mã vừa hết lượt, ngừng bán hoặc thiếu kho?', 0, 8),
         'e_failed': ('P', 'Rollback, HTTP 409', 1, 8),
-        'items': ('P', 'Tạo order_items với đơn giá lúc mua; ghi tương tác “purchase” trọng số 5, xóa dòng giỏ', 0, 9),
-        'confirm': ('P', 'Ghi sự kiện “Đã xác nhận”, thông báo trong ứng dụng và email xác nhận (nếu có SMTP; gửi lỗi không chặn đơn); commit đơn', 0, 10),
-        'reply': ('P', 'Thanh toán online: tạo liên kết thanh toán; nếu lỗi, đơn vẫn được lưu và phản hồi có payment_error. Trả HTTP 201, cờ simulated.', 0, 11),
+        'items': ('P', 'Tạo order_items lưu đơn giá, tên, ảnh, size, màu và số ngày bảo hành lúc mua; ghi tương tác “purchase” trọng số 5, xóa dòng giỏ', 0, 9),
+        'confirm': ('P', 'Trừ điểm đã dùng (point_entries); ghi sự kiện “Chờ xác nhận”, thông báo trong ứng dụng và email xác nhận (nếu có SMTP; gửi lỗi không chặn đơn); commit đơn', 0, 10),
+        'reply': ('P', 'Thanh toán online: trả thông tin chuyển khoản VietQR hoặc liên kết payOS; nếu lỗi, đơn vẫn được lưu và phản hồi có payment_error. Trả HTTP 201, cờ simulated.', 0, 11),
         'end': ('T', 'Kết thúc', 0, 12),
     }, 'flows': [
         ('start', 'request'), ('request', 'empty'), ('empty', 'e_empty', 'Có'), ('empty', 'gateway', 'Không'), ('gateway', 'e_gateway', 'Có'),
@@ -171,34 +171,36 @@ FLOWCHARTS = [
         'e_throttle': ('P', 'HTTP 429', 1, 2),
         'password': ('D', 'Tài khoản có và mật khẩu Argon2 đúng?', 0, 3),
         'e_password': ('P', 'HTTP 401, thông báo chung (vẫn so hash giả khi không có tài khoản)', 1, 3),
-        'verified': ('D', 'Email đã xác nhận?', 0, 4),
-        'e_verified': ('P', 'HTTP 403 email_unverified, nhập mã 6 số gửi qua email', 1, 4),
-        'session': ('P', 'Sinh token ngẫu nhiên, lưu SHA-256 và hạn 7 ngày vào sessions; cookie hyma_session HttpOnly, SameSite=Lax', 0, 5),
-        'end': ('T', 'Kết thúc', 0, 6),
+        'blocked': ('D', 'Tài khoản bị khóa hoặc mang vai trò cũ chờ duyệt?', 0, 4),
+        'e_blocked': ('P', 'HTTP 403 account_locked hoặc account_pending', 1, 4),
+        'verified': ('D', 'Email đã xác nhận?', 0, 5),
+        'e_verified': ('P', 'HTTP 403 email_unverified, nhập mã 6 số gửi qua email', 1, 5),
+        'session': ('P', 'Sinh token ngẫu nhiên, lưu SHA-256 và hạn 7 ngày vào sessions; cookie hyma_session HttpOnly, SameSite=Lax', 0, 6),
+        'end': ('T', 'Kết thúc', 0, 7),
     }, 'flows': [
         ('start', 'input'), ('input', 'throttle'), ('throttle', 'e_throttle', 'Có'), ('throttle', 'password', 'Không'),
-        ('password', 'e_password', 'Không'), ('password', 'verified', 'Có'), ('verified', 'e_verified', 'Không'), ('verified', 'session', 'Có'),
-        ('session', 'end'), ('e_throttle', 'end', '', ('lane', 'right')), ('e_password', 'end', '', ('lane', 'right')), ('e_verified', 'end', '', ('lane', 'right')),
+        ('password', 'e_password', 'Không'), ('password', 'blocked', 'Có'), ('blocked', 'e_blocked', 'Có'), ('blocked', 'verified', 'Không'),
+        ('verified', 'e_verified', 'Không'), ('verified', 'session', 'Có'), ('session', 'end'),
+        ('e_throttle', 'end', '', ('lane', 'right')), ('e_password', 'end', '', ('lane', 'right')), ('e_blocked', 'end', '', ('lane', 'right')),
+        ('e_verified', 'end', '', ('lane', 'right')),
     ]},
     {'title': 'LĐ08 Kiểm tra nguồn gốc, phiên và quyền cho mỗi yêu cầu', 'figure': '3.9', 'wrap': 260, 'nodes': {
         'start': ('T', 'Bắt đầu', 0, 0),
         'request': ('P', 'Yêu cầu HTTP đến ứng dụng', 0, 1),
         'origin': ('D', 'Yêu cầu ghi (không phải GET, HEAD, OPTIONS) từ nguồn khác chưa được tin cậy?', 0, 2),
         'e_origin': ('P', 'Middleware chặn, HTTP 403', 1, 2),
-        'session': ('P', 'optional_user: tra SHA-256 token trong sessions; hợp lệ và còn hạn → user, ngược lại → khách', 0, 3),
+        'session': ('P', 'optional_user: tra SHA-256 token trong sessions; còn hạn và tài khoản không bị khóa → user, ngược lại → khách', 0, 3),
         'guest': ('D', 'Endpoint cần đăng nhập mà là khách?', 0, 4),
         'e_guest': ('P', 'current_user: HTTP 401', 1, 4),
-        'admin': ('D', 'Route thuộc API quản trị?', 0, 5),
-        'staff': ('D', 'staff_user: quản trị viên hoặc nhân viên?', 0, 6),
-        'permission': ('D', 'Quản trị viên hoặc nhân viên có quyền route đã khai báo (require / allow)?', 0, 7),
-        'e_admin': ('P', 'HTTP 403. Route quản trị chưa khai báo quyền mặc định chặn nhân viên.', 1, 7),
-        'run': ('P', 'Thực hiện thao tác', 0, 8),
-        'end': ('T', 'Kết thúc', 0, 9),
+        'admin': ('D', 'Route thuộc API quản trị /api/admin?', 0, 5),
+        'role': ('D', 'admin_user: tài khoản có vai trò admin?', 0, 6),
+        'e_admin': ('P', 'HTTP 403 “Chỉ quản trị viên được sử dụng chức năng này.”', 1, 6),
+        'run': ('P', 'Thực hiện thao tác', 0, 7),
+        'end': ('T', 'Kết thúc', 0, 8),
     }, 'flows': [
         ('start', 'request'), ('request', 'origin'), ('origin', 'e_origin', 'Có'), ('origin', 'session', 'Không'), ('session', 'guest'),
-        ('guest', 'e_guest', 'Có'), ('guest', 'admin', 'Không'), ('admin', 'staff', 'Có'), ('admin', 'run', 'Không', ('lane', 'left')),
-        ('staff', 'permission', 'Có'), ('staff', 'e_admin', 'Không'),
-        ('permission', 'run', 'Có'), ('permission', 'e_admin', 'Không'), ('run', 'end'),
+        ('guest', 'e_guest', 'Có'), ('guest', 'admin', 'Không'), ('admin', 'role', 'Có'), ('admin', 'run', 'Không', ('lane', 'left')),
+        ('role', 'run', 'Có'), ('role', 'e_admin', 'Không'), ('run', 'end'),
         ('e_origin', 'end', '', ('lane', 'right')), ('e_guest', 'end', '', ('lane', 'right')), ('e_admin', 'end', '', ('lane', 'right')),
     ]},
 ]

@@ -1,8 +1,11 @@
 """Generate HYMA-UseCase.mdj (StarUML 7): one overview use case diagram and one detail diagram per feature group.
 
 Run from the repository root:  .venv\\Scripts\\python.exe docs/uml/build_usecase.py
-Use cases follow app/routes and app/services/permissions.py. Guests can use public routes, customers use current_user,
-and administrative routes admit administrators and staff. Staff must hold each route's declared permission.
+Use cases follow app/routes (re-checked against the code on 10/12/2026). An account is either a customer or an
+administrator (staff accounts were retired on 07/12/2026; /api/admin/roles now answers 403): guests use the public
+routes, customers the routes behind current_user, and only administrators the /api/admin routes behind admin_user. The
+administrator is not drawn as a kind of customer: the shop records no interactions and gives no reward points for that
+account (services/interactions.record, services/points).
 """
 import base64
 import json
@@ -13,7 +16,7 @@ from pathlib import Path
 OUT = Path(__file__).with_name('HYMA-UseCase.mdj')
 
 ACTORS = {
-    'guest': 'Khách vãng lai', 'customer': 'Khách hàng', 'staff': 'Nhân viên', 'admin': 'Quản trị viên',
+    'guest': 'Khách vãng lai', 'customer': 'Khách hàng', 'admin': 'Quản trị viên',
     'google': 'Google OAuth', 'facebook': 'Facebook OAuth', 'smtp': 'Dịch vụ email', 'payos': 'payOS', 'bank': 'Dịch vụ VietQR', 'llm': 'Dịch vụ LLM',
 }
 
@@ -34,16 +37,18 @@ CASES = {
     'checkout': 'Đặt hàng', 'shipping': 'Tính phí vận chuyển theo tỉnh', 'voucher': 'Áp dụng mã giảm giá', 'pay_cod': 'Thanh toán khi nhận hàng', 'pay_qr': 'Chuyển khoản VietQR', 'pay_os': 'Thanh toán qua payOS',
     'track': 'Theo dõi đơn hàng', 'cancel': 'Hủy đơn hàng', 'pay_again': 'Thanh toán lại đơn', 'order_mail': 'Gửi email xác nhận đơn',
     'paid_report': 'Báo đã chuyển khoản', 'request_return': 'Yêu cầu đổi trả và theo dõi hoàn tiền',
+    'selected': 'Đặt riêng các món đã chọn', 'points_use': 'Dùng điểm thưởng', 'warranty_req': 'Gửi yêu cầu bảo hành',
     # AI
     'for_you': 'Xem gợi ý Dành riêng cho bạn', 'session': 'Xem gợi ý theo phiên', 'similar': 'Xem sản phẩm tương tự', 'also': 'Xem món người khác cũng quan tâm', 'outfit': 'Xem gợi ý phối đồ', 'semantic': 'Tìm bằng câu mô tả',
     'image': 'Tìm bằng ảnh', 'quiz': 'Chọn sở thích (trắc nghiệm phong cách)', 'reason': 'Xem lý do gợi ý', 'dismiss': 'Ẩn gợi ý hoặc hoàn tác', 'assistant': 'Hỏi trợ lý mua sắm',
     # Admin
     'dashboard': 'Xem tổng quan', 'products': 'Quản lý sản phẩm', 'upload': 'Tải ảnh sản phẩm', 'taxonomy': 'Quản lý danh mục và thương hiệu', 'orders': 'Quản lý đơn hàng',
-    'confirm_pay': 'Xác nhận đã nhận tiền', 'vouchers': 'Quản lý mã giảm giá', 'users': 'Xem người dùng và tương tác', 'import_csv': 'Nhập sản phẩm từ CSV',
+    'confirm_pay': 'Xác nhận đã nhận tiền', 'vouchers': 'Quản lý mã giảm giá', 'users': 'Quản lý tài khoản người dùng', 'import_csv': 'Nhập sản phẩm từ CSV',
+    'lock': 'Khóa hoặc mở khóa tài khoản', 'interactions': 'Xem hành vi và tương tác', 'warranty_admin': 'Xử lý yêu cầu bảo hành',
     'stock': 'Nhập, xuất kho và kiểm kê', 'suppliers': 'Quản lý nhà cung cấp', 'sales': 'Quản lý chương trình giảm giá',
     'collections_admin': 'Quản lý bộ sưu tập', 'editorial': 'Quản lý bài viết và trang tĩnh', 'web_content': 'Cập nhật nội dung website',
     'campaigns': 'Quản lý email marketing mô phỏng', 'broadcasts': 'Gửi thông báo trong ứng dụng', 'moderation': 'Kiểm duyệt đánh giá',
-    'returns': 'Xử lý đổi trả và hoàn tiền mô phỏng', 'members': 'Quản lý thành viên và điểm', 'roles': 'Quản lý vai trò và phân quyền',
+    'returns': 'Xử lý đổi trả và hoàn tiền mô phỏng', 'members': 'Quản lý thành viên và điểm',
     'media': 'Quản lý thư viện media', 'settings': 'Quản lý cài đặt và SEO', 'reconciliation': 'Đối soát thanh toán', 'segments': 'Phân nhóm khách',
     'embed': 'Tạo đặc trưng CLIP', 'cf': 'Xây lại mô hình hành vi', 'evaluate': 'Đánh giá mô hình', 'config': 'Cấu hình mô hình gợi ý', 'experiment': 'Thí nghiệm A/B',
     'analytics': 'Xem thống kê', 'dataset': 'Kiểm tra chất lượng dữ liệu', 'export': 'Xuất báo cáo Excel và CSV', 'methodology': 'Xem phương pháp và bằng chứng', 'audit': 'Xem nhật ký và hoàn tác cấu hình',
@@ -51,47 +56,52 @@ CASES = {
 
 # left/right: actors beside the system box. cases: (key, column, row). uses: (actor, case). include/extend: (from, to).
 DIAGRAMS = [
-    {'title': 'UC00 Tổng quát hệ thống HỲ.MA', 'left': ['guest', 'customer', 'staff', 'admin'], 'right': ['llm', 'google', 'facebook', 'smtp', 'payos', 'bank'],
+    {'title': 'UC00 Tổng quát hệ thống HỲ.MA', 'left': ['guest', 'customer', 'admin'], 'right': ['llm', 'google', 'facebook', 'smtp', 'payos', 'bank'],
      'cases': [('o_shop', 0, 0), ('o_ai', 1, 1), ('o_account', 1, 2), ('o_order', 1, 3.5), ('o_store', 0, 4), ('o_model', 0, 5), ('o_report', 0, 6)],
-     'uses': [('guest', 'o_shop'), ('guest', 'o_ai'), ('guest', 'o_account'), ('customer', 'o_order'), ('staff', 'o_store'), ('staff', 'o_model'), ('staff', 'o_report'),
+     'uses': [('guest', 'o_shop'), ('guest', 'o_ai'), ('guest', 'o_account'), ('customer', 'o_order'), ('admin', 'o_store'), ('admin', 'o_model'), ('admin', 'o_report'),
               ('llm', 'o_ai'), ('google', 'o_account'), ('facebook', 'o_account'), ('smtp', 'o_account'), ('smtp', 'o_order'), ('payos', 'o_order'), ('bank', 'o_order')],
-     'generalize': [('customer', 'guest'), ('staff', 'customer'), ('admin', 'staff')]},
-    {'title': 'UC01 Quản lý tài khoản', 'left': ['guest', 'customer', 'staff'], 'right': ['smtp', 'google', 'facebook'],
+     'generalize': [('customer', 'guest')]},
+    {'title': 'UC01 Quản lý tài khoản', 'left': ['guest', 'customer'], 'right': ['smtp', 'google', 'facebook'],
      'cases': [('register', 0, 0), ('verify', 1, 0), ('reset', 0, 1), ('login', 0, 2.5), ('google', 1, 2), ('facebook', 1, 3), ('logout', 0, 4), ('profile', 0, 5), ('avatar', 0, 6), ('history', 0, 7), ('change_pw', 0, 8), ('email_change', 0, 9), ('devices', 0, 10), ('addresses', 0, 11), ('points', 0, 12)],
      'uses': [('guest', 'register'), ('guest', 'reset'), ('guest', 'login'), ('customer', 'logout'), ('customer', 'profile'), ('customer', 'avatar'), ('customer', 'history'), ('customer', 'change_pw'), ('customer', 'email_change'), ('customer', 'devices'),
               ('customer', 'addresses'), ('customer', 'points'),
               ('smtp', 'verify'), ('smtp', 'reset'), ('google', 'google'), ('facebook', 'facebook')],
-     'include': [('register', 'verify')], 'extend': [('google', 'login'), ('facebook', 'login')], 'generalize': [('customer', 'guest'), ('staff', 'customer')]},
+     'include': [('register', 'verify')], 'extend': [('google', 'login'), ('facebook', 'login')], 'generalize': [('customer', 'guest')]},
     {'title': 'UC02 Xem và mua sắm sản phẩm', 'left': ['guest', 'customer'], 'right': [],
      'cases': [('browse', 0, 0), ('keyword', 1, 0), ('detail', 0, 1), ('compare', 0, 2), ('journal', 0, 3), ('contact', 0, 4), ('collections', 0, 5), ('subscribe', 0, 6), ('favorite', 0, 7), ('cart', 0, 8),
                ('review', 0, 9), ('review_photo', 1, 9), ('notice', 0, 10), ('report_review', 0, 11)],
      'uses': [('guest', 'browse'), ('guest', 'detail'), ('guest', 'compare'), ('guest', 'journal'), ('guest', 'contact'), ('guest', 'collections'), ('guest', 'subscribe'), ('customer', 'report_review'), ('customer', 'favorite'), ('customer', 'cart'), ('customer', 'review'), ('customer', 'notice')],
      'extend': [('keyword', 'browse'), ('review_photo', 'review')], 'generalize': [('customer', 'guest')]},
     {'title': 'UC03 Đặt hàng và thanh toán', 'left': ['customer'], 'right': ['smtp', 'bank', 'payos'],
-     'cases': [('shipping', 1, 0), ('order_mail', 1, 1), ('voucher', 1, 2), ('checkout', 0, 2.5), ('pay_cod', 1, 3), ('pay_qr', 1, 4), ('pay_os', 1, 5), ('track', 0, 7), ('cancel', 1, 6), ('pay_again', 1, 7), ('paid_report', 1, 8), ('request_return', 0, 9)],
-     'uses': [('customer', 'checkout'), ('customer', 'track'), ('customer', 'request_return'), ('smtp', 'order_mail'), ('payos', 'pay_os'), ('bank', 'pay_qr')],
-     'include': [('checkout', 'shipping'), ('checkout', 'order_mail')], 'extend': [('voucher', 'checkout'), ('pay_cod', 'checkout'), ('pay_qr', 'checkout'), ('pay_os', 'checkout'), ('cancel', 'track'), ('pay_again', 'track'), ('paid_report', 'track')]},
+     # POST /api/orders (whole cart) or /api/orders/selected (ticked items), with points_to_use; warranty from an order line.
+     'cases': [('order_mail', 1, 0), ('shipping', 1, 1), ('voucher', 1, 2), ('selected', 1, 3), ('checkout', 0, 3.5), ('points_use', 1, 4), ('pay_cod', 1, 5), ('pay_qr', 1, 6), ('pay_os', 1, 7),
+               ('cancel', 1, 8), ('track', 0, 9), ('pay_again', 1, 9), ('paid_report', 1, 10), ('request_return', 0, 10.5), ('warranty_req', 0, 11.5)],
+     'uses': [('customer', 'checkout'), ('customer', 'track'), ('customer', 'request_return'), ('customer', 'warranty_req'), ('smtp', 'order_mail'), ('payos', 'pay_os'), ('bank', 'pay_qr')],
+     'include': [('checkout', 'shipping'), ('checkout', 'order_mail')],
+     'extend': [('selected', 'checkout'), ('voucher', 'checkout'), ('points_use', 'checkout'), ('pay_cod', 'checkout'), ('pay_qr', 'checkout'), ('pay_os', 'checkout'),
+                ('cancel', 'track'), ('pay_again', 'track'), ('paid_report', 'track')]},
     {'title': 'UC04 Nhận gợi ý và tìm kiếm thông minh', 'left': ['guest', 'customer'], 'right': ['llm'],
      'cases': [('for_you', 0, 0), ('reason', 1, 0), ('dismiss', 1, 1), ('session', 0, 1), ('similar', 0, 2), ('also', 0, 3), ('outfit', 0, 4), ('semantic', 0, 5), ('quiz', 0, 6), ('assistant', 0, 7), ('image', 0, 8)],
      'uses': [('guest', 'for_you'), ('guest', 'session'), ('guest', 'similar'), ('guest', 'also'), ('guest', 'outfit'), ('guest', 'semantic'), ('guest', 'quiz'), ('guest', 'assistant'), ('customer', 'image'), ('llm', 'assistant')],
      'extend': [('reason', 'for_you'), ('dismiss', 'for_you')], 'generalize': [('customer', 'guest')]},
-    {'title': 'UC05 Quản trị cửa hàng', 'left': ['staff', 'admin'], 'right': ['staff_right'],
-     # The three «extend» cases sit at the foot of the right column, level with the case they extend, so the right-hand
-     # Nhân viên reaches only the nine cases above them and no line passes through another ellipse.
-     'cases': [('dashboard', 0, 0), ('taxonomy', 0, 1), ('stock', 0, 2), ('suppliers', 0, 3), ('returns', 0, 4), ('reconciliation', 0, 5),
-               ('moderation', 0, 6), ('users', 0, 7), ('members', 0, 8), ('roles', 0, 9), ('settings', 0, 10), ('products', 0, 11.5), ('orders', 0, 13),
+    {'title': 'UC05 Quản trị cửa hàng', 'left': ['admin'], 'right': ['admin_right'],
+     # One actor, drawn on both sides of the box: the left view reaches the left column, the right view the right column, so
+     # no line crosses the box. The four «extend» cases sit at the foot of the right column, level with the case they extend,
+     # so the right-hand view reaches only the ten cases above them and no line passes through another ellipse.
+     'cases': [('dashboard', 0, 0), ('taxonomy', 0, 1), ('stock', 0, 2), ('suppliers', 0, 3), ('returns', 0, 4), ('warranty_admin', 0, 5),
+               ('reconciliation', 0, 6), ('moderation', 0, 7), ('members', 0, 8), ('settings', 0, 9), ('users', 0, 10), ('products', 0, 11.5), ('orders', 0, 13),
                ('vouchers', 1, 0), ('sales', 1, 1), ('collections_admin', 1, 2), ('editorial', 1, 3), ('web_content', 1, 4), ('campaigns', 1, 5),
-               ('broadcasts', 1, 6), ('segments', 1, 7), ('media', 1, 8), ('upload', 1, 11), ('import_csv', 1, 12), ('confirm_pay', 1, 13)],
-     'uses': [('staff', case) for case in ('dashboard', 'products', 'taxonomy', 'orders', 'stock', 'suppliers', 'returns',
-                                          'reconciliation', 'moderation', 'users', 'members', 'roles', 'settings')]
-             + [('staff_right', case) for case in ('vouchers', 'sales', 'collections_admin', 'editorial', 'web_content',
-                                                  'campaigns', 'broadcasts', 'segments', 'media')],
-     'extend': [('upload', 'products'), ('import_csv', 'products'), ('confirm_pay', 'orders')],
-     'generalize': [('admin', 'staff')]},
-    {'title': 'UC06 Quản trị mô hình gợi ý và báo cáo', 'left': ['staff', 'admin'], 'right': [],
+               ('broadcasts', 1, 6), ('segments', 1, 7), ('interactions', 1, 8), ('media', 1, 9),
+               ('lock', 1, 10), ('upload', 1, 11), ('import_csv', 1, 12), ('confirm_pay', 1, 13)],
+     'uses': [('admin', case) for case in ('dashboard', 'taxonomy', 'stock', 'suppliers', 'returns', 'warranty_admin',
+                                          'reconciliation', 'moderation', 'members', 'settings', 'users', 'products', 'orders')]
+             + [('admin_right', case) for case in ('vouchers', 'sales', 'collections_admin', 'editorial', 'web_content',
+                                                  'campaigns', 'broadcasts', 'segments', 'interactions', 'media')],
+     'extend': [('lock', 'users'), ('upload', 'products'), ('import_csv', 'products'), ('confirm_pay', 'orders')]},
+    {'title': 'UC06 Quản trị mô hình gợi ý và báo cáo', 'left': ['admin'], 'right': [],
      'cases': [('embed', 0, 0), ('cf', 0, 1), ('evaluate', 0, 2), ('methodology', 0, 3), ('config', 0, 4), ('audit', 1, 4), ('experiment', 0, 5), ('analytics', 0, 6), ('export', 1, 6), ('dataset', 0, 7)],
-     'uses': [('staff', 'embed'), ('staff', 'cf'), ('staff', 'evaluate'), ('staff', 'methodology'), ('staff', 'config'), ('staff', 'experiment'), ('staff', 'analytics'), ('staff', 'dataset')],
-     'extend': [('export', 'analytics'), ('audit', 'config')], 'generalize': [('admin', 'staff')]},
+     'uses': [('admin', 'embed'), ('admin', 'cf'), ('admin', 'evaluate'), ('admin', 'methodology'), ('admin', 'config'), ('admin', 'experiment'), ('admin', 'analytics'), ('admin', 'dataset')],
+     'extend': [('export', 'analytics'), ('audit', 'config')]},
 ]
 
 STYLE = {'visible': True, 'enabled': True, 'lineColor': '#000000', 'fillColor': '#ffffff', 'fontColor': '#000000', 'font': 'Arial;13;0',
@@ -218,8 +228,8 @@ class Builder:
         self.actors, self.cases, self.relations = {}, {}, {}
 
     def actor(self, key):
-        if key == 'staff_right':  # Show a second view of the same actor beside the right column of UC05.
-            key = 'staff'
+        if key == 'admin_right':  # Show a second view of the same actor beside the right column of UC05.
+            key = 'admin'
         if key not in self.actors:
             self.actors[key] = {'_type': 'UMLActor', '_id': new_id(), '_parent': ref(self.model), 'name': ACTORS[key], 'ownedElements': []}
             self.model['ownedElements'].append(self.actors[key])
