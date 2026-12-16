@@ -1,0 +1,376 @@
+---
+title: Cấu trúc thư mục chuẩn — backend/ và frontend/ tách đôi, chia lớp gọn bên trong
+status: approved
+created: 2026-12-17
+owner: chủ dự án
+related: [2026-12-02-frontend-libraries.md, 2026-11-02-postgresql-migration.md]
+---
+
+# Cấu trúc thư mục chuẩn — backend/ và frontend/ tách đôi
+
+## 1. Business objective
+
+Mã nguồn sẽ nộp về trường cùng luận văn. Người chấm mở thư mục gốc phải thấy ngay hai phần:
+- `backend/`: toàn bộ phần Python, gồm FastAPI, AI, migration, script và test;
+- `frontend/`: React.
+
+Bên trong mỗi phần, mỗi lớp nằm đúng một chỗ, khớp với Phụ lục B.1 và Bảng 4.2 của luận văn.
+
+Cấu trúc theo mẫu full-stack chính thức của FastAPI (`backend/app/` đặt cạnh `frontend/`). Gói Python giữ tên `app` như tài liệu FastAPI. Các tên `routes`, `services`, `repositories` cũng giữ nguyên vì luận văn và các sơ đồ đã dùng.
+
+**Phạm vi:** chỉ sắp xếp lại. Không đổi hành vi, không đổi contract API, không đổi schema DB, không đổi giao diện.
+
+## 2. Problem statement (rà soát 17/12/2026, nhánh `feature/home-dress-window` @ b7f0508)
+
+**Gốc repo**
+- Gốc repo trộn mã Python (`app/`, `scripts/`, `tests/`, `db_migrations/`, `alembic.ini`, `requirements*.txt`, `Dockerfile`) với `frontend/`, `mobile/`, `docs/`.
+- Không có thư mục `backend/` đứng song song với `frontend/`.
+
+**Backend `app/`**
+- `routes/admin.py` có 1.625 dòng, 125 endpoint, thuộc 50 nhóm đường dẫn.
+- `routes/api.py` có 1.012 dòng, 68 endpoint, thuộc 33 nhóm.
+- `routes/storefront.py` (34 dòng) thật ra là API `/api/storefront` và `/api/journal`. 27 route trang lại nằm trong `main.py`.
+- Route gọi DB trực tiếp 279 lần (`db.execute/scalar/scalars/get/add/delete/commit`): admin 162, api 77, auth 32, storefront 8. Trong đó 133 lần là `add`/`commit`.
+- Có 206 import đặt trong hàm: admin 132, api 71, storefront 2, auth 1.
+- `repositories/` chỉ có 3 tệp, 147 dòng (`catalog.py` 113, `interactions.py` 21, `orders.py` 13). Luận văn lại mô tả đây là "lớp truy vấn dữ liệu".
+- `models/__init__.py` 665 dòng cho 50 bảng; `schemas/__init__.py` 834 dòng cho 71 lớp.
+- `services/` có 56 module xếp phẳng (6.914 dòng), hạ tầng nằm lẫn với nghiệp vụ. Hạ tầng gồm: `migrations`, `seed`, `demo_data`, `render_catalog`, `render_looks`, `local_time`, `mailer`, `xlsx`, `integrations`.
+- `order_status.py` (quy tắc nghiệp vụ) nằm ở gốc `app/`, cạnh `config.py` và `database.py`.
+
+**Frontend `frontend/src/`**
+- Gốc `src/` có 24 tệp `.ts/.tsx` và 3 tệp JSON nằm phẳng: tiện ích, hằng số nghiệp vụ, tệp gọi API, dữ liệu ảnh.
+- `pages/admin/` lẫn tệp không phải trang: `adminUi.tsx` (1.025 dòng, 29 trang dùng), `adminCharts.tsx`, `adminKpis.ts`, `hooks.ts`, `segments.ts`.
+- `hooks/transition.ts` không phải hook.
+- CSS giao diện (20.834 dòng) nằm ở `app/static/css` (xem D5).
+
+**Đã đúng, phải giữ**
+- Phụ thuộc một chiều: `tests/test_architecture.py` kiểm tra lớp dưới không import `routes`.
+- 176 khai báo nhóm quyền trên các route `/api/admin/*`, theo 10 nhóm ở `app/services/admin_permissions.json`.
+- Mọi route admin đi qua `admin_user`.
+- Gọi API tập trung ở `frontend/src/api.ts`; TypeScript `strict`; oxlint; 42 tệp Vitest.
+
+## 3. User stories
+
+- Là giảng viên chấm, tôi mở mã nguồn và thấy `backend/` cạnh `frontend/`, mỗi lớp một thư mục, để đối chiếu nhanh với Phụ lục B.1.
+- Là chủ dự án, sau khi sắp xếp tôi vẫn chạy được `start.ps1`, web, trang quản trị, trợ lý, bản demo Render và build app Android như trước.
+
+## 4. Acceptance criteria
+
+- [ ] AC1 — Gốc repo chỉ còn:
+  - các thư mục `backend/`, `frontend/`, `mobile/`, `docs/`, `.github/`, `.claude/`;
+  - các tệp `README.md`, `AGENTS.md`, `CLAUDE.md`, `start.ps1`, `docker-compose.yml`, `render.yaml`, `.env.example`, `.gitignore`.
+
+  Không còn tệp `.py` nào nằm ngoài `backend/`, trừ công cụ vẽ sơ đồ ở `docs/uml/`.
+- [ ] AC2 — Contract API không đổi. `app.openapi()` trước và sau giống hệt (đường dẫn, method, tham số, schema). Với mọi cặp route cùng method mà route sau khớp được đường dẫn của route trước, thứ tự tương đối giữ như cũ.
+- [ ] AC3 — Kiểm tra trước/sau phải khớp nhau:
+  - `pytest -q` (SQLite): cùng số test, cùng kết quả như mốc Đợt 0;
+  - `npm test`: cùng số test;
+  - `ruff check`, `npm run typecheck`, `npm run lint` không có lỗi mới;
+  - `npm run build` thành công.
+- [ ] AC4 — Về `routes/`:
+  - không còn lời gọi DB trực tiếp: `grep -E "db\.(execute|scalar|scalars|query|get|add|delete|commit|flush)\("` trong `routes/` trả về 0;
+  - không tệp route nào quá 600 dòng.
+- [ ] AC5 — `models/` và `schemas/` chia theo nhóm. `from app.models import X` vẫn dùng được nhờ re-export. `alembic check` không phát hiện thay đổi schema.
+- [ ] AC6 — `services/` chia thư mục con theo nhóm, hạ tầng nằm ở `app/core/`. `tests/test_architecture.py` vẫn qua: chỉ cập nhật danh sách router, không nới kiểm tra.
+- [ ] AC7 — Import trong hàm chỉ còn cho thư viện nặng (torch, transformers…) hoặc để tránh vòng import, mỗi chỗ có comment lý do.
+- [ ] AC8 — Gốc `frontend/src/` chỉ còn `main.tsx`, `App.tsx`, `context.tsx`, `types.ts`; phần còn lại nằm trong `api/`, `lib/`, `constants/`, `data/`. `pages/admin/` chỉ chứa trang.
+- [ ] AC9 — Chạy thật:
+  - `start.ps1` chạy trên PostgreSQL `hyma`; mở được trang chủ, chi tiết sản phẩm, giỏ hàng, quản trị, trợ lý; kiểm tra trên máy tính và ở bề rộng 390 px;
+  - bản Render sau deploy trả 200 ở `/health` và trang chủ;
+  - `npm run build:apk` build được.
+- [ ] AC10 — Word khớp cấu trúc mới (mục 10.4):
+  - Phụ lục B.1, Bảng 4.2, các lệnh ở 4.12.3 và Phụ lục A, Hình 3.1, Hình 3.6 và chú thích Hình 3.2;
+  - có bản sao lưu; định dạng giữ nguyên; chỉ cập nhật số trang ở mục lục và danh mục.
+- [ ] AC11 — Tệp zip nộp được tạo lại bằng `git archive` từ commit cuối.
+
+## 5. Functional requirements
+
+- FR1 — Không đổi đường dẫn `/api/...`, tên field JSON, status code, cookie `hyma_session` và địa chỉ trang.
+- FR2 — Không đổi bảng, cột hay revision Alembic.
+- FR3 — Không đổi markup, class, `data-*` hay CSS của giao diện. Ảnh chụp Hình 4.1–4.20 vẫn đúng.
+- FR4 — Không thêm, xóa hay skip test, để số liệu Hình 5.1 và Bảng 5.1 giữ nguyên. Chỉ sửa đường dẫn import trong test và danh sách router trong `test_architecture.py`.
+
+## 6. Non-functional requirements
+
+- Không thêm dependency. Không chạy formatter toàn repo. Không nâng cấp thư viện.
+- Mỗi bước nhỏ là một commit, trên nhánh `refactor/cau-truc-thu-muc`. Không push, không deploy khi chưa được phép.
+- Dữ liệu được bảo vệ (`data/`, `artifacts/`, `app/static/images/`, `app/static/uploads/`): chỉ di chuyển nguyên thư mục trên cùng ổ D:, không chép, không xóa, không ghi đè. Ghi số tệp và dung lượng trước/sau.
+- `.env` không bị đọc, in hay sửa; tệp ở nguyên gốc repo (D2).
+
+## 7. Architecture impact
+
+Cấu trúc đích:
+
+```text
+<gốc repo>/
+├── backend/
+│   ├── app/
+│   │   ├── main.py            tạo app, middleware, mount /static, include router
+│   │   ├── core/              config.py, database.py + hạ tầng: migrations, seed, demo_data,
+│   │   │                      render_catalog, render_looks, local_time, mailer, xlsx, integrations
+│   │   ├── routes/
+│   │   │   ├── auth.py        /api/auth/*
+│   │   │   ├── pages.py       27 route trang + trang 404 (chuyển từ main.py)
+│   │   │   ├── shop/          catalog, recommendations, cart, orders, account, assistant
+│   │   │   └── admin/         10 tệp theo 10 nhóm quyền: overview, sales, products, inventory,
+│   │   │                      customers, marketing, analytics, ai, content, system
+│   │   ├── services/          auth/, catalog/, commerce/, inventory/, content/, admin/,
+│   │   │                      assistant/, recommendation/
+│   │   ├── repositories/      truy vấn theo nhóm (catalog, orders, users, inventory, content…)
+│   │   ├── models/            account, catalog, commerce, inventory, content, recommendation
+│   │   ├── schemas/           cùng cách chia với models
+│   │   ├── ai/                giữ nguyên
+│   │   ├── static/  ·  templates/
+│   ├── db_migrations/  ·  alembic.ini
+│   ├── scripts/  ·  tests/
+│   ├── data/  ·  artifacts/          (D1)
+│   ├── .venv/                        (D2)
+│   └── requirements*.txt · ruff.toml · Dockerfile · .dockerignore
+├── frontend/
+│   └── src/  main.tsx · App.tsx · context.tsx · types.ts
+│             api/ · pages/ (+ admin/) · components/ (+ admin/) · hooks/ · lib/ · constants/ · data/ · three/ · test/
+├── mobile/ · docs/ · .github/ · .claude/
+└── README.md · AGENTS.md · CLAUDE.md · start.ps1 · docker-compose.yml · render.yaml · .env.example · (.env)
+```
+
+Vì `ROOT = Path(__file__).resolve().parent.parent` trong `config.py` sẽ thành `backend/`, các đường dẫn `ROOT/'data/…'`, `ROOT/'app/static'` và `ROOT/'artifacts/…'` vẫn đúng. Riêng `env_file` đổi sang `.env` ở gốc repo.
+
+Phân lớp giữ nguyên: `routes → services/repositories/ai → models`. Lớp `core/` là hạ tầng, được mọi lớp dùng, và không import `routes` hay `services`.
+
+## 8. Data flow
+
+Không đổi.
+
+## 9. API / database changes
+
+Không có. AC2 là bằng chứng.
+
+## 10. Affected files and modules
+
+### 10.1 Đợt 1 — di chuyển vào `backend/`
+
+**Di chuyển nguyên thư mục hoặc tệp:**
+- `app/`, `db_migrations/`, `scripts/`, `tests/`;
+- `data/` (1,3 GB, phần lớn bị git bỏ qua) và `artifacts/` (D1);
+- `.venv/` (D2);
+- `alembic.ini`, `requirements.txt`, `requirements-dev.txt`, `requirements-render.txt`, `ruff.toml`, `Dockerfile`, `.dockerignore`.
+
+`app/static/uploads/` (575 MB, git bỏ qua) đi theo `app/`.
+
+**Tệp phải sửa đường dẫn:**
+
+| File | Sửa |
+| --- | --- |
+| `backend/app/config.py` | `env_file` → `.env` ở gốc repo |
+| `start.ps1` | `backend\.venv`, chạy Python trong `backend/`, giữ bước build `frontend/` |
+| `render.yaml` | `buildCommand`, `startCommand` chạy trong `backend/`; `frontend` build ra `../backend/app/static/dist` |
+| `docker-compose.yml` | `build: ./backend`; volume giữ `/app/...` vì context là `backend/` |
+| `.github/workflows/ci.yml` | `working-directory: backend` cho bước Python, `cache-dependency-path`, `node --check backend/app/static/js/*.js` |
+| `.gitignore`, `backend/.dockerignore` | các đường dẫn `app/static/uploads`, `data/…` |
+| `frontend/vite.config.ts` | `outDir: '../backend/app/static/dist'` |
+| `backend/scripts/make_cutout_anchors.py`, `make_hangers.py`, `optimize_images.py` | đường dẫn ghi vào `frontend/src/...` |
+| `mobile/scripts/*` | đường dẫn favicon và bản build, nếu trỏ tới `app/` |
+| `docs/uml/*.py` | đường dẫn tới `app/`, `data/`, nếu có |
+
+### 10.2 Đợt 2 — bên trong backend
+
+**`models/`** (50 bảng, `__init__.py` re-export toàn bộ):
+
+| Tệp | Bảng |
+| --- | --- |
+| `account.py` | User, Session, MobileOAuth, EmailCode, StaffRole, Address, Notification, NewsletterSubscriber |
+| `catalog.py` | Category, Brand, Product, ProductImage, ProductVariant, Collection, CollectionProduct, Review, ReviewReport |
+| `commerce.py` | Favorite, Cart, CartItem, Order, OrderItem, OrderEvent, Voucher, VietQRReconciliation, ReturnRequest, ReturnItem, WarrantyRequest, PointEntry |
+| `inventory.py` | Supplier, StockReceipt, StockReceiptItem, StockIssue, StockIssueItem, Stocktake, StocktakeItem |
+| `content.py` | Article, StaticPage, Setting, SaleProgram, SaleProgramProduct, EmailCampaign |
+| `recommendation.py` | Interaction, ProductEmbedding, RecommendationLog, RecEvent, ModelRun, ModelEvaluation, SearchLog, AssistantConversation |
+
+`schemas/` chia cùng các nhóm, `__init__.py` re-export.
+
+**`services/`** (56 module). Bỏ tiền tố trùng tên nhóm, ví dụ `admin_reports` → `admin/reports.py`. Tên cụ thể chốt khi làm và ghi ở Progress log.
+
+| Thư mục | Module |
+| --- | --- |
+| `app/core/` | config, database (từ gốc `app/`), migrations, seed, demo_data, render_catalog, render_looks, local_time, mailer, xlsx, integrations |
+| `services/auth/` | auth, verification, google_oauth, facebook_oauth, mobile_oauth, permissions (+ `admin_permissions.json`), audit |
+| `services/catalog/` | catalog_import, media, thumbnails, product_checks, search, search_log, seasons, collections, reviews |
+| `services/commerce/` | commerce, pricing, points, returns, warranty, addresses, payos, vietqr, reconciliation, order_status (từ gốc `app/`) |
+| `services/inventory/` | inventory, suppliers |
+| `services/content/` | articles, pages, site_content, help_content, store_settings, campaigns |
+| `services/admin/` | admin_reports, admin_ops, admin_lookup, overview, analytics, segments |
+| `services/assistant/` | assistant, assistant_conversation, assistant_llm, assistant_nvidia |
+| `services/recommendation/` | interactions, experiments, methodology, feedback |
+
+**`routes/`:**
+
+| Tệp mới | Lấy từ |
+| --- | --- |
+| `routes/pages.py` | 27 decorator trang và `lost_page` trong `main.py` |
+| `routes/shop/catalog.py` | products, categories, brands, collections, looks, search, search-log, sale-programs, store, info, site-content; cùng `storefront.py` (`/storefront`, `/journal`) |
+| `routes/shop/recommendations.py` | recommendations, rec-events, interactions, history |
+| `routes/shop/cart.py` | cart, favorites, vouchers |
+| `routes/shop/orders.py` | orders, payments, returns, shipping |
+| `routes/shop/account.py` | profile, addresses, notifications, points, my, newsletter, contact |
+| `routes/shop/assistant.py` | assistant |
+| `routes/admin/<nhóm>.py` | route `/api/admin/*` (từ `admin.py` và 1 route trong `api.py`), theo nhóm quyền đã khai báo; route khai báo nhiều nhóm thì xếp theo nhóm đầu |
+
+Tác vụ nền (`_job_lock`, luồng chạy `ModelRun`) chuyển từ `admin.py` sang `services/recommendation/`. Cập nhật `.claude/rules/architecture.md` theo.
+
+Với `repositories/`: truy vấn trong route chuyển vào repository theo nhóm, hoặc vào service khi kèm nghiệp vụ. `commit` nằm trong hàm service.
+
+### 10.3 Đợt 3 — bên trong frontend
+
+| Đích | Tệp |
+| --- | --- |
+| `src/api/` | api.ts, track.ts, recommendationFallback.ts, siteContent.ts, storeInfo.ts |
+| `src/lib/` | format.ts, fit.ts, crop.ts, compare.ts, photo.ts, searchHistory.ts, guestPrefs.ts, cartSelection.ts, mobile.ts, `hooks/transition.ts` |
+| `src/constants/` | orderStatuses.ts, returns.ts, warranty.ts, addresses.ts, recGlossary.ts |
+| `src/data/` | imageManifest.json, hangerManifest.json, cutoutAnchors.json (sửa 3 script sinh tệp) |
+| `src/components/` | icons.tsx; `components/admin/`: adminUi.tsx, adminCharts.tsx |
+| `src/hooks/` | `pages/admin/hooks.ts` → `hooks/admin.ts` |
+| `src/lib/admin/` | adminKpis.ts, segments.ts |
+
+Sửa import trong `src/` và `src/test/`. Build lại rồi commit `backend/app/static/dist`.
+
+### 10.4 Đợt 4 — tài liệu, sơ đồ, luận văn
+
+**Tài liệu hiện hành**
+
+Cập nhật: `README.md`, `AGENTS.md` (§3 bản đồ mã nguồn, §9 danh sách thư mục bảo vệ), `CLAUDE.md`, `.claude/rules/*.md`, `.claude/skills/*` (đường dẫn), `docs/architecture/overview.md`, `docs/guides/*.md`, `docs/uml/README.md`.
+
+Không sửa: plan cũ, biên bản trong `docs/acceptance/` (là bản ghi lịch sử).
+
+**Sơ đồ**
+- `docs/uml/HYMA-Architecture.mdj`:
+  - KT01 = Hình 3.1: hộp "Routes (auth, api, admin, storefront)" đổi theo tệp mới; "Truy vấn danh mục (repositories)" thành "Truy vấn dữ liệu (repositories)"; thêm `core`.
+  - KT02 = Hình 3.2: kiểm tra chữ "app/static".
+- `docs/uml/HYMA-Flowchart.mdj`: LĐ05 = Hình 3.6, nhãn `services.interactions.record` đổi theo module mới.
+- Xuất lại bằng StarUML.
+
+**Luận văn CT550**
+
+Sao lưu, đóng Word, sửa tối thiểu, chỉ cập nhật số trang ở mục lục và danh mục (không cập nhật toàn bộ trường).
+
+| Chỗ | Sửa |
+| --- | --- |
+| Mã phụ lục B.1 và đoạn ngay sau | Vẽ lại cây theo mục 7, viết lại đoạn mô tả lớp (core, routes theo nhóm, repositories) |
+| Bảng 4.2 | Thêm `backend/` vào đường dẫn, thêm dòng `app/core/` |
+| Mục 4.2 hoặc đầu Phụ lục B | Câu quy ước đường dẫn (D4) |
+| Mục 4.12.3 và Lệnh A.1 | Thêm dòng `cd backend` trước `py -3.13 -m venv .venv`; các lệnh sau giữ nguyên; sửa câu giải thích sau A.1 |
+| Chương 5 | "Hàm expand_behaviour (app/services/demo_data.py)" → `app/core/demo_data.py` |
+| Hình 3.1, Hình 3.6 | Thay ảnh mới, cùng kích thước |
+| Chú thích Hình 3.2 | Giữ nguyên nếu chọn quy ước đường dẫn (D4) |
+
+Không đổi:
+- Hình 4.1–4.20, Bảng B.1 (danh sách API), Bảng 5.x, Hình 5.1 (số test giữ nguyên);
+- slide và kịch bản bảo vệ (đã rà: không nhắc tên tệp trong phạm vi này).
+
+## 11. Implementation steps
+
+**Đợt 0 — Mốc ban đầu**
+1. Git sạch. Tạo nhánh `refactor/cau-truc-thu-muc` từ b7f0508.
+2. Ghi mốc vào scratchpad, không commit:
+   - kết quả `pytest -q` (SQLite) và `npm test`; `ruff check`, `typecheck`, `lint`, `build`;
+   - `app.openapi()` và danh sách route theo thứ tự;
+   - số tệp và dung lượng của `data/`, `artifacts/`, `app/static/images/`, `app/static/uploads/`.
+3. Dừng server hoặc tiến trình mà AI đã mở. Nhờ chủ dự án đóng VS Code terminal hoặc server đang dùng `.venv` và `data/`.
+
+**Đợt 1 — Khung `backend/`** (1–2 commit)
+
+4. Dùng `Move-Item` cho các thư mục và tệp ở mục 10.1 rồi `git add -A`. Git ghi nhận rename. Thư mục và tệp bị git bỏ qua đi theo vì cùng nằm trong thư mục được di chuyển.
+   - Kiểm chứng: số tệp và dung lượng khớp mốc.
+5. Sửa các tệp ở mục 10.1. Với `.venv` đã chuyển: chỉ dùng `python -m …`. Nếu launcher `pip.exe`/`uvicorn.exe` hỏng thì cài lại riêng launcher (`pip install --force-reinstall --no-deps`).
+   - Kiểm chứng: AC2, AC3, `start.ps1`, mở trang chủ và quản trị.
+
+**Đợt 2 — Bên trong backend** (mỗi bước 1 commit; sau mỗi bước chạy AC2 và AC3)
+
+6. Tạo `app/core/`: chuyển `config.py`, `database.py` và 9 module hạ tầng. Thay import bằng script có bảng ánh xạ cũ → mới, không sửa tay. Sau đó import thử mọi module (`pkgutil.walk_packages`).
+7. Tách `models/` theo 6 nhóm, re-export. Chạy `alembic check`.
+8. Tách `schemas/` theo nhóm, re-export.
+9. Gom `services/` vào 8 thư mục con, chuyển `order_status.py`. Thay import bằng script.
+10. Tách `routes/`: `pages.py`, `shop/*`, `admin/*`, bỏ `storefront.py`, `main.py` chỉ còn include router. Cập nhật `tests/test_architecture.py` (danh sách router; giữ nguyên mọi điều kiện).
+    - Kiểm chứng: AC2 (cả thứ tự khớp route).
+11. Chuyển truy vấn và `commit` khỏi route sang `repositories/` hoặc `services/`, lần lượt từng nhóm route.
+    - Kiểm chứng: AC4 sau nhóm cuối.
+12. Đưa import lên đầu tệp; giữ import lười cho torch/transformers, có comment.
+    - Kiểm chứng: AC7.
+13. Cập nhật `.claude/rules/architecture.md` và `docs/architecture/overview.md`.
+
+**Đợt 3 — Bên trong frontend** (1–3 commit)
+
+14. Chuyển tệp theo mục 10.3, sửa import và 3 script sinh JSON.
+    - Kiểm chứng: typecheck, lint, Vitest (cùng số test), build, AC8.
+15. Commit `backend/app/static/dist`. Kiểm tra trình duyệt trên máy tính và ở 390 px: trang chủ, danh mục, chi tiết, giỏ, thanh toán, tài khoản, quản trị (tổng quan, sản phẩm, đơn hàng, mô hình gợi ý), trợ lý.
+
+**Đợt 4 — Đồng bộ và bàn giao**
+
+16. Cập nhật tài liệu hiện hành (mục 10.4).
+17. Sửa sơ đồ KT01, KT02, LĐ05; xuất PNG.
+18. Sửa luận văn theo mục 10.4. Xuất PDF và soi các trang đã sửa. Số trang vẫn khoảng 113.
+19. Build thử `npm run build:apk` khi BlueStacks đã tắt.
+20. Khi chủ dự án cho phép, làm lần lượt:
+    1. merge vào nhánh làm việc;
+    2. push;
+    3. đưa `main` lên ngang;
+    4. kiểm tra cấu hình service Render bằng CLI (lệnh build và start mới);
+    5. deploy bằng commit cụ thể;
+    6. kiểm tra `/health` và trang chủ.
+21. Tạo lại `DC22V7N545_NguyenThiHaMy_LUAN_VAN.zip` bằng `git archive`. Kiểm tra: không có `.env`, DB hay `.venv`; tên tệp tiếng Việt có cờ UTF-8.
+22. Cập nhật Progress log, kết quả test, `status: done`, bảng ở `README.md` của plans.
+
+## 12. Testing strategy
+
+- **pytest** (SQLite, chạy trong `backend/`): cùng số test và kết quả với mốc. Sửa đường dẫn import, không thêm hay bỏ test. `test_architecture.py` giữ mọi điều kiện.
+- **Contract:** so sánh `app.openapi()` và thứ tự route với mốc sau mỗi bước của Đợt 1–2. So sánh tạm trong scratchpad, không thêm test mới (FR4).
+- **Import:** import thử mọi module trong `app` sau mỗi lần đổi đường dẫn. `ruff check` không có F401/F811/F821 mới.
+- **Frontend:** `npm run typecheck`, `npm run lint`, `npm test`, `npm run build`.
+- **Chạy thật:** `start.ps1` trên PostgreSQL `hyma`, chỉ đọc (không chạy script ghi DB khi chưa hỏi). Kiểm tra trình duyệt theo bước 15.
+- **Render và Android** theo bước 19–20.
+- Ghi rõ việc nào đã chạy, việc nào chưa, và lỗi có sẵn khác lỗi mới.
+
+## 13. Risks and dependencies
+
+| Rủi ro | Ảnh hưởng | Giảm thiểu |
+| --- | --- | --- |
+| Sót import hoặc đường dẫn | App lỗi khi chạy | Thay bằng script có bảng ánh xạ; import thử mọi module; ruff; test; `start.ps1` |
+| Thứ tự route đổi khi tách router | URL khớp nhầm route | So sánh OpenAPI và thứ tự các cặp route chồng nhau (AC2) |
+| Di chuyển `data/` (1,3 GB), `uploads/` (575 MB) | Mất dữ liệu nếu làm sai | `Move-Item` cùng ổ (đổi tên, không chép); đếm tệp và dung lượng trước/sau; không xóa; dừng tiến trình đang mở tệp |
+| `.venv` sau khi chuyển | Launcher `.exe` hỏng | Dùng `python -m`; cài lại launcher; phương án lùi: để `.venv` ở gốc, lệnh dùng `..\.venv` |
+| Render vẫn dùng lệnh cũ | Bản demo không khởi động | Kiểm tra cấu hình service trước khi deploy; deploy theo commit; giữ commit cũ để quay lại |
+| Đợt 2 lớn (gần 200 endpoint, 279 truy vấn) | Kéo dài, khó review | Commit nhỏ theo nhóm; mỗi commit qua AC2 và AC3 |
+| Word hỏng định dạng hoặc danh mục hình | Phải sửa lại | Sao lưu; sửa tối thiểu; chỉ cập nhật số trang; xuất PDF soi |
+| Tài liệu hoặc ghi nhớ còn đường dẫn cũ | Hướng dẫn sai | Rà `app/` trong tài liệu hiện hành ở bước 16; cập nhật ghi nhớ AI sau khi xong |
+
+## 14. Definition of Done
+
+- [ ] AC1–AC11 đạt (ghi kết quả từng mục)
+- [ ] `pytest -q` và `npm test` cùng số test với mốc, không lỗi mới (ghi kết quả)
+- [ ] README, AGENTS.md, rules, docs hiện hành cập nhật
+- [ ] Review (`/change-review`) không còn mục Nghiêm trọng
+- [ ] Luận văn có bản sao lưu, PDF đã soi các trang sửa
+
+## Decisions
+
+| Ngày | Quyết định | Người chốt |
+| --- | --- | --- |
+| 2026-12-17 | Đã bảo vệ xong; luận văn **chưa nộp bản cuối**, được sửa Word theo cấu trúc mới | chủ dự án |
+| 2026-12-17 | Lập plan sắp xếp cấu trúc theo mẫu full-stack FastAPI | chủ dự án |
+| 2026-12-17 | Đồng ý đề xuất D1–D8 (bảng dưới) và duyệt plan; làm từ Đợt 0 | chủ dự án |
+
+### D1–D8 (đã chốt theo cột Đề xuất, 17/12/2026)
+
+| # | Câu hỏi | Đề xuất |
+| --- | --- | --- |
+| D1 | `data/` và `artifacts/` vào `backend/` hay để ở gốc? | Vào `backend/`. Đường dẫn `ROOT/'data/…'` trong code giữ nguyên; lệnh luận văn `data/raw/products.csv`, `artifacts/…` vẫn đúng sau `cd backend` |
+| D2 | `.venv` vào `backend/`; `.env` để ở gốc? | Có. Lệnh trong luận văn chỉ thêm `cd backend`. `.env` không phải di chuyển |
+| D3 | Cho phép di chuyển (không xóa) các thư mục được bảo vệ: `data/`, `artifacts/`, `app/static/images/`, `app/static/uploads/` | Cần có, nếu không thì không làm được Đợt 1 |
+| D4 | Luận văn ghi đường dẫn thế nào? | Thêm một câu: "Các đường dẫn app/…, scripts/…, data/…, artifacts/… tính từ thư mục backend/". Chỉ sửa B.1, Bảng 4.2, lệnh và hình |
+| D5 | Đưa CSS (20.834 dòng) từ `app/static/css` về `frontend/`? | Không làm trong plan này: đổi cách nạp CSS và rủi ro giao diện lớn. Plan riêng nếu cần |
+| D6 | Gỡ quy tắc viết hai lần (phân nhóm khách, chuyển trạng thái đơn) giữa frontend và backend? | Không làm trong plan này vì phải đổi API. Plan riêng nếu cần |
+| D7 | Sau Đợt 4: push, đưa `main` lên ngang, deploy lại Render? | Có, hỏi lại trước khi làm |
+| D8 | Tách tệp frontend quá dài (`adminUi.tsx`, `Account.tsx`, `Layout.tsx`…) và `components/common.tsx`, `modals.tsx`? | Tùy chọn sau Đợt 3; không bắt buộc cho AC |
+
+## Progress log
+
+- 2026-12-17: Tạo plan (draft) sau khi rà cấu trúc `app/` và `frontend/` (số liệu mục 2) và rà ảnh hưởng tới luận văn (mục 10.4). Chưa sửa code.
+- 2026-12-17: Chủ dự án đồng ý D1–D8, duyệt plan (`approved`). Bắt đầu Đợt 0.
