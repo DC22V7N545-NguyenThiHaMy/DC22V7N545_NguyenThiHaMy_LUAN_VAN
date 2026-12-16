@@ -2,7 +2,7 @@
 import numpy as np
 from app.ai.outfit import color_harmony
 from app.ai.semantic_search import interpret
-from app.services.experiments import assign, two_proportion_test
+from app.services.recommendation.experiments import assign, two_proportion_test
 
 VISITOR = 'test-visitor-0001'
 

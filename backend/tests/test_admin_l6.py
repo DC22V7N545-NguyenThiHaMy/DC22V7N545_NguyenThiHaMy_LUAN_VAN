@@ -82,7 +82,7 @@ def test_former_stock_clerk_cannot_manage_suppliers_or_read_admin_logs(client):
 
 def test_a_supplier_name_taken_meanwhile_is_a_conflict_not_an_error(admin, monkeypatch):
     """Two admins saving the same name at once: the second passes the name check, then the unique name refuses it."""
-    import app.services.suppliers as suppliers
+    import app.services.inventory.suppliers as suppliers
     monkeypatch.setattr(suppliers, 'check_name', lambda *args, **kwargs: None)
     first = admin.post('/api/admin/suppliers', json={'name': 'Lưu cùng lúc'})
     assert first.status_code == 201

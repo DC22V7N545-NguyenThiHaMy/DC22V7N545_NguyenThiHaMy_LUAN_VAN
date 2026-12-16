@@ -8,7 +8,7 @@ from app.core.config import ROOT
 from app.core.database import Base
 from app.models import Interaction, Order, OrderItem, ProductVariant, User
 from app.core.migrations import upgrade_database
-from app.services.seed import seed
+from app.services.demo.seed import seed
 
 def head():
     config = Config(str(ROOT / 'alembic.ini'))

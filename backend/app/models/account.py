@@ -90,7 +90,7 @@ class NewsletterSubscriber(Base):
 
 class StaffRole(Base):
     """A staff role (revision 0023, plan 2026-12-05-admin-l5-roles): which of the nine admin sidebar groups its staff may
-    use. `permissions` is a JSON list of keys from app/services/admin_permissions.json."""
+    use. `permissions` is a JSON list of keys from app/services/accounts/admin_permissions.json."""
     __tablename__ = 'staff_roles'
     id: Mapped[int] = mapped_column(primary_key=True)
     name: Mapped[str] = mapped_column(String(80), unique=True)
@@ -100,7 +100,7 @@ class StaffRole(Base):
 
 class Address(Base):
     """A saved delivery address (revision 0026, plan 2026-12-03-account-addresses-returns-points, part A). At most 10
-    per account and exactly one default, kept by services/addresses.py; the partial unique index stops a second default
+    per account and exactly one default, kept by services/commerce/addresses.py; the partial unique index stops a second default
     if two requests race. Orders still copy the address, so editing or deleting one here never changes an old order."""
     __tablename__ = 'addresses'
     __table_args__ = (Index('uq_addresses_default', 'user_id', unique=True, postgresql_where=text('is_default'), sqlite_where=text('is_default')),)

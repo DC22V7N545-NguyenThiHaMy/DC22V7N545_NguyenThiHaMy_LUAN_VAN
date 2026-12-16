@@ -1,9 +1,9 @@
-"""The admin header's search box and bell: /api/admin/search and /api/admin/alerts (app/services/admin_lookup.py)."""
+"""The admin header's search box and bell: /api/admin/search and /api/admin/alerts (app/services/admin/lookup.py)."""
 from sqlalchemy import select
 
 from app.core.database import SessionLocal
 from app.models import Order, Product, Review, User
-from app.services.search import fold
+from app.services.catalog.search import fold
 
 
 def test_admin_tools_are_admin_only(client, user):

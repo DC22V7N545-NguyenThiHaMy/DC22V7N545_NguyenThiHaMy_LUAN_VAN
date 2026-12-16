@@ -2,7 +2,7 @@
 from datetime import date
 from typing import Annotated, Literal
 from pydantic import AwareDatetime, BaseModel, Field, field_validator, model_validator
-from app.order_status import OrderState
+from app.services.commerce.order_status import OrderState
 
 
 class CartAdd(BaseModel):
@@ -36,7 +36,7 @@ class Checkout(BaseModel):
     @field_validator('province')
     @classmethod
     def known_province(cls, value):
-        from app.services.commerce import PROVINCES
+        from app.services.commerce.orders import PROVINCES
         if value and value not in PROVINCES:
             raise ValueError('Vui lòng chọn tỉnh/thành phố nhận hàng')
         return value

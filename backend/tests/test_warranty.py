@@ -4,7 +4,7 @@ from sqlalchemy import update
 
 from app.core.database import SessionLocal
 from app.models import OrderEvent
-from app.services import warranty
+from app.services.commerce import warranty
 from tests.test_admin_reports import read_sheet
 from tests.test_returns_points import ADDRESS, delivered_order, login
 from tests.test_stock_and_stats import PRODUCT

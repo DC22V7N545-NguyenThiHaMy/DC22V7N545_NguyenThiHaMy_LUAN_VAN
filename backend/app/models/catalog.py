@@ -38,7 +38,7 @@ class Product(Base):
     color: Mapped[str] = mapped_column(String(50), default='Be')
     material: Mapped[str] = mapped_column(String(100), default='Cotton')
     style: Mapped[str] = mapped_column(String(100), default='Tối giản')
-    # Xuân, Hạ, Thu, Đông or Quanh năm (app/services/seasons.py); revision 0009.
+    # Xuân, Hạ, Thu, Đông or Quanh năm (app/services/catalog/seasons.py); revision 0009.
     season: Mapped[str] = mapped_column(String(20), default='Quanh năm', server_default='Quanh năm', index=True)
     # The colours of one design are separate products sharing this code (revision 0013); empty = a design of its own.
     design_code: Mapped[str | None] = mapped_column(String(40), nullable=True, index=True)

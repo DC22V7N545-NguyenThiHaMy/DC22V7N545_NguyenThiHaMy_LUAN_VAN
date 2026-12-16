@@ -52,7 +52,7 @@ def run(db_path):
     from app.core.database import Base, SessionLocal, engine
     from app.main import app
     from app.models import Cart, User
-    from app.services.auth import hasher
+    from app.services.accounts.auth import hasher
 
     if engine.url.get_backend_name() != 'sqlite' or Path(engine.url.database).resolve() != db_path.resolve():
         raise RuntimeError('Trình kiểm thử yêu cầu đúng tệp SQLite tạm.')

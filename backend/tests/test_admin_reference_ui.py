@@ -6,9 +6,9 @@ from sqlalchemy import select
 
 from app.core.database import SessionLocal
 from app.models import Order, StockReceipt, StockReceiptItem, now
-from app.services.inventory import OPENING_NOTE
+from app.services.inventory.stock import OPENING_NOTE
 from app.core.local_time import local_date, local_today
-from app.services.store_settings import THRESHOLD_DEFAULT
+from app.services.content.store_settings import THRESHOLD_DEFAULT
 from tests.test_admin_manage import login
 from tests.test_commerce import ADDRESS
 from tests.test_stock_and_stats import PRODUCT

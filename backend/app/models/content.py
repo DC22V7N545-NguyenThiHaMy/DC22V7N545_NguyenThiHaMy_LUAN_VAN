@@ -14,7 +14,7 @@ class Setting(Base):
 
 class Article(Base):
     """A Cảm hứng (journal) article (revision 0020). Plain text only; `sections` is JSON: [[heading, text], …]. The shop
-    shows published ones; the three first articles are added once when the table is empty (services/articles.py)."""
+    shows published ones; the three first articles are added once when the table is empty (services/content/articles.py)."""
     __tablename__ = 'articles'
     id: Mapped[int] = mapped_column(primary_key=True)
     slug: Mapped[str] = mapped_column(String(120), unique=True)
@@ -67,7 +67,7 @@ class EmailCampaign(Base):
     name: Mapped[str] = mapped_column(String(120))
     subject: Mapped[str] = mapped_column(String(200))
     body: Mapped[str] = mapped_column(Text, default='')
-    # `newsletter`, `all` or a group key of services/segments.py.
+    # `newsletter`, `all` or a group key of services/admin/segments.py.
     audience: Mapped[str] = mapped_column(String(30), default='newsletter')
     voucher_code: Mapped[str | None] = mapped_column(String(30), nullable=True)
     status: Mapped[str] = mapped_column(String(10), default='draft', server_default='draft', index=True)
@@ -80,7 +80,7 @@ class EmailCampaign(Base):
 
 class StaticPage(Base):
     """An information page /thong-tin/<slug> written in the admin (revision 0027). For a page the shop ships with
-    (services/help_content.py), a row is the admin's edited copy and deleting it brings the original back; any other
+    (services/content/help_content.py), a row is the admin's edited copy and deleting it brings the original back; any other
     slug is a page of the admin's own, shown once published. Plain text; `sections` is JSON [[heading, text], …]."""
     __tablename__ = 'static_pages'
     id: Mapped[int] = mapped_column(primary_key=True)

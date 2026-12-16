@@ -13,7 +13,7 @@ from app.main import app
 from app.models import (
     Notification, Order, OrderEvent, PointEntry, Product, ProductVariant, VietQRReconciliation, Voucher, now,
 )
-from app.services import payos
+from app.services.commerce import payos
 from tests.test_auth import register_verified, register_verified_admin
 from tests.test_commerce import ADDRESS, reconciliation_payload
 

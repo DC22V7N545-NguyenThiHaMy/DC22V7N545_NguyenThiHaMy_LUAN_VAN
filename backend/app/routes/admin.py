@@ -10,13 +10,15 @@ from sqlalchemy.orm import selectinload
 from app.core.database import get_db, SessionLocal
 from app.models import Product, ProductVariant, ProductImage, User, Order, OrderItem, ReturnRequest, Interaction, ProductEmbedding, ModelRun, ModelEvaluation, Setting, Category, Brand, NewsletterSubscriber, VietQRReconciliation, now
 from app.schemas import NoticeSettingsIn, PointAdjustIn, ReturnUpdate, ProductIn, TaxonomyIn, AISettings, OrderStatus, Experiment, ModelSettings, VoucherIn, PaymentConfirm, AdminUserIn, AdminUserUpdate, ReceiptIn, NoticeIn, StoreInfoIn, SeoIn, IssueIn, StocktakeIn, ReviewModerationIn, CollectionIn, CollectionProductsIn, SiteContentIn, ArticleIn, ArticleCategoryIn, SaleProgramIn, CampaignIn, StaticPageIn, SupplierIn
-from app.services import admin_lookup, admin_ops, audit, inventory
-from app.services.auth import account_block, account_role, admin_user, hasher, revoke_sessions
+from app.services.admin import lookup as admin_lookup, ops as admin_ops
+from app.services.accounts import audit
+from app.services.inventory import stock as inventory
+from app.services.accounts.auth import account_block, account_role, admin_user, hasher, revoke_sessions
 from app.schemas import ThresholdsIn, UserLockIn, WarrantyUpdate
-from app.services.permissions import KEYS, allow, permissions_of
-from app.services.seasons import guess_season
+from app.services.accounts.permissions import KEYS, allow, permissions_of
+from app.services.catalog.seasons import guess_season
 from app.core.local_time import day_start_utc, local_date, local_today
-from app.services.product_checks import validate_product
+from app.services.catalog.product_checks import validate_product
 from app.repositories.catalog import parent_problem, serialize_product, active_products
 from app.repositories.interactions import shopper_only
 from app.routes.api import serialize_order
@@ -52,7 +54,7 @@ def overview(days: int = Query(30), start: date | None = None, end: date | None 
     """The overview charts: six figures against the period before, daily series, months, categories, best seller, most
     viewed designs and most searched keywords (plan 2026-12-03-admin-dashboard-charts). `days`: 7, 30 or 90; or a range
     `start`–`end` (both included, Việt Nam dates) up to a year long, ending today at the latest (09/12/2026)."""
-    from app.services.overview import MAX_RANGE_DAYS, PERIODS, overview as build
+    from app.services.admin.overview import MAX_RANGE_DAYS, PERIODS, overview as build
     if start or end:
         if not (start and end): raise HTTPException(422, 'Vui lòng chọn cả ngày bắt đầu và ngày kết thúc.')
         if start > end: raise HTTPException(422, 'Ngày bắt đầu phải trước hoặc bằng ngày kết thúc.')
@@ -74,7 +76,7 @@ def view_to_purchase(db, days=30):
 def recommender_summary(db):
     """One line each for the overview: CLIP features, the latest offline evaluation (Hybrid against CF), the A/B test."""
     from app.ai.content_recommender import load_embeddings
-    from app.services.experiments import get_experiment
+    from app.services.recommendation.experiments import get_experiment
     products = active_products(db)
     run = db.scalars(select(ModelRun).where(ModelRun.kind == 'evaluate', ModelRun.status == 'completed').order_by(ModelRun.id.desc()).limit(1)).first()
     evaluation = None
@@ -107,7 +109,7 @@ def attention(db):
     """What the shop owner should act on today: orders to hand to the carrier, transfers to confirm, designs running out,
     designs the CLIP recommenders cannot use yet."""
     from app.ai.content_recommender import load_embeddings
-    from app.services.store_settings import thresholds
+    from app.services.content.store_settings import thresholds
     products = active_products(db)
     limit = thresholds(db)['low_stock_product']  # units left across all sizes (Cài đặt › Ngưỡng, 5 by default)
     stock = func.coalesce(func.sum(ProductVariant.stock), 0)
@@ -136,7 +138,7 @@ def products(archived: bool = False, db=Depends(get_db)):
     # ok: CLIP can use it; stale: image, text or model changed since it was made; missing: never made.
     last = inventory.last_receipts(db, [p.id for p in catalog])
     # Units sold and shopper views of the last 30 days (plan 2026-12-09-admin-reference-ui, FR3).
-    from app.services.analytics import recent_activity
+    from app.services.admin.analytics import recent_activity
     activity = recent_activity(db, 30)
     return [{**serialize_product(p), 'clip_text': p.clip_text, 'usage': usage[p.id], 'last_receipt': last.get(p.id),
              'sold_30d': activity.get(p.id, (0, 0))[0], 'views_30d': activity.get(p.id, (0, 0))[1],
@@ -167,12 +169,12 @@ def product_receipts(product_id: int, db=Depends(get_db)):
 @router.post('/products/{product_id}/receipts', dependencies=allow('san-pham'), status_code=201)
 def receive_stock(product_id: int, payload: ReceiptIn, db=Depends(get_db), user=Depends(admin_user)):
     """A goods-in slip: adds to the sizes' stock; a new selling price on it becomes the product's price."""
-    from app.services.commerce import notify_product_change
+    from app.services.commerce.orders import notify_product_change
     product = db.get(Product, product_id)
     if not product or not product.active: raise HTTPException(404, 'Không tìm thấy sản phẩm đang bán.')
     if payload.sale_price != product.price and product.original_price and payload.sale_price >= product.original_price:
         raise HTTPException(422, 'Giá bán phải thấp hơn giá gốc đang ghi trên sản phẩm.')
-    from app.services.suppliers import for_receipt
+    from app.services.inventory.suppliers import for_receipt
     supplier = for_receipt(db, payload.supplier_id)
     old_price, old_stock = product.price, sum(v.stock for v in product.variants)
     receipt = inventory.receive(db, product, user, payload, supplier=supplier)
@@ -186,7 +188,7 @@ def receive_stock(product_id: int, payload: ReceiptIn, db=Depends(get_db), user=
 
 def low_limit(db, low):
     """The "tổng tồn thấp" limit a report asked for, else the one set in Cài đặt › Ngưỡng."""
-    from app.services.store_settings import thresholds
+    from app.services.content.store_settings import thresholds
     return low if low is not None else thresholds(db)['low_stock_product']
 
 def date_window(start, end, default_days=30, longest=366):
@@ -212,21 +214,21 @@ def receipts(start: date | None = None, end: date | None = None, supplier_id: in
 def stats(start: date | None = None, end: date | None = None, low: int | None = Query(None, ge=0, le=1000), limit: int = Query(20, ge=1, le=100), db=Depends(get_db)):
     """The seller's report for the days they choose: totals, best sellers and what is running out (`low`: the design limit
     of Cài đặt › Ngưỡng when left out)."""
-    from app.services.analytics import sales_stats
+    from app.services.admin.analytics import sales_stats
     start, end = date_window(start, end)
     return sales_stats(db, start, end, low_limit(db, low), limit)
 
 
 @router.get('/stats/products', dependencies=allow('phan-tich'))
 def product_stats(start: date | None = None, end: date | None = None, db=Depends(get_db)):
-    from app.services.analytics import product_sales
+    from app.services.admin.analytics import product_sales
     start, end = date_window(start, end)
     return product_sales(db, start, end)
 
 
 @router.get('/warranties', dependencies=allow('ban-hang'))
 def warranties(product_id: int | None = Query(default=None, gt=0), db=Depends(get_db)):
-    from app.services import warranty
+    from app.services.commerce import warranty
     rows = warranty.warranty_rows(db, product_id)
     history = warranty.request_history(db, rows)
     return [{**row, 'requests': history[row['id']]} for row in rows]
@@ -235,7 +237,7 @@ def warranties(product_id: int | None = Query(default=None, gt=0), db=Depends(ge
 @router.patch('/warranty-requests/{request_id}', dependencies=allow('ban-hang'))
 def process_warranty(request_id: int, payload: WarrantyUpdate, db=Depends(get_db), user=Depends(admin_user)):
     from app.models import WarrantyRequest
-    from app.services import warranty
+    from app.services.commerce import warranty
     request = db.get(WarrantyRequest, request_id)
     if not request:
         raise HTTPException(404, 'Không tìm thấy yêu cầu bảo hành.')
@@ -248,13 +250,13 @@ def process_warranty(request_id: int, payload: WarrantyUpdate, db=Depends(get_db
 
 @router.get('/stats/product-summary', dependencies=allow('phan-tich'))
 def product_summary(start: date | None = None, end: date | None = None, low: int | None = Query(None, ge=0, le=1000), db=Depends(get_db)):
-    from app.services.analytics import product_summary as summarize_products
+    from app.services.admin.analytics import product_summary as summarize_products
     start, end = date_window(start, end)
     return summarize_products(db, start, end, low_limit(db, low))
 
 @router.put('/products/{product_id}', dependencies=allow('san-pham'))
 def edit_product(product_id: int, payload: ProductIn, db=Depends(get_db), user=Depends(admin_user)):
-    from app.services.commerce import notify_product_change
+    from app.services.commerce.orders import notify_product_change
     validate_product(payload, db)
     product = db.get(Product, product_id)
     if not product or not product.active: raise HTTPException(404, 'Không tìm thấy sản phẩm.')
@@ -507,7 +509,7 @@ def remove_newsletter_subscriber(subscriber_id: int, db=Depends(get_db)):
     return {'ok': True}
 
 def admin_order_detail(order, email, returns, evidence):
-    from app.services.commerce import serialize_payment_evidence
+    from app.services.commerce.orders import serialize_payment_evidence
     data = serialize_order(order)
     for line, item in zip(data['items'], order.items):
         line['design_code'] = item.variant.product.design_code
@@ -529,7 +531,7 @@ def admin_order_detail(order, email, returns, evidence):
 
 @router.get('/orders', dependencies=allow('ban-hang', 'phan-tich'))
 def orders(db=Depends(get_db)):
-    from app.services.commerce import expire_unpaid_orders
+    from app.services.commerce.orders import expire_unpaid_orders
     expire_unpaid_orders(db)
     query = select(Order).options(selectinload(Order.items).selectinload(OrderItem.variant).selectinload(ProductVariant.product),
                                   selectinload(Order.events)).order_by(Order.created_at.desc(), Order.id.desc())
@@ -545,7 +547,7 @@ def orders(db=Depends(get_db)):
 def pending_orders(db=Depends(get_db)):
     return {'count': admin_ops.pending_order_count(db)}
 
-# The admin header's search box and bell (owner, 09/12/2026): app/services/admin_lookup.py.
+# The admin header's search box and bell (owner, 09/12/2026): app/services/admin/lookup.py.
 @router.get('/search', dependencies=allow('ban-hang', 'khach-hang', 'san-pham'))
 def admin_search(q: str = Query('', max_length=100), db=Depends(get_db)):
     return admin_lookup.search(db, q)
@@ -556,7 +558,7 @@ def admin_alerts(db=Depends(get_db)):
 
 @router.patch('/orders/{order_id}', dependencies=allow('ban-hang'))
 def update_order(order_id: int, payload: OrderStatus, db=Depends(get_db)):
-    from app.services.commerce import advance_order, close_payos_link, order_for_update
+    from app.services.commerce.orders import advance_order, close_payos_link, order_for_update
     order = order_for_update(db, order_id)
     if not order: raise HTTPException(404, 'Không tìm thấy đơn hàng.')
     cancelling = payload.status == 'Đã hủy' and order.status != 'Đã hủy'
@@ -571,14 +573,14 @@ def update_order(order_id: int, payload: OrderStatus, db=Depends(get_db)):
 @router.get('/returns', dependencies=allow('ban-hang'))
 def return_requests(db=Depends(get_db)):
     from app.models import ReturnRequest
-    from app.services.returns import serialize
+    from app.services.commerce.returns import serialize
     return [serialize(r, staff=True) for r in db.scalars(select(ReturnRequest).order_by(ReturnRequest.created_at.desc(), ReturnRequest.id.desc()))]
 
 @router.patch('/returns/{request_id}', dependencies=allow('ban-hang'))
 def update_return(request_id: int, payload: ReturnUpdate, db=Depends(get_db), user=Depends(admin_user)):
     """The next step of a request. Stock comes back when the parcel arrives; the refund is simulated (no money moves)."""
     from app.models import ReturnRequest
-    from app.services import returns
+    from app.services.commerce import returns
     request = db.get(ReturnRequest, request_id)
     if not request: raise HTTPException(404, 'Không tìm thấy yêu cầu đổi trả.')
     before = request.status
@@ -596,17 +598,17 @@ def shopper_or_404(db, user_id):
 
 @router.get('/members', dependencies=allow('khach-hang'))
 def members(db=Depends(get_db)):
-    from app.services.points import RATE, TIERS, members as member_list
+    from app.services.commerce.points import RATE, TIERS, members as member_list
     return {'rate': RATE, 'tiers': [{'key': key, 'label': label, 'from': floor} for floor, key, label in reversed(TIERS)], 'members': member_list(db)}
 
 @router.get('/members/{user_id}/points', dependencies=allow('khach-hang'))
 def member_points(user_id: int, db=Depends(get_db)):
-    from app.services.points import summary
+    from app.services.commerce.points import summary
     return summary(db, shopper_or_404(db, user_id))
 
 @router.post('/members/{user_id}/points', status_code=201, dependencies=allow('khach-hang'))
 def adjust_points(user_id: int, payload: PointAdjustIn, db=Depends(get_db), user=Depends(admin_user)):
-    from app.services.points import adjust, summary
+    from app.services.commerce.points import adjust, summary
     account = shopper_or_404(db, user_id)
     adjust(db, user, account, payload.change, payload.reason)
     audit.record(db, user, 'user', f'{"Cộng" if payload.change > 0 else "Trừ"} {abs(payload.change)} điểm thưởng cho {account.email}', None,
@@ -617,7 +619,7 @@ def adjust_points(user_id: int, payload: PointAdjustIn, db=Depends(get_db), user
 @router.delete('/orders/{order_id}', dependencies=allow('ban-hang'))
 def delete_order(order_id: int, db=Depends(get_db), user=Depends(admin_user)):
     """Delete a cancelled order (plan 2026-12-01): an order still in progress or delivered must stay."""
-    from app.services.commerce import order_for_update
+    from app.services.commerce.orders import order_for_update
     order = order_for_update(db, order_id)
     if not order: raise HTTPException(404, 'Không tìm thấy đơn hàng.')
     admin_ops.delete_cancelled_order(db, order)
@@ -628,7 +630,7 @@ def delete_order(order_id: int, db=Depends(get_db), user=Depends(admin_user)):
 @router.patch('/orders/{order_id}/payment', dependencies=allow('ban-hang'))
 def confirm_payment(order_id: int, payload: PaymentConfirm, db=Depends(get_db), user=Depends(admin_user)):
     """Manual confirmation for VietQR transfers, after checking the bank account for the order code."""
-    from app.services.commerce import order_for_update, reconcile_vietqr, serialize_payment_evidence
+    from app.services.commerce.orders import order_for_update, reconcile_vietqr, serialize_payment_evidence
     order = order_for_update(db, order_id)
     if not order: raise HTTPException(404, 'Không tìm thấy đơn hàng.')
     evidence = reconcile_vietqr(db, order, user, payload)
@@ -641,7 +643,7 @@ EXPORT_PERMISSIONS = {'orders': ('ban-hang', 'phan-tich'), 'products': ('san-pha
 
 @router.get('/analytics', dependencies=allow('tong-quan', 'phan-tich'))
 def analytics(days: int = Query(30, ge=1, le=365), db=Depends(get_db)):
-    from app.services.analytics import shop_analytics
+    from app.services.admin.analytics import shop_analytics
     return shop_analytics(db, days)
 
 @router.get('/report.xlsx', dependencies=allow(*KEYS))
@@ -656,7 +658,7 @@ def report(
     db=Depends(get_db), user=Depends(admin_user),
 ):
     from fastapi.responses import Response
-    from app.services.admin_reports import REPORTS, ReportOptions, report_xlsx
+    from app.services.admin.reports import REPORTS, ReportOptions, report_xlsx
 
     if kind and kind not in REPORTS: raise HTTPException(404, 'Không có báo cáo này.')
     permissions = set(permissions_of(user))
@@ -676,7 +678,7 @@ def report(
 @router.get('/export/{kind}', dependencies=allow('ban-hang', 'san-pham', 'khach-hang', 'ai', 'phan-tich'))
 def export(kind: str, db=Depends(get_db), user=Depends(admin_user)):
     from fastapi.responses import Response
-    from app.services.analytics import EXPORTS, export_csv
+    from app.services.admin.analytics import EXPORTS, export_csv
     if kind not in EXPORTS: raise HTTPException(404, 'Không có loại dữ liệu này.')
     if not set(EXPORT_PERMISSIONS.get(kind, ())) & set(permissions_of(user)): raise HTTPException(403, 'Bạn không có quyền xuất loại dữ liệu này.')
     return Response(export_csv(db, kind), media_type='text/csv; charset=utf-8',
@@ -749,7 +751,7 @@ def interactions(db=Depends(get_db)):
 @router.get('/ai/status', dependencies=allow('ai'))
 def ai_status(db=Depends(get_db)):
     from app.core.config import settings
-    from app.services.methodology import cf_stats
+    from app.services.recommendation.methodology import cf_stats
     from app.ai.content_recommender import load_embeddings
     products = active_products(db)
     vectors = load_embeddings(db, products)
@@ -819,7 +821,7 @@ def settings_overview(db=Depends(get_db)):
     """What is configured, never the values of secrets: each credential is reported only as set or not set."""
     from app.core.config import settings
     from app.core.integrations import describe as describe_integrations
-    from app.services.commerce import ZONES, FREE_SHIPPING_FROM
+    from app.services.commerce.orders import ZONES, FREE_SHIPPING_FROM
     return {
         'appearance': {'frontend': settings.frontend, 'theme': 'HỲ.MA Modern Atelier (sáng / tối theo hệ thống hoặc nút trên header)'},
         'operations': {'free_shipping_from': FREE_SHIPPING_FROM, 'zones': len(ZONES), 'payment_timeout_minutes': settings.payment_timeout_minutes,
@@ -836,12 +838,12 @@ def settings_overview(db=Depends(get_db)):
 
 @router.get('/online', dependencies=allow('ai'))
 def online(days: int = Query(30, ge=1, le=365), db=Depends(get_db)):
-    from app.services.experiments import online_metrics
+    from app.services.recommendation.experiments import online_metrics
     return online_metrics(db, days)
 
 @router.put('/experiment', dependencies=allow('ai'))
 def experiment(payload: Experiment, db=Depends(get_db), user=Depends(admin_user)):
-    from app.services.experiments import get_experiment, save_experiment
+    from app.services.recommendation.experiments import get_experiment, save_experiment
     before = get_experiment(db)
     after = save_experiment(db, payload.enabled, payload.a, payload.b, payload.name, payload.hypothesis)
     diff = audit.changes({k: before.get(k) for k in ('enabled', 'a', 'b', 'name', 'hypothesis')}, {k: after.get(k) for k in ('enabled', 'a', 'b', 'name', 'hypothesis')})
@@ -911,15 +913,15 @@ def evaluations(db=Depends(get_db)):
 
 @router.get('/methodology', dependencies=allow('ai'))
 def methodology(db=Depends(get_db)):
-    """The recommender as it runs now, for the thesis page and its export (app/services/methodology.py). Read-only."""
-    from app.services.methodology import describe
+    """The recommender as it runs now, for the thesis page and its export (app/services/recommendation/methodology.py). Read-only."""
+    from app.services.recommendation.methodology import describe
     return describe(db)
 
 @router.get('/dataset', dependencies=allow('ai'))
 def dataset(db=Depends(get_db)):
     products = active_products(db)
     from app.ai.clip_encoder import image_path
-    from app.services.methodology import DATASET_SOURCE, catalog_quality
+    from app.services.recommendation.methodology import DATASET_SOURCE, catalog_quality
     return {'products': len(products), 'valid_images': sum(image_path(p) is not None for p in products),
             'simulated_users': db.scalar(select(func.count(User.id)).where(User.simulated.is_(True), User.role != 'admin')),
             'simulated_interactions': db.scalar(shopper_only(select(func.count(Interaction.id)).where(Interaction.simulated.is_(True)))),
@@ -941,7 +943,7 @@ async def read_csv_upload(file):
 @router.post('/import/preview', dependencies=allow('san-pham', 'ai'))
 async def import_preview(file: UploadFile = File(...), db=Depends(get_db)):
     """Check a product CSV row by row; nothing is written."""
-    from app.services.catalog_import import check, read_rows
+    from app.services.catalog.importer import check, read_rows
     try:
         return check(db, read_rows(await read_csv_upload(file)))
     except ValueError as exc:
@@ -950,7 +952,7 @@ async def import_preview(file: UploadFile = File(...), db=Depends(get_db)):
 @router.post('/import/commit', dependencies=allow('san-pham', 'ai'))
 async def import_commit(file: UploadFile = File(...), db=Depends(get_db), user=Depends(admin_user)):
     """Add the new, valid rows of the same CSV (checked again on the server); existing names are never overwritten."""
-    from app.services.catalog_import import import_rows, read_rows
+    from app.services.catalog.importer import import_rows, read_rows
     try:
         result = import_rows(db, read_rows(await read_csv_upload(file)), user)
     except ValueError as exc:
@@ -964,7 +966,7 @@ async def import_commit(file: UploadFile = File(...), db=Depends(get_db), user=D
 def interactions_summary(days: int = Query(30, ge=7, le=365), db=Depends(get_db)):
     """Funnel by distinct people, events per day, and how events become training signal for CF."""
     from datetime import timedelta
-    from app.services.interactions import WEIGHTS
+    from app.services.recommendation.interactions import WEIGHTS
     since = now() - timedelta(days=days)
     query = select(Interaction.user_id, Interaction.product_id, Interaction.interaction_type, Interaction.simulated, Interaction.created_at)
     rows = db.execute(shopper_only(query.where(Interaction.created_at >= since))).all()
@@ -1021,7 +1023,7 @@ def stock_movements(start: date | None = None, end: date | None = None, db=Depen
 def all_reviews(status: str = Query('', pattern='^(|published|pending|rejected)$'), db=Depends(get_db)):
     """#7: every review, newest first, with its design and its writer; #8 adds its status and the reports not yet handled."""
     from app.models import Review
-    from app.services.reviews import open_report_counts
+    from app.services.catalog.reviews import open_report_counts
     query = (select(Review, Product.name, Product.thumbnail, User.full_name, User.email).join(Product, Product.id == Review.product_id)
              .join(User, User.id == Review.user_id).order_by(Review.created_at.desc(), Review.id.desc()))
     if status: query = query.where(Review.status == status)
@@ -1049,7 +1051,7 @@ def delete_review(review_id: int, db=Depends(get_db), user=Depends(admin_user)):
 def send_notice(payload: NoticeIn, db=Depends(get_db), user=Depends(admin_user)):
     """#13: an in-app notice to every shopper or to one group. Never an email (the shop sends no real mail campaigns)."""
     from app.models import Notification
-    from app.services.segments import SEGMENTS, audience
+    from app.services.admin.segments import SEGMENTS, audience
     if payload.product_id is not None and not db.get(Product, payload.product_id): raise HTTPException(404, 'Không tìm thấy sản phẩm để gắn vào thông báo.')
     ids = audience(db, payload.audience)
     if not ids: raise HTTPException(409, 'Nhóm này chưa có khách nào.')
@@ -1064,13 +1066,13 @@ def send_notice(payload: NoticeIn, db=Depends(get_db), user=Depends(admin_user))
 @router.get('/media', dependencies=allow('noi-dung'))
 def media_library(db=Depends(get_db)):
     """#25: the uploaded pictures and where each is used."""
-    from app.services import media
+    from app.services.catalog import media
     return media.library(db)
 
 @router.delete('/media', dependencies=allow('noi-dung'))
 def delete_media(path: str = Query(max_length=300), db=Depends(get_db), user=Depends(admin_user)):
     """#25: delete one uploaded picture nothing uses; the server checks again."""
-    from app.services import media
+    from app.services.catalog import media
     media.remove_unused(db, path)
     audit.record(db, user, 'media', f'Xóa ảnh chưa dùng {path}')
     db.commit()
@@ -1078,13 +1080,13 @@ def delete_media(path: str = Query(max_length=300), db=Depends(get_db), user=Dep
 
 @router.get('/store', dependencies=allow('he-thong'))
 def store_info(db=Depends(get_db)):
-    from app.services import store_settings as ss
+    from app.services.content import store_settings as ss
     return ss.read(db, ss.STORE_KEY, ss.STORE_DEFAULT)
 
 @router.put('/store', dependencies=allow('he-thong'))
 def save_store_info(payload: StoreInfoIn, db=Depends(get_db), user=Depends(admin_user)):
     """#27: the shop's places, hotlines and email (footer, Liên hệ)."""
-    from app.services import store_settings as ss
+    from app.services.content import store_settings as ss
     before = ss.read(db, ss.STORE_KEY, ss.STORE_DEFAULT)
     after = ss.save(db, ss.STORE_KEY, payload.model_dump())
     audit.record(db, user, 'settings', 'Cập nhật thông tin cửa hàng', before, after)
@@ -1093,13 +1095,13 @@ def save_store_info(payload: StoreInfoIn, db=Depends(get_db), user=Depends(admin
 
 @router.get('/notification-settings', dependencies=allow('he-thong'))
 def notification_settings(db=Depends(get_db)):
-    from app.services.store_settings import notice_settings
+    from app.services.content.store_settings import notice_settings
     return notice_settings(db)
 
 @router.put('/notification-settings', dependencies=allow('he-thong'))
 def save_notification_settings(payload: NoticeSettingsIn, db=Depends(get_db), user=Depends(admin_user)):
     """#27 Thông báo: which automatic notices are made, and which get an e-mail copy."""
-    from app.services import store_settings as ss
+    from app.services.content import store_settings as ss
     before = ss.notice_settings(db)
     after = ss.save(db, ss.NOTICE_KEY, payload.model_dump())
     audit.record(db, user, 'settings', 'Cập nhật cài đặt thông báo', before, after)
@@ -1109,12 +1111,12 @@ def save_notification_settings(payload: NoticeSettingsIn, db=Depends(get_db), us
 @router.get('/thresholds', dependencies=allow('tong-quan', 'san-pham', 'phan-tich', 'he-thong'))
 def stock_thresholds(db=Depends(get_db)):
     """The stock limits and the monthly revenue target (plan 2026-12-09-admin-reference-ui, G2): read by Sản phẩm, Kho, Thống kê."""
-    from app.services.store_settings import thresholds as read_thresholds
+    from app.services.content.store_settings import thresholds as read_thresholds
     return read_thresholds(db)
 
 @router.put('/thresholds', dependencies=allow('he-thong'))
 def save_thresholds(payload: ThresholdsIn, db=Depends(get_db), user=Depends(admin_user)):
-    from app.services import store_settings as ss
+    from app.services.content import store_settings as ss
     before = ss.thresholds(db)
     after = ss.save(db, ss.THRESHOLD_KEY, payload.model_dump())
     audit.record(db, user, 'settings', 'Cập nhật ngưỡng tồn kho và mục tiêu doanh thu', before, after)
@@ -1124,19 +1126,19 @@ def save_thresholds(payload: ThresholdsIn, db=Depends(get_db), user=Depends(admi
 @router.get('/reconciliation', dependencies=allow('ban-hang', 'phan-tich'))
 def reconciliation(start: date | None = None, end: date | None = None, db=Depends(get_db)):
     """#21 Đối soát: money each way of paying should bring in for orders placed in the chosen Việt Nam days, against what is recorded."""
-    from app.services.reconciliation import reconcile
+    from app.services.commerce.reconciliation import reconcile
     start, end = date_window(start, end)
     return {'start': start.isoformat(), 'end': end.isoformat(), **reconcile(db, day_start_utc(start), day_start_utc(end + timedelta(days=1)))}
 
 @router.get('/seo', dependencies=allow('he-thong'))
 def seo_info(db=Depends(get_db)):
-    from app.services import store_settings as ss
+    from app.services.content import store_settings as ss
     return ss.read(db, ss.SEO_KEY, ss.SEO_DEFAULT)
 
 @router.put('/seo', dependencies=allow('he-thong'))
 def save_seo(payload: SeoIn, db=Depends(get_db), user=Depends(admin_user)):
     """#27: the title and description in the first HTML of every page."""
-    from app.services import store_settings as ss
+    from app.services.content import store_settings as ss
     before = ss.read(db, ss.SEO_KEY, ss.SEO_DEFAULT)
     after = ss.save(db, ss.SEO_KEY, payload.model_dump())
     audit.record(db, user, 'settings', 'Cập nhật tiêu đề và mô tả SEO', before, after)
@@ -1196,7 +1198,7 @@ def resolve_reports(db, review_id):
 @router.post('/reviews/{review_id}/{action}', dependencies=allow('khach-hang'))
 def moderate_review(review_id: int, action: str, db=Depends(get_db), user=Depends(admin_user)):
     """#8: approve (show), reject (hide) or keep (a reported review stays; its reports are closed). Each one closes the reports."""
-    from app.services import reviews as rules
+    from app.services.catalog import reviews as rules
     if action not in ('approve', 'reject', 'keep'): raise HTTPException(404, 'Không có thao tác này.')
     review = review_or_404(db, review_id)
     product = db.get(Product, review.product_id)
@@ -1216,7 +1218,7 @@ def moderate_review(review_id: int, action: str, db=Depends(get_db), user=Depend
 def review_reports(db=Depends(get_db)):
     """#8: the reports not yet handled, newest first, with who sent them and why."""
     from app.models import ReviewReport
-    from app.services.reviews import REPORT_REASONS
+    from app.services.catalog.reviews import REPORT_REASONS
     rows = db.execute(select(ReviewReport, User.full_name).join(User, User.id == ReviewReport.user_id)
                       .where(ReviewReport.resolved.is_(False)).order_by(ReviewReport.created_at.desc(), ReviewReport.id.desc()))
     return [{'id': r.id, 'review_id': r.review_id, 'reason': r.reason, 'reason_label': REPORT_REASONS.get(r.reason, r.reason), 'note': r.note,
@@ -1224,13 +1226,13 @@ def review_reports(db=Depends(get_db)):
 
 @router.get('/review-moderation', dependencies=allow('khach-hang'))
 def review_moderation(db=Depends(get_db)):
-    from app.services.reviews import moderation_on
+    from app.services.catalog.reviews import moderation_on
     return {'on': moderation_on(db)}
 
 @router.put('/review-moderation', dependencies=allow('khach-hang'))
 def save_review_moderation(payload: ReviewModerationIn, db=Depends(get_db), user=Depends(admin_user)):
     """#8: hold new reviews for approval, or show them at once (default, owner 05/12/2026)."""
-    from app.services import reviews as rules
+    from app.services.catalog import reviews as rules
     before = rules.moderation_on(db)
     rules.set_moderation(db, payload.on)
     if before != payload.on:
@@ -1247,13 +1249,13 @@ def collection_or_404(db, collection_id):
 @router.get('/collections', dependencies=allow('san-pham'))
 def collections(db=Depends(get_db)):
     from app.models import Collection
-    from app.services.collections import serialize
+    from app.services.catalog.collections import serialize
     return [serialize(db, c) for c in db.scalars(select(Collection).order_by(Collection.position, Collection.id))]
 
 @router.post('/collections', dependencies=allow('san-pham'), status_code=201)
 def create_collection(payload: CollectionIn, db=Depends(get_db), user=Depends(admin_user)):
     from app.models import Collection
-    from app.services.collections import serialize, unique_slug
+    from app.services.catalog.collections import serialize, unique_slug
     collection = Collection(**payload.model_dump(), slug=unique_slug(db, payload.name))
     db.add(collection); db.flush()
     audit.record(db, user, 'collection', f'Tạo bộ sưu tập “{collection.name}”', None, payload.model_dump())
@@ -1263,7 +1265,7 @@ def create_collection(payload: CollectionIn, db=Depends(get_db), user=Depends(ad
 @router.put('/collections/{collection_id}', dependencies=allow('san-pham'))
 def edit_collection(collection_id: int, payload: CollectionIn, db=Depends(get_db), user=Depends(admin_user)):
     """The slug stays as it was made, so links to the collection keep working after a rename."""
-    from app.services.collections import serialize
+    from app.services.catalog.collections import serialize
     collection = collection_or_404(db, collection_id)
     before = {key: getattr(collection, key) for key in payload.model_dump()}
     for key, value in payload.model_dump().items(): setattr(collection, key, value)
@@ -1273,7 +1275,7 @@ def edit_collection(collection_id: int, payload: CollectionIn, db=Depends(get_db
 
 @router.put('/collections/{collection_id}/products', dependencies=allow('san-pham'))
 def save_collection_products(collection_id: int, payload: CollectionProductsIn, db=Depends(get_db), user=Depends(admin_user)):
-    from app.services.collections import product_ids, serialize, set_products
+    from app.services.catalog.collections import product_ids, serialize, set_products
     collection = collection_or_404(db, collection_id)
     before = product_ids(collection)
     set_products(db, collection, payload.product_ids)
@@ -1292,12 +1294,12 @@ def delete_collection(collection_id: int, db=Depends(get_db), user=Depends(admin
 # Site content and articles (plan 2026-12-05-admin-l4-site-content, #22 and #23); the audit area is `content`.
 @router.get('/site-content', dependencies=allow('noi-dung'))
 def site_content(db=Depends(get_db)):
-    from app.services.site_content import read
+    from app.services.content.site_content import read
     return read(db)
 
 @router.put('/site-content', dependencies=allow('noi-dung'))
 def save_site_content(payload: SiteContentIn, db=Depends(get_db), user=Depends(admin_user)):
-    from app.services import site_content
+    from app.services.content import site_content
     before = site_content.read(db)
     content = payload.model_dump()
     # An older page sends no menu: the saved one stays (plan 2026-12-05-admin-l6-suppliers-menu-pages).
@@ -1311,7 +1313,7 @@ def save_site_content(payload: SiteContentIn, db=Depends(get_db), user=Depends(a
 
 @router.post('/site-content/reset', dependencies=allow('noi-dung'))
 def reset_site_content(db=Depends(get_db), user=Depends(admin_user)):
-    from app.services import site_content
+    from app.services.content import site_content
     before = site_content.read(db)
     after = site_content.reset(db)
     if before != after:
@@ -1329,14 +1331,14 @@ def article_or_404(db, article_id):
 def articles(db=Depends(get_db)):
     """Every article, drafts too, newest change first."""
     from app.models import Article
-    from app.services.articles import serialize_admin
+    from app.services.content.articles import serialize_admin
     return [serialize_admin(a) for a in db.scalars(select(Article).order_by(Article.updated_at.desc(), Article.id.desc()))]
 
 @router.post('/articles', dependencies=allow('noi-dung'), status_code=201)
 def create_article(payload: ArticleIn, db=Depends(get_db), user=Depends(admin_user)):
     """A new article starts as a draft; the shop does not see it until it is published."""
     from app.models import Article
-    from app.services.articles import apply, serialize_admin
+    from app.services.content.articles import apply, serialize_admin
     article = Article(status='draft', created_by_name=user.full_name)
     apply(db, article, payload)
     db.add(article); db.flush()
@@ -1346,7 +1348,7 @@ def create_article(payload: ArticleIn, db=Depends(get_db), user=Depends(admin_us
 
 @router.put('/articles/{article_id}', dependencies=allow('noi-dung'))
 def edit_article(article_id: int, payload: ArticleIn, db=Depends(get_db), user=Depends(admin_user)):
-    from app.services.articles import apply, serialize_admin
+    from app.services.content.articles import apply, serialize_admin
     article = article_or_404(db, article_id)
     before = serialize_admin(article)
     apply(db, article, payload)
@@ -1361,7 +1363,7 @@ def edit_article(article_id: int, payload: ArticleIn, db=Depends(get_db), user=D
 @router.post('/articles/{article_id}/{action}', dependencies=allow('noi-dung'))
 def publish_article(article_id: int, action: str, db=Depends(get_db), user=Depends(admin_user)):
     """publish: on the shop (the first publication date is kept); unpublish: back to draft, gone from the shop."""
-    from app.services.articles import serialize_admin
+    from app.services.content.articles import serialize_admin
     if action not in ('publish', 'unpublish'): raise HTTPException(404, 'Không có thao tác này.')
     article = article_or_404(db, article_id)
     status = 'published' if action == 'publish' else 'draft'
@@ -1406,13 +1408,13 @@ def program_summary(program):
 def sale_programs(db=Depends(get_db)):
     """Every program, the latest start first."""
     from app.models import SaleProgram
-    from app.services.pricing import serialize_program
+    from app.services.commerce.pricing import serialize_program
     return [serialize_program(db, p) for p in db.scalars(select(SaleProgram).order_by(SaleProgram.starts_at.desc(), SaleProgram.id.desc()))]
 
 @router.post('/sale-programs', dependencies=allow('marketing'), status_code=201)
 def create_sale_program(payload: SaleProgramIn, db=Depends(get_db), user=Depends(admin_user)):
     from app.models import SaleProgram
-    from app.services.pricing import KINDS, apply_program, serialize_program
+    from app.services.commerce.pricing import KINDS, apply_program, serialize_program
     program = SaleProgram(created_by_name=user.full_name)
     apply_program(db, program, payload)
     db.add(program); db.flush()
@@ -1423,7 +1425,7 @@ def create_sale_program(payload: SaleProgramIn, db=Depends(get_db), user=Depends
 @router.put('/sale-programs/{program_id}', dependencies=allow('marketing'))
 def edit_sale_program(program_id: int, payload: SaleProgramIn, db=Depends(get_db), user=Depends(admin_user)):
     """Any program can be edited or switched off; orders already placed keep the price they were placed at."""
-    from app.services.pricing import apply_program, serialize_program
+    from app.services.commerce.pricing import apply_program, serialize_program
     program = program_or_404(db, program_id)
     before = program_summary(program)
     apply_program(db, program, payload)
@@ -1436,7 +1438,7 @@ def edit_sale_program(program_id: int, payload: SaleProgramIn, db=Depends(get_db
 @router.delete('/sale-programs/{program_id}', dependencies=allow('marketing'))
 def delete_sale_program(program_id: int, db=Depends(get_db), user=Depends(admin_user)):
     """Only a program that has not started yet goes; one that has started may have sold at its price, so it is switched off instead."""
-    from app.services.pricing import forget
+    from app.services.commerce.pricing import forget
     program = program_or_404(db, program_id)
     if program.starts_at <= now(): raise HTTPException(409, 'Chương trình đã bắt đầu nên không xóa được, chỉ tắt được.')
     audit.record(db, user, 'sale', f'Xóa chương trình “{program.name}”', program_summary(program), None)
@@ -1453,13 +1455,13 @@ def campaign_or_404(db, campaign_id, draft=False):
 @router.get('/campaigns', dependencies=allow('marketing', 'phan-tich'))
 def campaigns(db=Depends(get_db)):
     from app.models import EmailCampaign
-    from app.services.campaigns import serialize
+    from app.services.content.campaigns import serialize
     return [serialize(db, c) for c in db.scalars(select(EmailCampaign).order_by(EmailCampaign.created_at.desc(), EmailCampaign.id.desc()))]
 
 @router.post('/campaigns', dependencies=allow('marketing'), status_code=201)
 def create_campaign(payload: CampaignIn, db=Depends(get_db), user=Depends(admin_user)):
     from app.models import EmailCampaign
-    from app.services.campaigns import check_voucher, serialize
+    from app.services.content.campaigns import check_voucher, serialize
     check_voucher(db, payload.voucher_code)
     campaign = EmailCampaign(**payload.model_dump(), status='draft', simulated=True, created_by_name=user.full_name)
     db.add(campaign); db.flush()
@@ -1469,7 +1471,7 @@ def create_campaign(payload: CampaignIn, db=Depends(get_db), user=Depends(admin_
 
 @router.put('/campaigns/{campaign_id}', dependencies=allow('marketing'))
 def edit_campaign(campaign_id: int, payload: CampaignIn, db=Depends(get_db), user=Depends(admin_user)):
-    from app.services.campaigns import check_voucher, serialize
+    from app.services.content.campaigns import check_voucher, serialize
     campaign = campaign_or_404(db, campaign_id, draft=True)
     check_voucher(db, payload.voucher_code)
     for key, value in payload.model_dump().items(): setattr(campaign, key, value)
@@ -1486,7 +1488,7 @@ def delete_campaign(campaign_id: int, db=Depends(get_db), user=Depends(admin_use
 @router.get('/campaigns/{campaign_id}/audience', dependencies=allow('marketing'))
 def campaign_audience(campaign_id: int, db=Depends(get_db)):
     """How many people the campaign reaches now, and the first five addresses, partly hidden."""
-    from app.services.campaigns import AUDIENCES, masked, recipients
+    from app.services.content.campaigns import AUDIENCES, masked, recipients
     campaign = campaign_or_404(db, campaign_id)
     found = recipients(db, campaign.audience)
     return {'audience': campaign.audience, 'label': AUDIENCES.get(campaign.audience, campaign.audience), 'count': len(found), 'sample': [masked(e) for e in found[:5]]}
@@ -1494,7 +1496,7 @@ def campaign_audience(campaign_id: int, db=Depends(get_db)):
 @router.post('/campaigns/{campaign_id}/send', dependencies=allow('marketing'))
 def send_campaign(campaign_id: int, db=Depends(get_db), user=Depends(admin_user)):
     """SIMULATED send: marks the campaign sent with its number of recipients. No e-mail is sent (AGENTS §9)."""
-    from app.services.campaigns import recipients, serialize
+    from app.services.content.campaigns import recipients, serialize
     campaign = campaign_or_404(db, campaign_id)
     if campaign.status == 'sent': raise HTTPException(409, 'Chiến dịch này đã gửi rồi.')
     found = recipients(db, campaign.audience)
@@ -1528,13 +1530,13 @@ SUPPLIER_FIELDS = ['name', 'contact_name', 'phone', 'email', 'address', 'note', 
 
 @router.get('/suppliers', dependencies=allow('san-pham'))
 def suppliers(db=Depends(get_db)):
-    from app.services.suppliers import listing
+    from app.services.inventory.suppliers import listing
     return listing(db)
 
 @router.post('/suppliers', dependencies=allow('san-pham'), status_code=201)
 def create_supplier(payload: SupplierIn, db=Depends(get_db), user=Depends(admin_user)):
     from app.models import Supplier
-    from app.services.suppliers import check_name, serialize
+    from app.services.inventory.suppliers import check_name, serialize
     check_name(db, payload.name)
     supplier = Supplier(**payload.model_dump())
     db.add(supplier)
@@ -1548,7 +1550,7 @@ def create_supplier(payload: SupplierIn, db=Depends(get_db), user=Depends(admin_
 
 @router.put('/suppliers/{supplier_id}', dependencies=allow('san-pham'))
 def edit_supplier(supplier_id: int, payload: SupplierIn, db=Depends(get_db), user=Depends(admin_user)):
-    from app.services.suppliers import check_name, deliveries, serialize
+    from app.services.inventory.suppliers import check_name, deliveries, serialize
     supplier = supplier_or_404(db, supplier_id)
     check_name(db, payload.name, supplier.id)
     before = {k: getattr(supplier, k) for k in SUPPLIER_FIELDS}
@@ -1566,7 +1568,7 @@ def edit_supplier(supplier_id: int, payload: SupplierIn, db=Depends(get_db), use
 @router.delete('/suppliers/{supplier_id}', dependencies=allow('san-pham'))
 def delete_supplier(supplier_id: int, db=Depends(get_db), user=Depends(admin_user)):
     """Only a supplier with no goods-in slip; one that has delivered is marked as no longer used instead."""
-    from app.services.suppliers import has_deliveries
+    from app.services.inventory.suppliers import has_deliveries
     supplier = supplier_or_404(db, supplier_id)
     if has_deliveries(db, supplier.id):
         raise HTTPException(409, 'Nhà cung cấp này đã có phiếu nhập nên không xóa được. Hãy chọn “Ngừng hợp tác”.')
@@ -1577,13 +1579,13 @@ def delete_supplier(supplier_id: int, db=Depends(get_db), user=Depends(admin_use
 # ---- Information pages (#24, same plan); the audit area is `content`. ----
 @router.get('/pages', dependencies=allow('noi-dung'))
 def static_pages(db=Depends(get_db)):
-    from app.services.pages import admin_list
+    from app.services.content.pages import admin_list
     return admin_list(db)
 
 @router.post('/pages', dependencies=allow('noi-dung'), status_code=201)
 def create_static_page(payload: StaticPageIn, db=Depends(get_db), user=Depends(admin_user)):
     """A new page starts as a draft; the shop does not show it until it is published."""
-    from app.services import pages
+    from app.services.content import pages
     page = pages.create(db, payload, user)
     audit.record(db, user, 'content', f'Viết trang “{page.title}” (nháp)', None, {'slug': page.slug})
     db.commit()
@@ -1591,7 +1593,7 @@ def create_static_page(payload: StaticPageIn, db=Depends(get_db), user=Depends(a
 
 @router.put('/pages/{slug}', dependencies=allow('noi-dung'))
 def save_static_page(slug: str, payload: StaticPageIn, db=Depends(get_db), user=Depends(admin_user)):
-    from app.services import pages
+    from app.services.content import pages
     before = pages.one(db, slug)
     page, created = pages.save(db, slug, payload, user)
     after = pages.one(db, slug)
@@ -1605,7 +1607,7 @@ def save_static_page(slug: str, payload: StaticPageIn, db=Depends(get_db), user=
 @router.post('/pages/{slug}/{action}', dependencies=allow('noi-dung'))
 def publish_static_page(slug: str, action: str, db=Depends(get_db), user=Depends(admin_user)):
     """publish: on the shop at /thong-tin/<slug>; unpublish: back to draft. Pages of the admin's own only."""
-    from app.services import pages
+    from app.services.content import pages
     if action not in ('publish', 'unpublish'): raise HTTPException(404, 'Không có thao tác này.')
     before = pages.one(db, slug)['status']
     page = pages.set_published(db, slug, action == 'publish')
@@ -1617,8 +1619,8 @@ def publish_static_page(slug: str, action: str, db=Depends(get_db), user=Depends
 @router.delete('/pages/{slug}', dependencies=allow('noi-dung'))
 def delete_static_page(slug: str, db=Depends(get_db), user=Depends(admin_user)):
     """A shipped page goes back to its original; a page of the admin's own is deleted."""
-    from app.services import pages
-    from app.services.help_content import INFO_PAGES
+    from app.services.content import pages
+    from app.services.content.help_content import INFO_PAGES
     title = pages.remove(db, slug)
     audit.record(db, user, 'content', f'Đưa trang “{title}” về bản gốc' if slug in INFO_PAGES else f'Xóa trang “{title}”', {'slug': slug}, None)
     db.commit()

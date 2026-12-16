@@ -7,7 +7,7 @@ from sqlalchemy import delete, inspect, select, text
 
 from app.core.database import SessionLocal
 from app.models import ModelRun, Order, OrderEvent, ReturnRequest, Review, User
-from app.services import analytics
+from app.services.admin import analytics
 
 NS = {'s': 'http://schemas.openxmlformats.org/spreadsheetml/2006/main'}
 
@@ -24,8 +24,8 @@ def read_sheet(response, name):
 
 
 def test_full_workbook_keeps_transaction_open_without_alembic_marker():
-    from app.services.admin_reports import ReportOptions, report_xlsx
-    from app.services.permissions import KEYS
+    from app.services.admin.reports import ReportOptions, report_xlsx
+    from app.services.accounts.permissions import KEYS
 
     with SessionLocal() as db:
         connection = db.connection()
@@ -47,7 +47,7 @@ def test_saved_evaluation_config_compares_matching_fields():
     from app.ai.hybrid_recommender import get_alpha
     from app.ai.model_config import get_config
     from app.core.config import settings
-    from app.services.methodology import describe
+    from app.services.recommendation.methodology import describe
 
     with SessionLocal() as db:
         live = describe(db)['serving']

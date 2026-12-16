@@ -26,8 +26,8 @@ def test_every_admin_route_requires_an_administrator_and_declares_its_group():
     """Cover the admin router and any admin endpoints in the public routers."""
     from fastapi.routing import APIRoute
     from app.routes import admin, api, auth, storefront
-    from app.services.auth import admin_user
-    from app.services.permissions import KEYS, declared
+    from app.services.accounts.auth import admin_user
+    from app.services.accounts.permissions import KEYS, declared
     # The routers themselves: FastAPI 0.159 wraps included routers, so app.routes does not list their routes.
     routes = [r for router in (admin.router, api.router, auth.router, storefront.router) for r in router.routes
               if isinstance(r, APIRoute) and r.path.startswith('/api/admin')]

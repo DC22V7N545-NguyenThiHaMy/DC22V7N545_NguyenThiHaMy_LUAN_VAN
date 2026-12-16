@@ -2,7 +2,7 @@ import random
 from sqlalchemy import select, func
 from app.core.database import SessionLocal
 from app.models import Interaction, User
-from app.services.demo_data import expand_behaviour, simulate_shoppers
+from app.services.demo.expansion import expand_behaviour, simulate_shoppers
 
 def test_behaviour_simulation_is_reproducible_and_follows_taste():
     items=[{'id':i,'audience':'Nữ' if i<20 else 'Nam','category':i%4,'color':['Đen','Trắng'][i%2],'usage':'Casual','price':500000} for i in range(40)]

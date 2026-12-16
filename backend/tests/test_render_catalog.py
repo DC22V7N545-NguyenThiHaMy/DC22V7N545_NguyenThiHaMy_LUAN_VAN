@@ -4,9 +4,9 @@ from sqlalchemy.orm import Session
 from app.ai.outfit import shop_the_look
 from app.core.database import Base
 from app.models import Product, User
-from app.services.collections import public_detail
-from app.services.render_catalog import install_render_catalog
-from app.services.seed import seed
+from app.services.catalog.collections import public_detail
+from app.services.demo.render_catalog import install_render_catalog
+from app.services.demo.seed import seed
 
 
 def test_render_uses_snapshot_without_loading_the_old_sample_products():

@@ -7,10 +7,10 @@ from sqlalchemy import create_engine, delete, func, inspect, select
 
 from app.core.database import Base, SessionLocal
 from app.models import Cart, Notification, Session, StaffRole, User, now
-from app.services.auth import hasher
+from app.services.accounts.auth import hasher
 from app.core.migrations import upgrade_database
-from app.services.permissions import KEYS
-from app.services.segments import audience
+from app.services.accounts.permissions import KEYS
+from app.services.admin.segments import audience
 
 PASSWORD = 'Hyma@12345'
 # One endpoint each permission guards (GET, so it changes nothing).

@@ -6,7 +6,7 @@
   python scripts/assign_warranty.py --orders --apply FILE.csv   # gives those lines their product's term
 
 The rule the owner chose (second table, 09/12/2026): bags 6 months (180 days), shoes and belts 3 months (90), clothes
-and the other accessories 30 days, counted from the successful delivery (app/services/warranty.py). Belts sit in the
+and the other accessories 30 days, counted from the successful delivery (app/services/commerce/warranty.py). Belts sit in the
 'Phụ kiện' category, so they are told apart by name. The CSV lists every product with its current term, so it is
 also the record to undo with: put 'bao_hanh_hien_tai' back into 'bao_hanh_de_xuat' and apply. Only products whose term
 changes are touched, in one transaction. Orders already placed keep their own term, as the warranty plan says, until

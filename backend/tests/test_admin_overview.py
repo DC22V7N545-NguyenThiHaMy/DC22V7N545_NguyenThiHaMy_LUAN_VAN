@@ -3,7 +3,7 @@ from datetime import timedelta
 from sqlalchemy import create_engine, delete, inspect, select, text
 from app.core.database import Base, SessionLocal, engine
 from app.models import SearchLog, now
-from app.services import search_log
+from app.services.catalog import search_log
 from app.core.migrations import upgrade_database
 
 VISITOR = 'test-visitor-0001'

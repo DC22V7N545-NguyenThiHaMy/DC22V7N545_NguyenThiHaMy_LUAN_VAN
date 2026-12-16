@@ -13,7 +13,7 @@ from app.core.database import SessionLocal
 from app.models import Notification, Order, OrderItem, ProductVariant, Review, User
 from app.core import mailer
 from app.core.local_time import local_today
-from app.services.segments import segments_of
+from app.services.admin.segments import segments_of
 from tests.test_commerce import ADDRESS, fill_cart
 
 def login(client, email):
@@ -112,7 +112,7 @@ def test_notice_reaches_the_group_in_app_without_email(client):
     assert admins_reached == 0
 
 def test_notice_to_one_group_only(admin):
-    from app.services.segments import audience
+    from app.services.admin.segments import audience
     with SessionLocal() as db:
         expected = len(audience(db, 'chua-mua'))
     result = admin.post('/api/admin/notifications', json={'title': 'Chào bạn mới', 'audience': 'chua-mua'})

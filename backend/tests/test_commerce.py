@@ -7,7 +7,7 @@ from xml.etree import ElementTree
 from PIL import Image
 from sqlalchemy import select
 from app.core.config import ROOT, settings
-from app.services import payos
+from app.services.commerce import payos
 from app.core import mailer
 from tests.test_auth import register_verified, register_verified_admin
 
@@ -322,7 +322,7 @@ def test_customer_cancels_and_gets_confirmation_email(client):
 def test_pending_order_count_ignores_seeded_orders_and_orders_without_items(admin):
     from app.core.database import SessionLocal
     from app.models import Order, OrderEvent, OrderItem, ProductVariant, User
-    from app.services.commerce import ORDER_PLACED_NOTE
+    from app.services.commerce.orders import ORDER_PLACED_NOTE
 
     count_url = '/api/admin/orders/pending-count'
     before = admin.get(count_url).json()['count']

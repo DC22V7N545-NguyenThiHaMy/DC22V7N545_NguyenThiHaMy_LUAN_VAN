@@ -177,6 +177,6 @@ class AddressIn(BaseModel):
     @field_validator('province')
     @classmethod
     def known_province(cls, value):
-        from app.services.commerce import PROVINCES
+        from app.services.commerce.orders import PROVINCES
         if value not in PROVINCES: raise ValueError('Vui lòng chọn tỉnh/thành phố nhận hàng')
         return value

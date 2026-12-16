@@ -11,7 +11,7 @@ from app.core.config import settings
 from app.core.database import SessionLocal
 from app.main import app
 from app.models import MobileOAuth, User, now
-from app.services import mobile_oauth
+from app.services.accounts import mobile_oauth
 
 
 @pytest.fixture

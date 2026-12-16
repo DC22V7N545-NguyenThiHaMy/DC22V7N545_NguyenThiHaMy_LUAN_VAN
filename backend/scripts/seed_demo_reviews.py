@@ -11,7 +11,7 @@ from sqlalchemy import and_, func, or_, select, text
 
 from app.core.database import SessionLocal, engine
 from app.models import Order, OrderEvent, OrderItem, Product, ProductVariant, Review, User, now
-from app.services.reviews import delivered_purchase
+from app.services.catalog.reviews import delivered_purchase
 from scripts.seed_demo_sales import DEMO_ADDRESS
 
 TARGET = 120

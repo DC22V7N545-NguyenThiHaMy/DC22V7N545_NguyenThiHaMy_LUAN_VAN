@@ -16,10 +16,10 @@ from app.core.config import settings
 from app.core.database import get_db
 from app.models import User, Session as AuthSession, now
 from app.schemas import Register, Login, VerifyEmail, ResendCode, EmailIn, ResetPassword, ChangePassword, ChangeEmailStart, ChangeEmailConfirm
-from app.services import facebook_oauth, google_oauth, mobile_oauth
+from app.services.accounts import facebook_oauth, google_oauth, mobile_oauth
 from app.core import mailer
-from app.services.auth import account_block, current_user, optional_user, require_active_account, start_session, hasher, verify_password, public_user, throttle, revoke_sessions, device_label, session_key, login_destination, safe_return_path
-from app.services.verification import issue_code, check_code
+from app.services.accounts.auth import account_block, current_user, optional_user, require_active_account, start_session, hasher, verify_password, public_user, throttle, revoke_sessions, device_label, session_key, login_destination, safe_return_path
+from app.services.accounts.verification import issue_code, check_code
 
 log = logging.getLogger(__name__)
 router = APIRouter(prefix='/api/auth')
@@ -33,7 +33,8 @@ def unverified_error(email):
 
 @router.get('/providers')
 def providers(request: Request):
-    from app.services import assistant_llm, payos, vietqr
+    from app.services.assistant import llm as assistant_llm
+    from app.services.commerce import payos, vietqr
     provider = assistant_llm.provider()
     return {'google': google_oauth.configured(), 'facebook': facebook_oauth.configured(), 'email_delivery': mailer.configured(),
             'mobile_google': mobile_oauth.available(request, 'google'), 'mobile_facebook': mobile_oauth.available(request, 'facebook'),

@@ -4,7 +4,7 @@ from sqlalchemy import select
 from app.core.database import SessionLocal
 from app.main import app
 from app.models import User
-from app.services import facebook_oauth, google_oauth
+from app.services.accounts import facebook_oauth, google_oauth
 from tests.test_auth import last_code, new_payload, register_verified
 
 

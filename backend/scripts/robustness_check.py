@@ -30,8 +30,8 @@ from app.models import Interaction, User, now
 from app.repositories.catalog import active_products
 from app.repositories.interactions import shopper_only
 from app.models import Setting
-from app.services.demo_data import BEHAVIOUR_KEY, BEHAVIOUR_SEED, catalog_attributes, simulate_shoppers
-from app.services.interactions import WEIGHTS
+from app.services.demo.expansion import BEHAVIOUR_KEY, BEHAVIOUR_SEED, catalog_attributes, simulate_shoppers
+from app.services.recommendation.interactions import WEIGHTS
 from app.ai.content_recommender import content_scores, fused_embeddings
 from app.ai.evaluation import BOOT, BOOT_SEED, hybrid_scores, rank, ranking_metrics, temporal_split
 from app.ai.hybrid_recommender import get_alpha

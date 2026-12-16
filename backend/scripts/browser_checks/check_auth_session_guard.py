@@ -25,7 +25,7 @@ from app.core.database import Base, engine
 from app.main import app
 from app.models import AssistantConversation, User, now
 from app.models import Session as LoginSession
-from app.services.auth import hasher
+from app.services.accounts.auth import hasher
 
 
 def fixture_engine():

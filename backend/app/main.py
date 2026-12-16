@@ -27,10 +27,10 @@ async def lifespan(app):
         db.execute(update(ModelRun).where(ModelRun.status == 'running').values(status='failed', message='Tác vụ bị gián đoạn khi máy chủ khởi động lại.', finished_at=now()))
         db.commit()
         # The first three Cảm hứng articles, once, when the table is empty (plan 2026-12-05-admin-l4-site-content).
-        from app.services.articles import ensure_articles
+        from app.services.content.articles import ensure_articles
         ensure_articles(db)
         # Points for the orders delivered before reward points existed, once (plan 2026-12-03-account-addresses-returns-points).
-        from app.services.points import ensure_backfill
+        from app.services.commerce.points import ensure_backfill
         ensure_backfill(db)
     if settings.clip_warmup:
         threading.Thread(target=warm_up_recommenders, daemon=True).start()
@@ -43,7 +43,7 @@ async def lifespan(app):
 
 def sweep_unpaid_orders(stop, every=60):
     """Once a minute: cancel online orders whose payment window closed, so their stock goes back on sale."""
-    from app.services.commerce import expire_unpaid_orders
+    from app.services.commerce.orders import expire_unpaid_orders
     while not stop.wait(every):
         try:
             with SessionLocal() as db:
@@ -133,10 +133,10 @@ app.include_router(admin.router)
 app.include_router(storefront.router)
 @app.get('/thumb/{width}/{folder}/{name}', include_in_schema=False)
 def thumb(width: int, folder: str, name: str, request: Request):
-    """A smaller WebP of a product photo or an outfit cut-out (app/services/thumbnails.py), for <Img>'s srcset. Like the
+    """A smaller WebP of a product photo or an outfit cut-out (app/services/catalog/thumbnails.py), for <Img>'s srcset. Like the
     photos it revalidates by ETag (no-cache), so a replaced photo shows at once."""
     from fastapi.responses import FileResponse, Response
-    from app.services.thumbnails import WIDTHS, source_for, thumbnail
+    from app.services.catalog.thumbnails import WIDTHS, source_for, thumbnail
     source = source_for(folder, name) if width in WIDTHS else None
     if source is None:
         raise StarletteHTTPException(404, 'Không tìm thấy ảnh.')
@@ -183,7 +183,7 @@ def page(request: Request, status_code: int = 200):
         # One version for the bundle and the stylesheets, from the newest of them: a changed file gets a new URL, so the
         # browser never pairs a new bundle with a cached old stylesheet.
         version = int(max(path.stat().st_mtime for path in [bundle, *(ROOT / 'app/static/css').rglob('*.css')]))
-        from app.services.store_settings import seo_for_page
+        from app.services.content.store_settings import seo_for_page
         return templates.TemplateResponse(request=request, name='react.html', context={'version': version, 'seo': seo_for_page()}, status_code=status_code)
     return templates.TemplateResponse(request=request, name='base.html', context={}, status_code=status_code)
 

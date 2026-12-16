@@ -5,8 +5,8 @@ Each flowchart is plain data below: nodes on a (column, row) grid and flows betw
 toolbox (Terminator, Process, Decision, Database, Flow); sizes are measured with Arial 13 so StarUML wraps the text on the same
 words, and flows get orthogonal waypoints (StarUML's rounded rectilinear style). render_flowchart.py is only a preview.
 The steps were checked against the code on 11/11/2026, 06/12/2026 and 10/12/2026 (app/routes/api.py checkout, app/routes/auth.py login, app/main.py middleware,
-app/ai/hybrid_recommender.py, app/ai/model_config.py, app/ai/image_search.py, app/ai/clip_encoder.py, app/services/commerce.py,
-app/services/auth.py, app/services/points.py, app/services/interactions.py, app/routes/admin.py jobs). The PNGs in flowchart/ are exported by StarUML itself (README).
+app/ai/hybrid_recommender.py, app/ai/model_config.py, app/ai/image_search.py, app/ai/clip_encoder.py, app/services/commerce/orders.py,
+app/services/accounts/auth.py, app/services/commerce/points.py, app/services/recommendation/interactions.py, app/routes/admin.py jobs). The PNGs in flowchart/ are exported by StarUML itself (README).
 """
 import base64
 import json

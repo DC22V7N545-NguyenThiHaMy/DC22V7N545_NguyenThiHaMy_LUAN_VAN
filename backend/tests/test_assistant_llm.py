@@ -3,8 +3,8 @@ import json
 import httpx
 import pytest
 from app.core.config import settings
-from app.services import assistant_llm
-from app.services.auth import assistant_throttle
+from app.services.assistant import llm as assistant_llm
+from app.services.accounts.auth import assistant_throttle
 
 
 def message(parts, finish_reason='STOP'):

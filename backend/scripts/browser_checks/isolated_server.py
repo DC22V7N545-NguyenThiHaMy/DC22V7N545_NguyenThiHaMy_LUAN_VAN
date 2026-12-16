@@ -26,7 +26,7 @@ os.environ['CLIP_WARMUP'] = 'false'
 sys.path.insert(0, os.getcwd())
 
 from app.core.database import Base, SessionLocal, engine  # noqa: E402
-from app.services.seed import seed  # noqa: E402
+from app.services.demo.seed import seed  # noqa: E402
 
 assert engine.url.get_backend_name() == 'sqlite' and DB.name in str(engine.url), engine.url  # never the real database
 Base.metadata.create_all(engine)
@@ -39,7 +39,7 @@ with SessionLocal() as db:
 
         from app.core.config import settings
         from app.models import User
-        from app.services import facebook_oauth, google_oauth
+        from app.services.accounts import facebook_oauth, google_oauth
 
         def fixture_userinfo(code, expected, info):
             if code != expected:

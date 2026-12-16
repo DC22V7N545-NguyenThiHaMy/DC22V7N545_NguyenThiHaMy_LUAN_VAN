@@ -6,8 +6,8 @@ from sqlalchemy.orm import Session
 from app.ai.outfit import shop_the_look
 from app.core.database import Base
 from app.models import Product
-from app.services.render_looks import seed_render_looks
-from app.services.seed import seed
+from app.services.demo.render_looks import seed_render_looks
+from app.services.demo.seed import seed
 
 
 def test_render_home_looks_match_storefront(client):

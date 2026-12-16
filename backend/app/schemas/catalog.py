@@ -34,7 +34,7 @@ class ProductIn(BaseModel):
     color: str = Field(default='Be', max_length=50)
     material: str = Field(default='Cotton', max_length=100)
     style: str = Field(default='Tối giản', max_length=100)
-    # Left out: a new product gets the rule in app/services/seasons.py, an edited one keeps its season.
+    # Left out: a new product gets the rule in app/services/catalog/seasons.py, an edited one keeps its season.
     season: Literal['Xuân', 'Hạ', 'Thu', 'Đông', 'Quanh năm'] | None = None
     thumbnail: ImagePath
     # Extra photos of the design (other angles, close-ups), shown after the main photo on the product page.

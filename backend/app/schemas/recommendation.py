@@ -37,7 +37,7 @@ class RecEventIn(BaseModel):
     slot: Literal['for_you', 'pick', 'home', 'similar', 'also', 'detail', 'outfit', 'search', 'session']
     method: str = Field(pattern=r'^[a-z_]{2,30}$')
     product_id: int
-    # dismiss / restore: the shopper's "không quan tâm" and its undo (app/services/feedback.py).
+    # dismiss / restore: the shopper's "không quan tâm" and its undo (app/services/recommendation/feedback.py).
     event: Literal['impression', 'click', 'dismiss', 'restore']
     position: int = Field(default=0, ge=0, le=200)
 

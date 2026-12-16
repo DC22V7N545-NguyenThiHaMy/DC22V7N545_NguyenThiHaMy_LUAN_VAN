@@ -8,7 +8,7 @@ from app.core.config import ROOT
 
 if __name__=='__main__':
     target=Path(sys.argv[1]) if len(sys.argv)>1 else ROOT/'data/raw/products.csv'
-    # original_price, sizes and stock (owner, 01/12/2026) use the import format of app/services/catalog_import.py: sizes
+    # original_price, sizes and stock (owner, 01/12/2026) use the import format of app/services/catalog/importer.py: sizes
     # joined by '|', stock as one number per size. The import gives every size the same stock, so a product whose sizes
     # differ is written with its average per size (rounded), which keeps its total stock about the same on re-import.
     # stock_by_size keeps the exact stock of each size ('S:15|M:25'); sizes_out lists the sold-out sizes of a design still

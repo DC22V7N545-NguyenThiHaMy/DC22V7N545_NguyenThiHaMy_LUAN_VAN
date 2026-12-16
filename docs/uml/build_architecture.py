@@ -3,7 +3,7 @@
 Run from the repository root:  .venv\\Scripts\\python.exe docs/uml/build_architecture.py
 KT01 is a UML component diagram (Hình 3.1), KT02 a UML deployment diagram (Hình 3.2). Positions are given by hand so no
 line crosses another, except the services → ai line of KT01, which crosses two lines (see components()). The PNGs are exported by StarUML (README); render_architecture.py is only a preview.
-Sources: app/main.py, app/routes, app/services/auth.py, app/services/permissions.py, app/services/assistant*.py,
+Sources: app/main.py, app/routes, app/services/accounts/auth.py, app/services/accounts/permissions.py, app/services/assistant*.py,
 start.ps1, .env.example and mobile/ (Android app). PostgreSQL hosts the local hyma database. Checked against the code on 10/12/2026:
 two roles (current_user / admin_user, no staff_user) and three start-up threads (recommender and CLIP warm-up, unpaid-order sweep).
 """

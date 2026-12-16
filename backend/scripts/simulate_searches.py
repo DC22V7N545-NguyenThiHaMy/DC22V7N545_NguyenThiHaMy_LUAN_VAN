@@ -9,7 +9,7 @@ the admin shows them as "mô phỏng", like the simulated orders and interaction
 How a search is made up: a simulated shopper searches a few minutes before some of the designs they viewed, using words a
 shopper would type for that design: the first words of its name ("váy caro"), its category ("áo khoác"), category + colour
 ("áo khoác đen") or category + style ("áo thun tối giản"), sometimes without accents. A small share asks for things the shop
-does not sell (OUT_OF_CATALOG). The number of results is what the shop search (app/services/search.py) really finds for
+does not sell (OUT_OF_CATALOG). The number of results is what the shop search (app/services/catalog/search.py) really finds for
 those words in today's catalogue. Seeded, so a run gives the same rows. Needs revision 0015 (alembic upgrade head).
 """
 import argparse
@@ -22,8 +22,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from sqlalchemy import delete, inspect, select
 from app.core.database import SessionLocal, engine
 from app.models import Interaction, Product, SearchLog, User
-from app.services import search_log
-from app.services.search import fold, match
+from app.services.catalog import search_log
+from app.services.catalog.search import fold, match
 
 SEED = 3122026
 SEARCH_SHARE = 0.12       # share of a shopper's views that came right after a search

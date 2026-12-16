@@ -32,15 +32,15 @@ def serialize_product(product, db=None):
     data['design_code'] = product.design_code
     data['warranty_days'] = getattr(product, 'warranty_days', None)
     # `price` stays the shop's own price; `current_price` is what a shopper pays now, after a running sale program
-    # (services/pricing.py, plan 2026-12-05-admin-l3-sales-campaigns).
-    from app.services.pricing import price_of, program_badge
+    # (services/commerce/pricing.py, plan 2026-12-05-admin-l3-sales-campaigns).
+    from app.services.commerce.pricing import price_of, program_badge
     current, program = price_of(product, db)
     data.update(current_price=current, sale_program=program_badge(program))
     if db is not None:
         # The other colours of the design (products on sale with the same design code), this one included, in id order.
         data['colors'] = [{'id': p.id, 'color': p.color, 'name': p.name, 'thumbnail': p.thumbnail} for p in db.scalars(
             select(Product).where(Product.design_code == product.design_code, Product.active.is_(True)).order_by(Product.id))] if product.design_code else []
-        from app.services.reviews import public_review_conditions
+        from app.services.catalog.reviews import public_review_conditions
         shown = public_review_conditions(product.id)
         rating, count = db.execute(select(func.avg(Review.rating), func.count(Review.id)).where(*shown)).one()
         data.update(rating=round(float(rating), 1) if rating else None, review_count=count)

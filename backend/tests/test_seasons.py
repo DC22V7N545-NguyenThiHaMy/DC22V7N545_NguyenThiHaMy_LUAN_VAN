@@ -1,4 +1,4 @@
-from app.services.seasons import ALL_YEAR, SEASONS, guess_season, season_rule
+from app.services.catalog.seasons import ALL_YEAR, SEASONS, guess_season, season_rule
 
 def test_rule_names_each_season():
     assert guess_season('Áo thun nữ hồng · 10567', 'Cotton') == 'Hạ'

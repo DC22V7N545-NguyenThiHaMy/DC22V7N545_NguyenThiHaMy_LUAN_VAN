@@ -119,7 +119,7 @@ def test_facebook_callback_rejects_bad_state(client):
     assert client.get('/api/auth/me').json() is None
 
 def test_facebook_callback_creates_account(client, monkeypatch):
-    from app.services import facebook_oauth
+    from app.services.accounts import facebook_oauth
     email = f'facebook-{uuid.uuid4().hex[:8]}@example.com'
     monkeypatch.setattr(facebook_oauth, 'fetch_userinfo', lambda code: {'id': 'fb-' + email, 'email': email, 'name': 'Facebook User'})
     client.cookies.set('hyma_oauth_state', 'ok-state', path='/api/auth/facebook')
@@ -129,7 +129,7 @@ def test_facebook_callback_creates_account(client, monkeypatch):
     assert me['email'] == email and me['facebook_linked'] and not me['has_password']
 
 def test_facebook_callback_requires_email(client, monkeypatch):
-    from app.services import facebook_oauth
+    from app.services.accounts import facebook_oauth
     monkeypatch.setattr(facebook_oauth, 'fetch_userinfo', lambda code: {'id': 'fb-no-email', 'name': 'Không email'})
     client.cookies.set('hyma_oauth_state', 'ok-state', path='/api/auth/facebook')
     result = client.get('/api/auth/facebook/callback?code=abc&state=ok-state', follow_redirects=False)
@@ -147,7 +147,7 @@ def test_google_callback_rejects_bad_state(client):
     assert client.get('/api/auth/me').json() is None
 
 def test_google_callback_creates_and_links_account(client, monkeypatch):
-    from app.services import google_oauth
+    from app.services.accounts import google_oauth
     email = f'google-{uuid.uuid4().hex[:8]}@example.com'
     monkeypatch.setattr(google_oauth, 'fetch_userinfo', lambda code: {'sub': 'sub-' + email, 'email': email, 'email_verified': True, 'name': 'Google User'})
     client.cookies.set('hyma_oauth_state', 'ok-state', path='/api/auth/google')
@@ -159,7 +159,7 @@ def test_google_callback_creates_and_links_account(client, monkeypatch):
     assert client.post('/api/auth/login', json={'identifier': email, 'password': ''}).status_code == 401, 'Google-only account has no password'
 
 def test_google_takeover_of_pending_signup_is_prevented(client, monkeypatch):
-    from app.services import google_oauth
+    from app.services.accounts import google_oauth
     payload = new_payload()
     client.post('/api/auth/register', json=payload)  # someone else squats this email with their password
     monkeypatch.setattr(google_oauth, 'fetch_userinfo', lambda code: {'sub': 'sub-' + payload['email'], 'email': payload['email'], 'email_verified': True})
@@ -202,7 +202,7 @@ def test_return_destination_is_selected_by_the_active_session(client):
     ('google', 'sub', 'google_sub'), ('facebook', 'id', 'facebook_id'),
 ))
 def test_oauth_role_destination_requires_linked_admin_identity(client, monkeypatch, provider, key, column):
-    from app.services import facebook_oauth, google_oauth
+    from app.services.accounts import facebook_oauth, google_oauth
 
     module = google_oauth if provider == 'google' else facebook_oauth
     monkeypatch.setattr(module, 'configured', lambda: True)

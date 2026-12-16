@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import defaults from '../../../backend/app/services/site_content_default.json';
+import defaults from '../../../backend/app/services/content/site_content_default.json';
 import { journalImage, SITE_CONTENT_DEFAULT } from '../siteContent';
 
 describe('site content defaults', () => {

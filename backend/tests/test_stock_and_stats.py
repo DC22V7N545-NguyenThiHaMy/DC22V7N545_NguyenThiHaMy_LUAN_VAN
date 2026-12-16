@@ -20,7 +20,7 @@ def stock_of(pid):
 
 
 def test_seeded_stock_has_opening_slips(admin):
-    from app.services.seed import CATALOG
+    from app.services.demo.seed import CATALOG
     with SessionLocal() as db:
         # Every seeded product starts with stock (other tests add products of their own, with their own first slips).
         seeded = set(range(1, len(CATALOG) + 1))

@@ -7,7 +7,7 @@ from app.core.database import SessionLocal
 from app.main import app
 from app.models import User
 from app.core import mailer
-from app.services.auth import throttle
+from app.services.accounts.auth import throttle
 from tests.test_auth import last_code, register_verified
 
 def fresh_email():

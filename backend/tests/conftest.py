@@ -24,8 +24,8 @@ from app.core.database import Base, engine, SessionLocal
 from app.main import app
 from app.models import Order, OrderItem, ProductVariant, User
 from app.core.migrations import upgrade_database
-from app.services.seed import seed
-from app.services.auth import ai_throttle, assistant_throttle, search_log_throttle, throttle
+from app.services.demo.seed import seed
+from app.services.accounts.auth import ai_throttle, assistant_throttle, search_log_throttle, throttle
 
 @pytest.fixture(scope='session', autouse=True)
 def seed_database():

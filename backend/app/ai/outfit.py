@@ -93,7 +93,7 @@ def complete_look(db, product, alternatives=3):
     vectors = load_embeddings(db, catalog)
     look, clip = _slots_for(product, catalog, vectors, alternatives)
     anchor = serialize_product(product)
-    # The look's price is what it costs now (after a running sale program, services/pricing.py).
+    # The look's price is what it costs now (after a running sale program, services/commerce/pricing.py).
     total = anchor['current_price'] + sum(slot['options'][0]['current_price'] for slot in look)
     return {'anchor': anchor, 'slots': look, 'total': total, 'status': 'clip' if clip else 'rules',
             'message': 'Phối theo độ tương đồng thẩm mỹ CLIP, độ hài hòa màu sắc và phong cách.' if clip else 'Phối theo màu sắc và phong cách (CLIP chưa sẵn sàng cho sản phẩm này).'}

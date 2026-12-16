@@ -9,10 +9,10 @@ from sqlalchemy import create_engine, inspect, text
 from app.core.config import ROOT
 from app.core.database import Base
 from app.routes import storefront
-from app.services.articles import SEED
+from app.services.content.articles import SEED
 from app.core.migrations import upgrade_database
 
-DEFAULT = json.loads((ROOT / 'app/services/site_content_default.json').read_text(encoding='utf-8'))
+DEFAULT = json.loads((ROOT / 'app/services/content/site_content_default.json').read_text(encoding='utf-8'))
 
 
 def test_new_endpoints_are_admin_only(user):
@@ -61,7 +61,7 @@ def test_a_banner_picture_counts_as_used_in_the_media_library(admin):
 
 
 def test_the_first_three_articles_are_in_the_table_word_for_word(client):
-    assert not hasattr(storefront, 'ARTICLES')  # one copy: services/articles.py
+    assert not hasattr(storefront, 'ARTICLES')  # one copy: services/content/articles.py
     listed = client.get('/api/journal').json()
     assert [a['slug'] for a in listed][-3:] == list(SEED)
     for slug, item in SEED.items():

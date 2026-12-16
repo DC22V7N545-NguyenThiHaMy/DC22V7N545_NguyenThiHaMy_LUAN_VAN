@@ -7,10 +7,10 @@ from sqlalchemy import delete, select
 from app.core.database import SessionLocal
 from app.models import Notification, Order, OrderEvent, Product, ReturnRequest, Review, StaffRole, User
 from app.core import mailer
-from app.services.auth import hasher
-from app.services.commerce import notify, notify_product_change
-from app.services.reviews import set_status
-from app.services.store_settings import NOTICE_DEFAULT
+from app.services.accounts.auth import hasher
+from app.services.commerce.orders import notify, notify_product_change
+from app.services.catalog.reviews import set_status
+from app.services.content.store_settings import NOTICE_DEFAULT
 
 ALL_ON = dict(NOTICE_DEFAULT)
 

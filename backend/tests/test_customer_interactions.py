@@ -9,7 +9,7 @@ from app.ai.hybrid_recommender import fitted
 from app.core.database import SessionLocal
 from app.main import app
 from app.models import Interaction, ProductVariant, RecEvent, User
-from app.services.admin_ops import product_usage
+from app.services.admin.ops import product_usage
 from tests.test_admin_reports import read_sheet
 from tests.test_auth import register_verified
 from tests.test_commerce import ADDRESS

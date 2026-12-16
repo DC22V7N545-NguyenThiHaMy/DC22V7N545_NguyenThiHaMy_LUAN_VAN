@@ -4,8 +4,8 @@ from sqlalchemy import func, select
 from app.core.database import SessionLocal
 from app.models import Interaction, Order, RecommendationLog
 from app.repositories.catalog import category_group
-from app.services.assistant import intent_of, price_range, price_text
-from app.services.search import fold, lower
+from app.services.assistant.rules import intent_of, price_range, price_text
+from app.services.catalog.search import fold, lower
 
 
 @pytest.mark.parametrize('text, expected', [
@@ -60,7 +60,7 @@ def test_product_search_by_name_word(client):
 
 
 def test_policy_answers_quote_the_information_pages(client):
-    from app.services.help_content import INFO_PAGES
+    from app.services.content.help_content import INFO_PAGES
     returns = ask(client, 'Đổi trả thế nào?')
     assert '30 ngày' in returns['reply'] and returns['links'][0]['href'] == '/thong-tin/giao-hang'
     assert returns['reply'] in INFO_PAGES['giao-hang'][1]

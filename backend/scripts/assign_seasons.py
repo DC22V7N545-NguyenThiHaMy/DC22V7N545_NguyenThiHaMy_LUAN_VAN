@@ -1,4 +1,4 @@
-"""Fill products.season from the rule in app/services/seasons.py, with a review step in between.
+"""Fill products.season from the rule in app/services/catalog/seasons.py, with a review step in between.
 
   python scripts/assign_seasons.py                    # read only: writes the proposal CSV, changes nothing
   python scripts/assign_seasons.py --apply FILE.csv   # writes the 'season_de_xuat' column of FILE (edited or not)
@@ -18,7 +18,7 @@ from sqlalchemy import inspect, select
 from app.core.config import ROOT
 from app.core.database import SessionLocal, engine
 from app.models import Product
-from app.services.seasons import SEASONS, season_rule
+from app.services.catalog.seasons import SEASONS, season_rule
 
 FIELDS = ['id', 'name', 'category', 'material', 'active', 'season_hien_tai', 'season_de_xuat', 'quy_tac']
 

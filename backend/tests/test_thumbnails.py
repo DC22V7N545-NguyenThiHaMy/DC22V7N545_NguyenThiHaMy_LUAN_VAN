@@ -4,7 +4,7 @@ import os
 
 from PIL import Image
 
-from app.services import thumbnails
+from app.services.catalog import thumbnails
 
 
 def photo(path, size=(1000, 1500), mode='RGB'):

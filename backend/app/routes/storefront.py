@@ -2,7 +2,7 @@ from fastapi import APIRouter, Depends
 from sqlalchemy import select, func
 from app.core.database import get_db
 from app.models import Product, Category, Brand
-from app.services.seasons import SEASONS
+from app.services.catalog.seasons import SEASONS
 
 router = APIRouter(prefix='/api')
 
@@ -25,10 +25,10 @@ def storefront(db=Depends(get_db)):
 @router.get('/journal')
 def journal(db=Depends(get_db)):
     # Published articles, newest first, with the fields the shop always had (plan 2026-12-05-admin-l4-site-content).
-    from app.services.articles import published, serialize_item
+    from app.services.content.articles import published, serialize_item
     return [serialize_item(a) for a in published(db)]
 
 @router.get('/journal/{slug}')
 def article(slug: str, db=Depends(get_db)):
-    from app.services.articles import published_one, serialize_article
+    from app.services.content.articles import published_one, serialize_article
     return serialize_article(published_one(db, slug))

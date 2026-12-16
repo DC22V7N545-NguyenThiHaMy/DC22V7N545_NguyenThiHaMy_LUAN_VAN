@@ -12,12 +12,12 @@ from app.core.database import get_db
 from app.models import (Product, ProductVariant, Category, Brand,
                         Review, Interaction, Favorite, Cart, CartItem, Order, OrderItem)
 from app.schemas import AddressIn, AssistantIn, CartAdd, CartRemoveSelected, CartVariantId, Checkout, ContactIn, InteractionIn, NewsletterIn, Profile, Quantity, RecEventBatch, ReturnIn, ReviewIn, ReviewReportIn, SearchLogIn, SelectedCheckout, WarrantyIn
-from app.services.auth import admin_user, ai_throttle, assistant_throttle, current_user, optional_user, public_user, search_log_throttle
-from app.services.permissions import allow
-from app.services.interactions import automated, record
-from app.services.search import match as search_match
-from app.services.commerce import GATEWAYS, settle_payment
-from app.services.pricing import effective_price_expression, effective_prices, running as running_sales
+from app.services.accounts.auth import admin_user, ai_throttle, assistant_throttle, current_user, optional_user, public_user, search_log_throttle
+from app.services.accounts.permissions import allow
+from app.services.recommendation.interactions import automated, record
+from app.services.catalog.search import match as search_match
+from app.services.commerce.orders import GATEWAYS, settle_payment
+from app.services.commerce.pricing import effective_price_expression, effective_prices, running as running_sales
 from app.repositories.catalog import CATEGORY_GROUPS, category_group, category_ids_with_children, serialize_product, active_products, shopping_filters
 from app.repositories.interactions import shopper_only
 from app.repositories.orders import order_line
@@ -79,25 +79,25 @@ def categories(db: Session = Depends(get_db)):
 @router.get('/site-content')
 def site_content(db: Session = Depends(get_db)):
     """The running strip, the campaign banner and the footer's policy links (plan 2026-12-05-admin-l4-site-content)."""
-    from app.services.site_content import read
+    from app.services.content.site_content import read
     return read(db)
 
 @router.get('/sale-programs/current')
 def current_sale_programs(db: Session = Depends(get_db)):
     """Sale programs running now or starting within 24 hours that hold a design on sale, for the home page's Flash Sale
     band and its countdown (plan 2026-12-05-admin-l3-sales-campaigns). Empty: the band stays hidden."""
-    from app.services.pricing import upcoming_and_running
+    from app.services.commerce.pricing import upcoming_and_running
     return upcoming_and_running(db)
 
 @router.get('/collections')
 def collections(db: Session = Depends(get_db)):
     """The collections on show (on, with a design on sale), in the owner's order (plan 2026-12-05-admin-l2-categories-collections)."""
-    from app.services.collections import public_list
+    from app.services.catalog.collections import public_list
     return public_list(db)
 
 @router.get('/collections/{slug}')
 def collection(slug: str, db: Session = Depends(get_db)):
-    from app.services.collections import public_detail
+    from app.services.catalog.collections import public_detail
     return public_detail(db, slug)
 
 @router.get('/brands')
@@ -114,7 +114,7 @@ def products(q: str = Query(default='', max_length=150), gender: str = '', categ
                                  min_price=min_price, max_price=max_price, size=size, in_stock=in_stock)
     by_name: set[int] = set()
     if q:
-        # Accents and capitals do not matter ("dam" finds "Đầm"); see app/services/search.py. A query with no words
+        # Accents and capitals do not matter ("dam" finds "Đầm"); see app/services/catalog/search.py. A query with no words
         # at all ("%", "!!") finds nothing.
         hits = search_match(db, q)
         if hits is None: statement = statement.where(false())
@@ -144,7 +144,7 @@ def products(q: str = Query(default='', max_length=150), gender: str = '', categ
         statement = statement.outerjoin(popularity, Product.id == popularity.c.product_id).order_by(func.coalesce(popularity.c.score, 0).desc(), Product.id)
     elif sort == 'discount':
         # Biggest saving first, as the shopper sees it: against the struck-through price when there is one, after the
-        # running sale program's cut (services/pricing.py). Designs with no saving keep the catalogue order after them.
+        # running sale program's cut (services/commerce/pricing.py). Designs with no saving keep the catalogue order after them.
         programs = running_sales(db)
         percent = case({pid: program.percent for pid, program in programs.items()}, value=Product.id, else_=0) if programs else 0
         reference = case((Product.original_price > Product.price, Product.original_price), else_=Product.price)
@@ -179,7 +179,7 @@ def product_detail(product_id: int, request: Request, user=Depends(optional_user
 def reviews(product_id: int, rating: int | None = Query(None, ge=1, le=5), has_photo: bool = False,
             offset: int = Query(0, ge=0), limit: int = Query(50, ge=1, le=50), summary: bool = False,
             user=Depends(optional_user), db: Session = Depends(get_db)):
-    from app.services.reviews import product_reviews
+    from app.services.catalog.reviews import product_reviews
 
     get_product(db, product_id)
     return product_reviews(db, product_id, user, rating=rating, has_photo=has_photo, offset=offset, limit=limit, summary=summary)
@@ -187,7 +187,7 @@ def reviews(product_id: int, rating: int | None = Query(None, ge=1, le=5), has_p
 @router.post('/products/{product_id}/reviews/photo')
 async def review_photo(product_id: int, file: UploadFile = File(...), user=Depends(current_user), db: Session = Depends(get_db)):
     import secrets
-    from app.services.reviews import require_delivered_purchase
+    from app.services.catalog.reviews import require_delivered_purchase
 
     review = db.scalar(select(Review).where(Review.user_id == user.id, Review.product_id == product_id, Review.simulated.is_(False)))
     if not review: raise HTTPException(404, 'Hãy gửi đánh giá trước khi thêm ảnh.')
@@ -209,7 +209,7 @@ async def review_photo(product_id: int, file: UploadFile = File(...), user=Depen
 
 @router.post('/products/{product_id}/reviews')
 def add_review(product_id: int, payload: ReviewIn, user=Depends(current_user), db: Session = Depends(get_db)):
-    from app.services.reviews import require_delivered_purchase, status_for_new_review
+    from app.services.catalog.reviews import require_delivered_purchase, status_for_new_review
 
     get_product(db, product_id)
     require_delivered_purchase(db, user.id, product_id)
@@ -227,14 +227,14 @@ def add_review(product_id: int, payload: ReviewIn, user=Depends(current_user), d
 
 @router.get('/my/reviews')
 def my_reviews(user=Depends(current_user), db: Session = Depends(get_db)):
-    from app.services.reviews import mine
+    from app.services.catalog.reviews import mine
     return mine(db, user)
 
 @router.post('/reviews/{review_id}/report', status_code=201)
 def report_review(review_id: int, payload: ReviewReportIn, request: Request, user=Depends(current_user), db: Session = Depends(get_db)):
     """A shopper tells the shop a review breaks the rules; the admin decides (it is never hidden automatically)."""
-    from app.services import reviews as review_rules
-    from app.services.auth import throttle
+    from app.services.catalog import reviews as review_rules
+    from app.services.accounts.auth import throttle
     throttle(request)
     review = db.get(Review, review_id)
     if not review: raise HTTPException(404, 'Không tìm thấy đánh giá.')
@@ -306,10 +306,10 @@ def cart_items(db, cart, variant_ids=None):
     return items
 
 def cart_payload(db, user_id, variant_ids=None):
-    from app.services.commerce import shipping_fee
+    from app.services.commerce.orders import shipping_fee
     items = sorted(cart_items(db, user_cart(db, user_id), variant_ids), key=lambda item: item.id)
     result = [{'id': i.id, 'quantity': i.quantity, 'size': i.variant.size, 'stock': i.variant.stock, 'variant_id': i.product_variant_id, 'product': serialize_product(i.variant.product)} for i in items]
-    # The price after a running sale program (services/pricing.py); vouchers and free shipping count from this subtotal.
+    # The price after a running sale program (services/commerce/pricing.py); vouchers and free shipping count from this subtotal.
     prices = effective_prices(db, [i.variant.product for i in items])
     total = sum(i.quantity * prices[i.variant.product_id] for i in items)
     return {'items': result, 'total': total, 'shipping': shipping_fee(total), 'count': sum(i.quantity for i in items)}
@@ -366,8 +366,8 @@ def remove_cart_selection(payload: CartRemoveSelected, user=Depends(current_user
 
 @router.get('/shipping/zones')
 def shipping_zones(db: Session = Depends(get_db)):
-    from app.services.commerce import FREE_SHIPPING_FROM, ZONES
-    from app.services.returns import WINDOW_DAYS
+    from app.services.commerce.orders import FREE_SHIPPING_FROM, ZONES
+    from app.services.commerce.returns import WINDOW_DAYS
     # The policy page's facts (owner, 09/12/2026): the return window and the shortest and longest warranty of the designs on
     # sale, so the page follows the terms instead of repeating them in its own text.
     low, high = db.execute(select(func.min(Product.warranty_days), func.max(Product.warranty_days))
@@ -380,7 +380,7 @@ def shipping_zones(db: Session = Depends(get_db)):
 def voucher_preview(code: str = Query(min_length=1, max_length=30), province: str = Query('', max_length=40),
                     variant_ids: list[CartVariantId] | None = Query(None, min_length=1),
                     user=Depends(current_user), db: Session = Depends(get_db)):
-    from app.services.commerce import VoucherError, price_with_voucher, shipping_fee
+    from app.services.commerce.orders import VoucherError, price_with_voucher, shipping_fee
     subtotal = cart_payload(db, user.id, variant_ids)['total']
     try:
         voucher, discount, shipping_discount = price_with_voucher(db, code, subtotal, province or None)
@@ -392,11 +392,11 @@ def voucher_preview(code: str = Query(min_length=1, max_length=30), province: st
 
 @router.get('/vouchers')
 def my_vouchers(user=Depends(current_user), db: Session = Depends(get_db)):
-    from app.services.commerce import vouchers_for
+    from app.services.commerce.orders import vouchers_for
     return vouchers_for(db, user)
 
 def gateway_module(method):
-    from app.services import payos, vietqr
+    from app.services.commerce import payos, vietqr
     return {'vietqr': vietqr, 'payos': payos}[method]
 
 def payos_return_urls(request):
@@ -412,8 +412,8 @@ def payos_return_urls(request):
 def online_payment(db, order, request=None):
     """What the shopper needs to pay an order online: VietQR transfer details, or a payOS checkout link that closes at the
     order's payment deadline. Past the deadline the order no longer holds its stock, so it cannot be paid."""
-    from app.services import payos, vietqr
-    from app.services.commerce import close_payos_link, close_payos_reference, now, order_for_update, payment_deadline, unix_time
+    from app.services.commerce import payos, vietqr
+    from app.services.commerce.orders import close_payos_link, close_payos_reference, now, order_for_update, payment_deadline, unix_time
     if order.status == 'Đã hủy' or order.payment_status == 'Đã thanh toán':
         raise HTTPException(409, 'Đơn hàng này không cần thanh toán trực tuyến.')
     if not gateway_module(order.payment_method).configured():
@@ -464,8 +464,8 @@ def checkout_selected(payload: SelectedCheckout, request: Request, user=Depends(
     return place_order(db, user, payload, request, payload.variant_ids)
 
 def place_order(db, user, payload, request, variant_ids=None):
-    from app.services.commerce import ORDER_PLACED_NOTE, VoucherError, add_order_event, claim_voucher, confirm_order, price_with_voucher, shipping_fee
-    from app.services.points import redemption_discount, spend_for_order
+    from app.services.commerce.orders import ORDER_PLACED_NOTE, VoucherError, add_order_event, claim_voucher, confirm_order, price_with_voucher, shipping_fee
+    from app.services.commerce.points import redemption_discount, spend_for_order
     # One checkout at a time per shopper. A repeated selection is rejected if the first order already removed its items.
     cart = user_cart(db, user.id, lock=True, create=False)
     items = cart_items(db, cart, variant_ids)
@@ -525,7 +525,7 @@ def place_order(db, user, payload, request, variant_ids=None):
     if points_discount:
         result.update(points_used=payload.points_to_use, points_discount=points_discount)
     if payload.save_address:
-        from app.services.addresses import save_from_checkout
+        from app.services.commerce.addresses import save_from_checkout
         result['address_saved'] = save_from_checkout(db, user, payload)
     if order.payment_method != 'cod':
         # The order is kept even when payOS is unreachable: the shopper can pay again from the order list.
@@ -536,9 +536,9 @@ def place_order(db, user, payload, request, variant_ids=None):
     return result
 
 def serialize_order(order):
-    from app.order_status import ORDER_CANCELLABLE, ORDER_TRANSITIONS
-    from app.services.commerce import PAYMENT_EVENTS, payment_deadline
-    from app.services.returns import EVENT
+    from app.services.commerce.order_status import ORDER_CANCELLABLE, ORDER_TRANSITIONS
+    from app.services.commerce.orders import PAYMENT_EVENTS, payment_deadline
+    from app.services.commerce.returns import EVENT
     deadline = payment_deadline(order) if order.payment_status == 'Chờ thanh toán' else None
     kinds = {**dict.fromkeys(ORDER_TRANSITIONS, 'order'), **dict.fromkeys(PAYMENT_EVENTS, 'payment'), **dict.fromkeys(EVENT.values(), 'return')}
     return {'id': order.id, 'total': order.total_amount, 'status': order.status, 'full_name': order.full_name,
@@ -552,10 +552,10 @@ def serialize_order(order):
 
 @router.get('/orders')
 def orders(user=Depends(current_user), db: Session = Depends(get_db)):
-    from app.services.commerce import expire_unpaid_orders
+    from app.services.commerce.orders import expire_unpaid_orders
     # The background sweep runs every minute; sweeping here too means the list never shows a stale "awaiting payment".
     expire_unpaid_orders(db)
-    from app.services import points, returns, warranty
+    from app.services.commerce import points, returns, warranty
     mine = list(db.scalars(select(Order).where(Order.user_id == user.id).order_by(Order.created_at.desc())))
     # Delivered orders say until when they can be returned, and how many pieces of each line are left to return.
     state = returns.states(db, mine)
@@ -573,7 +573,7 @@ def orders(user=Depends(current_user), db: Session = Depends(get_db)):
     return records
 
 def owned_order(db, user, order_id, *, lock=False):
-    from app.services.commerce import order_for_update
+    from app.services.commerce.orders import order_for_update
     order = order_for_update(db, order_id, user.id) if lock else db.get(Order, order_id)
     if not order or order.user_id != user.id: raise HTTPException(404, 'Không tìm thấy đơn hàng.')
     return order
@@ -581,7 +581,7 @@ def owned_order(db, user, order_id, *, lock=False):
 
 @router.post('/orders/{order_id}/items/{item_id}/warranty', status_code=201)
 def request_warranty(order_id: int, item_id: int, payload: WarrantyIn, user=Depends(current_user), db: Session = Depends(get_db)):
-    from app.services import warranty
+    from app.services.commerce import warranty
     request = warranty.create_request(db, owned_order(db, user, order_id, lock=True), item_id, payload)
     db.commit()
     return warranty.serialize_request(request)
@@ -596,7 +596,7 @@ def pay_again(order_id: int, request: Request, user=Depends(current_user), db: S
 @router.post('/orders/{order_id}/transferred')
 def report_transfer(order_id: int, user=Depends(current_user), db: Session = Depends(get_db)):
     """VietQR has no callback: the shopper reports the transfer, the shop confirms when the money shows up in the account."""
-    from app.services.commerce import report_vietqr_payment
+    from app.services.commerce.orders import report_vietqr_payment
     order = owned_order(db, user, order_id, lock=True)
     report_vietqr_payment(db, order)
     db.commit()
@@ -605,12 +605,12 @@ def report_transfer(order_id: int, user=Depends(current_user), db: Session = Dep
 
 @router.post('/orders/{order_id}/cancel')
 def cancel_own_order(order_id: int, user=Depends(current_user), db: Session = Depends(get_db)):
-    from app.services.commerce import cancel_order, close_payos_link
+    from app.services.commerce.orders import cancel_order, close_payos_link
     order = owned_order(db, user, order_id, lock=True)
     if order.status == 'Đã hủy':
         return serialize_order(order)  # cancelling twice is a no-op, not an error
     # Only before shipping and before an online payment went through (a paid order needs a refund, handled by the shop).
-    from app.order_status import ORDER_CANCELLABLE
+    from app.services.commerce.order_status import ORDER_CANCELLABLE
     if order.status not in ORDER_CANCELLABLE or order.payment_status == 'Đã thanh toán':
         raise HTTPException(409, 'Đơn hàng đã được xử lý hoặc đã thanh toán, vui lòng liên hệ cửa hàng để hủy.')
     changed = cancel_order(db, order, 'Khách hàng tự hủy đơn.', notify_customer=False)
@@ -634,12 +634,12 @@ def owned_return(db, user, request_id):
 @router.get('/returns')
 def my_returns(user=Depends(current_user), db: Session = Depends(get_db)):
     from app.models import ReturnRequest
-    from app.services.returns import serialize
+    from app.services.commerce.returns import serialize
     return [serialize(r) for r in db.scalars(select(ReturnRequest).where(ReturnRequest.user_id == user.id).order_by(ReturnRequest.created_at.desc(), ReturnRequest.id.desc()))]
 
 @router.post('/orders/{order_id}/returns', status_code=201)
 def request_return(order_id: int, payload: ReturnIn, user=Depends(current_user), db: Session = Depends(get_db)):
-    from app.services import returns
+    from app.services.commerce import returns
     request = returns.create(db, user, owned_order(db, user, order_id, lock=True), payload)
     db.commit()
     db.refresh(request)
@@ -666,7 +666,7 @@ async def return_photo(request_id: int, file: UploadFile = File(...), user=Depen
 
 @router.post('/returns/{request_id}/cancel')
 def withdraw_return(request_id: int, user=Depends(current_user), db: Session = Depends(get_db)):
-    from app.services import returns
+    from app.services.commerce import returns
     request = owned_return(db, user, request_id)
     returns.withdraw(db, request)
     db.commit()
@@ -675,12 +675,12 @@ def withdraw_return(request_id: int, user=Depends(current_user), db: Session = D
 
 @router.get('/points')
 def my_points(user=Depends(current_user), db: Session = Depends(get_db)):
-    from app.services.points import summary
+    from app.services.commerce.points import summary
     return summary(db, user)
 
 # ---- Address book (plan 2026-12-03-account-addresses-returns-points, part A) ----
 def address_book(db, user):
-    from app.services.addresses import LIMIT, mine, serialize
+    from app.services.commerce.addresses import LIMIT, mine, serialize
     return {'limit': LIMIT, 'addresses': [serialize(a) for a in mine(db, user)]}
 
 @router.get('/addresses')
@@ -689,28 +689,28 @@ def my_addresses(user=Depends(current_user), db: Session = Depends(get_db)):
 
 @router.post('/addresses', status_code=201)
 def add_address(payload: AddressIn, user=Depends(current_user), db: Session = Depends(get_db)):
-    from app.services import addresses
+    from app.services.commerce import addresses
     addresses.create(db, user, payload)
     db.commit()
     return address_book(db, user)
 
 @router.put('/addresses/{address_id}')
 def edit_address(address_id: int, payload: AddressIn, user=Depends(current_user), db: Session = Depends(get_db)):
-    from app.services import addresses
+    from app.services.commerce import addresses
     addresses.edit(db, user, addresses.owned(db, user, address_id), payload)
     db.commit()
     return address_book(db, user)
 
 @router.post('/addresses/{address_id}/default')
 def default_address(address_id: int, user=Depends(current_user), db: Session = Depends(get_db)):
-    from app.services import addresses
+    from app.services.commerce import addresses
     addresses.make_default(db, user, addresses.owned(db, user, address_id))
     db.commit()
     return address_book(db, user)
 
 @router.delete('/addresses/{address_id}')
 def delete_address(address_id: int, user=Depends(current_user), db: Session = Depends(get_db)):
-    from app.services import addresses
+    from app.services.commerce import addresses
     addresses.remove(db, user, addresses.owned(db, user, address_id))
     db.commit()
     return address_book(db, user)
@@ -719,7 +719,7 @@ def delete_address(address_id: int, user=Depends(current_user), db: Session = De
 def payos_return(orderCode: str = '', cancel: str = '', db: Session = Depends(get_db)):
     # The browser return is not signed, so the status is read back from payOS before anything changes.
     from fastapi.responses import RedirectResponse
-    from app.services import payos
+    from app.services.commerce import payos
     order_id = payos.order_id(orderCode)
     outcome = 'invalid'
     if payos.configured() and order_id:
@@ -736,7 +736,7 @@ def payos_return(orderCode: str = '', cancel: str = '', db: Session = Depends(ge
 
 @router.post('/payments/payos/webhook')
 async def payos_webhook(request: Request, db: Session = Depends(get_db)):
-    from app.services import payos
+    from app.services.commerce import payos
     try:
         body = await request.json()
     except ValueError:
@@ -751,7 +751,7 @@ async def payos_webhook(request: Request, db: Session = Depends(get_db)):
 @router.get('/store')
 def store_info(db: Session = Depends(get_db)):
     """The shop's places, hotlines and email for the footer and Liên hệ (plan 2026-12-05-admin-backlog-m, #27)."""
-    from app.services import store_settings as ss
+    from app.services.content import store_settings as ss
     return ss.read(db, ss.STORE_KEY, ss.STORE_DEFAULT)
 
 @router.get('/notifications')
@@ -813,7 +813,7 @@ async def semantic(q: str = Query(min_length=2, max_length=150), k: int = Query(
 def session(ids: str = Query('', max_length=200, pattern=r'^[0-9,]*$'), k: int = Query(8, ge=1, le=24), visitor: str = Query('', max_length=36),
             user=Depends(optional_user), db: Session = Depends(get_db)):
     from app.ai.hybrid_recommender import session_recommend
-    from app.services.feedback import hidden_products
+    from app.services.recommendation.feedback import hidden_products
     return session_recommend(db, [int(x) for x in ids.split(',') if x][:10], k, hidden_products(db, user.id if user else None, visitor))
 
 @router.get('/recommendations/history')
@@ -834,8 +834,8 @@ def recommendations(method: str, request: Request, k: int = Query(12, ge=1, le=4
                     pref_color: str = Query('', max_length=50), pref_budget: int | None = Query(None, ge=0, le=100000000),
                     user=Depends(optional_user), db: Session = Depends(get_db)):
     from app.ai.hybrid_recommender import METHODS, recommend
-    from app.services.experiments import resolve
-    from app.services.feedback import hidden_products
+    from app.services.recommendation.experiments import resolve
+    from app.services.recommendation.feedback import hidden_products
     group = None
     # "auto" is the A/B-tested default of the "for you" page; an explicit method is the shopper's own choice and is not part of the test.
     if method == 'auto': method, group = resolve(db, user, visitor)
@@ -849,7 +849,7 @@ def recommendations(method: str, request: Request, k: int = Query(12, ge=1, le=4
 @router.post('/rec-events', status_code=202)
 def rec_events(payload: RecEventBatch, request: Request, user=Depends(optional_user), db: Session = Depends(get_db)):
     from app.models import RecEvent
-    from app.services.experiments import EXPERIMENT_SLOT, assign, get_experiment
+    from app.services.recommendation.experiments import EXPERIMENT_SLOT, assign, get_experiment
     if user and user.role == 'admin':
         return {'ok': True}
     known = set(db.scalars(select(Product.id).where(Product.id.in_({e.product_id for e in payload.events}))))
@@ -869,7 +869,7 @@ def rec_events(payload: RecEventBatch, request: Request, user=Depends(optional_u
 def search_log(payload: SearchLogIn, request: Request, user=Depends(optional_user), db: Session = Depends(get_db)):
     """One search made on the products page (plan 2026-12-03-admin-dashboard-charts). Anonymous: the account or browser id
     is only hashed to skip repeats. An automated browser's searches are measurement noise and are not kept."""
-    from app.services import search_log as log
+    from app.services.catalog import search_log as log
     if not automated(request):
         if log.record(db, payload.q, payload.mode, payload.results, f'user:{user.id}' if user else f'visitor:{payload.visitor}'):
             db.commit()
@@ -936,8 +936,8 @@ def contact(payload: ContactIn, request: Request, user=Depends(optional_user), d
     """Send the shop's administrators an in-app notification, and email when SMTP is configured.
     Nothing is stored when the hidden "website" field is filled, which only bots do."""
     from app.models import User
-    from app.services.auth import throttle
-    from app.services.commerce import notify
+    from app.services.accounts.auth import throttle
+    from app.services.commerce.orders import notify
     throttle(request)
     if payload.website:
         return {'ok': True}
@@ -956,7 +956,7 @@ def newsletter(payload: NewsletterIn, request: Request, user=Depends(optional_us
     Nothing is stored when the hidden "website" field is filled, which only bots do. The shop sends no newsletter yet."""
     from sqlalchemy.exc import IntegrityError
     from app.models import NewsletterSubscriber
-    from app.services.auth import throttle
+    from app.services.accounts.auth import throttle
     throttle(request)
     if payload.website:
         return {'ok': True, 'already': False}
@@ -984,10 +984,10 @@ def _assistant_owner(request, user):
 @router.post('/assistant', dependencies=[Depends(assistant_throttle)])
 def assistant(payload: AssistantIn, request: Request, response: Response, user=Depends(optional_user), db: Session = Depends(get_db)):
     if 'conversation_id' not in payload.model_fields_set:
-        from app.services.assistant_llm import reply
+        from app.services.assistant.llm import reply
         return reply(db, payload.message, user, payload.viewed)
 
-    from app.services.assistant_conversation import reply
+    from app.services.assistant.conversation import reply
     owner = _assistant_owner(request, user)
     if not owner['session_hash'] and not owner['guest_hash']:
         guest = token_urlsafe(24)
@@ -999,14 +999,14 @@ def assistant(payload: AssistantIn, request: Request, response: Response, user=D
 
 @router.delete('/assistant/conversations/{conversation_id}', status_code=204, dependencies=[Depends(assistant_throttle)])
 def reset_assistant(conversation_id: UUID, request: Request, user=Depends(optional_user), db: Session = Depends(get_db)):
-    from app.services.assistant_conversation import forget
+    from app.services.assistant.conversation import forget
     forget(db, str(conversation_id), **_assistant_owner(request, user))
     return Response(status_code=204)
 
 @router.get('/info/{slug}')
 def info(slug: str, db: Session = Depends(get_db)):
-    """A shipped page, the admin's rewritten copy of it, or a published page of the admin's own (services/pages.py)."""
-    from app.services.pages import info as page_info
+    """A shipped page, the admin's rewritten copy of it, or a published page of the admin's own (services/content/pages.py)."""
+    from app.services.content.pages import info as page_info
     page = page_info(db, slug)
     if not page: raise HTTPException(404, 'Không tìm thấy trang.')
     return page

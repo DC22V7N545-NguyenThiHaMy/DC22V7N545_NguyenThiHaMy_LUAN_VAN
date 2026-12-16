@@ -8,7 +8,7 @@ from app.core.database import Base, SessionLocal
 from app.models import EmailCampaign, NewsletterSubscriber, Order, OrderItem, SaleProgram, SaleProgramProduct, Voucher, now
 from app.core import mailer
 from app.core.migrations import upgrade_database
-from app.services.pricing import discounted
+from app.services.commerce.pricing import discounted
 
 ADDRESS = {'full_name': 'Người kiểm thử', 'phone': '0901234567', 'address': 'Địa chỉ mô phỏng, Thành phố Hồ Chí Minh'}
 

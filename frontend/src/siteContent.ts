@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { api } from './api';
-import defaults from '../../backend/app/services/site_content_default.json';
+import defaults from '../../backend/app/services/content/site_content_default.json';
 
 /* The running strip, the campaign banner, the footer's policy links and the header menu (its simple links and the two
    cards of the "Sản phẩm" panel), editable in Quản trị › Nội dung website (plans 2026-12-05-admin-l4-site-content,

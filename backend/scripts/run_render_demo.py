@@ -39,8 +39,8 @@ def main():
     from app.core.database import SessionLocal, engine
     from app.main import app
     from app.core.migrations import upgrade_database
-    from app.services.render_catalog import install_render_catalog
-    from app.services.seed import seed
+    from app.services.demo.render_catalog import install_render_catalog
+    from app.services.demo.seed import seed
 
     upgrade_database(engine)
     with SessionLocal() as db:

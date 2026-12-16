@@ -3,8 +3,8 @@ import re
 from sqlalchemy import select, func
 from app.core.database import SessionLocal
 from app.models import Product, ProductVariant, Review, Interaction, Order
-from app.services.demo_data import expand_demo
-from app.services.reviews import delivered_purchase
+from app.services.demo.expansion import expand_demo
+from app.services.catalog.reviews import delivered_purchase
 
 def test_storefront_counts_and_style_filters(client):
     summary=client.get('/api/storefront').json()
@@ -129,7 +129,7 @@ def test_bestselling_sort_orders_by_purchases(client):
 def test_welcome_gift_offers_only_the_real_demo_vouchers():
     # The welcome pop-up (frontend/src/components/WelcomeGift.tsx) lists voucher codes by hand: they must be the seeded ones.
     from pathlib import Path
-    from app.services.commerce import DEMO_VOUCHERS, FREE_SHIPPING_FROM
+    from app.services.commerce.orders import DEMO_VOUCHERS, FREE_SHIPPING_FROM
     source=(Path(__file__).resolve().parents[2]/'frontend/src/components/WelcomeGift.tsx').read_text(encoding='utf-8')
     block=source.split('export const GIFT_CODES',1)[1].split('];',1)[0]
     assert re.findall(r"\['([A-Z0-9]+)'",block)==[code for code,*_ in DEMO_VOUCHERS]
@@ -151,7 +151,7 @@ def test_discount_sort_lists_the_biggest_saving_first(client):
 def test_accent_free_search_reads_fashion_words_with_their_accents(admin):
     """"dam" is đầm (a dress), not the shade đậm; right after a colour it is the shade ("xanh dam" → xanh đậm)."""
     from app.ai.semantic_search import with_accents
-    from app.services.search import fold
+    from app.services.catalog.search import fold
     assert [with_accents(q) for q in ['dam', 'xanh dam', 'dam xanh', 'ao so mi']] == ['đầm', 'xanh đậm', 'đầm xanh', 'áo sơ mi']
     category = next(c for c in admin.get('/api/categories').json() if 'dam' not in fold(c['name']) and 'vay' not in fold(c['name']))
     body = {'name': 'Quần short xanh đậm thử tìm', 'description': 'Quần kiểm thử tìm kiếm không dấu.', 'price': 300000,

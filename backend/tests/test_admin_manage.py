@@ -47,7 +47,7 @@ def test_archive_restore_and_purge_a_product(admin):
 
 def test_an_unused_product_can_be_purged_from_the_active_list(admin):
     """The Sản phẩm tab deletes directly (no need to take it off sale first); `usage` tells the page which designs can go."""
-    from app.services.admin_ops import product_usage, product_usage_map
+    from app.services.admin.ops import product_usage, product_usage_map
     pid = admin.post('/api/admin/products', json={**PRODUCT, 'name': 'Thiết kế xóa từ danh sách'}).json()['id']
     listed = {p['id']: p for p in admin.get('/api/admin/products').json()}
     assert not any(listed[pid]['usage'].values())

@@ -8,9 +8,9 @@ from sqlalchemy import create_engine, delete, inspect, select, text
 
 from app.core.database import Base, SessionLocal
 from app.models import Interaction, Order, OrderEvent, OrderItem, PointEntry, ProductVariant, ReturnRequest, Setting, StaffRole, User, Voucher, now
-from app.services.auth import hasher
+from app.services.accounts.auth import hasher
 from app.core.migrations import upgrade_database
-from app.services.points import BACKFILLED, ensure_backfill
+from app.services.commerce.points import BACKFILLED, ensure_backfill
 
 ADDRESS = {'full_name': 'Người kiểm thử', 'phone': '0901234567', 'address': 'Địa chỉ mô phỏng, Thành phố Hồ Chí Minh'}
 
