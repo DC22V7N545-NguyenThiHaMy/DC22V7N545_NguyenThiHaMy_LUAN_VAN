@@ -8,9 +8,10 @@ Yêu cầu **Python 3.11 trở lên** (khuyến nghị **3.13**; nếu máy có 
 
 ```powershell
 cd D:\DC22V7N545_NguyenThiHaMy_LUAN_VAN   # thư mục chứa dự án (đổi theo nơi giải nén)
+Copy-Item .env.example .env               # .env nằm ở gốc dự án
+cd backend                                # mã Python nằm trong backend/
 py -3.13 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
-Copy-Item .env.example .env
 .\.venv\Scripts\python.exe scripts/init_db.py
 .\.venv\Scripts\python.exe scripts/seed_data.py
 .\.venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8010
@@ -21,6 +22,8 @@ Với môi trường đã cài sẵn, chỉ cần:
 ```powershell
 .\start.ps1
 ```
+
+Mã Python (FastAPI) nằm trong `backend/`, giao diện React trong `frontend/`, `.env` ở gốc dự án. Các lệnh `.\.venv\Scripts\python.exe …` và `python scripts/…` trong tài liệu này chạy trong `backend/`; đường dẫn `app/…`, `scripts/…`, `tests/…`, `data/…`, `artifacts/…` tính từ `backend/`. `start.ps1` chạy từ gốc dự án.
 
 Website: <http://localhost:8010>. API: <http://localhost:8010/docs>. Trang quản trị: <http://localhost:8010/quan-tri>.
 
@@ -49,7 +52,7 @@ HỲ.MA có bản demo tại [hyma-demo.onrender.com](https://hyma-demo.onrender
 - **Docker** (cần Docker Desktop; đã chạy thử 05/12/2026 với Docker 29.10 / Compose 5.8: build, khởi động trên volume trống và trên volume đã có dữ liệu, kiểm tra API và trình duyệt): `POSTGRES_PASSWORD=... docker compose up --build` rồi mở <http://localhost:8010>. Image dùng PyTorch bản CPU; `data/` và ảnh upload nằm trong volume. Embedding CLIP chưa có sẵn trong image, hãy tạo ở trang quản trị **Gợi ý & mô hình AI**.
 - **CI**: `.github/workflows/ci.yml` chạy lint (ruff, oxlint), `pytest` trên SQLite và PostgreSQL, kiểm tra migration khớp model (`alembic check`), build giao diện, kiểm thử trình duyệt đầu-cuối và `node --check` cho JS khi push. Ngày 05/12/2026 đã chạy đủ các bước này trên máy (PostgreSQL 17 trong container, Python 3.13 trong image Docker); GitHub Actions xanh từ commit 47827ac (05/12/2026), lần đầu sau hai lần đỏ ở bước pytest trên Python 3.13. Muốn tự chạy phần PostgreSQL: `docker run -d --name hyma-ci-pg -e POSTGRES_USER=hyma -e POSTGRES_PASSWORD=ci-only -e POSTGRES_DB=hyma_test -p 127.0.0.1:55432:5432 --tmpfs /var/lib/postgresql/data postgres:17`, rồi đặt `TEST_DATABASE_URL=postgresql+psycopg://hyma:ci-only@127.0.0.1:55432/hyma_test`.
 - **Cơ sở dữ liệu**: PostgreSQL 17, xem và truy vấn bằng pgAdmin 4. Tạo role `hyma` và database `hyma` (UTF-8, ICU `vi-VN`), rồi đặt trong `.env`: `DATABASE_URL=postgresql+psycopg://hyma:MAT_KHAU@127.0.0.1:5432/hyma`. Chuyển từ file SQLite cũ một lần: tắt server, chạy `.\.venv\Scripts\python.exe scripts/migrate_sqlite_to_postgres.py` trước khi chạy `start.ps1` (script mở SQLite chỉ đọc, từ chối database đích đã có dữ liệu, đối chiếu rồi mới commit). Vẫn chạy được không cần máy chủ bằng `DATABASE_URL=sqlite:///./data/hyma.db`.
-- **Migration**: schema do `app/services/migrations.py::upgrade_database()` quản lý (tạo bảng, ALTER cũ, rồi Alembic). Khi sửa model, tạo revision: `.\.venv\Scripts\python.exe -m alembic revision --autogenerate -m "mô tả"`, xem lại file trong `db_migrations/versions/` (phải idempotent), rồi chạy lại server hoặc `scripts/init_db.py`. DB cũ chưa có bảng `alembic_version` được nhận tự động; sao lưu `data/hyma.db` trước khi nâng cấp.
+- **Migration**: schema do `app/core/migrations.py::upgrade_database()` quản lý (tạo bảng, ALTER cũ, rồi Alembic). Khi sửa model, tạo revision: `.\.venv\Scripts\python.exe -m alembic revision --autogenerate -m "mô tả"`, xem lại file trong `db_migrations/versions/` (phải idempotent), rồi chạy lại server hoặc `scripts/init_db.py`. DB cũ chưa có bảng `alembic_version` được nhận tự động; sao lưu `data/hyma.db` trước khi nâng cấp.
 - Phát triển: `pip install -r requirements-dev.txt` (kèm `httpx2` cho TestClient của Starlette).
 
 ## Giao diện React, ALS và SigLIP (tùy chọn)
@@ -66,8 +69,8 @@ Banner trang chủ và trang **Dành riêng cho bạn** được thiết kế ri
 - Trang chủ (bố cục từ 06/12/2026): banner chiến dịch, dải Sale, mua theo danh mục, Hàng mới về / Bán chạy nhất / Thịnh hành (ba tab), Mua trọn bộ phối, Dành cho bạn (gợi ý Hybrid; khách chưa đủ lịch sử thấy danh sách phổ biến ghi rõ chưa cá nhân hóa), ảnh Thiết kế nổi bật, Góc phong cách, phim và Những câu chuyện, dải cam kết, chân trang có đăng ký nhận tin.
 - Hiệu ứng xuất hiện theo vùng nhìn, chuyển trang, đổi tab không tải lại cả trang, chuyển ảnh banner, hover ảnh/nút, phản hồi yêu thích, mở modal và accordion. Tự ngừng trình chiếu khi trang bị ẩn hoặc người dùng đang tương tác. `prefers-reduced-motion` tắt các chuyển động không cần thiết.
 - Tìm kiếm gợi ý có debounce; lọc phong cách/ưu đãi và chip bỏ từng điều kiện; bộ lọc dạng ngăn kéo trên điện thoại; phân trang rút gọn khi nhiều trang.
-- **Mùa của sản phẩm** (20/11/2026, revision Alembic 0009): cột `products.season` nhận Xuân, Hạ, Thu, Đông hoặc Quanh năm. Trang Sản phẩm có bộ lọc «Mùa» (`GET /api/products?season=Hạ`); khối “Bốn mùa của tủ đồ” ở trang chủ mở đúng bộ lọc đó và hiện số thiết kế đang bán của từng mùa (`seasons` trong `GET /api/storefront`); đồ quanh năm không tính vào thẻ nào. Mùa được gán theo quy tắc trên tên và chất liệu (`app/services/seasons.py`, không phải AI) và quản trị viên sửa được trong biểu mẫu sản phẩm. Mùa không đi vào CLIP, TF-IDF hay CF, nên embedding và số liệu đánh giá không đổi.
-- Trang chi tiết có phóng to ảnh, bảng kích thước trong modal, chọn số lượng gắn với tồn kho, thông tin chất liệu/chăm sóc/giao hàng dạng accordion, đánh giá mẫu có nhãn và nút thêm giỏ cố định trên điện thoại. Từ 03/12/2026: gợi ý size theo vòng ngực và vòng eo (bảng size S–XL, số đo chỉ lưu trên trình duyệt), hướng dẫn giặt / phơi / ủi theo chất liệu (tham khảo, `frontend/src/fit.ts`) và khối "Bạn đã xem gần đây" (tài khoản: `/api/history`; khách: lịch sử trên trình duyệt).
+- **Mùa của sản phẩm** (20/11/2026, revision Alembic 0009): cột `products.season` nhận Xuân, Hạ, Thu, Đông hoặc Quanh năm. Trang Sản phẩm có bộ lọc «Mùa» (`GET /api/products?season=Hạ`); khối “Bốn mùa của tủ đồ” ở trang chủ mở đúng bộ lọc đó và hiện số thiết kế đang bán của từng mùa (`seasons` trong `GET /api/storefront`); đồ quanh năm không tính vào thẻ nào. Mùa được gán theo quy tắc trên tên và chất liệu (`app/services/catalog/seasons.py`, không phải AI) và quản trị viên sửa được trong biểu mẫu sản phẩm. Mùa không đi vào CLIP, TF-IDF hay CF, nên embedding và số liệu đánh giá không đổi.
+- Trang chi tiết có phóng to ảnh, bảng kích thước trong modal, chọn số lượng gắn với tồn kho, thông tin chất liệu/chăm sóc/giao hàng dạng accordion, đánh giá mẫu có nhãn và nút thêm giỏ cố định trên điện thoại. Từ 03/12/2026: gợi ý size theo vòng ngực và vòng eo (bảng size S–XL, số đo chỉ lưu trên trình duyệt), hướng dẫn giặt / phơi / ủi theo chất liệu (tham khảo, `frontend/src/lib/fit.ts`) và khối "Bạn đã xem gần đây" (tài khoản: `/api/history`; khách: lịch sử trên trình duyệt).
 - Giỏ hàng có ô chọn từng sản phẩm và «Chọn tất cả». Nút «Xóa đã chọn» xóa các món đang được tích. Tạm tính, phí giao hàng và đơn đặt chỉ tính các món đã chọn. Các món còn lại vẫn nằm trong giỏ sau khi đặt hàng. Giỏ hàng có tiến độ miễn phí vận chuyển, chỉ dẫn các bước đặt hàng và tóm tắt cố định trên desktop. Cỡ chữ và khoảng cách được điều chỉnh trên cả các trang tài khoản và quản trị.
 - Mở rộng dữ liệu bằng `python scripts/expand_demo.py`; `seed_data.py` tự gọi bước này. Có thể tái tải 240 ảnh và manifest qua `python scripts/prepare_fashion_dataset.py` (cần mạng). Script này dùng ảnh độ phân giải cao đúng source ID, không dùng lặp ảnh.
 - Đã sinh CLIP thật cho cả 257 sản phẩm; sau khi thêm sản phẩm mới, chạy lại tạo embedding trước khi so sánh đầy đủ các mô hình.
@@ -117,8 +120,8 @@ Banner trang chủ và trang **Dành riêng cho bạn** được thiết kế ri
 - **Mã giảm giá**: giảm theo %, giảm số tiền, hoặc miễn phí vận chuyển; hỗ trợ đơn tối thiểu, mức giảm tối đa và số lượt. Lượt dùng được đếm bằng câu lệnh UPDATE có điều kiện, nên hai người không cùng lấy được lượt cuối. Có 3 mã minh họa: `HYMA10`, `CHAOBAN`, `FREESHIP`. Quản trị → **Mã giảm giá**. Ở trang thanh toán (từ 11/12/2026), dưới ô nhập mã có danh sách **"Mã của bạn"** lấy từ ví voucher (`GET /api/vouchers`): bấm một mã để áp dụng, bấm lại để bỏ. Mã đơn này chưa dùng được vẫn hiện nhưng bị khóa và có lý do: thiếu bao nhiêu tiền để đủ đơn tối thiểu, hoặc mã miễn phí vận chuyển khi đơn đã được miễn phí. Máy chủ vẫn kiểm tra lại mã khi áp dụng (`/api/cart/voucher`). Hiện 4 mã đầu, còn lại mở bằng "Xem thêm".
 - **Phí vận chuyển theo khu vực**: chọn 1 trong 34 tỉnh/thành (từ 01/07/2025) khi đặt hàng. Kho giả định ở TP.HCM: nội thành 20.000đ (1–2 ngày), miền Nam 30.000đ, miền Trung & Tây Nguyên 35.000đ, miền Bắc 40.000đ. Miễn phí cho đơn từ 999.000đ.
 - **Thanh toán, không cần đăng ký doanh nghiệp**: COD, **VietQR** và **payOS**.
-  - **VietQR** (`app/services/vietqr.py`): mã QR có sẵn số tiền và nội dung `HYMA<mã đơn>`. Khách có thể báo đã chuyển khoản. Quản trị đối soát thủ công bằng mã tham chiếu sao kê, số tiền, nội dung và thời điểm giao dịch. Hệ thống lưu người xác nhận và ngăn dùng lại mã tham chiếu cho đơn khác tại cùng tài khoản nhận. Đơn chưa xác nhận dừng trước bước chuẩn bị hàng. Cấu hình bằng `VIETQR_BANK`, `VIETQR_ACCOUNT_NO`, `VIETQR_ACCOUNT_NAME`.
-  - **payOS** (`app/services/payos.py`, của Casso, cá nhân đăng ký được tại https://my.payos.vn): tạo link thanh toán ký HMAC-SHA256. Đơn được xác nhận tự động qua webhook có chữ ký. Trang trả về không có chữ ký, nên hệ thống hỏi lại trạng thái từ API payOS trước khi tin. Khi payOS xác nhận đã trả, khách về trang xác nhận của đơn (`/thanh-toan?don=<id>`); các trường hợp khác về trang Đơn hàng để thanh toán lại. Cấu hình bằng các khóa `PAYOS_*`.
+  - **VietQR** (`app/services/commerce/vietqr.py`): mã QR có sẵn số tiền và nội dung `HYMA<mã đơn>`. Khách có thể báo đã chuyển khoản. Quản trị đối soát thủ công bằng mã tham chiếu sao kê, số tiền, nội dung và thời điểm giao dịch. Hệ thống lưu người xác nhận và ngăn dùng lại mã tham chiếu cho đơn khác tại cùng tài khoản nhận. Đơn chưa xác nhận dừng trước bước chuẩn bị hàng. Cấu hình bằng `VIETQR_BANK`, `VIETQR_ACCOUNT_NO`, `VIETQR_ACCOUNT_NAME`.
+  - **payOS** (`app/services/commerce/payos.py`, của Casso, cá nhân đăng ký được tại https://my.payos.vn): tạo link thanh toán ký HMAC-SHA256. Đơn được xác nhận tự động qua webhook có chữ ký. Trang trả về không có chữ ký, nên hệ thống hỏi lại trạng thái từ API payOS trước khi tin. Khi payOS xác nhận đã trả, khách về trang xác nhận của đơn (`/thanh-toan?don=<id>`); các trường hợp khác về trang Đơn hàng để thanh toán lại. Cấu hình bằng các khóa `PAYOS_*`.
   - Chưa cấu hình thì lựa chọn tương ứng hiển thị là chưa sẵn sàng.
   - **Hạn thanh toán**: đơn VietQR/payOS giữ hàng trong `PAYMENT_TIMEOUT_MINUTES` phút (mặc định 30). Trang Đơn hàng hiện "Thanh toán trước HH:MM"; link payOS đóng đúng hạn đó (`expiredAt`). Sau hạn cộng thêm 5 phút ân hạn, đơn chưa thanh toán tự hủy: hoàn kho, trả lượt voucher, báo cho khách. Việc dọn chạy mỗi phút ở luồng nền và mỗi lần mở danh sách đơn.
     - Đơn payOS được hỏi lại payOS trước khi hủy: nếu đã trả tiền mà webhook bị lỡ thì chuyển sang "Đã thanh toán"; nếu không gọi được payOS thì để lại cho lượt sau.
@@ -231,7 +234,7 @@ Cần tối thiểu 3 người đánh giá hợp lệ và embedding cho mọi s�
 
 Dữ liệu seed cũ chỉ có 51 người dùng đánh giá được. Tương tác được bốc ngẫu nhiên, độc lập, theo một nhãn duy nhất là phong cách, mà nhãn này do biên tập gán chứ không suy ra từ ảnh. Vì vậy thứ tự tương tác và nội dung ảnh không mang tín hiệu: CLIP thấp hơn cả Popularity, và khoảng tin cậy rộng khoảng ±0,10 nên số liệu dao động mạnh giữa các lần chạy.
 
-`expand_behaviour()` (`app/services/demo_data.py`, chạy trong `seed_data.py` / `expand_demo.py`, một lần, cờ `expanded_behaviour_v3`) thêm **600 khách mô phỏng** với 17.207 tương tác trong 90 ngày, đều gắn `simulated`:
+`expand_behaviour()` (`app/services/demo/expansion.py`, chạy trong `seed_data.py` / `expand_demo.py`, một lần, cờ `expanded_behaviour_v3`) thêm **600 khách mô phỏng** với 17.207 tương tác trong 90 ngày, đều gắn `simulated`:
 
 - **Gu.** Mỗi khách có đối tượng (Nữ/Nam), 2 loại đồ, 2 màu, một mục đích dùng (Casual/Sports/Formal) và ngân sách. Đối tượng, màu gốc và mục đích lấy từ metadata Fashion Product Images; đây là thuộc tính thật, nhìn thấy được trên ảnh. Nhãn phong cách biên tập không được dùng.
 - **Phiên mua sắm.** Số phiên theo phân phối đuôi dài (Pareto), mỗi phiên trung bình khoảng 3 lượt xem. Lượt sau có 60% xem tiếp món cùng loại đồ, còn lại nhảy sang món khác. Mỗi lượt xem có thể dẫn đến yêu thích (10%), thêm giỏ (7%), và từ giỏ đến mua (40%). Độ phổ biến của từng sản phẩm theo phân phối log-normal.
@@ -452,7 +455,7 @@ Các cột: `name,description,price,gender,color,material,style,season,thumbnail
 ```powershell
 .\.venv\Scripts\python.exe -m pytest -q
 .\.venv\Scripts\python.exe -m ruff check .     # lint Python, chỉ bắt lỗi (ruff.toml)
-cd frontend; npm run lint; cd ..                 # lint React/TS (oxlint)
+cd ..\frontend; npm run lint; cd ..\backend      # lint React/TS (oxlint)
 
 # Chạy thêm tích hợp pretrained CLIP thật (cần model cache/mạng lần đầu)
 $env:RUN_CLIP_TESTS = '1'
@@ -477,7 +480,7 @@ Kiểm tra trình duyệt tùy chọn (Chrome cài sẵn trên Windows):
 
 ## Cấu trúc và lưu trữ
 
-`app/models` là schema SQLAlchemy với khóa ngoại/ràng buộc/chỉ mục; `schemas` kiểm tra đầu vào; `repositories` đọc/serialize catalog; `services` auth, tương tác, seed; `routes` API thương mại và quản trị; `ai` xử lý CF, CLIP, Hybrid và đánh giá; `templates` shell Jinja2; `static` CSS/JS/ảnh/font.
+Trong `backend/app/`: `routes` chỉ khai báo endpoint (`auth.py`, `pages.py` cho các địa chỉ trang, `shop/` cho API công khai, `admin/` mỗi nhóm quản trị một tệp) rồi gọi `services`; `services` chứa nghiệp vụ theo nhóm (accounts, catalog, commerce, inventory, content, assistant, recommendation, demo; `shop/` và `admin/` là logic của từng route); `repositories` đọc/serialize catalog, đơn hàng, tương tác; `ai` xử lý CF, CLIP, Hybrid và đánh giá; `models` là schema SQLAlchemy (mỗi nhóm một tệp) với khóa ngoại/ràng buộc/chỉ mục; `schemas` kiểm tra đầu vào; `core` cấu hình, kết nối database, migration; `templates` shell Jinja2; `static` CSS/JS/ảnh/font. `frontend/src/` gồm `pages`, `components`, `hooks`, `api` (gọi API), `lib` (tiện ích), `constants`, `data`. Chi tiết: [docs/architecture/overview.md](docs/architecture/overview.md).
 
 API không tin user ID do client truyền; luôn lấy người dùng từ session. Frontend dùng Fetch API và server API thật. Jinja2 escape template, JavaScript escape dữ liệu trước khi render. Image path bị giới hạn trong thư mục static; upload được giải mã và mã hóa lại JPEG với tên ngẫu nhiên. Không cho frontend tự ghi sự kiện purchase/cart/favorite giả qua `/api/interactions`.
 

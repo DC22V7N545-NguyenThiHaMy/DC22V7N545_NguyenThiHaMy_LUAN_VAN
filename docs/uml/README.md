@@ -16,7 +16,7 @@ Thư mục riêng cho sơ đồ tuần tự của toàn bộ chức năng. Tất
 
 Cập nhật sau khi luồng trong code thay đổi:
 1. Sửa dữ liệu trong `build_sequence.py` (hoặc cách gộp trong `build_flows.py`).
-2. Chạy `.venv\Scripts\python.exe docs/uml/build_sequence.py` rồi `.venv\Scripts\python.exe docs/uml/build_flows.py`. Mỗi script ghi lại tệp `.mdj` rồi gọi `StarUML.exe image … -f svg` (một tiến trình riêng, không đụng cửa sổ StarUML đang mở) và thay toàn bộ ảnh trong `sequence/` hoặc `sequence-flows/`. Thêm `--no-export` nếu chỉ muốn ghi tệp `.mdj`.
+2. Chạy `backend\.venv\Scripts\python.exe docs/uml/build_sequence.py` rồi `backend\.venv\Scripts\python.exe docs/uml/build_flows.py`. Mỗi script ghi lại tệp `.mdj` rồi gọi `StarUML.exe image … -f svg` (một tiến trình riêng, không đụng cửa sổ StarUML đang mở) và thay toàn bộ ảnh trong `sequence/` hoặc `sequence-flows/`. Thêm `--no-export` nếu chỉ muốn ghi tệp `.mdj`.
 3. Nếu đang mở `HYMA-UML.mdj` trong StarUML, mở lại tệp (File → Open) để thấy bản mới; đừng lưu đè bằng bản cũ đang mở.
 
 Script ghi đè tệp `.mdj`, nên chỉnh tay trong StarUML sẽ mất khi chạy lại script.
@@ -40,7 +40,7 @@ Ký hiệu: mũi tên đặc là lời gọi đồng bộ; mũi tên mở nét l
 | Luồng 9 Quản trị cửa hàng | Quản lý sản phẩm; Nhập, xuất kho và kiểm kê; Nhập sản phẩm từ CSV; Cập nhật trạng thái đơn; Quản lý mã giảm giá; Thống kê và xuất báo cáo Excel; Khóa và mở khóa tài khoản; Kiểm duyệt đánh giá |
 | Luồng 10 Quản trị mô hình gợi ý | Tạo đặc trưng CLIP; Xuất ma trận CF cosine; Đánh giá mô hình ngoại tuyến; Phương pháp và bằng chứng; Cấu hình mô hình; Nhật ký và hoàn tác cấu hình; Thí nghiệm A/B và chỉ số trực tuyến; Thí nghiệm dữ liệu thật Amazon Fashion |
 
-Cập nhật: chạy `.venv\Scripts\python.exe docs/uml/build_flows.py`. Thông điệp lấy từ `build_sequence.py`; cách nhóm nằm trong `build_flows.py`.
+Cập nhật: chạy `backend\.venv\Scripts\python.exe docs/uml/build_flows.py`. Thông điệp lấy từ `build_sequence.py`; cách nhóm nằm trong `build_flows.py`.
 
 ## Sơ đồ Use Case
 
@@ -51,10 +51,10 @@ Cập nhật: chạy `.venv\Scripts\python.exe docs/uml/build_flows.py`. Thông 
 | `build_usecase.py` | Nơi định nghĩa tác nhân, use case và quan hệ; chạy lại để cập nhật tệp `.mdj`. Mỗi tác nhân được đặt ngang giữa các use case nó dùng. Mỗi hình elip có độ rộng nhỏ nhất (từ 190 px) để StarUML ngắt tên thành một dòng hoặc hai dòng dài tương đương, không để một từ lẻ ở dòng sau. Nhãn «include»/«extend» nằm giữa đường nối |
 | `render_usecase.py` | Vẽ ảnh PNG trong `usecase/` từ chính tệp `.mdj`, không cần StarUML; báo lỗi nếu một đường nối cắt qua use case khác |
 
-Khách vãng lai dùng các route công khai. Khách hàng dùng thêm các route có `current_user`. Khu vực quản trị `/api/admin` chỉ nhận Quản trị viên qua `admin_user`: website chỉ còn hai vai trò tài khoản (khách hàng, quản trị viên) từ 07/12/2026, route `/api/admin/roles` cũ trả 403, nên sơ đồ không còn tác nhân Nhân viên và ca “Quản lý vai trò và phân quyền”. Quản trị viên không vẽ kế thừa Khách hàng vì hệ thống không ghi tương tác và không cộng điểm thưởng cho tài khoản quản trị. Đối chiếu ngày 10/12/2026 thêm các ca có trong code: Đặt riêng các món đã chọn (`/api/orders/selected`), Dùng điểm thưởng (`points_to_use`), Gửi yêu cầu bảo hành (UC03); Xử lý yêu cầu bảo hành, Khóa hoặc mở khóa tài khoản, Xem hành vi và tương tác (UC05); ca “Xem người dùng và tương tác” đổi thành “Quản lý tài khoản người dùng”. Dịch vụ LLM (Gemini hoặc NVIDIA, `app/services/assistant_llm.py`) là tác nhân ngoài của trợ lý mua sắm; khi chưa cấu hình, trợ lý trả lời theo luật. UC05 vẽ hai hình Quản trị viên để thể hiện cùng một tác nhân ở hai cột.
+Khách vãng lai dùng các route công khai. Khách hàng dùng thêm các route có `current_user`. Khu vực quản trị `/api/admin` chỉ nhận Quản trị viên qua `admin_user`: website chỉ còn hai vai trò tài khoản (khách hàng, quản trị viên) từ 07/12/2026, route `/api/admin/roles` cũ trả 403, nên sơ đồ không còn tác nhân Nhân viên và ca “Quản lý vai trò và phân quyền”. Quản trị viên không vẽ kế thừa Khách hàng vì hệ thống không ghi tương tác và không cộng điểm thưởng cho tài khoản quản trị. Đối chiếu ngày 10/12/2026 thêm các ca có trong code: Đặt riêng các món đã chọn (`/api/orders/selected`), Dùng điểm thưởng (`points_to_use`), Gửi yêu cầu bảo hành (UC03); Xử lý yêu cầu bảo hành, Khóa hoặc mở khóa tài khoản, Xem hành vi và tương tác (UC05); ca “Xem người dùng và tương tác” đổi thành “Quản lý tài khoản người dùng”. Dịch vụ LLM (Gemini hoặc NVIDIA, `app/services/assistant/llm.py`) là tác nhân ngoài của trợ lý mua sắm; khi chưa cấu hình, trợ lý trả lời theo luật. UC05 vẽ hai hình Quản trị viên để thể hiện cùng một tác nhân ở hai cột.
 
 Cập nhật:
-1. Chạy `.venv\Scripts\python.exe docs/uml/build_usecase.py`.
+1. Chạy `backend\.venv\Scripts\python.exe docs/uml/build_usecase.py`.
 2. Xuất SVG bằng StarUML rồi chuyển sang PNG gấp ba như dưới đây. `render_usecase.py` chỉ dùng để xem trước và báo đường nối cắt qua use case khác; script này ghi đè `usecase/`, nên khi chạy thử hãy đặt `OUT` sang thư mục tạm.
 
 Để xuất hình cho báo cáo, dùng quy trình xuất SVG ở mục kiến trúc với `HYMA-UseCase.mdj`, sau đó chuyển sang PNG ở độ phân giải gấp ba. Lệnh xuất chạy trong một tiến trình StarUML riêng, nên cửa sổ StarUML đang mở không bị ảnh hưởng. Bộ ảnh ngày 06/12/2026 (tối, bản sau cùng) được xuất theo cách này. Hình 1.1–1.7 trong báo cáo VER14 là các ảnh này, thu về rộng 2000 px. Đường kết hợp không gom về một trục dọc rồi rẽ nhánh nữa: mỗi đường đi thẳng từ tác nhân tới đầu gần của hình elip (đầu trái hoặc phải). Elip trong cột trái căn lề trái, cột phải căn lề phải, để các đường tỏa ra từ một tác nhân lách giữa các hàng và không cắt nhau. Ở UC05, các use case «extend» (khóa hoặc mở khóa tài khoản, tải ảnh, nhập CSV, xác nhận đã nhận tiền) nằm cuối cột phải, ngang hàng với use case gốc. Bộ ảnh ngày 10/12/2026 xuất lại cả 7 hình theo cách này. Tên tác nhân viết trên một dòng (hình tác nhân rộng 116 px). UC00 và UC01 chỉ có một quan hệ kế thừa: Khách hàng → Khách vãng lai.
@@ -71,8 +71,8 @@ Script ghi đè tệp `.mdj`, nên chỉnh sửa tay trong StarUML sẽ mất n�
 | `render_flowchart.py` | Xem trước không cần StarUML. Script này ghi đè `flowchart/`, nên không chạy khi muốn giữ ảnh do StarUML vẽ |
 
 Cập nhật:
-1. Chạy `.venv\Scripts\python.exe docs/uml/build_flowchart.py`.
-2. Chạy `.venv\Scripts\python.exe docs/uml/render_flowchart.py`.
+1. Chạy `backend\.venv\Scripts\python.exe docs/uml/build_flowchart.py`.
+2. Chạy `backend\.venv\Scripts\python.exe docs/uml/render_flowchart.py`.
 
 Ảnh cho báo cáo: xuất SVG bằng StarUML theo quy trình ở mục kiến trúc (với `HYMA-Flowchart.mdj`), rồi chuyển sang PNG gấp ba. StarUML tự đặt nhãn của đường nối theo góc và khoảng cách so với đầu đường (EdgeParasiticView), không theo vị trí lưu trong tệp; `build_flowchart.py` tính hai giá trị đó (`label_polar` trong `build_usecase.py`) để nhãn Có/Không luôn nằm cạnh chỗ đường rời hình. StarUML viết chữ trong ô xử lý từ lề trên xuống với dòng cao 13 px và viết chữ của ô quyết định trong nửa giữa hình thoi, nên script tính kích thước ô theo đúng hai quy tắc đó và nới rộng ô khi dòng cuối chỉ còn một chữ. Nội dung các bước đối chiếu với code ngày 06/12/2026: LĐ02 lọc sản phẩm còn hàng và bộ lọc tùy chọn, LĐ03 có thêm Markov, TF-IDF và MMR (mặc định tắt), LĐ06 gửi email xác nhận trước khi commit đơn. Đối chiếu lại ngày 10/12/2026 sau khi chuyển sang hai vai trò (quản trị viên, khách hàng): LĐ01 và LĐ05 ghi rõ máy chủ chỉ ghi tương tác của tài khoản khách hàng; LĐ06 tạo đơn ở trạng thái “Chờ xác nhận”, có đặt các món đã chọn và dùng điểm thưởng (lỗi trả 409), thanh toán online là VietQR hoặc payOS; LĐ07 thêm nhánh tài khoản bị khóa hoặc chờ duyệt (HTTP 403); LĐ08 bỏ staff_user và quyền nhân viên, router /api/admin chỉ kiểm tra admin_user. Ảnh LĐ02–LĐ04 giữ nguyên vì nội dung không đổi.
 
@@ -85,7 +85,7 @@ Cập nhật:
 | `build_architecture.py` | Nơi định nghĩa thành phần, node và vị trí (đặt tay để không đường nào cắt nhau); chạy lại để cập nhật tệp `.mdj` |
 | `render_architecture.py` | Vẽ ảnh PNG trong `architecture/` từ chính tệp `.mdj`, không cần StarUML |
 
-Cập nhật: chạy `.venv\Scripts\python.exe docs/uml/build_architecture.py`, rồi `.venv\Scripts\python.exe docs/uml/render_architecture.py`.
+Cập nhật: chạy `backend\.venv\Scripts\python.exe docs/uml/build_architecture.py`, rồi `backend\.venv\Scripts\python.exe docs/uml/render_architecture.py`.
 
 Từ 12/11/2026, hai ảnh trong `architecture/` (Hình 3.1, 3.2 của báo cáo) do **chính StarUML vẽ**, không phải `render_architecture.py`; script đó chỉ còn dùng để xem trước. Cách xuất lại:
 
@@ -111,7 +111,7 @@ Tệp StarUML và ảnh ERD dưới đây được dựng lại ngày 10/12/2026
 | `erd/ERD-hyma-pgadmin-50-bang.png` | Ảnh ERD đầy đủ chụp từ khung vẽ của pgAdmin 4, chỉ có sơ đồ (không tiêu đề, không chú thích), bảng nền trắng. Để in A3 cho rõ, lúc chụp có thêm kiểu in gọn: ẩn thanh công cụ nhỏ trên đầu mỗi bảng và dòng tên schema `public` (cả 50 bảng đều thuộc `public`), chữ 13 px, dòng sít hơn, bảng rộng 312 px để kiểu dữ liệu nằm trên một dòng, đường nối dày 1,6 px. Bảng xếp sáu cột theo tỉ lệ A3 ngang; ảnh 7431 × 5334 px, ghi sẵn 489 dpi nên in ra đúng khổ A3 ngang, chữ in ra cao khoảng 5,7 pt. Đường nối do chính pgAdmin vẽ, không đường nào chạy xuyên qua bảng và đường của hai bảng cha khác nhau không chồng lên nhau |
 | `erd/ERD-hyma-pgadmin-50-bang-A3.pdf` | Cùng ảnh trên, đặt giữa một trang PDF khổ A3 ngang (420 × 297 mm, lề 10 mm) để in thẳng; sơ đồ in ra khoảng 386 × 277 mm, không bị co giãn lại ảnh |
 
-PK là khóa chính, FK là khóa ngoại, N cho phép giá trị rỗng, U là giá trị duy nhất. Nét liền biểu thị khóa ngoại thuộc khóa chính, như quan hệ giữa `products` và `product_embeddings`. Nét đứt biểu thị các quan hệ khác. Bảng của nhóm khác chỉ được vẽ làm ngữ cảnh, tô nền xám, không kèm khóa ngoại của chúng. Khi đổi schema, chạy `.venv\Scripts\python.exe docs/uml/build_erd.py`, rồi `.venv\Scripts\python.exe docs/uml/render_erd.py`.
+PK là khóa chính, FK là khóa ngoại, N cho phép giá trị rỗng, U là giá trị duy nhất. Nét liền biểu thị khóa ngoại thuộc khóa chính, như quan hệ giữa `products` và `product_embeddings`. Nét đứt biểu thị các quan hệ khác. Bảng của nhóm khác chỉ được vẽ làm ngữ cảnh, tô nền xám, không kèm khóa ngoại của chúng. Khi đổi schema, chạy `backend\.venv\Scripts\python.exe docs/uml/build_erd.py`, rồi `backend\.venv\Scripts\python.exe docs/uml/render_erd.py`.
 
 Bản pgAdmin không vẽ bảng `alembic_version`. Alembic chỉ dùng bảng này để ghi số phiên bản migration, nên nó không thuộc mô hình dữ liệu và không nằm trong con số 50 bảng. Ngày 10/12/2026 đã đối chiếu: database `hyma` có đúng 50 bảng và 63 khóa ngoại như `app/models` (không tính `alembic_version`). Khi đổi schema thì cần tạo lại ERD trong pgAdmin; tệp `.pgerd` cũ không tự cập nhật.
 

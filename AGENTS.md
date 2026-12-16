@@ -19,36 +19,41 @@ Dữ liệu seed, đơn hàng, thanh toán là mô phỏng và phải luôn đư
 | Backend | Python 3.11–3.13 (khuyến nghị 3.13; test đã chạy trên 3.11 và 3.13), FastAPI, Uvicorn, Pydantic v2 + pydantic-settings |
 | Database | PostgreSQL 17 (database `hyma`, driver `psycopg`) qua SQLAlchemy 2.0 (`Mapped`/`mapped_column`); SQLite (WAL, foreign keys ON) vẫn được hỗ trợ, là mặc định khi chạy test |
 | Auth | Argon2 (argon2-cffi), session token ngẫu nhiên lưu SHA-256 trong DB, cookie `hyma_session` HttpOnly |
-| AI | NumPy, SciPy CSR, scikit-learn cosine; item-CF, ALS (`app/ai/als.py`, NumPy thuần), CLIP `openai/clip-vit-base-patch32` (mặc định) hoặc SigLIP/SigLIP 2 qua `CLIP_MODEL`, PyTorch + transformers trên CPU |
-| Frontend | React 19 + TypeScript + Vite + react-router trong `frontend/` (thư viện giao diện từ 02/12/2026: lucide-react cho biểu tượng, Recharts cho biểu đồ quản trị, Embla Carousel cho slider sản phẩm trang chủ), build ra `app/static/dist/` (đã commit) và phục vụ qua `app/templates/react.html`; CSS thuần dùng chung ở `app/static/css`. JS thuần cũ (`base.html` + `app/static/js/`) là **phương án dự phòng**: tự dùng khi chưa có build hoặc đặt `FRONTEND=legacy` |
+| AI | NumPy, SciPy CSR, scikit-learn cosine; item-CF, ALS (`backend/app/ai/als.py`, NumPy thuần), CLIP `openai/clip-vit-base-patch32` (mặc định) hoặc SigLIP/SigLIP 2 qua `CLIP_MODEL`, PyTorch + transformers trên CPU |
+| Frontend | React 19 + TypeScript + Vite + react-router trong `frontend/` (thư viện giao diện từ 02/12/2026: lucide-react cho biểu tượng, Recharts cho biểu đồ quản trị, Embla Carousel cho slider sản phẩm trang chủ), build ra `backend/app/static/dist/` (đã commit) và phục vụ qua `backend/app/templates/react.html`; CSS thuần dùng chung ở `backend/app/static/css`. JS thuần cũ (`base.html` + `backend/app/static/js/`) là **phương án dự phòng**: tự dùng khi chưa có build hoặc đặt `FRONTEND=legacy` |
 | Test | pytest + FastAPI TestClient; Playwright (tùy chọn, dev) cho QA trình duyệt |
-| Migration | Alembic (`alembic.ini`, `db_migrations/`) chạy sau `create_all` + `migrate()` cũ qua `upgrade_database()` |
-| Đóng gói / CI | `Dockerfile` + `docker-compose.yml` (CPU-only torch, Python 3.13; chạy thử được ngày 05/12/2026); GitHub Actions `.github/workflows/ci.yml` (xanh trên GitHub từ commit 47827ac, 05/12/2026) |
-| Lint | ruff cho Python (`ruff.toml`) và oxlint cho React/TS (`frontend/.oxlintrc.json`): chỉ luật bắt lỗi (import/biến thừa, tên chưa định nghĩa, luật hooks), không có luật style. **Không có formatter** |
+| Migration | Alembic (`backend/alembic.ini`, `backend/db_migrations/`) chạy sau `create_all` + `migrate()` cũ qua `upgrade_database()` |
+| Đóng gói / CI | `backend/Dockerfile` + `docker-compose.yml` (CPU-only torch, Python 3.13; chạy thử được ngày 05/12/2026); GitHub Actions `.github/workflows/ci.yml` (xanh trên GitHub từ commit 47827ac, 05/12/2026) |
+| Lint | ruff cho Python (`backend/ruff.toml`) và oxlint cho React/TS (`frontend/.oxlintrc.json`): chỉ luật bắt lỗi (import/biến thừa, tên chưa định nghĩa, luật hooks), không có luật style. **Không có formatter** |
 
 ## 3. Bản đồ mã nguồn
 
 Gốc repo là thư mục chứa file này (có `.git`). Chi tiết: [docs/architecture/overview.md](docs/architecture/overview.md).
 
 ```text
-app/main.py            FastAPI app, lifespan (`upgrade_database`: create_all + migrate + Alembic), middleware CSRF/security headers, route SPA
-app/config.py          Settings (.env), ROOT
-app/database.py        engine, SessionLocal, get_db
-app/models/            SQLAlchemy models (toàn bộ schema trong __init__.py)
-app/schemas/           Pydantic input models
-app/repositories/      serialize_product, active_products
-app/services/          auth, interactions (trọng số + debounce), seed/demo_data, migrations (`migrate` ALTER cũ + `upgrade_database`); revision mới ở `db_migrations/versions/`
-app/routes/            api.py (thương mại), admin.py (/api/admin, admin_user), storefront.py (storefront/journal)
-app/ai/                collaborative_filtering, clip_encoder, content_recommender, hybrid_recommender, evaluation, image_search
-app/static/css         CSS dùng chung cho cả giao diện React và bản cũ
-app/static/js          Giao diện JS thuần CŨ (dự phòng): app.js, experience.js, atelier.js, announcement.js
-app/static/dist        Bản build React (app.js) — sinh bởi `npm run build`, không sửa tay
-frontend/              Mã nguồn React/TypeScript: src/pages, src/components, src/context.tsx, src/api.ts
-db_migrations/         Alembic (env.py, versions/)
-scripts/               CLI dữ liệu/AI và QA trình duyệt (xem §5)
-tests/                 pytest, DB tạm riêng (conftest.py)
-data/                  hyma.db (SQLite dự phòng), hyma-backup-*.db (bản sao lưu SQLite cũ), hyma.sql, embeddings/*.npz (không commit), raw/products.csv
-artifacts/             ảnh chụp QA + verification.md (có commit)
+backend/                Toàn bộ phần Python; chạy lệnh Python trong thư mục này. Đường dẫn app/…, scripts/…, data/… trong tài liệu tính từ đây
+  app/main.py           FastAPI app, lifespan (`upgrade_database`), middleware CSRF/security headers, gắn các router
+  app/core/             config (Settings đọc ../.env, ROOT = backend/), database (engine, SessionLocal, get_db), migrations (`migrate` ALTER cũ + `upgrade_database`), local_time, mailer, xlsx, integrations
+  app/models/           SQLAlchemy models, mỗi nhóm một tệp (account, catalog, commerce, inventory, content, recommendation), re-export ở __init__.py
+  app/schemas/          Pydantic input models, chia theo cùng các nhóm
+  app/repositories/     catalog (serialize_product, active_products), orders, interactions
+  app/services/         nghiệp vụ theo nhóm: accounts, catalog, commerce, inventory, content, assistant, recommendation (interactions: trọng số + debounce), demo (seed); shop/ và admin/ chứa logic của từng route
+  app/routes/           chỉ khai báo endpoint: auth.py (/api/auth), pages.py (địa chỉ trang, /thumb), shop/ (/api), admin/ (/api/admin, một tệp mỗi nhóm quản trị)
+  app/ai/               collaborative_filtering, als, clip_encoder, content_recommender, hybrid_recommender, evaluation, image_search…
+  app/static/css        CSS dùng chung cho cả giao diện React và bản cũ
+  app/static/js         Giao diện JS thuần CŨ (dự phòng): app.js, experience.js, atelier.js, announcement.js
+  app/static/dist       Bản build React (app.js) — sinh bởi `npm run build`, không sửa tay
+  app/templates/        react.html (shell React), base.html (bản cũ)
+  db_migrations/        Alembic (env.py, versions/); revision mới ở versions/
+  scripts/              CLI dữ liệu/AI và QA trình duyệt (xem §5)
+  tests/                pytest, DB tạm riêng (conftest.py)
+  data/                 hyma.db (SQLite dự phòng), hyma-backup-*.db (bản sao lưu SQLite cũ), hyma.sql, embeddings/*.npz (không commit), raw/products.csv
+  artifacts/            ảnh chụp QA + verification.md (có commit)
+  .venv/                môi trường Python (không commit)
+frontend/               Mã nguồn React/TypeScript: src/pages, src/components, src/hooks, src/api (gọi API), src/lib, src/constants, src/data, src/context.tsx
+mobile/                 App Android (Capacitor) bọc giao diện web
+docs/                   Kiến trúc, thiết kế, hướng dẫn, sơ đồ UML
+.env                    Cấu hình, ở gốc repo (không commit; mẫu: .env.example)
 ```
 
 ## 4. Lệnh build / chạy / test
@@ -93,7 +98,7 @@ Lint chỉ bắt lỗi, không đổi style. Không có formatter: **không ch�
 [security](.claude/rules/security.md) · [testing](.claude/rules/testing.md) · [documentation](.claude/rules/documentation.md)
 
 1. Giữ kiến trúc phân lớp hiện có: routes → services/repositories/ai → models. Không thêm framework hay dependency mới khi chưa được đồng ý.
-2. Không đổi contract API (đường dẫn, tên field JSON, status code) hoặc schema DB mà không có plan được duyệt. Đổi schema phải thêm revision Alembic idempotent trong `db_migrations/versions/` (`alembic revision --autogenerate -m "..."`, rồi kiểm tra `alembic check`) vì DB local đã tồn tại.
+2. Không đổi contract API (đường dẫn, tên field JSON, status code) hoặc schema DB mà không có plan được duyệt. Đổi schema phải thêm revision Alembic idempotent trong `backend/db_migrations/versions/` (`alembic revision --autogenerate -m "..."`, rồi kiểm tra `alembic check`) vì DB local đã tồn tại.
 3. Chuỗi hiển thị cho người dùng (UI, thông báo lỗi HTTPException) bằng **tiếng Việt**; tên biến/hàm/comment bằng tiếng Anh như code hiện có.
 4. Luôn lấy user từ session (`current_user`/`admin_user`), không tin ID do client gửi. Giữ nguyên middleware CSRF same-origin.
 5. Không giả lập kết quả AI: thiếu embedding thì fallback có ghi `status` rõ ràng hoặc trả 503, như code hiện có.
@@ -127,7 +132,7 @@ Một việc chỉ được báo "xong" khi:
 
 ## 9. AI không được tự ý
 
-- Xóa/ghi đè database `hyma`, `data/*.db*` (hyma.db và các bản sao lưu), `data/hyma.sql`, `data/embeddings/`, `app/static/images/`, `app/static/uploads/`, `artifacts/`.
+- Xóa/ghi đè database `hyma`, `backend/data/*.db*` (hyma.db và các bản sao lưu), `backend/data/hyma.sql`, `backend/data/embeddings/`, `backend/app/static/images/`, `backend/app/static/uploads/`, `backend/artifacts/`.
 - Sửa `.env` hoặc in giá trị bí mật; commit `.env`, DB, embeddings, uploads.
 - `git push`, `git push --force`, `git reset --hard`, `git clean`, viết lại lịch sử; commit khi chưa được yêu cầu.
 - Deploy lên bất kỳ môi trường nào; thêm thanh toán/vận chuyển thật.

@@ -12,11 +12,11 @@ Ba mốc là phân vị 70%, 80% và 90% của thời gian các tương tác tro
 | 80% | 11/11/2026 | 2.095 | 68.055 | 0,06901 | 0,07002 | 0,06689 | [−0,00379, 0,00162] | [−0,00581, 0,00907] |
 | 90% | 20/11/2026 | 1.371 | 76.562 | 0,06724 | 0,06956 | 0,06882 | [−0,00599, 0,00146] | [−0,01038, 0,00686] |
 
-RP3β có NDCG cao hơn Hybrid tại cả ba mốc. Khoảng tin cậy ghép cặp 95% nằm hoàn toàn dưới 0 cho chênh lệch Hybrid − RP3β tại mốc 70%. Tại hai mốc còn lại, khoảng tin cậy chứa 0. So sánh với Phổ biến cũng có khoảng tin cậy chứa 0 ở cả ba mốc. Các tập kiểm thử có thể trùng người và tương tác. Đây là phân tích độ nhạy hồi cứu với khoảng tin cậy riêng từng mốc. Phép đo dùng danh mục và vector tại thời điểm sao lưu, nên khả năng bán và nội dung sản phẩm tại từng mốc chưa được xác minh. [Kết quả JSON](../../artifacts/evaluation-2026-12-07-global-cutoffs.json)
+RP3β có NDCG cao hơn Hybrid tại cả ba mốc. Khoảng tin cậy ghép cặp 95% nằm hoàn toàn dưới 0 cho chênh lệch Hybrid − RP3β tại mốc 70%. Tại hai mốc còn lại, khoảng tin cậy chứa 0. So sánh với Phổ biến cũng có khoảng tin cậy chứa 0 ở cả ba mốc. Các tập kiểm thử có thể trùng người và tương tác. Đây là phân tích độ nhạy hồi cứu với khoảng tin cậy riêng từng mốc. Phép đo dùng danh mục và vector tại thời điểm sao lưu, nên khả năng bán và nội dung sản phẩm tại từng mốc chưa được xác minh. [Kết quả JSON](../../backend/artifacts/evaluation-2026-12-07-global-cutoffs.json)
 
 ### Tái lập
 
-Từ thư mục dự án, dùng bản sao lưu có SHA-256 đã xác nhận và bộ vector hiện có. `pg_restore` chỉ xuất các phần dữ liệu cần thiết vào bộ nhớ qua `--file=-`. Runner không khởi động ứng dụng và không tạo ModelRun. Tệp đầu ra phải có tên mới. Mốc 90% được kiểm tra với lần đo trước khi hash của bản sao và tập vector khớp. [Bản sao lưu đã kiểm chứng](../acceptance/kiem-chung-sao-luu-hyma-0030-2026-12-07.md)
+Trong thư mục `backend/` của dự án, dùng bản sao lưu có SHA-256 đã xác nhận và bộ vector hiện có. `pg_restore` chỉ xuất các phần dữ liệu cần thiết vào bộ nhớ qua `--file=-`. Runner không khởi động ứng dụng và không tạo ModelRun. Tệp đầu ra phải có tên mới. Mốc 90% được kiểm tra với lần đo trước khi hash của bản sao và tập vector khớp. [Bản sao lưu đã kiểm chứng](../acceptance/kiem-chung-sao-luu-hyma-0030-2026-12-07.md)
 
 ```powershell
 .\.venv\Scripts\python.exe scripts/evaluate_global_cutoffs.py `

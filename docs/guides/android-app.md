@@ -16,7 +16,7 @@ Trong nhóm **Bộ sưu tập**, **Theo mùa** mở bảng ảnh Polaroid. Chạ
 | --- | --- |
 | Cấu hình (id `vn.hyma.app`, tên "HỲ.MA", địa chỉ server) | `mobile/capacitor.config.js` |
 | Điều hướng và trang chủ dùng chung | `frontend/src/components/Layout.tsx` và `frontend/src/pages/Home.tsx` |
-| Điều hướng dưới và khoảng chừa thanh hệ thống Android | `frontend/src/components/AndroidTabs.tsx` và `app/static/css/android-ui.css` |
+| Điều hướng dưới và khoảng chừa thanh hệ thống Android | `frontend/src/components/AndroidTabs.tsx` và `backend/app/static/css/android-ui.css` |
 | Trang báo mất kết nối, có nút "Thử lại" | sinh bởi `mobile/scripts/prepare.js` vào `mobile/www/offline.html` |
 | Nút Back đi lùi trong các trang, chỉ thoát app ở trang đầu | `mobile/android/app/src/main/java/vn/hyma/app/MainActivity.java` |
 | Icon và màn hình chờ (chữ H trắng trên nền mực, như favicon) | `mobile/scripts/make_icons.py` vẽ vào `mobile/android/app/src/main/res/` |
@@ -82,7 +82,7 @@ Callback của bản demo là `https://hyma-demo.onrender.com/api/auth/google/ca
 
 ## Cập nhật danh mục HTTPS
 
-Chạy `python scripts/snapshot_render_catalog.py <tệp.zip>` khi website trên laptop đang mở để xuất dữ liệu và ảnh công khai. Build Render đọc gói qua `scripts/prepare_render_catalog.py` và kiểm tra SHA-256 trước khi nạp. Máy chủ giữ bản sao danh mục trong bản build và khởi tạo dữ liệu demo ở SQLite riêng.
+Trong `backend/`, chạy `python scripts/snapshot_render_catalog.py <tệp.zip>` khi website trên laptop đang mở để xuất dữ liệu và ảnh công khai. Build Render đọc gói qua `scripts/prepare_render_catalog.py` và kiểm tra SHA-256 trước khi nạp. Máy chủ giữ bản sao danh mục trong bản build và khởi tạo dữ liệu demo ở SQLite riêng.
 
 Render giữ gói đã xác minh trong bộ đệm build. Khi bộ đệm bị xóa, cần cung cấp lại gói và cập nhật cấu hình tải trong tệp bí mật `hyma-catalog-fetch.json`.
 

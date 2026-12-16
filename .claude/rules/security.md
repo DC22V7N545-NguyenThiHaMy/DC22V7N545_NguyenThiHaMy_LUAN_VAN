@@ -6,21 +6,21 @@
 | --- | --- |
 | CSRF: chặn request ghi khác origin / `sec-fetch-site: cross-site` | middleware `security_headers` trong `app/main.py` |
 | Security headers (`nosniff`, `SAMEORIGIN`, `no-store` cho `/api/`) | cùng middleware |
-| Argon2, so sánh hash giả khi user không tồn tại (chống dò email) | `app/services/auth.py` |
+| Argon2, so sánh hash giả khi user không tồn tại (chống dò email) | `app/services/accounts/auth.py` |
 | Throttle 20 lần/phút/IP cho đăng ký/đăng nhập | `throttle()` |
-| Phân quyền server-side | `current_user`, `admin_user`; router admin có `dependencies=[Depends(admin_user)]` |
-| Validate upload: MIME, ≤ 5 MB, ≤ 25 MP, decode + re-encode JPEG, tên ngẫu nhiên | `read_image`, `upload_image` trong `api.py` |
+| Phân quyền server-side | `current_user`, `admin_user`; mọi router trong `app/routes/admin/` có `dependencies=[Depends(admin_user)]` |
+| Validate upload: MIME, ≤ 5 MB, ≤ 25 MP, decode + re-encode JPEG, tên ngẫu nhiên | `read_image` (`app/services/catalog/media.py`), `upload_image` (`app/routes/admin/products.py`) |
 | Thumbnail chỉ trong `/static/images|uploads` | regex `ProductIn.thumbnail` |
 | Client không được tự ghi `purchase/cart/favorite` | `InteractionIn` chỉ cho `'view'` |
-| Escape LIKE wildcard trong tìm kiếm | `products()` |
+| Escape LIKE wildcard trong tìm kiếm | `products()` trong `app/services/shop/catalog.py` |
 
 Thêm endpoint mới phải: chọn đúng dependency phân quyền, validate input bằng Pydantic, không nhận `user_id` từ client.
 
 ## Bí mật & môi trường
 
-- `.env` bị deny trong `.claude/settings.json`. Cấu hình mới → thêm vào `Settings` (`app/config.py`) và `.env.example` với giá trị an toàn.
+- `.env` bị deny trong `.claude/settings.json`. Cấu hình mới → thêm vào `Settings` (`app/core/config.py`) và `.env.example` với giá trị an toàn.
 - Tài khoản mẫu `Hyma@12345` chỉ dùng local; không thêm credential thật vào code, test, docs.
-- Không commit `.env`, `data/*.db*`, `data/embeddings/*`, `app/static/uploads/*` (đã có trong `.gitignore`).
+- Không commit `.env`, `backend/data/*.db*`, `backend/data/embeddings/*`, `backend/app/static/uploads/*` (đã có trong `.gitignore`).
 
 ## Thao tác nguy hiểm
 

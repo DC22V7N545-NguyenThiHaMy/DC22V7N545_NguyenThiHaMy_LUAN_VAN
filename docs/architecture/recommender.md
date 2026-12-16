@@ -3,11 +3,11 @@
 Tài liệu này mô tả hệ gợi ý **đúng như code đang chạy**, để trích dẫn trong luận văn. Các con số luôn thay đổi theo dữ liệu, nên
 nguồn sự thật cho số liệu là trang **Quản trị → Phương pháp & bằng chứng** (`GET /api/admin/methodology`). Trang này đọc mọi giá trị
 từ dữ liệu, cấu hình và hằng số trong code, và có nút **Tải Markdown / JSON** để đưa vào phụ lục. Số liệu ở mục 8 chỉ là ảnh chụp của
-một lần chạy, có ghi mã lần chạy.
+một lần chạy, có ghi mã lần chạy. Đường dẫn `app/…`, `scripts/…`, `data/…`, `artifacts/…` tính từ `backend/`.
 
 ## 1. Định nghĩa dùng thống nhất
 
-Nguồn: `frontend/src/recGlossary.ts`. Hộp “HỲ.MA chọn cho bạn thế nào?” ở cửa hàng, trang quản trị và bản xuất đều dùng đúng các định
+Nguồn: `frontend/src/constants/recGlossary.ts`. Hộp “HỲ.MA chọn cho bạn thế nào?” ở cửa hàng, trang quản trị và bản xuất đều dùng đúng các định
 nghĩa này.
 
 | Khái niệm | Đầu vào | Đầu ra / ý nghĩa | Hiển thị ở |
@@ -81,7 +81,7 @@ flowchart LR
   ma trận người dùng × sản phẩm. `score(u, i) = Σ_h p_u(h) · sim(h, i) / Σ_h p_u(h)`, đường chéo sim = 0.
 - **Thuật toán so sánh khi đánh giá.** ALS (Hu, Koren, Volinsky 2008), EASE^R (Steck 2019), RP3β (Paudel và cs. 2017); cùng ma trận và
   cùng hồ sơ người dùng.
-- **Tương tác dương.** xem 1, yêu thích 3, thêm giỏ 4, mua 5 (`services/interactions.WEIGHTS`).
+- **Tương tác dương.** xem 1, yêu thích 3, thêm giỏ 4, mua 5 (`services/recommendation/interactions.WEIGHTS`).
 - **Làm sạch.**
   - Cùng người, sản phẩm và loại sự kiện trong 30 phút chỉ ghi một lần (trừ mua).
   - Trùng trong cùng ngày UTC lấy trọng số lớn nhất; các loại và các ngày khác nhau cộng dồn.
@@ -107,7 +107,7 @@ s(x_i)      = max(x_i, 0) / max_j max(x_j, 0)          (preprocessing.scale_scor
     đã chuẩn hóa (`selected_preferences`, trạng thái `preferences`).
 
     Sở thích lấy từ bảng hỏi 4 bước: dành cho ai, phong cách, gam màu, ngân sách. Người đã đăng nhập lưu vào hồ sơ. Khách chỉ lưu
-    trên trình duyệt (`frontend/src/guestPrefs.ts`) và gửi kèm yêu cầu dưới dạng `pref_gender`, `pref_style`, `pref_color`,
+    trên trình duyệt (`frontend/src/lib/guestPrefs.ts`) và gửi kèm yêu cầu dưới dạng `pref_gender`, `pref_style`, `pref_color`,
     `pref_budget`; máy chủ không lưu.
 - **Chọn α.** Thử α ∈ {0; 0,25; 0,5; 0,75; 1} trên tập validation tách từ **train** (`evaluation.alpha_sweep`). Tập test không dùng
   để chọn α.
@@ -170,7 +170,7 @@ Khi nào kết quả đổi:
   - Ngày 07/12/2026, phép đo trên bản sao lưu đã loại các tương tác quản trị, gồm 404 sản phẩm và 1.371 người kiểm thử. Ở K = 10,
     Hybrid đạt NDCG **0,06724**, RP3β đạt **0,06956**. Cả hai đạt Hit Rate **13,20%**. Chênh lệch NDCG Hybrid − RP3β là
     **−0,00232**, khoảng tin cậy ghép cặp 95% **[−0,00599; 0,00146]**. Phép thử này chưa phân biệt được hai phương pháp.
-    Các chỉ số của bốn phương pháp đã đo trước đó được tái lập trên cùng dữ liệu. [Kết quả theo mốc chung](../../artifacts/evaluation-2026-12-07-global-rp3beta.json)
+    Các chỉ số của bốn phương pháp đã đo trước đó được tái lập trên cùng dữ liệu. [Kết quả theo mốc chung](../../backend/artifacts/evaluation-2026-12-07-global-rp3beta.json)
   - [Kiểm tra ba phân vị 70%, 80%, 90% và quy trình thu dữ liệu người dùng thử](../guides/danh-gia-ai-theo-moc-va-nguoi-dung-thu.md).
 - **Mô phỏng ít lịch sử.** Chỉ giữ n = 1, 2, 3 món gần nhất của người dùng (`short_history`).
   - Ma trận item–item vẫn học từ toàn bộ train.
@@ -246,7 +246,7 @@ hẳn phương pháp khác.
 
 ## 9. Dữ liệu mô phỏng và tính độc lập của đánh giá
 
-**Bộ sinh** (`app/services/seed.py`, `app/services/demo_data.py`):
+**Bộ sinh** (`app/services/demo/seed.py`, `app/services/demo/expansion.py`):
 - Mỗi khách mô phỏng được gán một phong cách và giới tính.
 - Mỗi tương tác chọn ngẫu nhiên một sản phẩm, với trọng số gấp 5 (seed) hoặc 6 (mở rộng) nếu cùng phong cách được gán.
 - Loại hành động ngẫu nhiên, xem nhiều nhất.
@@ -272,5 +272,5 @@ nếu chọn đều. Trang “Phương pháp & bằng chứng” tính lại s�
   hiệu quả online.
 - Lượt hiển thị và log gợi ý trước ngày 07/11/2026 có lẫn lưu lượng từ việc kiểm tra giao diện, nên không dùng làm bằng chứng online.
   - Từ ngày đó, trình duyệt tự động tự khai báo (`navigator.webdriver`) gửi header `X-Automation: 1`. Máy chủ không ghi lượt xem, log gợi
-    ý, lượt hiển thị và nhấp từ các trình duyệt này (`services/interactions.automated`).
+    ý, lượt hiển thị và nhấp từ các trình duyệt này (`services/recommendation/interactions.automated`).
   - Bot che giấu thân phận thì không lọc được.

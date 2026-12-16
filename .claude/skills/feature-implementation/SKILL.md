@@ -22,8 +22,8 @@ Có plan `approved`, hoặc thay đổi nhỏ đã rõ phạm vi. Nếu là feat
 2. Ghi nhận baseline (trong `backend/`): `.\.venv\Scripts\python.exe -m pytest -q` nếu chưa chạy trong phiên.
 3. Tìm hàm/endpoint có sẵn để tái sử dụng trước khi viết mới.
 4. Triển khai từng bước của plan; sau mỗi bước, kiểm chứng nhỏ (hook tự kiểm tra cú pháp file vừa sửa).
-   - Đổi model → thêm revision Alembic idempotent trong `db_migrations/versions/`.
-   - Thêm trang → thêm route ở `app/main.py` và trong `render()` của `app.js`.
+   - Đổi model → sửa tệp nhóm trong `app/models/` và thêm revision Alembic idempotent trong `backend/db_migrations/versions/`.
+   - Thêm trang → thêm route ở `app/routes/pages.py` (decorator `@router.get` trên hàm `page`) và trong `frontend/src/App.tsx`.
    - Dữ liệu động trong HTML → `esc()`; thông báo người dùng → tiếng Việt.
 5. Không mở rộng phạm vi. Phát hiện vấn đề ngoài phạm vi → ghi vào báo cáo, không tự sửa.
 6. Viết/cập nhật test theo skill `testing`, chạy pytest.

@@ -8,15 +8,15 @@ Thư mục này là quy ước của dự án, không được Claude Code nạp
 | Chủ đề | Nguồn | Mức xác minh |
 | --- | --- | --- |
 | Kiến trúc, module, luồng request, danh sách API | [docs/architecture/overview.md](../../docs/architecture/overview.md) | Rút từ code 25/10/2026 |
-| Schema DB (bảng, ràng buộc) | `app/models/__init__.py` (nguồn gốc), tóm tắt trong overview §4 | Code |
-| Validate input / enum hợp lệ | `app/schemas/__init__.py` | Code |
+| Schema DB (bảng, ràng buộc) | `backend/app/models/` (nguồn gốc, mỗi nhóm một tệp, re-export ở `__init__.py`), tóm tắt trong overview §4 | Code |
+| Validate input / enum hợp lệ | `backend/app/schemas/` (mỗi nhóm một tệp, re-export ở `__init__.py`) | Code |
 | Thuật ngữ nghiệp vụ, giá trị tiếng Việt trong DB | [glossary.md](glossary.md) | Rút từ code |
 | UI/UX, design tokens, breakpoints | [docs/design/ui-guidelines.md](../../docs/design/ui-guidelines.md) | Rút từ CSS |
-| Thuật toán CF/CLIP/Hybrid, phương pháp đánh giá | `README.md` mục "Nguyên lý gợi ý", "Đánh giá có kiểm soát"; code `app/ai/` | README + code |
+| Thuật toán CF/CLIP/Hybrid, phương pháp đánh giá | `README.md` mục "Nguyên lý gợi ý", "Đánh giá có kiểm soát"; code `backend/app/ai/` | README + code |
 | Cách chạy, script dữ liệu, định dạng CSV import | `README.md`; `AGENTS.md` §4–5 | Đã chạy pytest 25/10/2026 |
 | Kết quả kiểm tra lần trước | `artifacts/verification.md` | Ghi ngày 22/10/2026, chưa chạy lại |
-| Nguồn ảnh, giấy phép dataset | `app/static/images/assets.json`, `catalog-manifest.json`, `catalog-provenance.json` | Dữ liệu trong repo |
-| Ví dụ code chuẩn | Endpoint có phân quyền + transaction: `checkout` trong `app/routes/api.py`; tác vụ nền: `start_ai_task`/`run_task` trong `app/routes/admin.py`; test API: `tests/test_api.py` | Code |
+| Nguồn ảnh, giấy phép dataset | `backend/app/static/images/assets.json`, `catalog-manifest.json`, `catalog-provenance.json` | Dữ liệu trong repo |
+| Ví dụ code chuẩn | Endpoint có phân quyền + transaction: route `checkout` (`backend/app/routes/shop/orders.py`) gọi `place_order` (`backend/app/services/shop/orders.py`); tác vụ nền: `start_ai_task`/`run_task` trong `backend/app/services/admin/ai.py`; test API: `backend/tests/test_api.py` | Code |
 
 ## Bên ngoài (tài liệu chính thức)
 

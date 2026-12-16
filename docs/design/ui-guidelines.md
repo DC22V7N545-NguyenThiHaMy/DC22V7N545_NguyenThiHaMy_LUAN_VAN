@@ -1,6 +1,6 @@
 # UI guidelines
 
-Rút từ `app/static/css/*.css` và `base.html` ngày 25/10/2026.
+Rút từ `app/static/css/*.css` và `base.html` ngày 25/10/2026. Đường dẫn `app/…`, `scripts/…`, `artifacts/…` trong tài liệu này tính từ `backend/`.
 
 ## Phong cách
 
@@ -313,7 +313,7 @@ Nhỏ và không bao giờ cản đường. Mọi hiệu ứng nằm trong `@med
 
 ### Hệ gợi ý đúng trọng tâm luận văn (mục 9–11, 07/11/2026)
 
-- **Định nghĩa dùng chung** ở `frontend/src/recGlossary.ts`: CF, CLIP, Hybrid, Dự phòng. Hộp “HỲ.MA chọn cho bạn thế nào?” và trang quản trị dùng cùng một bộ chữ. Không viết lại định nghĩa ở chỗ khác.
+- **Định nghĩa dùng chung** ở `frontend/src/constants/recGlossary.ts`: CF, CLIP, Hybrid, Dự phòng. Hộp “HỲ.MA chọn cho bạn thế nào?” và trang quản trị dùng cùng một bộ chữ. Không viết lại định nghĩa ở chỗ khác.
 - **Mã lý do:**
   - Mỗi thẻ gợi ý có `reason_code` từ server, khớp phần điểm đã xếp hạng món đó.
   - Câu hiển thị không bao giờ nhắc lịch sử khi danh sách không dựa trên lịch sử.
@@ -391,8 +391,8 @@ Nhỏ và không bao giờ cản đường. Mọi hiệu ứng nằm trong `@med
 
 - Màu lấy từ token `--hyma-*` (bảng ở mục "Phong cách"), không viết mã HEX mới. Lỗi và thành công dùng `--hyma-error` và `--hyma-success`, luôn kèm icon và chữ.
 
-- Dùng icon qua `<Icon name="..." />` (bảng `paths` trong `frontend/src/icons.tsx`).
-- React tự escape dữ liệu; định dạng tiền bằng `money()` trong `frontend/src/format.ts`.
+- Dùng icon qua `<Icon name="..." />` (bảng `paths` trong `frontend/src/components/icons.tsx`).
+- React tự escape dữ liệu; định dạng tiền bằng `money()` trong `frontend/src/lib/format.ts`.
 - Kiểm tra desktop và ~390 px; ghi rõ nếu chưa kiểm tra được.
 - Chữ và nhãn (đợt đánh bóng unslop, 01/12/2026, plan `.claude/plans/2026-12-01-unslop-polish.md`):
   - Tiêu đề h1/h2/h3 đậm 500, viết theo kiểu câu như trong mã nguồn, không in hoa bằng CSS, không dấu chấm cuối.
@@ -982,7 +982,7 @@ Làm theo ảnh mẫu chủ dự án gửi (khối "Mua & Tiết kiệm"). Chủ
 
 Tên màu đang xem hiện cạnh nhãn “Màu sắc”. Mỗi màu của cùng mẫu là một nút tròn có viền, với viền ngoài đánh dấu màu đang xem. “Phong cách” nằm dưới “Màu sắc” và hiển thị trong ô nền xám, chữ trắng. Các ô kích thước cách nhau 8 px, tự xuống hàng khi thiếu chỗ và dùng nền tương phản cho kích thước được chọn.
 
-Đối chiếu với bảng 15 khu vực trang chi tiết của chủ dự án. 12 khu vực đã có từ trước. Ba khu vực còn thiếu được thêm, chỉ ở giao diện, không đổi API hay database. Logic nằm trong `frontend/src/fit.ts`, CSS ở cuối `editorial.css`, mục "Product page: size advice, care by material, recently viewed".
+Đối chiếu với bảng 15 khu vực trang chi tiết của chủ dự án. 12 khu vực đã có từ trước. Ba khu vực còn thiếu được thêm, chỉ ở giao diện, không đổi API hay database. Logic nằm trong `frontend/src/lib/fit.ts`, CSS ở cuối `editorial.css`, mục "Product page: size advice, care by material, recently viewed".
 
 - **Gợi ý size** (Size Recommendation):
   - Nằm trong "Hướng dẫn chọn size": nhập vòng ngực và vòng eo (cm). Trang gợi ý size theo đúng bảng size S–XL.
@@ -1021,7 +1021,7 @@ Chi tiết và lý do: [.claude/plans/2026-12-02-signature-features-and-pages.md
 
 Chi tiết: [.claude/plans/2026-12-02-admin-redesign.md](../../.claude/plans/2026-12-02-admin-redesign.md).
 
-- **Thành phần dùng chung** (`pages/admin/adminUi.tsx`):
+- **Thành phần dùng chung** (`components/admin/adminUi.tsx`):
   - `Tabs`: tab ARIA, phím mũi tên / Home / End, nhớ tab bằng `#id`;
   - `FilterTabs` xếp nhãn và số lượng trên một hàng. Khi thiếu chỗ, thanh cuộn ngang để hiện bộ lọc đang chọn trong `?loc=`.
   - `Fold`: khối mở rộng có dòng tóm tắt;
@@ -1033,7 +1033,7 @@ Chi tiết: [.claude/plans/2026-12-02-admin-redesign.md](../../.claude/plans/202
 
 ### Biểu đồ Tổng quan quản trị (03/12/2026)
 
-Chi tiết: [.claude/plans/2026-12-03-admin-dashboard-charts.md](../../.claude/plans/2026-12-03-admin-dashboard-charts.md). Mã: `pages/admin/adminCharts.tsx` (Recharts), CSS ở khối "Admin overview charts" cuối `editorial.css`.
+Chi tiết: [.claude/plans/2026-12-03-admin-dashboard-charts.md](../../.claude/plans/2026-12-03-admin-dashboard-charts.md). Mã: `components/admin/adminCharts.tsx` (Recharts), CSS ở khối "Admin overview charts" cuối `editorial.css`.
 
 - **Bố cục:** bộ chọn 7, 30 hoặc 90 ngày (mặc định 30) và 6 thẻ trong lưới hai cột. Biểu đồ đường doanh thu thuần 6 tháng chiếm cả hàng. Vòng trạng thái đơn và cột doanh thu theo danh mục đặt cạnh nhau, xuống hai hàng ở khung hẹp. Cuối khối là tối đa 4 sản phẩm xếp theo số lượng bán.
 - **Thẻ chỉ số:** doanh thu thuần, tổng đơn, khách mới và tỷ lệ chuyển đổi so với kỳ liền trước cùng độ dài. Đơn chờ xử lý và sản phẩm sắp hết lấy số lượng tại thời điểm hiện tại.
@@ -1083,7 +1083,7 @@ Chủ dự án chọn bảng 6 màu cho mọi nhãn trạng thái trong trang qu
 
 Theo [plan 2026-12-09-admin-reference-ui](../../.claude/plans/2026-12-09-admin-reference-ui.md). Ảnh mẫu của chủ dự án chỉ là hướng bố cục; màu vẫn là màu quản trị HỲ.MA, trừ nhãn trạng thái (bảng 6 màu ở trên). CSS nằm ở khối "Admin after the owner's five-group brief" cuối `editorial.css`.
 
-- **Hai ngưỡng, hai tên**: "Tổng tồn thấp (≤ n)" là cả thiết kế còn tối đa n chiếc (Sản phẩm, Tổng quan, Thống kê); "Size sắp hết (còn 1–n)" là một size còn 1 đến n chiếc (Kho, Biến thể, chuông). Không dùng lại tên chung "Sắp hết hàng". n lấy từ Cài đặt › Ngưỡng & mục tiêu (`useThresholds()` trong `pages/admin/hooks.ts`, mặc định 5 và 2).
+- **Hai ngưỡng, hai tên**: "Tổng tồn thấp (≤ n)" là cả thiết kế còn tối đa n chiếc (Sản phẩm, Tổng quan, Thống kê); "Size sắp hết (còn 1–n)" là một size còn 1 đến n chiếc (Kho, Biến thể, chuông). Không dùng lại tên chung "Sắp hết hàng". n lấy từ Cài đặt › Ngưỡng & mục tiêu (`useThresholds()` trong `hooks/admin.ts`, mặc định 5 và 2).
 - **Bảng sản phẩm** vừa màn 1440 px có thanh bên (đo 09/12/2026: khung 1110 px, nội dung 1110 px), tiêu đề vẫn không xuống dòng:
   - 10 cột: STT, Sản phẩm, Trạng thái, Giá bán, Tồn kho, Đã bán, Lượt xem, Nhập gần nhất, CLIP, Thao tác. Ô trong bảng này đệm ngang 8 px, nút thao tác 30 px.
   - "30 ngày" ghi một lần ở dòng chú thích ngay trên bảng thay vì trong hai tiêu đề dài.
@@ -1157,7 +1157,7 @@ Theo bảng mẫu Checkout của chủ dự án. Bố cục hai cột giữ nguy
 - Nút **Xem Website** nằm cạnh nút tìm kiếm trên thanh đầu trang quản trị. Nút có nền trắng, bo tròn, biểu tượng cửa hàng bên trái và mũi tên bên phải. Khi rê chuột, nút nâng nhẹ, có viền sáng và mũi tên dịch lên. Chế độ giảm chuyển động dùng màu và viền. Khi bấm, nút mở trang chủ ngay trong cùng tab. Cạnh ảnh đại diện hoặc chữ cái, tên tài khoản nằm trên vai trò và mũi tên mở menu ở bên phải. Từ 500 px trở xuống, nút thu gọn thành biểu tượng cửa hàng và có nhãn truy cập “Xem Website”.
 - **Bảng quản trị** có cột STT ở đầu, đánh số liên tục qua các trang của danh sách đang xem. Cột hỗ trợ sắp xếp có hai mũi tên ở cuối tiêu đề. Bấm lần lượt để xếp tăng dần, giảm dần và trở về thứ tự mặc định. Tên xếp theo tiếng Việt, số theo giá trị gốc, ngày theo thời gian. Bảng sắp xếp kết quả lọc trước khi chia trang. Ở màn hình tối đa 700 px, bảng hiển thị dạng thẻ đặt STT cạnh tên dòng và có ô “Sắp xếp” ở phía trên.
 
-Theo sơ đồ "Cấu trúc Sidebar quản trị đầy đủ ADMIN PANEL" của chủ dự án. Dữ liệu menu là `ADMIN_NAV` trong `frontend/src/pages/admin/adminUi.tsx`. CSS nằm trong khối "Admin navigation" của `editorial.css`.
+Theo sơ đồ "Cấu trúc Sidebar quản trị đầy đủ ADMIN PANEL" của chủ dự án. Dữ liệu menu là `ADMIN_NAV` trong `frontend/src/components/admin/adminUi.tsx`. CSS nằm trong khối "Admin navigation" của `editorial.css`.
 
 - **Từ 09/12/2026: 10 nhóm, mỗi trang một liên kết** (plan `2026-12-09-admin-sidebar-trim`, chủ dự án chọn): Tổng quan, Bán hàng, Sản phẩm, Kho hàng, Khách hàng, Marketing, Thống kê, Trí tuệ nhân tạo, Nội dung website, Hệ thống; tổng 44 liên kết (trước đó 88 liên kết cho 40 trang). Kho hàng tách khỏi Sản phẩm thành nhóm riêng (khóa quyền `kho-hang`), "Phân tích" đổi tên thành "Thống kê". Nhóm không còn tiêu đề con. Bộ lọc `?loc=` và thẻ `#…` trong trang không hiện trên thanh bên mà nằm ở `tabs` của liên kết trang: ô "Tìm mục quản trị" vẫn tìm ra (ví dụ "vận chuyển" → Hệ thống › Cài đặt), và mở một bộ lọc vẫn tô sáng liên kết của trang. Số đơn chờ xử lý hiện ở tiêu đề nhóm Bán hàng khi nhóm đóng, ở mục Đơn hàng khi nhóm mở. Tên mục khớp tiêu đề trang (Mã giảm giá thay Voucher, Chất lượng dữ liệu cho trang Dữ liệu).
 - *(Đến 08/12/2026)* **9 nhóm**: Tổng quan, Bán hàng, Sản phẩm, Khách hàng, Marketing, Trí tuệ nhân tạo, Nội dung website, Phân tích, Hệ thống. Mỗi nhóm là một nút có biểu tượng và mũi tên.
@@ -1255,7 +1255,7 @@ Mã ở `pages/admin/Products.tsx` (Danh mục), `pages/admin/Collections.tsx`, 
   - Ô lọc danh mục ở `/san-pham` xếp theo cây, danh mục con có dấu "—".
 ### Đợt L, phần 4: nội dung website và bài viết (05/12/2026)
 
-Mã ở `pages/admin/Content.tsx`, `siteContent.ts` (đọc `/api/site-content`, mặc định là chính file `app/services/site_content_default.json`), `components/Layout.tsx` (dải thông báo, footer), `components/CampaignHero.tsx`. CSS là khối "Admin backlog round L, part 4" cuối `editorial.css`. Plan: `.claude/plans/2026-12-05-admin-l4-site-content.md`.
+Mã ở `pages/admin/Content.tsx`, `siteContent.ts` (đọc `/api/site-content`, mặc định là chính file `app/services/content/site_content_default.json`), `components/Layout.tsx` (dải thông báo, footer), `components/CampaignHero.tsx`. CSS là khối "Admin backlog round L, part 4" cuối `editorial.css`. Plan: `.claude/plans/2026-12-05-admin-l4-site-content.md`.
 
 - **Nội dung website** (`/quan-tri/noi-dung`):
   - Ba tab: Dải thông báo, Banner trang chủ, Footer; sidebar "Trang chủ", "Banner", "Footer" mở đúng tab. Từ cùng ngày có thêm tab Menu (xem mục "Nhà cung cấp, menu, trang tĩnh" bên dưới).

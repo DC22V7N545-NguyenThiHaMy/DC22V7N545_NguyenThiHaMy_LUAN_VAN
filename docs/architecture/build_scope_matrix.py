@@ -6,7 +6,7 @@ Everything except the "change" and "risk" columns is read from the code, so no f
 - components and the components they render, followed through frontend/src (three levels deep);
 - every api<...>('/path') call in those components, with its HTTP method;
 - each call checked against the FastAPI routes of app.main (✓ exists, ✗ not found);
-- backend tests in tests/ that call the endpoint.
+- backend tests in backend/tests/ that call the endpoint.
 Writes docs/architecture/scope-matrix.md.
 """
 import re
@@ -16,8 +16,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 SRC = ROOT / 'frontend' / 'src'
+BACKEND = ROOT / 'backend'
 OUT = Path(__file__).with_name('scope-matrix.md')
-sys.path.insert(0, str(ROOT))
+sys.path.insert(0, str(BACKEND))
 
 # Human columns: what this redesign changed on the screen (see docs/design/ui-guidelines.md) and how risky it is.
 SCREENS = {
@@ -138,7 +139,7 @@ def verify(method, path, routes, text=''):
 def tests_for(real):
     static = real.split('{')[0].rstrip('/')
     hits = 0
-    for file in (ROOT / 'tests').glob('test_*.py'):
+    for file in (BACKEND / 'tests').glob('test_*.py'):
         hits += file.read_text(encoding='utf-8').count(static)
     return hits
 

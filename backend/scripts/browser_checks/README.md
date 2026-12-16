@@ -10,7 +10,7 @@ Nếu server cô lập chưa chạy, script tự dừng, kể cả khi bạn tr�
 
 ## Cách chạy
 
-Chạy từ thư mục gốc của repo, dùng hai cửa sổ terminal.
+Chạy trong thư mục `backend/` của repo, dùng hai cửa sổ terminal.
 
 ```powershell
 # Cửa sổ 1: server cô lập, cổng 8012. Mỗi lần khởi động, database được xóa và seed lại.
@@ -35,7 +35,7 @@ Cần Chrome (`channel='chrome'`) và gói `playwright` trong `requirements-dev.
 tắt server khi xong. Mặc định bị bỏ qua; bật bằng biến `RUN_E2E=1`:
 
 ```powershell
-$env:RUN_E2E='1'; .venv\Scripts\python.exe -m pytest -q tests	est_browser_e2e.py; Remove-Item Env:RUN_E2E
+$env:RUN_E2E='1'; .venv\Scripts\python.exe -m pytest -q tests\test_browser_e2e.py; Remove-Item Env:RUN_E2E
 ```
 
 CI (`.github/workflows/ci.yml`) chạy bước này sau khi build frontend. `E2E_BROWSER_CHANNEL=''` dùng Chromium của Playwright

@@ -20,7 +20,7 @@ Dữ liệu và ảnh tải về nằm ở `data/external/` (đã gitignore).
 
 ## Chạy
 
-Từ gốc repo, dùng Python của `.venv`. Mỗi bước chạy lại được.
+Trong `backend/`, dùng Python của `.venv`. Mỗi bước chạy lại được.
 
 ```powershell
 $py = '.\.venv\Scripts\python.exe'
@@ -214,7 +214,7 @@ biến thể này. Có thể chọn tên tệp mới qua `scripts/robustness_che
 
 Trên tập mô phỏng của HỲ.MA, mỗi seed có 3.052 người kiểm thử. NDCG@10 trung bình và độ lệch chuẩn qua năm seed là **0,16615 ± 0,00695**
 với Hybrid của cửa hàng và **0,15649 ± 0,00837** với biến thể Amazon. Lượt đo đọc catalog và tương tác từ bản sao lưu đã kiểm chứng,
-dùng các vector hiện có và mốc mô phỏng cố định trong tệp kết quả. [Kết quả năm seed sau sửa](../../artifacts/robustness-2026-12-07-presets-corrected.json)
+dùng các vector hiện có và mốc mô phỏng cố định trong tệp kết quả. [Kết quả năm seed sau sửa](../../backend/artifacts/robustness-2026-12-07-presets-corrected.json)
 
 ## Kết quả (26/10/2026)
 

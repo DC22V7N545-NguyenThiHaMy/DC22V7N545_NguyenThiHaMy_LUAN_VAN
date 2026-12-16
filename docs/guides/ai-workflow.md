@@ -48,7 +48,7 @@ Guard dựa trên regex nên **không phải ranh giới bảo mật tuyệt đ�
 
 ```bash
 echo '{"tool_input":{"command":"git reset --hard"}}' | python .claude/hooks/guard_commands.py
-echo '{"tool_input":{"file_path":"app/main.py"}}' | python .claude/hooks/check_syntax.py; echo $?
+echo '{"tool_input":{"file_path":"backend/app/main.py"}}' | python .claude/hooks/check_syntax.py; echo $?
 ```
 
 ## 5. Mở rộng hệ thống

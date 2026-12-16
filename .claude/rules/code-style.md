@@ -1,8 +1,8 @@
 ---
 paths:
-  - "app/**"
-  - "scripts/**"
-  - "tests/**"
+  - "backend/app/**"
+  - "backend/scripts/**"
+  - "backend/tests/**"
 ---
 
 # Rule: Code style
@@ -23,9 +23,9 @@ Không có formatter/linter cấu hình. Quy ước dưới đây rút ra từ c
 ## JavaScript
 
 - React + TypeScript strict (`frontend/src`): function component, hook; chuỗi hiển thị tiếng Việt, tên/comment tiếng Anh. `npm run typecheck` phải sạch.
-- Không dùng `dangerouslySetInnerHTML` với dữ liệu từ API (React đã tự escape); chỉ dùng cho path SVG cố định trong `icons.tsx`.
+- Không dùng `dangerouslySetInnerHTML` với dữ liệu từ API (React đã tự escape); chỉ dùng cho path SVG cố định trong `components/icons.tsx`.
 - Điều hướng nội bộ bằng `<A href>` (component trong `components/common.tsx`) hoặc `go()` từ `useApp()`; không `<a href>` thô cho link nội bộ.
-- Tôn trọng `prefers-reduced-motion` (xem `motionAllowed()` trong `format.ts`).
+- Tôn trọng `prefers-reduced-motion` (xem `motionAllowed()` trong `lib/format.ts`).
 - Với giao diện JS cũ (dự phòng): `'use strict'`, không module; mọi dữ liệu động chèn vào HTML phải qua `esc()`.
 
 ## CSS
@@ -42,4 +42,4 @@ Không có formatter/linter cấu hình. Quy ước dưới đây rút ra từ c
 
 - Không duplicate logic; tìm hàm có sẵn trước khi viết mới (Grep tên hàm/endpoint).
 - Không over-engineering: không thêm abstraction, config, class cho một chỗ dùng.
-- Không hardcode secret; cấu hình qua `app/config.py` + `.env.example`.
+- Không hardcode secret; cấu hình qua `app/core/config.py` + `.env.example`.
