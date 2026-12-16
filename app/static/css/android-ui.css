@@ -5,16 +5,20 @@ html.hyma-android { --android-bottom: env(safe-area-inset-bottom, 0px); --androi
 .hyma-android body.studio .header-inner { gap: 8px; }
 .android-header-start { display: flex; align-items: center; gap: clamp(2px, 2vw, 10px); }
 .android-header-start .mobile-menu-button { display: inline-flex; min-width: 40px; min-height: 44px; }
+/* Narrow web windows share the app's menu: ☰ left of the logo, a drawer from the left edge (owner, 13/12/2026). The ☰
+   itself shows only where the menu bar does not fit (plus.css, editorial.css .nav-crowded). */
+.header-start { display: flex; align-items: center; gap: clamp(4px, 1.5vw, 12px); min-width: 0; }
+.header-start .mobile-menu-button { margin-inline-start: -8px; }
 .has-android-tabs .header-actions :is(.bell-nav, .favorite-nav) { display: inline-flex; }
 .android-menu-drawer {
   position: fixed; inset: 0 auto auto 0; margin: 0;
   inline-size: min(360px, calc(100% - 44px)); block-size: 100dvh; max-inline-size: none; max-block-size: none;
-  padding: env(safe-area-inset-top, 0px) 0 var(--android-bottom); border: 0;
+  padding: env(safe-area-inset-top, 0px) 0 var(--android-bottom, 0px); border: 0;
   background: var(--hyma-bg, var(--paper)); color: var(--hyma-text, var(--ink)); overflow: hidden;
 }
 .android-menu-drawer[open] { display: grid; grid-template-rows: auto minmax(0, 1fr); }
 .android-menu-drawer::backdrop { background: rgb(0 0 0 / .46); }
-.hyma-android:has(.android-menu-drawer[open]) { overflow: hidden; }
+html:has(.android-menu-drawer[open]) { overflow: hidden; }
 .android-menu-heading {
   display: flex; justify-content: space-between; align-items: center; gap: 12px;
   padding: 10px 14px 10px max(20px, env(safe-area-inset-left, 0px)); border-bottom: 1px solid var(--hyma-border, var(--line));

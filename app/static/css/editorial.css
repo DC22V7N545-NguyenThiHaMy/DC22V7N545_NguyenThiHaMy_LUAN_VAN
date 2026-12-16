@@ -3892,6 +3892,12 @@ body.route-admin:has(.admin-wrapper.is-sidebar-collapsed) { --adm-header-divider
 :root:root:root:root:root:root:root:root:root:root:root body.studio .detail-size-list .size-button.active { border-color: var(--hy-chosen); background: var(--hy-chosen); }
 :root:root:root:root:root:root:root:root:root:root:root body.studio .payment-option { border-color: var(--hy-card-line); }
 :root:root:root:root:root:root:root:root:root:root:root body.studio .payment-option:has(input:checked) { border-color: var(--hy-chosen); box-shadow: 0 0 0 1px var(--hy-chosen); }
+/* The codes offered under the checkout code field (11/12/2026) wear the payment options' card line and chosen ring; a
+   locked code's chip goes outlined, as a spent code does in the voucher wallet. */
+:root:root:root:root:root:root:root:root:root:root:root body.studio .voucher-picks li button { border-color: var(--hy-card-line); }
+:root:root:root:root:root:root:root:root:root:root:root body.studio .voucher-picks li button:hover:not(:disabled) { border-color: var(--hy-icon-2); }
+:root:root:root:root:root:root:root:root:root:root:root body.studio .voucher-picks li button[aria-pressed="true"] { border-color: var(--hy-chosen); box-shadow: 0 0 0 1px var(--hy-chosen); }
+:root:root:root:root:root:root:root:root:root:root:root:root body.studio .voucher-picks li button:disabled .voucher-code { background: transparent; border: 1px dashed var(--hy-card-line); color: var(--hyma-text); }
 :root:root:root:root:root:root:root:root:root:root:root body.studio .quiz-option { border-color: var(--hy-card-line); }
 :root:root:root:root:root:root:root:root:root:root:root body.studio .quiz-option.selected { border-color: var(--hy-chosen); }
 
@@ -4300,9 +4306,31 @@ body.studio .notification-list li small { display: block; }
   :root:root:root:root:root:root:root:root:root:root:root body.route-admin .admin-menu-toggle .admin-menu-chevron { width: 16px; height: 16px; transition: rotate .18s ease; }
   :root:root:root:root:root:root:root:root:root:root:root body.route-admin .admin-menu-toggle[aria-expanded="true"] .admin-menu-chevron { rotate: 180deg; }
   :root:root:root:root:root:root:root:root:root:root:root body.route-admin .admin-menu-toggle:focus-visible { outline: 2px solid var(--hy-on-dark, #ffffff); outline-offset: 2px; }
-  :root:root:root:root:root:root:root:root:root:root:root body.route-admin .admin-sidebar nav.admin-nav-tree { display: none; overflow: visible; padding: 8px 0 4px; }
-  :root:root:root:root:root:root:root:root:root:root:root body.route-admin .admin-sidebar.is-menu-open nav.admin-nav-tree { display: grid; }
+  /* The tree is a drawer from the left edge over the page, like the shop's menu in the app (owner, 13/12/2026). */
+  :root:root:root:root:root:root:root:root:root:root:root body.route-admin .admin-sidebar nav.admin-nav-tree {
+    position: fixed; inset: 0 auto 0 0; z-index: 2000; display: grid; align-content: start; gap: 2px;
+    width: min(86vw, 340px); padding: 0 12px calc(16px + env(safe-area-inset-bottom)); overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain;
+    background: var(--adm-chrome); color: var(--adm-on-chrome); box-shadow: 0 0 40px rgb(0 0 0 / .35);
+    transform: translateX(-100%); visibility: hidden; transition: transform .24s ease, visibility 0s linear .24s; }
+  :root:root:root:root:root:root:root:root:root:root:root body.route-admin .admin-sidebar.is-menu-open nav.admin-nav-tree { transform: none; visibility: visible; transition: transform .24s ease; }
   :root:root:root:root:root:root:root:root:root:root:root body.route-admin .admin-sidebar nav.admin-nav-tree a { white-space: normal; }
+  :root:root:root:root:root:root:root:root:root:root:root body.route-admin .admin-drawer-head { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    margin: 0 -12px 8px; padding: calc(10px + env(safe-area-inset-top)) 8px 10px 16px; border-bottom: 1px solid var(--adm-chrome-line); background: var(--adm-chrome);
+    color: var(--adm-on-chrome); font-size: 16px; font-weight: 700; line-height: 24px; }
+  :root:root:root:root:root:root:root:root:root:root:root body.route-admin .admin-drawer-head button { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 999px;
+    background: transparent; color: var(--adm-on-chrome); cursor: pointer; }
+  :root:root:root:root:root:root:root:root:root:root:root body.route-admin .admin-drawer-head button:hover { background: var(--adm-chrome-hover); }
+  :root:root:root:root:root:root:root:root:root:root:root body.route-admin .admin-drawer-head button:focus-visible { outline: 2px solid var(--hy-on-dark, #ffffff); outline-offset: -2px; }
+  :root:root:root:root:root:root:root:root:root:root:root body.route-admin .admin-drawer-head svg { width: 20px; height: 20px; }
+  :root:root:root:root:root:root:root:root:root:root:root body.route-admin .admin-drawer-backdrop { position: fixed; inset: 0; z-index: 1990; background: rgb(0 0 0 / .46); }
+  :root:root:root:root:root:root:root:root:root:root:root body.route-admin .admin-drawer-backdrop[hidden] { display: none; }
+  /* The button opens a side panel now: its chevron points right. */
+  :root:root:root:root:root:root:root:root:root:root:root body.route-admin .admin-menu-toggle .admin-menu-chevron,
+  :root:root:root:root:root:root:root:root:root:root:root body.route-admin .admin-menu-toggle[aria-expanded="true"] .admin-menu-chevron { rotate: -90deg; }
+}
+@media (max-width: 700px) and (prefers-reduced-motion: reduce) {
+  :root:root:root:root:root:root:root:root:root:root:root body.route-admin .admin-sidebar nav.admin-nav-tree,
+  :root:root:root:root:root:root:root:root:root:root:root body.route-admin .admin-sidebar.is-menu-open nav.admin-nav-tree { transition: none; }
 }
 
 /* ==== Admin backlog screens (05/12/2026, plan 2026-12-05-admin-backlog items 1–5): Nhật ký hoạt động, Giao dịch, Biến thể

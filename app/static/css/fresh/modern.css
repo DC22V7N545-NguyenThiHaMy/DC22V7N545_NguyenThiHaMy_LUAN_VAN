@@ -316,6 +316,24 @@ picture > source { display: none; }
 .voucher-field input { flex: 1 1 180px; min-width: 0; padding: 11px 14px; border: 1px solid var(--line); border-radius: 999px; background: var(--white); color: var(--ink); font: inherit; letter-spacing: 0.06em; }
 .voucher-ok { display: flex; gap: 6px; align-items: center; margin-top: 8px; font-size: 13px; color: var(--mint-ink); }
 .voucher-ok svg { width: 15px; height: 15px; }
+/* Checkout: the shopper's own codes under the code field, one click applies (11/12/2026). Each is a card like a payment
+   option; the applied one takes the same ink ring as a chosen payment. A locked code is not faded like other disabled
+   buttons (its reason must stay readable): a dashed edge and a muted offer show the lock, the reason keeps the ink. Code
+   chips share a minimum width so the offers line up. */
+.voucher-picks { margin-top: 14px; }
+.voucher-picks-title { margin: 0 0 8px; font-size: 13px; color: var(--muted); }
+.voucher-picks ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.voucher-picks li button { width: 100%; display: flex; gap: 12px; align-items: center; padding: 12px 14px; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--white); color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+.voucher-picks li button:hover:not(:disabled) { border-color: var(--muted); }
+.voucher-picks li button[aria-pressed="true"] { border-color: var(--ink); box-shadow: 0 0 0 1px var(--ink); }
+.voucher-picks li button:disabled { border-style: dashed; background: transparent; cursor: not-allowed; opacity: 1; }
+.voucher-picks li button:disabled .voucher-code { background: transparent; border: 1px dashed var(--line); color: var(--ink); }
+.voucher-picks li button:disabled b { color: var(--muted); }
+.voucher-picks li button:disabled small { color: var(--ink); }
+.voucher-picks .voucher-code { flex: none; min-width: 7.5em; text-align: center; }
+.voucher-picks b { display: block; font-weight: 600; font-size: 14px; }
+.voucher-picks small { display: block; margin-top: 2px; font-size: 12px; color: var(--muted); }
+.voucher-picks > .underlined { margin-top: 10px; }
 .summary-line.discount span:last-child { color: var(--oxblood); font-weight: 600; }
 :root[data-theme="dark"] .summary-line.discount span:last-child { color: #e2a29d; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .summary-line.discount span:last-child { color: #e2a29d; } }
