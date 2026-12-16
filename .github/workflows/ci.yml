@@ -7,6 +7,10 @@ on:
 jobs:
   test:
     runs-on: ubuntu-latest
+    # Python (FastAPI, tests, scripts, migrations) lives in backend/; the frontend step sets its own directory.
+    defaults:
+      run:
+        working-directory: backend
     services:
       postgres:
         image: postgres:17
@@ -27,13 +31,15 @@ jobs:
         with:
           python-version: '3.13'
           cache: pip
-          cache-dependency-path: requirements*.txt
+          cache-dependency-path: backend/requirements*.txt
       - name: Install dependencies (CPU-only PyTorch)
         run: |
           pip install --index-url https://download.pytorch.org/whl/cpu "torch>=2.4"
           pip install -r requirements-dev.txt
       - name: Lint (Python)
-        run: python -m ruff check .
+        run: |
+          python -m ruff check .
+          python -m ruff check ../docs ../mobile/scripts ../.claude/hooks --config ruff.toml
       - name: Unit and API tests
         run: python -m pytest -q
       - name: Unit and API tests on PostgreSQL

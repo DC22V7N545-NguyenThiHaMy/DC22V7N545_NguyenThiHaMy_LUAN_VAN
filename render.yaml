@@ -7,10 +7,10 @@ services:
     autoDeployTrigger: 'off'
     healthCheckPath: /health
     buildCommand: >-
-      python -m pip install -r requirements-render.txt
-      && python scripts/prepare_render_catalog.py
+      python -m pip install -r backend/requirements-render.txt
+      && python backend/scripts/prepare_render_catalog.py
       && (cd frontend && npm ci --no-audit --no-fund && npm run build)
-    startCommand: python scripts/run_render_demo.py
+    startCommand: cd backend && python scripts/run_render_demo.py
     envVars:
       - key: PYTHON_VERSION
         value: '3.13.5'

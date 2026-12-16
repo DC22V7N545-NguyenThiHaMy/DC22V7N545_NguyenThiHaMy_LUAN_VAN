@@ -2,16 +2,16 @@
 __pycache__/
 .pytest_cache/
 .env
-data/*.db*
-data/*.sql
-data/*.dump
-data/hyma-hoan-tac-*
-data/.session-secret
-data/embeddings/*
-!data/embeddings/.gitkeep
-data/thumbs/
-app/static/uploads/*
-!app/static/uploads/.gitkeep
+backend/data/*.db*
+backend/data/*.sql
+backend/data/*.dump
+backend/data/hyma-hoan-tac-*
+backend/data/.session-secret
+backend/data/embeddings/*
+!backend/data/embeddings/.gitkeep
+backend/data/thumbs/
+backend/app/static/uploads/*
+!backend/app/static/uploads/.gitkeep
 *.log
 
 # Báo cáo luận văn (Word) và file khóa tạm của Office: để cạnh mã nguồn nhưng không đưa vào git
@@ -23,7 +23,7 @@ _backup_*/
 .python/
 
 # Dữ liệu ngoài tải về cho thí nghiệm (xem docs/guides/real-data-experiment.md)
-data/external/
+backend/data/external/
 
 # App Android (mobile/, plan 2026-12-06-android-app): thư viện, trang sinh ra và file APK không đưa vào git
 mobile/node_modules/

@@ -24,10 +24,10 @@ Sau khi sửa code; khi người dùng yêu cầu test; khi test fail cần đi�
    | Route/API/quyền | pytest qua `client`/`user`/`admin`, assert status + JSON |
    | Logic AI (CF, hybrid, metrics) | pytest unit trên hàm trong `app/ai/` với dữ liệu nhỏ |
    | Model/migration | pytest + kiểm tra `upgrade_database()` idempotent (xem `tests/test_migrations.py`) |
-   | JS | `node --check app/static/js/<file>.js`; UI thật cần trình duyệt |
+   | JS | `node --check backend/app/static/js/<file>.js`; UI thật cần trình duyệt |
    | CSS/HTML | chỉ kiểm tra được bằng trình duyệt → ghi rõ nếu chưa làm |
 2. Viết test mới theo phong cách hiện có (hàm `test_*`, assert trực tiếp, email ngẫu nhiên bằng `uuid` khi tạo user).
-3. Chạy: `.\.venv\Scripts\python.exe -m pytest -q` (hoặc `-q tests/<file>.py -k <tên>` khi đang lặp).
+3. Chạy trong `backend/`: `.\.venv\Scripts\python.exe -m pytest -q` (hoặc `-q tests/<file>.py -k <tên>` khi đang lặp).
 4. Test fail → xác định lỗi có sẵn (có trong baseline) hay mới. Sửa code, không sửa assert cho khớp lỗi.
 5. QA trình duyệt (`scripts/*_qa.py`) chỉ khi người dùng đồng ý: cần server :8010 và Chrome, ghi đè `artifacts/`.
 

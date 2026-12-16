@@ -53,17 +53,20 @@ artifacts/             ảnh chụp QA + verification.md (có commit)
 
 ## 4. Lệnh build / chạy / test
 
-Chạy từ gốc repo, PowerShell:
+`start.ps1` chạy từ gốc repo; lệnh Python chạy trong `backend/`, lệnh giao diện trong `frontend/`. PowerShell:
 
 ```powershell
-.\start.ps1                                           # tạo venv nếu thiếu, init + seed DB, chạy :8010
+.\start.ps1                                           # (gốc repo) tạo backend\.venv nếu thiếu, init + seed DB, chạy :8010
+cd backend
 .\.venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8010
-.\.venv\Scripts\python.exe -m pytest -q               # ~5 s, DB tạm, an toàn. Baseline 26/10/2026: 38 passed, 1 skipped
+.\.venv\Scripts\python.exe -m pytest -q               # ~2,5 phút, DB tạm, an toàn. Baseline 17/12/2026: 399 passed, 17 skipped
 $env:RUN_CLIP_TESTS='1'; .\.venv\Scripts\python.exe -m pytest -q   # thêm test CLIP thật (cần cache model)
-cd frontend; npm ci; npm run typecheck; npm test; npm run build   # giao diện React (build ghi app/static/dist)
 .\.venv\Scripts\python.exe -m ruff check .            # lint Python (chỉ bắt lỗi)
-cd frontend; npm run lint                               # lint React/TS (oxlint)
+.\.venv\Scripts\python.exe -m ruff check ..\docs ..\mobile\scripts ..\.claude\hooks --config ruff.toml   # Python ngoài backend/
 node --check app/static/js/app.js                     # chỉ cho giao diện JS cũ (dự phòng)
+cd ..\frontend
+npm ci; npm run typecheck; npm test; npm run build    # giao diện React (build ghi backend/app/static/dist)
+npm run lint                                           # lint React/TS (oxlint)
 ```
 
 Lint chỉ bắt lỗi, không đổi style. Không có formatter: **không chạy `ruff format`, black hay prettier lên repo**, và không dùng `--fix` với luật style — sẽ viết lại toàn bộ style hiện có. Kiểm tra trên trình duyệt có ghi dữ liệu thì dùng `scripts/browser_checks/` (server cô lập, không đụng database `hyma`).

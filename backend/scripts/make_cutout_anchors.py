@@ -19,7 +19,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from make_cutouts import MODEL, OUT  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
-TARGET = ROOT / 'frontend' / 'src' / 'cutoutAnchors.json'
+TARGET = ROOT.parent / 'frontend' / 'src' / 'cutoutAnchors.json'
 # Points the model finds in the wrong place, set by eye (in %, 10/12/2026). On the long pink puffer the lowest hand is the
 # one folded on the chest, above the jacket's centre, so the bag she carries on her arm was numbered before the jacket.
 # On the red knit set the lower garment, the hand and the feet fell on the socks and the skirt's hem: the set's dot went

@@ -16,7 +16,7 @@ services:
     restart: unless-stopped
 
   web:
-    build: .
+    build: ./backend
     depends_on:
       db:
         condition: service_healthy

@@ -43,5 +43,5 @@ Tắt tạm hooks: đặt biến môi trường `HYMA_HOOKS_OFF=1` trước khi 
 ### Thói quen làm việc
 
 - Đầu phiên làm feature: xem `.claude/plans/` có plan `approved`/`in-progress` liên quan không.
-- Dùng `.venv\Scripts\python.exe`, không dùng Python hệ thống, khi chạy code dự án.
+- Dùng `backend\.venv\Scripts\python.exe` (chạy lệnh trong `backend/`), không dùng Python hệ thống, khi chạy code dự án.
 - Trả lời người dùng bằng tiếng Việt trừ khi được yêu cầu khác.

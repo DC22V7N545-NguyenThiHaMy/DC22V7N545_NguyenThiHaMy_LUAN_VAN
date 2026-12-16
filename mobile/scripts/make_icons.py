@@ -1,8 +1,8 @@
 """Draw the HỲ.MA app icon and splash screens into mobile/android (run after `npx cap add android`).
 
-The mark is the site's favicon (app/static/images/brand/hyma-wordmark-icon.svg): a white "H" on ink #141414. Pillow
+The mark is the site's favicon (backend/app/static/images/brand/hyma-wordmark-icon.svg): a white "H" on ink #141414. Pillow
 draws it from the SVG path's points at 4x and scales down, so no SVG renderer is needed.
-    .venv\Scripts\python.exe mobile\scripts\make_icons.py
+    backend\.venv\Scripts\python.exe mobile\scripts\make_icons.py
 """
 import sys
 from pathlib import Path

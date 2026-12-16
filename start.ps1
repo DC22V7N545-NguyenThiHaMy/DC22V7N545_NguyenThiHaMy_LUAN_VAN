@@ -6,7 +6,8 @@
     [switch]$Lan
 )
 $ErrorActionPreference = 'Stop'
-Set-Location -LiteralPath $PSScriptRoot
+# Python (FastAPI, scripts, .venv, data) lives in backend/; .env and frontend/ sit next to it at the repository root.
+Set-Location -LiteralPath (Join-Path $PSScriptRoot 'backend')
 $python = '.\.venv\Scripts\python.exe'
 $env:PYTHONIOENCODING = 'utf-8'
 
@@ -39,8 +40,8 @@ if (-not (Test-Path -LiteralPath $stamp) -or (Get-Content -LiteralPath $stamp -R
 }
 
 # 2. Tệp cấu hình .env (không bao giờ ghi đè .env đã có)
-if (-not (Test-Path -LiteralPath '.env')) {
-    Copy-Item -LiteralPath '.env.example' -Destination '.env'
+if (-not (Test-Path -LiteralPath '..\.env')) {
+    Copy-Item -LiteralPath '..\.env.example' -Destination '..\.env'
     Write-Host '==> Đã tạo .env từ .env.example. Điền SMTP_* và GOOGLE_* vào .env rồi chạy lại để bật gửi email và đăng nhập Google.' -ForegroundColor Yellow
 }
 
@@ -61,18 +62,18 @@ if ($cfg.GOOGLE -eq 'OK') {
     }
 }
 
-# 3b. Giao diện React: dùng bản build sẵn trong app/static/dist; chỉ build khi thiếu và máy có Node.js.
+# 3b. Giao diện React: dùng bản build sẵn trong backend/app/static/dist; chỉ build khi thiếu và máy có Node.js.
 if (-not (Test-Path -LiteralPath 'app\static\dist\app.js')) {
     if (Get-Command npm -ErrorAction SilentlyContinue) {
         Write-Host '==> Build giao diện React (chỉ lần đầu)'
-        Push-Location -LiteralPath 'frontend'
+        Push-Location -LiteralPath '..\frontend'
         try {
             npm ci
             if ($LASTEXITCODE -eq 0) { npm run build }
             if ($LASTEXITCODE -ne 0) { Write-Host 'Build giao diện thất bại: dùng giao diện JavaScript cũ.' -ForegroundColor Yellow }
         } finally { Pop-Location }
     } else {
-        Write-Host 'Chưa có app/static/dist và máy không có Node.js: dùng giao diện JavaScript cũ.' -ForegroundColor Yellow
+        Write-Host 'Chưa có backend/app/static/dist và máy không có Node.js: dùng giao diện JavaScript cũ.' -ForegroundColor Yellow
     }
 }
 

@@ -36,7 +36,7 @@ sys.path.insert(0, str(ROOT))
 from app.repositories.catalog import category_group  # noqa: E402
 
 OUT = ROOT / 'app' / 'static' / 'images' / 'hanger'
-MANIFEST = ROOT / 'frontend' / 'src' / 'hangerManifest.json'
+MANIFEST = ROOT.parent / 'frontend' / 'src' / 'hangerManifest.json'
 # segformer_b2_clothes labels: 4 upper clothes, 5 skirt, 6 pants, 7 dress, 8 belt. Keyed by garment group
 # (category_group), so the owner's categories (Áo thun, Quần jeans, Chân váy ngắn, Váy ngắn…, 25/11/2026) take part too.
 CLASSES = {

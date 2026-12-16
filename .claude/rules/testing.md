@@ -9,7 +9,7 @@
 
 ## Bắt buộc
 
-- Chạy `.\.venv\Scripts\python.exe -m pytest -q` trước khi báo hoàn thành thay đổi Python. Báo đúng con số.
+- Chạy `.\.venv\Scripts\python.exe -m pytest -q` trong `backend/` trước khi báo hoàn thành thay đổi Python. Báo đúng con số.
 - Ghi nhận kết quả **trước** khi sửa nếu nghi có lỗi sẵn, để phân biệt lỗi có sẵn và lỗi mới.
 - Logic mới (endpoint, công thức gợi ý, quyền) → thêm test cùng phong cách (`client.get/post`, assert status code + payload).
 - Test không được ghi vào database `hyma` hay `data/hyma.db` thật. Không import `app` trong test trước khi `conftest` đặt `DATABASE_URL`.

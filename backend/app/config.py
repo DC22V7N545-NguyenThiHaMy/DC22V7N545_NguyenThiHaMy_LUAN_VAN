@@ -1,6 +1,7 @@
 from pathlib import Path
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+# backend/: data/, artifacts/ and app/static live under it; .env stays one level up, at the repository root.
 ROOT = Path(__file__).resolve().parent.parent
 
 class Settings(BaseSettings):
@@ -58,7 +59,7 @@ class Settings(BaseSettings):
     def cors_origin_list(self):
         return [o.strip().rstrip('/') for o in self.cors_origins.split(',') if o.strip()]
 
-    model_config = SettingsConfigDict(env_file=str(ROOT / '.env'), extra='ignore')
+    model_config = SettingsConfigDict(env_file=str(ROOT.parent / '.env'), extra='ignore')
 
 settings = Settings()
 for directory in ['data', 'data/embeddings', 'app/static/uploads']:

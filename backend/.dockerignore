@@ -1,6 +1,3 @@
-.git
-.github
-.claude
 .venv
 .pytest_cache
 __pycache__
@@ -8,9 +5,7 @@ __pycache__
 .env
 *.docx
 artifacts
-docs
 tests
-frontend/node_modules
 data/*.db*
 data/embeddings
 data/external

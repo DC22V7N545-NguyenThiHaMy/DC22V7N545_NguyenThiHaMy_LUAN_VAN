@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import cases from '../../../tests/fixtures/segment_cases.json';
+import cases from '../../../backend/tests/fixtures/segment_cases.json';
 import { segmentsOf } from '../pages/admin/segments';
 
 // The same cases as tests/test_admin_backlog_m.py: the page and the server must group shoppers alike.

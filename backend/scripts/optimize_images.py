@@ -14,7 +14,7 @@ from PIL import Image
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / 'app/static/images'
 TARGET = SOURCE / 'opt'
-MANIFEST = ROOT / 'frontend/src/imageManifest.json'
+MANIFEST = ROOT.parent / 'frontend/src/imageManifest.json'
 STEPS = [480, 960, 1440]
 
 def widths_for(width):

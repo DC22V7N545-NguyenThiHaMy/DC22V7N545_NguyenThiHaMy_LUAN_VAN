@@ -19,7 +19,7 @@ Có plan `approved`, hoặc thay đổi nhỏ đã rõ phạm vi. Nếu là feat
 ## Các bước
 
 1. Đọc plan và đặt `status: in-progress` (nếu có plan).
-2. Ghi nhận baseline: `.\.venv\Scripts\python.exe -m pytest -q` nếu chưa chạy trong phiên.
+2. Ghi nhận baseline (trong `backend/`): `.\.venv\Scripts\python.exe -m pytest -q` nếu chưa chạy trong phiên.
 3. Tìm hàm/endpoint có sẵn để tái sử dụng trước khi viết mới.
 4. Triển khai từng bước của plan; sau mỗi bước, kiểm chứng nhỏ (hook tự kiểm tra cú pháp file vừa sửa).
    - Đổi model → thêm revision Alembic idempotent trong `db_migrations/versions/`.
@@ -31,7 +31,7 @@ Có plan `approved`, hoặc thay đổi nhỏ đã rõ phạm vi. Nếu là feat
 
 ## Công cụ
 
-Read, Grep, Glob, Edit, Write, Bash/PowerShell (`.venv\Scripts\python.exe`, `node --check`). Không chạy script ghi dữ liệu (AGENTS.md §5) khi chưa hỏi.
+Read, Grep, Glob, Edit, Write, Bash/PowerShell (`backend\.venv\Scripts\python.exe`, `node --check`). Không chạy script ghi dữ liệu (AGENTS.md §5) khi chưa hỏi.
 
 ## Kết quả
 

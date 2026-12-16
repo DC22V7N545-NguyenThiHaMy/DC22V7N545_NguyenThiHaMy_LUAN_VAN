@@ -4,6 +4,8 @@
     "allow": [
       "Bash(.venv/Scripts/python.exe -m pytest:*)",
       "Bash(./.venv/Scripts/python.exe -m pytest:*)",
+      "Bash(backend/.venv/Scripts/python.exe -m pytest:*)",
+      "Bash(./backend/.venv/Scripts/python.exe -m pytest:*)",
       "Bash(node --check:*)",
       "Bash(git status:*)",
       "Bash(git diff:*)",
@@ -14,8 +16,8 @@
       "Read(./.env)",
       "Edit(./.env)",
       "Write(./.env)",
-      "Edit(./data/*.db*)",
-      "Write(./data/*.db*)"
+      "Edit(./backend/data/*.db*)",
+      "Write(./backend/data/*.db*)"
     ]
   },
   "hooks": {

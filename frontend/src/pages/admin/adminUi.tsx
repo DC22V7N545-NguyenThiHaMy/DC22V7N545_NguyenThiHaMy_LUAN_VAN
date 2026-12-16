@@ -5,7 +5,7 @@ import { Bar, BarChart as RBarChart, CartesianGrid, ResponsiveContainer, Tooltip
 import { api } from '../../api';
 import { A } from '../../components/common';
 import { Img } from '../../components/Img';
-import permissionList from '../../../../app/services/admin_permissions.json';
+import permissionList from '../../../../backend/app/services/admin_permissions.json';
 import { useApp } from '../../context';
 import { formatDate, formatDay } from '../../format';
 import { usePhone } from '../../hooks/usePhone';
