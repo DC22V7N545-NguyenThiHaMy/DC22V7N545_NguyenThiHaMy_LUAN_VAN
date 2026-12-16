@@ -1,4 +1,14 @@
+import type { WalletVoucher } from './types';
+
 export const money = (n: number | null | undefined) => new Intl.NumberFormat('vi-VN').format(n || 0) + '₫';
+
+/** What a voucher gives, in one line: "Giảm 10% · tối đa 100.000₫", "Giảm 50.000₫", "Miễn phí vận chuyển · tối đa 30.000₫".
+ *  Shared by the voucher wallet (Tài khoản) and the codes offered at checkout. */
+export function voucherOffer(v: WalletVoucher) {
+  if (v.kind === 'shipping') return `Miễn phí vận chuyển · tối đa ${money(v.value)}`;
+  if (v.kind === 'percent') return `Giảm ${v.value}%${v.max_discount ? ` · tối đa ${money(v.max_discount)}` : ''}`;
+  return `Giảm ${money(v.value)}`;
+}
 
 // The API returns naive UTC timestamps; add the Z so they are not read as local time.
 export const formatDate = (value: string) => new Date(value.endsWith('Z') ? value : value + 'Z').toLocaleDateString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' });

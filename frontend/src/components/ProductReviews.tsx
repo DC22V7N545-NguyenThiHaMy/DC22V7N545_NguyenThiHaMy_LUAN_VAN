@@ -223,7 +223,6 @@ export function ProductReviews({ productId, onSaved }: { productId: number; onSa
                   <ReviewStars rating={summary.average} /></>
               ) : <ReviewStars rating={0} />}
               <p className="product-review-muted">{summary.total ? `${num(summary.total)} đánh giá` : 'Chưa có đánh giá'}</p>
-              {summary.simulated > 0 && <p className="product-review-muted">{num(summary.simulated)} đánh giá mô phỏng</p>}
             </div>
             <ul className="product-review-distribution" aria-label="Phân bố điểm đánh giá">
               {STARS.map(stars => {
@@ -258,7 +257,6 @@ export function ProductReviews({ productId, onSaved }: { productId: number; onSa
                     <div className="product-review-meta">
                       <b>{review.name}</b>
                       {review.verified_purchase && <span className="product-review-verified"><Icon name="check" />Đã mua hàng</span>}
-                      {review.simulated && <span className="product-review-sample">Mô phỏng</span>}
                       <time dateTime={review.created_at + 'Z'}>{formatDate(review.created_at)}</time>
                     </div>
                     <ReviewStars rating={review.rating} />

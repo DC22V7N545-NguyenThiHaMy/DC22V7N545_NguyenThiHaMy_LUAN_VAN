@@ -253,6 +253,15 @@ function Header({ scrolled, admin, android, showTabs, mobileMenu, setMobileMenu 
     if (drawer && !drawer.open) drawer.showModal();
     if (mobileNav.current) mobileNav.current.scrollTop = 0;
   }, [android, mobileMenu]);
+  // A web window widened past the ☰ layout (plus.css, 1180px) shows the menu bar again, so the drawer closes.
+  useEffect(() => {
+    if (android || !mobileMenu || crowdedBelow) return;
+    const wide = window.matchMedia('(min-width: 1180px)');
+    const close = () => { if (wide.matches) setMobileMenu(null); };
+    close();
+    wide.addEventListener('change', close);
+    return () => wide.removeEventListener('change', close);
+  }, [android, mobileMenu, crowdedBelow, setMobileMenu]);
   useEffect(() => { if (searchOpen) input.current?.focus(); }, [searchOpen]);
   useEffect(() => {
     if (!accountOpen) return;
@@ -357,7 +366,7 @@ function Header({ scrolled, admin, android, showTabs, mobileMenu, setMobileMenu 
   const wordmark = <A href="/" className="wordmark" aria-label="HỲ.MA — Trang chủ"><span className="logo-thin">HỲ.</span><span className="logo-bold">MA</span></A>;
   const mobileMenuButton = (
     <button type="button" className="icon-btn mobile-menu-button" id="mobile-menu-toggle" data-action="mobile-menu" aria-label="Mở menu"
-      aria-expanded={mobileMenu !== null} aria-controls={android ? 'android-shop-menu' : 'mobile-nav'} aria-haspopup={android ? 'dialog' : undefined}
+      aria-expanded={mobileMenu !== null} aria-controls="android-shop-menu" aria-haspopup="dialog"
       onClick={() => setMobileMenu(mobileMenu ? null : 'header')}><Icon name="menu" /></button>
   );
   // Every address the menus offer, so the one for this page can be marked wherever it appears.
@@ -420,8 +429,9 @@ function Header({ scrolled, admin, android, showTabs, mobileMenu, setMobileMenu 
   return (
     <header className={['header', scrolled && 'header-scrolled', crowdedBelow > 0 && 'nav-crowded'].filter(Boolean).join(' ')}>
       <div className="header-inner" ref={headerInner}>
-        {android ? <div className="android-header-start">{mobileMenuButton}{wordmark}</div>
-          : admin && isAdmin ? <div className="admin-brand">{wordmark}<small>{roleLabel}</small></div> : wordmark}
+        {/* The ☰ sits left of the logo and opens the menu from the left edge, in the app and on narrow web windows alike (owner, 13/12/2026). */}
+        {admin ? (isAdmin ? <div className="admin-brand">{wordmark}<small>{roleLabel}</small></div> : wordmark)
+          : <div className={android ? 'android-header-start' : 'header-start'}>{mobileMenuButton}{wordmark}</div>}
         <nav className="desktop-nav" hidden={android || undefined} aria-label="Menu chính">
           {link('home', '/', 'Trang chủ')}
           <div className="nav-mega" onPointerEnter={hoverMenu('products', true)} onPointerLeave={hoverMenu('products', false)}>
@@ -491,7 +501,6 @@ function Header({ scrolled, admin, android, showTabs, mobileMenu, setMobileMenu 
           <A className="icon-btn favorite-nav" href="/yeu-thich" aria-label={favorites.size ? `Yêu thích, ${favorites.size} thiết kế` : 'Yêu thích'} title="Yêu thích"><Icon name="heart" />{favorites.size > 0 && <span className="cart-count favorite-count" id="favorite-count">{favorites.size > 99 ? '99+' : favorites.size}</span>}</A>
           {!showTabs && <A className="icon-btn bag-nav" href="/gio-hang" onClick={openBag} aria-haspopup="dialog" aria-label={cart.count ? `Giỏ hàng, ${cart.count} món` : 'Giỏ hàng'} title="Giỏ hàng"><Icon name="bag" /><span className="cart-count" id="cart-count" key={cart.count}>{cart.count}</span></A>}
           {!showTabs && account}
-          {!android && mobileMenuButton}
         </div>
       </div>
       {admin ? <AdminSearchPanel open={searchOpen} onClose={() => setSearchOpen(false)} /> : (
@@ -529,7 +538,8 @@ function Header({ scrolled, admin, android, showTabs, mobileMenu, setMobileMenu 
         </div>
       </div>
       )}
-      {android ? (
+      {/* The admin pages have their own menu ("Menu quản trị"); the shop's ☰ is not shown there. */}
+      {!admin && (
         <dialog id="android-shop-menu" className="android-menu-drawer" ref={androidMenu} aria-labelledby="android-menu-title"
           onCancel={event => { event.preventDefault(); setMobileMenu(null); }}
           onClick={event => { if (event.target === event.currentTarget) setMobileMenu(null); }}>
@@ -539,7 +549,7 @@ function Header({ scrolled, admin, android, showTabs, mobileMenu, setMobileMenu 
           </div>
           {mobileNavigation}
         </dialog>
-      ) : mobileNavigation}
+      )}
     </header>
   );
 }

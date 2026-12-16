@@ -6,7 +6,7 @@ import { Img } from '../components/Img';
 import { A, Breadcrumb, EmptyState, LoadError, MonoTitle, ProductGrid, SectionLoading } from '../components/common';
 import { useQuickView } from '../components/ProductDetail';
 import { useApp } from '../context';
-import { COLOR_CHOICES, formatDate, formatTime, GENDERS, genderLabel, money, num, orderCode, PAYMENT_LABEL, STYLES } from '../format';
+import { COLOR_CHOICES, formatDate, formatTime, GENDERS, genderLabel, money, num, orderCode, PAYMENT_LABEL, STYLES, voucherOffer } from '../format';
 import { useAsync } from '../hooks/useAsync';
 import { usePending } from '../hooks/usePending';
 import { usePageReady } from '../hooks/usePageReady';
@@ -475,13 +475,6 @@ function AddressBook() {
 }
 
 const VOUCHER_GROUPS = [['available', 'Dùng được'], ['used', 'Đã dùng'], ['expired', 'Hết hạn']] as const;
-
-/** What a voucher gives, in one line: "Giảm 10% · tối đa 100.000₫", "Giảm 50.000₫", "Miễn phí vận chuyển · tối đa 30.000₫". */
-function voucherOffer(v: WalletVoucher) {
-  if (v.kind === 'shipping') return `Miễn phí vận chuyển · tối đa ${money(v.value)}`;
-  if (v.kind === 'percent') return `Giảm ${v.value}%${v.max_discount ? ` · tối đa ${money(v.max_discount)}` : ''}`;
-  return `Giảm ${money(v.value)}`;
-}
 
 /** Voucher wallet (plan 2026-12-03-account-small-apis): codes usable now, codes used on the shopper's orders, codes run out. */
 function VoucherWalletCard() {

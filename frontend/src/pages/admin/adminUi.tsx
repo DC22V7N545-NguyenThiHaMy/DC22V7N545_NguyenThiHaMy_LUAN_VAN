@@ -353,10 +353,27 @@ export function AdminShell({ section, children }: { section: string; children: R
   const home = nav.find(g => g.subs.some(s => [s.href, ...(s.items ?? []).map(l => l.href)].some(h => h && (h === active || (!active && sectionOf(h) === section)))))?.key;
   // One group open at a time (owner, 05/12/2026: "Không cần hiển thị mọi menu con trên sidebar cùng lúc").
   const [open, setOpen] = useState<string | undefined>(home);
-  // Phones: the tree folds into one button above the page.
+  // Phones: the tree is a drawer from the left edge, opened by the "Menu quản trị" button (owner, 13/12/2026).
   const [menuOpen, setMenuOpen] = useState(false);
+  const drawerOpen = phone && menuOpen;
   const [menuQuery, setMenuQuery] = useState('');
   const menuSearch = useRef<HTMLInputElement>(null);
+  const menuToggle = useRef<HTMLButtonElement>(null);
+  const drawerClose = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (!drawerOpen) return;
+    drawerClose.current?.focus({ preventScroll: true });
+    // The page under the drawer stays put while the menu scrolls.
+    const root = document.documentElement, overflow = root.style.overflow;
+    root.style.overflow = 'hidden';
+    const onKey = (event: globalThis.KeyboardEvent) => {
+      if (event.key !== 'Escape') return;
+      setMenuOpen(false);
+      menuToggle.current?.focus({ preventScroll: true });
+    };
+    document.addEventListener('keydown', onKey);
+    return () => { root.style.overflow = overflow; document.removeEventListener('keydown', onKey); };
+  }, [drawerOpen]);
   const query = sidebarCollapsed ? '' : plain(menuQuery).replace(/[^a-z0-9]+/g, ' ').trim();
   const results = query ? findNavLinks(nav, shown, query) : [];
   const maySeeOrders = canOpen(user, 'don-hang');
@@ -449,10 +466,15 @@ export function AdminShell({ section, children }: { section: string; children: R
             {sidebarCollapsed ? <ChevronRight aria-hidden="true" /> : <ChevronLeft aria-hidden="true" />}
           </button>
         </div>}
-        <button type="button" className="admin-menu-toggle" aria-expanded={menuOpen} aria-controls="admin-nav" onClick={() => setMenuOpen(v => !v)}>
-          <Icon name="menu" /><span><small>Menu quản trị</small>{currentLabel}</span>{!menuOpen && orderBadge}<Icon name="chevron-down" className="admin-menu-chevron" />
+        <button ref={menuToggle} type="button" className="admin-menu-toggle" aria-expanded={drawerOpen} aria-controls="admin-nav" onClick={() => setMenuOpen(v => !v)}>
+          <Icon name="menu" /><span><small>Menu quản trị</small>{currentLabel}</span>{!drawerOpen && orderBadge}<Icon name="chevron-down" className="admin-menu-chevron" />
         </button>
-        <nav aria-label="Quản trị" id="admin-nav" className="admin-nav-tree">
+        {phone && <div className="admin-drawer-backdrop" hidden={!drawerOpen} aria-hidden="true" onClick={() => setMenuOpen(false)} />}
+        <nav aria-label="Quản trị" id="admin-nav" className="admin-nav-tree" inert={phone && !menuOpen ? true : undefined}>
+          {phone && <div className="admin-drawer-head">
+            <span>Menu quản trị</span>
+            <button ref={drawerClose} type="button" aria-label="Đóng menu quản trị" onClick={() => setMenuOpen(false)}><Icon name="close" /></button>
+          </div>}
           {!sidebarCollapsed && <form className="admin-nav-search" role="search" aria-label="Tìm mục quản trị" onSubmit={event => {
             event.preventDefault();
             if (results[0]) go(results[0].href);

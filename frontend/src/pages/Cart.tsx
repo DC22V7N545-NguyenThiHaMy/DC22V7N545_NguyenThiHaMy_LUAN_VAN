@@ -7,14 +7,14 @@ import { useQuickView } from '../components/ProductDetail';
 import { Img } from '../components/Img';
 import { QuantityInput } from '../components/QuantityInput';
 import { useApp } from '../context';
-import { formatTime, money, num, orderCode, PAYMENT_LABEL, priceNow } from '../format';
+import { formatDate, formatTime, money, num, orderCode, PAYMENT_LABEL, priceNow, voucherOffer } from '../format';
 import { useAsync } from '../hooks/useAsync';
 import { usePending } from '../hooks/usePending';
 import { usePageReady } from '../hooks/usePageReady';
 import { Icon } from '../icons';
 import { PaymentLogo } from '../components/PaymentLogo';
 import { VietQRCard } from '../components/VietQR';
-import { EMPTY_CART, type Address, type AddressBook, type Cart, type Order, type PlacedOrder, type PointsSummary, type ProductPage, type ShippingZone, type User, type VoucherPreview } from '../types';
+import { EMPTY_CART, type Address, type AddressBook, type Cart, type Order, type PlacedOrder, type PointsSummary, type ProductPage, type ShippingZone, type User, type VoucherPreview, type VoucherWallet, type WalletVoucher } from '../types';
 import { addressLine } from '../addresses';
 import { orderStatusLabel } from '../orderStatuses';
 import { AuthPanel } from './Auth';
@@ -24,6 +24,42 @@ function shippingFee(cart: Cart, zone?: ShippingZone) {
   return cart.shipping === 0 ? 0 : zone ? zone.fee : cart.shipping;
 }
 const grandTotal = (cart: Cart, voucher: VoucherPreview | null, zone?: ShippingZone) => (voucher ? voucher.total : cart.total + shippingFee(cart, zone));
+
+/** Why a wallet code cannot go on this order yet, in the shopper's words; '' when it can. The server still has the last
+ *  word when the code is applied (/cart/voucher). */
+function voucherBlocked(v: WalletVoucher, cart: Cart) {
+  if (cart.total < v.min_order) return `Mua thêm ${money(v.min_order - cart.total)} để dùng mã này`;
+  if (v.kind === 'shipping' && cart.shipping === 0) return 'Đơn này đã được miễn phí vận chuyển';
+  return '';
+}
+
+const PICKS_SHOWN = 4;
+
+/** The shopper's own codes under the code field (owner, 11/12/2026, as shops and marketplaces do): a click applies a code,
+ *  a second click on the applied one takes it off. Codes this order cannot use yet stay listed, locked, with the reason,
+ *  after the usable ones. */
+function VoucherPicks({ codes, cart, applied, onPick }: { codes: WalletVoucher[]; cart: Cart; applied: string; onPick: (code: string) => void }) {
+  const [all, setAll] = useState(false);
+  if (!codes.length) return null;
+  const rows = codes.map(v => ({ v, blocked: voucherBlocked(v, cart) })).sort((a, b) => Number(!!a.blocked) - Number(!!b.blocked));
+  return (
+    <div className="voucher-picks">
+      <p className="voucher-picks-title" id="checkout-voucher-picks">Mã của bạn · chọn để áp dụng</p>
+      <ul aria-labelledby="checkout-voucher-picks">
+        {(all ? rows : rows.slice(0, PICKS_SHOWN)).map(({ v, blocked }) => (
+          <li key={v.code}>
+            <button type="button" data-voucher-pick={v.code} aria-pressed={applied === v.code} disabled={!!blocked} onClick={() => onPick(v.code)}>
+              <code className="voucher-code">{v.code}</code>
+              <span><b>{voucherOffer(v)}</b>
+                <small>{blocked || [v.min_order ? `Đơn từ ${money(v.min_order)}` : 'Mọi đơn hàng', ...(v.expires_at ? [`Hạn dùng ${formatDate(v.expires_at)}`] : [])].join(' · ')}</small></span>
+            </button>
+          </li>
+        ))}
+      </ul>
+      {rows.length > PICKS_SHOWN && <button type="button" className="underlined" aria-expanded={all} onClick={() => setAll(!all)}>{all ? 'Thu gọn' : `Xem thêm ${rows.length - PICKS_SHOWN} mã`}</button>}
+    </div>
+  );
+}
 
 function Summary({ cart, checkout = false, busy = false, voucher = null, zone, pointsDiscount = 0 }: { cart: Cart; checkout?: boolean; busy?: boolean; voucher?: VoucherPreview | null; zone?: ShippingZone; pointsDiscount?: number }) {
   const shipping = shippingFee(cart, zone);
@@ -357,6 +393,8 @@ function CheckoutForm({ user, selection, onPlaced }: { user: User; selection: st
   const variantIds = cart?.items.map(item => item.variant_id) ?? [];
   const { data: shipping, error: shippingError, reload: reloadShipping } = useAsync(() => api<{ free_from: number; zones: ShippingZone[] }>('/shipping/zones'), []);
   const { data: points, error: pointsError, reload: reloadPoints } = useAsync(() => api<PointsSummary>('/points'), []);
+  // The voucher wallet offers its codes under the code field; if it cannot be read, the field alone remains, as before.
+  const { data: wallet } = useAsync(() => api<VoucherWallet>('/vouchers').catch(() => undefined), []);
   // Set the moment the order is sent and never cleared on success: a second submit (double click, Enter twice) is ignored.
   const placing = useRef(false);
   const [formError, setFormError] = useState('');
@@ -411,6 +449,11 @@ function CheckoutForm({ user, selection, onPlaced }: { user: User; selection: st
       setVoucher(null);
       setVoucherError(errorMessage(err));
     }
+  }
+  function pickVoucher(next: string) {
+    if (voucher?.code === next) { setVoucher(null); setCode(''); setVoucherError(''); return; }
+    setCode(next);
+    void applyVoucher(next);
   }
   // The shipping fee depends on the province, so an applied code is priced again when it changes.
   useEffect(() => { if (voucher) void applyVoucher(voucher.code); }, [province]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -530,6 +573,7 @@ function CheckoutForm({ user, selection, onPlaced }: { user: User; selection: st
           </div>
           {voucher && <p className="voucher-ok"><Icon name="check" /> {voucher.description}</p>}
           {voucherError && <p className="form-error" role="alert">{voucherError}</p>}
+          {wallet && <VoucherPicks codes={wallet.available} cart={cart} applied={voucher?.code ?? ''} onPick={pickVoucher} />}
           </section>
           {(points || pointsError) && <section className="checkout-card" aria-labelledby="checkout-points-title">
             <h2 className="checkout-section-title" id="checkout-points-title">Điểm thưởng</h2>

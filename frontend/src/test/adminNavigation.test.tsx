@@ -81,6 +81,36 @@ it('remembers the icon-only sidebar on desktop and opens the selected group from
   await screen.findByTitle('3 đơn hàng đang xử lý');
 });
 
+it('opens the phone menu as a drawer from its button, and closes it from inside', async () => {
+  vi.mocked(usePhone).mockReturnValue(true);
+  render(<MemoryRouter initialEntries={['/quan-tri']}><AdminShell section=""><div /></AdminShell></MemoryRouter>);
+  const toggle = screen.getByRole('button', { name: /Menu quản trị/ });
+  const nav = screen.getByRole('navigation', { name: 'Quản trị', hidden: true });
+  expect(nav).toHaveAttribute('inert');
+
+  fireEvent.click(toggle);
+  expect(toggle).toHaveAttribute('aria-expanded', 'true');
+  expect(nav).not.toHaveAttribute('inert');
+  const close = within(nav).getByRole('button', { name: 'Đóng menu quản trị' });
+  expect(close).toHaveFocus();
+  expect(document.documentElement.style.overflow).toBe('hidden');
+
+  fireEvent.keyDown(document, { key: 'Escape' });
+  expect(toggle).toHaveAttribute('aria-expanded', 'false');
+  expect(nav).toHaveAttribute('inert');
+  expect(document.documentElement.style.overflow).toBe('');
+
+  fireEvent.click(toggle);
+  fireEvent.click(within(nav).getByRole('button', { name: 'Đóng menu quản trị' }));
+  expect(toggle).toHaveAttribute('aria-expanded', 'false');
+
+  fireEvent.click(toggle);
+  fireEvent.click(within(nav).getByRole('button', { name: 'Bán hàng' }));
+  fireEvent.click(within(nav).getByRole('link', { name: /^Đơn hàng/ }));
+  expect(toggle).toHaveAttribute('aria-expanded', 'false');
+  expect((await screen.findAllByTitle('3 đơn hàng đang xử lý')).length).toBeGreaterThan(0);
+});
+
 it('lists one link per page in ten groups and lights up a page link from its hidden filter', async () => {
   render(<MemoryRouter initialEntries={['/quan-tri/don-hang?loc=da-giao']}><AdminShell section="don-hang"><div /></AdminShell></MemoryRouter>);
   const nav = within(screen.getByRole('navigation', { name: 'Quản trị' }));
