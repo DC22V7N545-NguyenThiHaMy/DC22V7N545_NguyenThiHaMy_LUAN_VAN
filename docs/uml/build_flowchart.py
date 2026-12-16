@@ -1,12 +1,13 @@
 """Generate HYMA-Flowchart.mdj (StarUML 7 Flowchart diagrams): the eight flow figures of the thesis report (Hình 1.9, 1.10, 3.4–3.9).
 
-Run from the repository root:  .venv\\Scripts\\python.exe docs/uml/build_flowchart.py
+Run from the repository root:  backend\\.venv\\Scripts\\python.exe docs/uml/build_flowchart.py
 Each flowchart is plain data below: nodes on a (column, row) grid and flows between them. Shapes follow StarUML's Flowchart
 toolbox (Terminator, Process, Decision, Database, Flow); sizes are measured with Arial 13 so StarUML wraps the text on the same
 words, and flows get orthogonal waypoints (StarUML's rounded rectilinear style). render_flowchart.py is only a preview.
-The steps were checked against the code on 11/11/2026, 06/12/2026 and 10/12/2026 (app/routes/api.py checkout, app/routes/auth.py login, app/main.py middleware,
+The steps were checked against the code on 11/11/2026, 06/12/2026, 10/12/2026 and 17/12/2026 (paths from backend/: app/services/shop/orders.py place_order,
+app/routes/auth.py + app/services/accounts/auth_flows.py login, app/main.py middleware,
 app/ai/hybrid_recommender.py, app/ai/model_config.py, app/ai/image_search.py, app/ai/clip_encoder.py, app/services/commerce/orders.py,
-app/services/accounts/auth.py, app/services/commerce/points.py, app/services/recommendation/interactions.py, app/routes/admin.py jobs). The PNGs in flowchart/ are exported by StarUML itself (README).
+app/services/accounts/auth.py, app/services/commerce/points.py, app/services/recommendation/interactions.py, app/services/admin/ai.py jobs). The PNGs in flowchart/ are exported by StarUML itself (README).
 """
 import base64
 import json
@@ -116,7 +117,7 @@ FLOWCHARTS = [
     {'title': 'LĐ05 Luồng dữ liệu từ hành vi đến gợi ý và đánh giá', 'figure': '3.6', 'wrap': 170, 'nodes': {
         'user': ('P', 'Khách hàng đã đăng nhập: xem, yêu thích, thêm giỏ, mua', 1, 0),
         'api': ('P', 'API FastAPI xác định user từ phiên; client chỉ được gửi “view”; thích, giỏ, mua do máy chủ ghi khi thao tác thành công', 1, 1),
-        'record': ('P', 'services.interactions.record: chỉ ghi cho tài khoản khách hàng; trọng số 1 / 3 / 4 / 5; trùng trong 30 phút bỏ qua, trừ mua', 1, 2),
+        'record': ('P', 'services.recommendation.interactions.record: chỉ ghi cho tài khoản khách hàng; trọng số 1 / 3 / 4 / 5; trùng trong 30 phút bỏ qua, trừ mua', 1, 2),
         'interactions': ('DB', 'interactions', 1, 3),
         'aggregate': ('P', 'Gộp 1 hành vi/người/sản phẩm/loại/ngày, hệ số độ mới γ', 0, 4),
         'catalog': ('DB', 'products + product_embeddings + tệp NPZ', 2, 4),

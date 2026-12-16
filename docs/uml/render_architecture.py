@@ -1,6 +1,6 @@
 """Render the diagrams of HYMA-Architecture.mdj to PNG (architecture/), in StarUML's black-and-white UML style.
 
-Run from the repository root:  .venv\\Scripts\\python.exe docs/uml/render_architecture.py
+Run from the repository root:  backend\\.venv\\Scripts\\python.exe docs/uml/render_architecture.py
 Reads the views that build_architecture.py wrote. Node = 3D box, Component = box with the two-tab component icon, Artifact =
 box with the folded-page icon, Dependency = dashed line with an open arrowhead, Communication path = solid line. Containers are
 drawn first, then lines, then the parts inside, so a line ends cleanly on the border it points at. Twice the diagram size.

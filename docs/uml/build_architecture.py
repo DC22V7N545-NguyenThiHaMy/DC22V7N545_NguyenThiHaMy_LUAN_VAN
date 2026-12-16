@@ -1,11 +1,14 @@
 """Generate HYMA-Architecture.mdj (StarUML 7): the architecture figures of the thesis report.
 
-Run from the repository root:  .venv\\Scripts\\python.exe docs/uml/build_architecture.py
+Run from the repository root:  backend\\.venv\\Scripts\\python.exe docs/uml/build_architecture.py
 KT01 is a UML component diagram (Hình 3.1), KT02 a UML deployment diagram (Hình 3.2). Positions are given by hand so no
-line crosses another, except the services → ai line of KT01, which crosses two lines (see components()). The PNGs are exported by StarUML (README); render_architecture.py is only a preview.
-Sources: app/main.py, app/routes, app/services/accounts/auth.py, app/services/accounts/permissions.py, app/services/assistant*.py,
-start.ps1, .env.example and mobile/ (Android app). PostgreSQL hosts the local hyma database. Checked against the code on 10/12/2026:
-two roles (current_user / admin_user, no staff_user) and three start-up threads (recommender and CLIP warm-up, unpaid-order sweep).
+line crosses another, except the services → ai and services → AI-job lines of KT01, which each cross the routes → repositories line (see components()). The PNGs are exported by StarUML (README); render_architecture.py is only a preview.
+Sources (paths from backend/): app/main.py, app/routes (auth, pages, shop/, admin/), app/core, app/services/accounts/auth.py,
+app/services/accounts/permissions.py, app/services/assistant/, app/services/admin/ai.py, start.ps1, .env.example and mobile/ (Android app).
+PostgreSQL hosts the local hyma database. Checked against the code on 10/12/2026: two roles (current_user / admin_user, no staff_user)
+and three start-up threads (recommender and CLIP warm-up, unpaid-order sweep). Checked again on 17/12/2026 after the folder restructure:
+routes only declare endpoints and call services (no queries), services/admin/ai.py starts the AI jobs, and core holds the settings,
+the database engine and the declarative Base the models build on.
 """
 import json
 import math
@@ -120,8 +123,9 @@ def mid_y(view):
 
 def components(builder):
     """KT01 — Hình 3.1: every arrow is a «use» dependency (dashed, open head) from the part that calls to the part it calls.
-    main.py runs the lifespan (starts the warm-up threads and the unpaid-order sweep) and the origin-check middleware; routes start the AI jobs
-    (admin.py, run_task); the shopping assistant is a service (app/services/assistant*.py) and calls the LLM from there."""
+    main.py runs the lifespan (starts the warm-up threads and the unpaid-order sweep) and the origin-check middleware; routes only declare
+    endpoints and call services; the AI jobs are started by a service (services/admin/ai.py, run_task); the shopping assistant is a service
+    (app/services/assistant/) and calls the LLM from there. core (settings, engine, Base) sits under the models and opens the database."""
     d = Diagram(builder, 'UMLComponentDiagram', 'KT01 Sơ đồ thành phần của hệ thống HỲ.MA')
     C = 'UMLComponentView'
     S, B, K = 170, 450, 730  # column centres: services / repositories / ai
@@ -132,7 +136,7 @@ def components(builder):
     mw = d.box('mw', C, 'main.py · khởi động và middleware kiểm tra nguồn gốc', 450, app_top + 44, 500, inside='app')
     row2 = bottom(mw) + 46
     sweep = d.box('sweep', C, 'Luồng hủy đơn quá hạn', 105, row2, 130, inside='app')
-    routes = d.box('routes', C, 'Routes (auth, api, admin, storefront) · cookie hyma_session · current_user / admin_user theo từng route',
+    routes = d.box('routes', C, 'Routes (auth, pages, shop, admin) · cookie hyma_session · current_user / admin_user theo từng route',
                    450, row2, 480, inside='app')
     warm = d.box('warm', C, 'Luồng nạp sẵn gợi ý và CLIP', 805, row2, 130, inside='app')
     h2 = max(sweep['height'], routes['height'], warm['height'])
@@ -141,13 +145,14 @@ def components(builder):
     jobs = d.box('jobs', C, 'Luồng tác vụ AI', 600, bottom(routes) + 40, 130, inside='app')
     row4 = bottom(jobs) + 40
     services = d.box('services', C, 'Nghiệp vụ (services), gồm trợ lý mua sắm', S, row4, 180, inside='app')
-    repos = d.box('repos', C, 'Truy vấn danh mục (repositories)', B, row4, 220, inside='app')
+    repos = d.box('repos', C, 'Truy vấn dữ liệu (repositories)', B, row4, 220, inside='app')
     ai = d.box('ai', C, 'Mô-đun gợi ý (ai)', K, row4, 260, inside='app')
     h4 = max(services['height'], repos['height'], ai['height'])
     for view in (services, repos, ai):
         view['height'] = h4
     models = d.box('models', C, 'Mô hình dữ liệu (models)', B, row4 + h4 + 56, 380, inside='app')
-    app['height'] = bottom(models) + 26 - app['top']
+    core = d.box('core', C, 'Hạ tầng (core) · cấu hình, kết nối CSDL, migration', B, bottom(models) + 46, 380, inside='app')
+    app['height'] = bottom(core) + 26 - app['top']
     row6 = bottom(app) + 56
     ext = d.box('ext', C, 'Dịch vụ bên ngoài (SMTP, OAuth, payOS, LLM)', S, row6, 260)
     db = d.box('db', 'UMLArtifactView', 'PostgreSQL 17 · CSDL hyma', B, row6, 220)
@@ -160,17 +165,16 @@ def components(builder):
     d.edge('mw', 'sweep', [(mw['left'], mid), (105, mid), (105, sweep['top'])], 'khởi chạy', label=((mw['left'] + 105) / 2 + 4, mid - 11))
     d.edge('mw', 'warm', [(right(mw), mid), (805, mid), (805, warm['top'])], 'khởi chạy', label=((right(mw) + 805) / 2 - 4, mid - 11))
     d.edge('routes', 'services', [(225, bottom(routes)), (225, services['top'])])
-    # The shopping assistant and the search service call the AI modules (services/assistant.py: semantic_search,
-    # hybrid_recommender; services/search.py). Routes, services, ai, repositories and models all depend on one another,
-    # which no flat drawing can show without a crossing: this line passes over the two lines from routes to the
-    # repositories and to the models, just above the row of boxes.
+    # The shopping assistant and the search service call the AI modules (services/assistant/rules.py: semantic_search,
+    # hybrid_recommender; services/catalog/search.py), and services/admin/ai.py starts the AI jobs. Routes, services, ai and
+    # repositories all depend on one another, which no flat drawing can show without a crossing: these two lines pass over
+    # the line from routes to the repositories, one just above the row of boxes, one level with the AI-job box.
     over = services['top'] - 20
     d.edge('services', 'ai', [(250, services['top']), (250, over), (605, over), (605, ai['top'])])
+    d.edge('services', 'jobs', [(238, services['top']), (238, mid_y(jobs)), (jobs['left'], mid_y(jobs))], 'khởi chạy',
+           label=(330, mid_y(jobs) - 11))
     d.edge('sweep', 'services', [(105, bottom(sweep)), (105, services['top'])])
-    d.edge('routes', 'models', [(320, bottom(routes)), (320, models['top'])], 'truy vấn',
-           label=(320 - 8 - REGULAR.getlength('truy vấn') / 2, (bottom(services) + models['top']) / 2))
     d.edge('routes', 'repos', [(450, bottom(routes)), (450, repos['top'])])
-    d.edge('routes', 'jobs', [(640, bottom(routes)), (640, jobs['top'])], 'khởi chạy', label=(640 - 8 - REGULAR.getlength('khởi chạy') / 2, bottom(routes) + 20))
     d.edge('jobs', 'ai', [(640, bottom(jobs)), (640, ai['top'])])
     d.edge('routes', 'ai', [(680, bottom(routes)), (680, ai['top'])])
     d.edge('warm', 'ai', [(805, bottom(warm)), (805, ai['top'])])
@@ -178,13 +182,14 @@ def components(builder):
     d.edge('repos', 'models', [(B, bottom(repos)), (B, models['top'])])
     d.edge('ai', 'models', [(670, bottom(ai)), (670, mid_y(models)), (right(models), mid_y(models))])
     d.edge('services', 'ext', [(100, bottom(services)), (100, ext['top'])])
-    d.edge('models', 'db', [(B, bottom(models)), (B, db['top'])], 'SQLAlchemy', label=(B + 8 + REGULAR.getlength('SQLAlchemy') / 2, bottom(app) + 28))
+    d.edge('models', 'core', [(B, bottom(models)), (B, core['top'])])
+    d.edge('core', 'db', [(B, bottom(core)), (B, db['top'])], 'SQLAlchemy', label=(B + 8 + REGULAR.getlength('SQLAlchemy') / 2, bottom(app) + 28))
     d.edge('ai', 'npz', [(800, bottom(ai)), (800, npz['top'])], 'đọc/ghi', label=(800 + 8 + REGULAR.getlength('đọc/ghi') / 2, bottom(app) + 28))
 
 def deployment(builder):
     """KT02 — Hình 3.2: nodes (3D boxes) hold what runs in them; dashed arrows show what a node uses, solid lines are network links.
     One Uvicorn process runs the FastAPI application and its background threads: the two warm-ups and the unpaid-order sweep (main.py
-    lifespan) and the AI jobs (admin.py run_task). The Android app (mobile/, Capacitor) is a WebView on a phone that opens the same
+    lifespan) and the AI jobs (services/admin/ai.py run_task). The Android app (mobile/, Capacitor) is a WebView on a phone that opens the same
     server over the LAN (start.ps1 -Lan)."""
     d = Diagram(builder, 'UMLDeploymentDiagram', 'KT02 Sơ đồ triển khai cục bộ của HỲ.MA')
     N, C, F = 'UMLNodeView', 'UMLComponentView', 'UMLArtifactView'
