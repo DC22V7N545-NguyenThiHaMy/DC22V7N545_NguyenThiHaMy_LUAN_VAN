@@ -25,11 +25,11 @@ def test_lower_layers_never_import_routes():
 def test_every_admin_route_requires_an_administrator_and_declares_its_group():
     """Cover the admin router and any admin endpoints in the public routers."""
     from fastapi.routing import APIRoute
-    from app.routes import admin, api, auth, storefront
+    from app.routes import admin, auth, shop
     from app.services.accounts.auth import admin_user
     from app.services.accounts.permissions import KEYS, declared
     # The routers themselves: FastAPI 0.159 wraps included routers, so app.routes does not list their routes.
-    routes = [r for router in (admin.router, api.router, auth.router, storefront.router) for r in router.routes
+    routes = [r for router in (*admin.ROUTERS, *shop.ROUTERS, auth.router) for r in router.routes
               if isinstance(r, APIRoute) and r.path.startswith('/api/admin')]
     assert len(routes) > 90
     def dependencies(node):

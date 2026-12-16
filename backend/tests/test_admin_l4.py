@@ -8,7 +8,7 @@ from sqlalchemy import create_engine, inspect, text
 
 from app.core.config import ROOT
 from app.core.database import Base
-from app.routes import storefront
+from app.routes.shop import catalog as storefront
 from app.services.content.articles import SEED
 from app.core.migrations import upgrade_database
 

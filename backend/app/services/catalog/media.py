@@ -8,6 +8,9 @@ from sqlalchemy import select
 
 from app.core.config import ROOT
 from app.models import Article, Collection, OrderItem, Product, ProductImage, ReturnRequest, Review, User
+import io
+from PIL import Image, UnidentifiedImageError
+from app.core.config import settings
 
 UPLOADS = ROOT / 'app/static/uploads'
 PREFIX = '/static/uploads/'
@@ -93,3 +96,26 @@ def remove_unused(db, url):
         raise HTTPException(409, 'Ảnh này đang được dùng nên không xóa được.')
     path.unlink()
     return path
+
+
+async def read_image(file):
+    if file.content_type not in ['image/jpeg', 'image/png', 'image/webp']:
+        raise HTTPException(415, 'Vui lòng chọn ảnh JPG, PNG hoặc WebP.')
+    limit = settings.max_upload_mb * 1024 * 1024
+    data = await file.read(limit + 1)
+    if len(data) > limit: raise HTTPException(413, f'Ảnh tối đa {settings.max_upload_mb} MB.')
+    try:
+        image = Image.open(io.BytesIO(data))
+        if image.width * image.height > 25000000: raise HTTPException(413, 'Độ phân giải ảnh quá lớn (tối đa 25 megapixel).')
+        if image.format not in ['JPEG', 'PNG', 'WEBP']: raise HTTPException(415, 'Định dạng ảnh không hợp lệ.')
+        image.load()
+        # A cut-out PNG/WebP keeps arbitrary colours under its transparent pixels (often green or black); a plain
+        # convert('RGB') drops the alpha and shows them, with hard jagged edges. Composite onto white instead.
+        if image.mode in ('RGBA', 'LA', 'PA') or (image.mode == 'P' and 'transparency' in image.info):
+            rgba = image.convert('RGBA')
+            background = Image.new('RGB', rgba.size, (255, 255, 255))
+            background.paste(rgba, mask=rgba.getchannel('A'))
+            return background
+        return image.convert('RGB')
+    except (UnidentifiedImageError, OSError, Image.DecompressionBombError):
+        raise HTTPException(422, 'Không thể đọc ảnh. Vui lòng chọn ảnh khác.')

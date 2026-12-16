@@ -4,10 +4,8 @@ import threading
 from contextlib import asynccontextmanager
 from urllib.parse import urlparse
 from fastapi import FastAPI, Request
-from fastapi.exception_handlers import http_exception_handler
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
-from fastapi.templating import Jinja2Templates
 from sqlalchemy import update
 from starlette.exceptions import HTTPException as StarletteHTTPException
 from fastapi.middleware.cors import CORSMiddleware
@@ -15,7 +13,7 @@ from starlette.middleware.gzip import GZipMiddleware
 from app.core.config import ROOT, settings
 from app.core.database import engine, SessionLocal
 from app.models import ModelRun, now
-from app.routes import api, admin, auth, storefront
+from app.routes import admin, auth, pages, shop
 from app.core.migrations import upgrade_database
 
 logging.basicConfig(level=logging.INFO, format='%(asctime)s %(levelname)s %(name)s %(message)s')
@@ -128,71 +126,9 @@ if settings.cors_origin_list:
                        allow_methods=['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'], allow_headers=['Content-Type'])
 
 app.include_router(auth.router)
-app.include_router(api.router)
-app.include_router(admin.router)
-app.include_router(storefront.router)
-@app.get('/thumb/{width}/{folder}/{name}', include_in_schema=False)
-def thumb(width: int, folder: str, name: str, request: Request):
-    """A smaller WebP of a product photo or an outfit cut-out (app/services/catalog/thumbnails.py), for <Img>'s srcset. Like the
-    photos it revalidates by ETag (no-cache), so a replaced photo shows at once."""
-    from fastapi.responses import FileResponse, Response
-    from app.services.catalog.thumbnails import WIDTHS, source_for, thumbnail
-    source = source_for(folder, name) if width in WIDTHS else None
-    if source is None:
-        raise StarletteHTTPException(404, 'Không tìm thấy ảnh.')
-    path = thumbnail(source, folder, width)
-    stat = path.stat()
-    headers = {'ETag': f'"{stat.st_mtime_ns:x}-{stat.st_size:x}"', 'Cache-Control': 'no-cache'}
-    if request.headers.get('if-none-match') == headers['ETag']:
-        return Response(status_code=304, headers=headers)
-    return FileResponse(path, media_type='image/webp', headers=headers)
-
+for router in shop.ROUTERS + admin.ROUTERS:
+    app.include_router(router)
 app.mount('/static', StaticFiles(directory=ROOT / 'app/static'), name='static')
-templates = Jinja2Templates(directory=ROOT / 'app/templates')
-
-@app.get('/')
-@app.get('/san-pham')
-@app.get('/san-pham/{product_id}')
-@app.get('/danh-rieng-cho-ban')
-@app.get('/yeu-thich')
-@app.get('/gio-hang')
-@app.get('/thanh-toan')
-@app.get('/tai-khoan')
-@app.get('/don-hang')
-@app.get('/doi-tra')
-@app.get('/diem-thuong')
-@app.get('/thong-bao')
-@app.get('/so-sanh')
-@app.get('/phoi-do')
-@app.get('/tim-bang-anh')
-@app.get('/quan-tri')
-@app.get('/quan-tri/{section}')
-@app.get('/quan-tri/san-pham/moi')            # the add-a-design page (02/12/2026)
-@app.get('/quan-tri/san-pham/{product_id}/sua')  # the edit-a-design page
-@app.get('/thong-tin/{slug}')
-@app.get('/gioi-thieu')
-@app.get('/lien-he')
-@app.get('/cam-hung')
-@app.get('/cam-hung/{slug}')
-@app.get('/bo-suu-tap')
-@app.get('/bo-suu-tap/{slug}')
-def page(request: Request, status_code: int = 200):
-    # The React build is preferred; without a build (or with FRONTEND=legacy) the original script-based UI is served.
-    bundle = ROOT / 'app/static/dist/app.js'
-    if settings.frontend == 'react' and bundle.is_file():
-        # One version for the bundle and the stylesheets, from the newest of them: a changed file gets a new URL, so the
-        # browser never pairs a new bundle with a cached old stylesheet.
-        version = int(max(path.stat().st_mtime for path in [bundle, *(ROOT / 'app/static/css').rglob('*.css')]))
-        from app.services.content.store_settings import seo_for_page
-        return templates.TemplateResponse(request=request, name='react.html', context={'version': version, 'seo': seo_for_page()}, status_code=status_code)
-    return templates.TemplateResponse(request=request, name='base.html', context={}, status_code=status_code)
-
-@app.exception_handler(StarletteHTTPException)
-async def lost_page(request: Request, exc: StarletteHTTPException):
-    """A browser opening an address the shop does not have gets the shop and its own "lost" page (the React catch-all
-    route), still with status 404. API calls, static files and clients that do not ask for HTML keep the JSON answer."""
-    path = request.url.path
-    if exc.status_code == 404 and request.method in ('GET', 'HEAD') and not path.startswith(('/api/', '/static/')) \
-            and 'text/html' in request.headers.get('accept', ''):
-        return page(request, status_code=404)
-    return await http_exception_handler(request, exc)
+# Page addresses come after the API and /static; lost_page answers a browser's unknown address with the shop's 404 page.
+app.include_router(pages.router)
+app.add_exception_handler(StarletteHTTPException, pages.lost_page)

@@ -352,8 +352,8 @@ def test_only_delivered_orders_within_30_days(client):
 
 
 def test_return_photo_is_re_encoded_and_only_while_waiting(client, tmp_path, monkeypatch):
-    import app.routes.api as api_routes
-    monkeypatch.setattr(api_routes, 'ROOT', tmp_path)  # never write into the real uploads folder
+    import app.services.shop.orders as return_photos
+    monkeypatch.setattr(return_photos, 'ROOT', tmp_path)  # never write into the real uploads folder
     product, size_a, _ = two_sizes(client)
     order = delivered_order(client, [(size_a['id'], 1)])
     made = client.post(f'/api/orders/{order["id"]}/returns', json={'kind': 'refund', 'reason': 'loi', 'items': [{'order_item_id': order['items'][0]['id'], 'quantity': 1}]}).json()

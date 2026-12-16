@@ -242,7 +242,7 @@ def test_dashboard_warns_about_a_sold_out_size(admin):
     listed = {p['id']: p for p in admin.get('/api/admin/dashboard').json()['attention']['size_out']}
     assert attention['size_out_count'] >= 1 and len(attention['size_out']) <= 5
     with SessionLocal() as db:
-        from app.routes.admin import sizes_out
+        from app.services.admin.dashboard import sizes_out
         everything = {p['id']: p for p in sizes_out(db, limit=1000)['size_out']}
     assert everything[partial]['sizes'] == ['M'] and everything[partial]['stock'] == 3
     assert empty not in everything and empty not in listed
