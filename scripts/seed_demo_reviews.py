@@ -7,7 +7,7 @@ import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from sqlalchemy import func, select, text
+from sqlalchemy import and_, func, or_, select, text
 
 from app.database import SessionLocal, engine
 from app.models import Order, OrderEvent, OrderItem, Product, ProductVariant, Review, User, now
@@ -15,7 +15,8 @@ from app.services.reviews import delivered_purchase
 from scripts.seed_demo_sales import DEMO_ADDRESS
 
 TARGET = 120
-PREFIX = 'Nhận xét mô phỏng: '
+# Comments carried this prefix until 12/12/2026, when the owner had it removed; the reviews stay flagged `simulated`.
+LEGACY_PREFIX = 'Nhận xét mô phỏng: '
 EXAMPLES = (
     (5, 'Mình chọn size {size} theo bảng kích thước và thấy vừa như mong đợi.'),
     (5, 'Size {size} vừa vặn. Mình dễ phối mẫu này với các món đã có.'),
@@ -29,8 +30,17 @@ EXAMPLES = (
 )
 
 
+def seeded_comment():
+    """A comment written from one of EXAMPLES (any size), with or without the legacy prefix."""
+    shapes = []
+    for _, example in EXAMPLES:
+        head, tail = example.split('{size}')
+        shapes += [and_(Review.comment.startswith(start + head), Review.comment.endswith(tail)) for start in ('', LEGACY_PREFIX)]
+    return or_(*shapes)
+
+
 def plan_demo_reviews(db):
-    seeded = Review.simulated.is_(True) & Review.comment.startswith(PREFIX)
+    seeded = Review.simulated.is_(True) & seeded_comment()
     covered = set(db.scalars(select(Review.product_id).where(seeded)))
     remaining = TARGET - len(covered)
     if remaining <= 0:
@@ -56,7 +66,7 @@ def plan_demo_reviews(db):
             continue
         rating, example = rng.choices(EXAMPLES, weights=(18, 16, 16, 12, 12, 10, 7, 6, 3), k=1)[0]
         created_at = min(at, delivered_at + timedelta(hours=rng.randint(4, 72)))
-        planned.append(Review(user_id=user_id, product_id=product_id, rating=rating, comment=PREFIX + example.format(size=size),
+        planned.append(Review(user_id=user_id, product_id=product_id, rating=rating, comment=example.format(size=size),
                               status='published', simulated=True, created_at=created_at))
         covered.add(product_id)
         if len(planned) == remaining:

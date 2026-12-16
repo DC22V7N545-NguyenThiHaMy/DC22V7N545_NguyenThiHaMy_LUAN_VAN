@@ -536,6 +536,7 @@ Học **cách bố trí** của Style+, không chép phong cách đỏ đen stre
   - tiêu đề ngắn (“Thanh toán”, 26–32 px).
 - **Thanh toán**:
   - form chia ba thẻ đánh số: **1 Nơi nhận hàng**, **2 Phương thức thanh toán**, **3 Mã giảm giá**;
+  - (11/12/2026) thẻ Mã giảm giá có thêm danh sách "Mã của bạn" dưới ô nhập. Mỗi mã là một thẻ giống ô phương thức thanh toán, mã đang áp dụng có viền mực. Mã bị khóa có viền nét đứt, không làm mờ cả thẻ, để lý do vẫn đọc rõ. CSS nằm ở `modern.css` (`.voucher-picks`) và lớp editorial;
   - bỏ khung ngoài bao quanh form để bớt khung lồng khung;
   - tổng cộng trong cột phải 22 px, màu đỏ rượu.
 - **Tài khoản**:
