@@ -1,8 +1,8 @@
-"""Generate HYMA-UML.mdj (StarUML 7) with one sequence diagram per feature of the HỲ.MA system, and have StarUML draw svg/.
+"""Generate HYMA-UML.mdj (StarUML 7) with one sequence diagram per feature of the HỲ.MA system, and have StarUML draw sequence/.
 
 Run from the repository root:  .venv\\Scripts\\python.exe docs/uml/build_sequence.py
 The diagrams are plain data (lifelines + steps) checked against the code on 16/12/2026 (Alembic revision 0035). Change the
-data, run the script again: it rewrites the .mdj and asks StarUML to export every diagram as SVG into svg/. Layout and
+data, run the script again: it rewrites the .mdj and asks StarUML to export every diagram as SVG into sequence/. Layout and
 the .mdj format are in seq_engine.py. Add --no-export to write only the .mdj.
 
 Steps: a message (source, target, kind, text) with kind '>' call, '<' reply, '~' asynchronous, '@' call to itself; or a
@@ -15,7 +15,7 @@ from seq_engine import Project, alt, export_svg, loop, opt
 
 HERE = Path(__file__).parent
 OUT = HERE / 'HYMA-UML.mdj'
-SVG = HERE / 'svg'
+SVG = HERE / 'sequence'
 
 DIAGRAMS = [
     ('00 Hệ thống', [

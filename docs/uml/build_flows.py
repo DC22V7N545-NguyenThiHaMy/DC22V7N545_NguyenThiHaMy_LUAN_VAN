@@ -1,5 +1,5 @@
 """Generate HYMA-UML-Luong.mdj (StarUML 7): sequence diagrams per business flow, several related features in one picture,
-and have StarUML draw svg1/.
+and have StarUML draw sequence-flows/.
 
 Run from the repository root:  .venv\\Scripts\\python.exe docs/uml/build_flows.py   (--no-export: only the .mdj)
 Messages come from build_sequence.DIAGRAMS, the one place they are defined; this file only groups them. Each feature
@@ -13,7 +13,7 @@ from seq_engine import Project, export_svg, messages_of, section
 
 HERE = Path(__file__).parent
 OUT = HERE / 'HYMA-UML-Luong.mdj'
-SVG = HERE / 'svg1'
+SVG = HERE / 'sequence-flows'
 
 FLOWS = [
     ('Luồng 1 Tổng quan toàn hệ thống', ['00']),

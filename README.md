@@ -7,7 +7,7 @@ Website thời trang **giao diện tiếng Việt**, FastAPI + React/TypeScript 
 Yêu cầu **Python 3.11 trở lên** (khuyến nghị **3.13**; nếu máy có nhiều phiên bản, dùng `py -3.13`). `start.ps1` tự chọn bản mới nhất có sẵn.
 
 ```powershell
-cd D:\deadline_LUAN_VAN\deadlineMyy   # thư mục chứa dự án (đổi nếu đặt ở nơi khác)
+cd D:\DC22V7N545_NguyenThiHaMy_LUAN_VAN   # thư mục chứa dự án (đổi theo nơi giải nén)
 py -3.13 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
 Copy-Item .env.example .env

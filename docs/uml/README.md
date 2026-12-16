@@ -5,9 +5,9 @@ Thư mục riêng cho sơ đồ tuần tự của toàn bộ chức năng. Tất
 | Tệp | Nội dung |
 | --- | --- |
 | `HYMA-UML.mdj` | Dự án StarUML 7: mô hình **HỲ.MA**, mỗi nhóm chức năng là một Collaboration, mỗi chức năng là một Interaction có một sơ đồ tuần tự (49 sơ đồ) |
-| `svg/` | 49 ảnh SVG, mỗi chức năng một ảnh, do StarUML xuất từ `HYMA-UML.mdj` |
+| `sequence/` | 49 ảnh SVG, mỗi chức năng một ảnh, do StarUML xuất từ `HYMA-UML.mdj` |
 | `HYMA-UML-Luong.mdj` | Dự án StarUML 7: 10 sơ đồ tuần tự theo luồng nghiệp vụ |
-| `svg1/` | 10 ảnh SVG theo luồng, do StarUML xuất từ `HYMA-UML-Luong.mdj` |
+| `sequence-flows/` | 10 ảnh SVG theo luồng, do StarUML xuất từ `HYMA-UML-Luong.mdj` |
 | `build_sequence.py` | Nơi định nghĩa đối tượng tham gia và thông điệp của từng chức năng |
 | `build_flows.py` | Cách gộp các chức năng thành luồng |
 | `seq_engine.py` | Bố cục (vị trí thông điệp, thanh kích hoạt, khung `alt`/`opt`/`loop`/`seq`), ghi tệp `.mdj` và gọi StarUML xuất ảnh |
@@ -16,7 +16,7 @@ Thư mục riêng cho sơ đồ tuần tự của toàn bộ chức năng. Tất
 
 Cập nhật sau khi luồng trong code thay đổi:
 1. Sửa dữ liệu trong `build_sequence.py` (hoặc cách gộp trong `build_flows.py`).
-2. Chạy `.venv\Scripts\python.exe docs/uml/build_sequence.py` rồi `.venv\Scripts\python.exe docs/uml/build_flows.py`. Mỗi script ghi lại tệp `.mdj` rồi gọi `StarUML.exe image … -f svg` (một tiến trình riêng, không đụng cửa sổ StarUML đang mở) và thay toàn bộ ảnh trong `svg/` hoặc `svg1/`. Thêm `--no-export` nếu chỉ muốn ghi tệp `.mdj`.
+2. Chạy `.venv\Scripts\python.exe docs/uml/build_sequence.py` rồi `.venv\Scripts\python.exe docs/uml/build_flows.py`. Mỗi script ghi lại tệp `.mdj` rồi gọi `StarUML.exe image … -f svg` (một tiến trình riêng, không đụng cửa sổ StarUML đang mở) và thay toàn bộ ảnh trong `sequence/` hoặc `sequence-flows/`. Thêm `--no-export` nếu chỉ muốn ghi tệp `.mdj`.
 3. Nếu đang mở `HYMA-UML.mdj` trong StarUML, mở lại tệp (File → Open) để thấy bản mới; đừng lưu đè bằng bản cũ đang mở.
 
 Script ghi đè tệp `.mdj`, nên chỉnh tay trong StarUML sẽ mất khi chạy lại script.
@@ -25,7 +25,7 @@ Ký hiệu: mũi tên đặc là lời gọi đồng bộ; mũi tên mở nét l
 
 ## Sơ đồ tuần tự theo luồng
 
-`svg1/` gộp các chức năng liên quan vào một hình. Mỗi chức năng là một khung `seq` mang tên chức năng, đặt trên cùng các đường sống; số thứ tự thông điệp chạy liên tục trong cả hình.
+`sequence-flows/` gộp các chức năng liên quan vào một hình. Mỗi chức năng là một khung `seq` mang tên chức năng, đặt trên cùng các đường sống; số thứ tự thông điệp chạy liên tục trong cả hình.
 
 | Hình | Gồm các chức năng |
 | --- | --- |
