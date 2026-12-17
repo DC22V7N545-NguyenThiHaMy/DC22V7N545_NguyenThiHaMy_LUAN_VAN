@@ -84,4 +84,4 @@ Kế hoạch triển khai trước khi code. Đây là **quy ước của dự �
 | [2026-12-09-slow-sellers.md](2026-12-09-slow-sellers.md) | done (web, 09/12/2026; câu trong luận văn làm cùng hình luận văn) |
 | [2026-12-10-ui-polish-all-pages.md](2026-12-10-ui-polish-all-pages.md) | done (đợt 1–3) |
 | [2026-12-10-assistant-photo-search.md](2026-12-10-assistant-photo-search.md) | done |
-| [2026-12-17-cau-truc-frontend-backend.md](2026-12-17-cau-truc-frontend-backend.md) | approved (17/12/2026; đang làm) |
+| [2026-12-17-cau-truc-frontend-backend.md](2026-12-17-cau-truc-frontend-backend.md) | approved (17/12/2026; xong Đợt 0–4 trên nhánh `refactor/cau-truc-thu-muc`, chờ chủ dự án cho bước 20: merge, push, Render) |
