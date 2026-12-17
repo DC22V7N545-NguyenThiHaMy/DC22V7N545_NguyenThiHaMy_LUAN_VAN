@@ -1,6 +1,6 @@
 ---
 title: Hoàn thiện mô hình 2 vai trò — bản gọn (khóa tài khoản, lưu thông tin dòng đơn, loại admin khỏi dữ liệu gợi ý)
-status: approved
+status: done
 created: 2026-12-07
 owner: Chủ dự án HỲ.MA
 related: [../../docs/acceptance/nghiem-thu-2-vai-tro-2026-12-07.md, 2026-12-05-admin-l5-roles.md, 2026-12-07-admin-order-details.md]
@@ -59,20 +59,20 @@ kiểm tra của quản trị viên. Bước G2 sẽ đếm lại (chỉ đọc)
 
 ## 4. Acceptance criteria
 
-- [ ] Given khách đã bị khóa, When đăng nhập đúng mật khẩu, Then nhận 403 `{code: 'account_locked'}` với thông báo tiếng Việt; sai mật khẩu vẫn nhận 401 như cũ (không lộ trạng thái khóa).
-- [ ] Given khách đang đăng nhập ở 2 thiết bị, When admin khóa, Then mọi phiên bị thu hồi; request tiếp theo được coi là chưa đăng nhập (`/api/auth/me` trả `null`, API cần đăng nhập trả 401).
-- [ ] Given tài khoản bị khóa, When xác nhận email, đặt lại mật khẩu hoặc đăng nhập Google/Facebook, Then không tạo phiên (403 hoặc chuyển về `/tai-khoan?google=locked`).
-- [ ] Given admin, When khóa tài khoản quản trị (kể cả chính mình), Then nhận 409; chỉ tài khoản `user` khóa được.
-- [ ] Given admin mở khóa, Then khách đăng nhập lại được; khóa/mở đều có dòng nhật ký với lý do.
-- [ ] Given tài khoản có `role='staff'` (hoặc giá trị khác `user`/`admin`), When đăng nhập, Then nhận 403 `{code: 'account_pending'}`; phiên cũ không còn hiệu lực; DB vẫn giữ `role` và `staff_role_id` gốc.
-- [ ] Given admin sửa họ tên tài khoản vai trò cũ mà không chọn vai trò, Then `role` và `staff_role_id` không đổi. Chỉ khi admin chọn rõ “Khách hàng” hoặc “Quản trị viên” thì vai trò mới đổi, nhật ký ghi vai trò gốc (`staff`) và vai trò mới.
-- [ ] Given đơn đặt sau khi triển khai, When sản phẩm bị đổi tên/ảnh/ẩn, Then lịch sử đơn của khách, chi tiết đơn quản trị và yêu cầu đổi trả vẫn hiện tên, ảnh, size, màu lúc đặt (`snapshot: true`).
-- [ ] Given đơn đặt trước khi triển khai, Then vẫn hiển thị như hiện nay (đọc catalog) và có `snapshot: false`; không có dòng dữ liệu cũ nào bị sửa.
-- [ ] Given 145 tương tác của admin trong DB, Then CF runtime, `evaluate()`, job “Xây CF”, `train_cf.py`, `robustness_check.py`, thống kê tương tác, phễu, tổng quan, A/B và dữ liệu sức khỏe đều không tính chúng; 145 dòng vẫn còn trong bảng.
-- [ ] Given đánh giá chạy lại, Then có lượt chạy mới (ModelRun mới) và tệp JSON mới; run #44 và `artifacts/robustness-2026-12-06.json` không bị sửa.
-- [ ] Given API `/recommendations/similar/{id}` lỗi, Then trang chi tiết vẫn hiện sản phẩm, khu gợi ý hiện thông báo lỗi có nút thử lại.
-- [ ] Given API Dành cho bạn lỗi ở trang chủ hoặc trang Dành cho bạn, Then hiện danh sách “thiết kế được quan tâm” lấy từ catalog, ghi rõ chưa cá nhân hóa, không gửi impression/click vào số đo A/B.
-- [ ] `RUN_E2E=1` cho kiểm tra cấu trúc đạt 37/37 (trừ 2 ca script tự bỏ qua do ảnh fixture).
+- [x] Given khách đã bị khóa, When đăng nhập đúng mật khẩu, Then nhận 403 `{code: 'account_locked'}` với thông báo tiếng Việt; sai mật khẩu vẫn nhận 401 như cũ (không lộ trạng thái khóa). — `tests/test_account_lock.py::test_only_admin_can_lock_a_customer_and_all_sessions_end`.
+- [x] Given khách đang đăng nhập ở 2 thiết bị, When admin khóa, Then mọi phiên bị thu hồi; request tiếp theo được coi là chưa đăng nhập (`/api/auth/me` trả `null`, API cần đăng nhập trả 401). — `tests/test_account_lock.py::test_only_admin_can_lock_a_customer_and_all_sessions_end` (hai phiên `first`, `second`).
+- [x] Given tài khoản bị khóa, When xác nhận email, đặt lại mật khẩu hoặc đăng nhập Google/Facebook, Then không tạo phiên (403 hoặc chuyển về `/tai-khoan?google=locked`). — `test_verify_and_reset_do_not_open_sessions_for_locked_accounts`, `test_oauth_does_not_open_sessions_for_locked_or_pending_accounts` (Google và Facebook mock).
+- [x] Given admin, When khóa tài khoản quản trị (kể cả chính mình), Then nhận 409; chỉ tài khoản `user` khóa được. — `tests/test_account_lock.py::test_only_admin_can_lock_a_customer_and_all_sessions_end` (409 khi khóa chính admin đang đăng nhập).
+- [x] Given admin mở khóa, Then khách đăng nhập lại được; khóa/mở đều có dòng nhật ký với lý do. — `tests/test_account_lock.py::test_only_admin_can_lock_a_customer_and_all_sessions_end` (nhật ký `area=user` có lý do khi khóa và khi mở).
+- [x] Given tài khoản có `role='staff'` (hoặc giá trị khác `user`/`admin`), When đăng nhập, Then nhận 403 `{code: 'account_pending'}`; phiên cũ không còn hiệu lực; DB vẫn giữ `role` và `staff_role_id` gốc. — `tests/test_admin_l5.py::test_legacy_staff_login_and_old_sessions_are_blocked`.
+- [x] Given admin sửa họ tên tài khoản vai trò cũ mà không chọn vai trò, Then `role` và `staff_role_id` không đổi. Chỉ khi admin chọn rõ “Khách hàng” hoặc “Quản trị viên” thì vai trò mới đổi, nhật ký ghi vai trò gốc (`staff`) và vai trò mới. — `tests/test_admin_l5.py::test_employee_accounts_and_roles_cannot_be_created_or_granted`.
+- [x] Given đơn đặt sau khi triển khai, When sản phẩm bị đổi tên/ảnh/ẩn, Then lịch sử đơn của khách, chi tiết đơn quản trị và yêu cầu đổi trả vẫn hiện tên, ảnh, size, màu lúc đặt (`snapshot: true`). — `tests/test_returns_points.py::test_new_order_and_return_keep_checkout_details_when_the_catalog_changes`.
+- [x] Given đơn đặt trước khi triển khai, Then vẫn hiển thị như hiện nay (đọc catalog) và có `snapshot: false`; không có dòng dữ liệu cũ nào bị sửa. — Cùng test trên (dòng đơn để trống trả `snapshot: false`) và `tests/test_migrations.py::test_upgrade_0030_preserves_existing_accounts_and_order_lines`.
+- [x] Given 145 tương tác của admin trong DB, Then CF runtime, `evaluate()`, job “Xây CF”, `train_cf.py`, `robustness_check.py`, thống kê tương tác, phễu, tổng quan, A/B và dữ liệu sức khỏe đều không tính chúng; 145 dòng vẫn còn trong bảng. — `tests/test_customer_interactions.py::test_historical_admin_events_are_excluded_but_still_exported`. Kiểm tra chỉ đọc `hyma` ngày 17/12/2026: vẫn còn 145 dòng của admin, không có dòng mới từ 08/12.
+- [x] Given đánh giá chạy lại, Then có lượt chạy mới (ModelRun mới) và tệp JSON mới; run #44 và `artifacts/robustness-2026-12-06.json` không bị sửa. — `artifacts/evaluation-2026-12-07-loai-noi-bo.json`, `evaluation-2026-12-07-run-45-ban-sao.json`. `robustness-2026-12-06.json` không đổi nội dung từ commit `fefff70` (06/12). `hyma` có cả run #44 và #45.
+- [x] Given API `/recommendations/similar/{id}` lỗi, Then trang chi tiết vẫn hiện sản phẩm, khu gợi ý hiện thông báo lỗi có nút thử lại. — `frontend/src/test/recommendationFallback.test.tsx` (“keeps the product page open and retries only similar products”).
+- [x] Given API Dành cho bạn lỗi ở trang chủ hoặc trang Dành cho bạn, Then hiện danh sách “thiết kế được quan tâm” lấy từ catalog, ghi rõ chưa cá nhân hóa, không gửi impression/click vào số đo A/B. — Cùng tệp, ca `it.each` cho trang chủ và Dành riêng cho bạn (`track` không được gọi).
+- [x] `RUN_E2E=1` cho kiểm tra cấu trúc đạt 37/37 (trừ 2 ca script tự bỏ qua do ảnh fixture). — Đạt ngày 07/12/2026 (xem Definition of Done). Ghi chú 17/12/2026: `site_checks.py` lỗi lại 1 ca vì trang quản trị Dữ liệu đổi tiêu đề thành “Chất lượng dữ liệu” sau đợt giao diện 09/12. Đây là lỗi phát sinh sau plan, xử lý riêng.
 
 ## 5. Functional requirements
 
@@ -274,12 +274,12 @@ Phụ thuộc: G3 cần G2; G4, G5 cần G0 bước 3 (sao lưu) và revision `0
 
 ## 14. Definition of Done
 
-- [ ] Toàn bộ acceptance criteria mục 4 đạt, có test tương ứng
+- [x] Toàn bộ acceptance criteria mục 4 đạt, có test tương ứng — pytest 17/12/2026: 399 passed, 17 skipped; nhóm test của plan 70 passed, 11 skipped (ca đồng thời cần PostgreSQL riêng); Vitest `recommendationFallback` 3/3.
 - [x] Hồi quy đạt 344 ca SQLite thường và 1 ca CLIP thật chạy riêng từ cache. PostgreSQL đạt 346 ca, 3 bỏ qua. Ca PostgreSQL bảo vệ ảnh lịch sử được chạy lại sau review và đạt.
 - [x] `npm test` 104 đạt, `typecheck`, `lint`, `build` đạt; cập nhật `app/static/dist`; `node --check app/static/js/app.js` và `ruff check` đạt.
 - [x] Hai bài E2E chuẩn qua, checklist cấu trúc 37/37. Bài Chrome bổ sung qua.
 - [x] Lịch sử đơn, khóa/mở và xử lý lỗi gợi ý kiểm tra trên Chrome desktop 1440 px và 390 px.
-- [x] Sao lưu đã tạo và thử khôi phục vào cụm riêng. Migration trên `hyma` chờ duyệt.
+- [x] Sao lưu đã tạo và thử khôi phục vào cụm riêng. Migration trên `hyma` chờ duyệt. Đến 17/12/2026, kiểm tra chỉ đọc cho thấy `hyma` đã ở revision `0035` và có đủ cột của `0030`: 1.895/1.969 dòng đơn đã lưu thông tin lúc đặt.
 - [x] Revision `0030` chạy hai lần trên bản sao, giữ nguyên nội dung tám bảng và để NULL các cột mới của dữ liệu cũ.
 - [x] Kết quả đánh giá trước/sau lọc, năm seed và ModelRun #45 của bản sao lưu riêng, đối chiếu với run #44.
 - [x] README, `overview.md`, `recommender.md` và [báo cáo nghiệm thu 15 tiêu chí](../../docs/acceptance/nghiem-thu-2-vai-tro-2026-12-07.md) cập nhật.
@@ -338,3 +338,9 @@ Chủ dự án đã phê duyệt toàn bộ D1–D7 ngày 07/12/2026. Phạm vi 
 - 2026-12-07: Tạo plan (draft) sau khi khảo sát mã: auth, tài khoản quản trị, checkout/serialize đơn, các điểm đọc/ghi tương tác, trang gợi ý, script E2E, mẫu revision. Chưa sửa mã, chưa chạy migration.
 - 2026-12-07: Codex đối chiếu kế hoạch với mã hiện tại, tạo commit mốc `29dfbbb` và ghi D1–D7 đã duyệt. Đánh giá và migration trong đợt này dùng bản sao riêng. Các thao tác ghi trên `hyma` chờ xác nhận riêng.
 - 2026-12-07: Triển khai G1–G6 trong mã nguồn, bao gồm chặn xóa ảnh tải lên còn được lịch sử dòng đơn tham chiếu. Bản sao PostgreSQL đã nhận ModelRun #45 và chạy revision 0030 hai lần. Báo cáo nghiệm thu ghi kết quả G7 và các bước trên `hyma` đang chờ xác nhận. Trạng thái `approved` giữ tới khi chốt triển khai trên `hyma`.
+- 2026-12-17: Chủ dự án yêu cầu rà lại và đóng plan.
+  - Kiểm tra chỉ đọc `hyma`: revision `0035`, có cột khóa tài khoản và bốn cột dòng đơn, có ModelRun #44 và #45. 145 tương tác cũ của admin vẫn còn, không có dòng mới từ 08/12.
+  - Đã đối chiếu 14 tiêu chí mục 4 với test (ghi ngay ở từng ô).
+  - Chạy lại: pytest 399 passed, 17 skipped; Vitest `recommendationFallback` 3/3.
+  - Riêng ca E2E 37/37 đạt ngày 07/12. Ngày 17/12, `site_checks.py` lỗi 1 ca vì tiêu đề trang Dữ liệu đã đổi sau đợt giao diện 09/12. Lỗi này xử lý riêng.
+  - Đổi `status: done`.

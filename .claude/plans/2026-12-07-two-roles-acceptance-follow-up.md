@@ -1,6 +1,6 @@
 ---
 title: "Hoàn thiện tiêu chí 3, 7 và 12 của mô hình hai vai trò"
-status: approved
+status: done
 created: 2026-12-07
 owner: Chủ dự án HỲ.MA
 related: [2026-12-07-two-roles-compact.md, ../../docs/acceptance/nghiem-thu-2-vai-tro-2026-12-07.md]
@@ -29,12 +29,12 @@ Hoàn thiện đăng nhập và điều hướng theo hai vai trò, lưu bằng 
 
 ## 4. Acceptance criteria
 
-- [ ] Khi khách đăng nhập bằng mật khẩu, xác nhận email, reset, Google hoặc Facebook, hệ thống về URL nội bộ được phép hoặc mặc định `/danh-rieng-cho-ban`. Quản trị có thể quay lại trang hợp lệ theo quyền và mặc định về `/quan-tri`. Đăng xuất tiếp tục thu hồi phiên.
-- [ ] Khi đích quay lại không hợp lệ, thuộc khu quản trị mà người dùng là khách, hoặc luồng OAuth hết hạn, sai state, bị hủy, tài khoản khóa hay chờ duyệt, hệ thống dùng đích an toàn và giữ hành vi phiên tương ứng. Tài khoản quản trị chỉ đăng nhập OAuth bằng danh tính nhà cung cấp đã liên kết rõ ràng.
-- [ ] Khi admin xác nhận VietQR mới, API yêu cầu mã tham chiếu sao kê, số tiền VND khớp tổng, nội dung chuyển khoản khớp mã đơn và thời điểm giao dịch hợp lệ. Lưu người đối soát, chứng cứ và trạng thái trong cùng transaction. Khách chỉ xem trạng thái chung.
-- [ ] Khi yêu cầu đặt hàng, báo chuyển khoản, xác nhận, hủy, hết hạn hoặc xử lý giao hàng chạy đồng thời, các trạng thái cuối hợp lệ và các tác động lên kho, voucher, lịch sử, điểm thưởng và thông báo trong ứng dụng đúng một lần cho mỗi chuyển trạng thái có hiệu lực. Sự kiện payOS đến muộn vẫn theo luồng xử lý thanh toán sau hủy hiện có.
-- [ ] Khi phát sinh sự kiện mới, backend tự gán nguồn. Một lần checkout tạo tối đa một `purchase` cho mỗi cặp đơn và sản phẩm, cùng người mua từ phiên. Đơn khác có thể tạo tín hiệu mới cho cùng sản phẩm. Admin, khách vãng lai và dữ liệu mô phỏng tiếp tục xử lý theo chính sách hiện tại.
-- [ ] Khi chạy migration rồi đánh giá trên bản sao chưa sinh sự kiện mới, hàng lịch sử giữ nguyên, tập hành vi, cách chia tập và chỉ số xếp hạng giữ nguyên trong sai số đã định. Run #44 giữ nguyên nội dung và kết quả mới dùng tên riêng.
+- [x] Khi khách đăng nhập bằng mật khẩu, xác nhận email, reset, Google hoặc Facebook, hệ thống về URL nội bộ được phép hoặc mặc định `/danh-rieng-cho-ban`. Quản trị có thể quay lại trang hợp lệ theo quyền và mặc định về `/quan-tri`. Đăng xuất tiếp tục thu hồi phiên. — `tests/test_auth.py::test_return_destination_is_selected_by_the_active_session` (mặc định theo vai trò, giữ query/fragment, đăng xuất), `test_oauth_role_destination_requires_linked_admin_identity`.
+- [x] Khi đích quay lại không hợp lệ, thuộc khu quản trị mà người dùng là khách, hoặc luồng OAuth hết hạn, sai state, bị hủy, tài khoản khóa hay chờ duyệt, hệ thống dùng đích an toàn và giữ hành vi phiên tương ứng. Tài khoản quản trị chỉ đăng nhập OAuth bằng danh tính nhà cung cấp đã liên kết rõ ràng. — Cùng hai test trên (URL ngoài, `//`, `/api`, `/static`, `/quan-tri-gia`, `..`, `%2f`, `\`), `test_google_callback_rejects_bad_state`, `test_facebook_callback_rejects_bad_state`, `tests/test_account_lock.py::test_oauth_does_not_open_sessions_for_locked_or_pending_accounts`. Chỉ thử với Google/Facebook mock, chưa thử nhà cung cấp thật.
+- [x] Khi admin xác nhận VietQR mới, API yêu cầu mã tham chiếu sao kê, số tiền VND khớp tổng, nội dung chuyển khoản khớp mã đơn và thời điểm giao dịch hợp lệ. Lưu người đối soát, chứng cứ và trạng thái trong cùng transaction. Khách chỉ xem trạng thái chung. — `tests/test_commerce.py::test_vietqr_transfer_flow` (thiếu chứng cứ 422; sai số tiền, nội dung, thời điểm 409; gửi lại trả cùng chứng cứ); khách không thấy `payment_evidence`.
+- [x] Khi yêu cầu đặt hàng, báo chuyển khoản, xác nhận, hủy, hết hạn hoặc xử lý giao hàng chạy đồng thời, các trạng thái cuối hợp lệ và các tác động lên kho, voucher, lịch sử, điểm thưởng và thông báo trong ứng dụng đúng một lần cho mỗi chuyển trạng thái có hiệu lực. Sự kiện payOS đến muộn vẫn theo luồng xử lý thanh toán sau hủy hiện có. — `tests/test_order_concurrency.py` (11 ca, hai kết nối PostgreSQL): đạt trên PostgreSQL thử ngày 07/12/2026; ngày 17/12 chỉ chạy SQLite nên 11 ca này được bỏ qua đúng thiết kế.
+- [x] Khi phát sinh sự kiện mới, backend tự gán nguồn. Một lần checkout tạo tối đa một `purchase` cho mỗi cặp đơn và sản phẩm, cùng người mua từ phiên. Đơn khác có thể tạo tín hiệu mới cho cùng sản phẩm. Admin, khách vãng lai và dữ liệu mô phỏng tiếp tục xử lý theo chính sách hiện tại. — `tests/test_customer_interactions.py::test_customer_interaction_sources_and_purchase_order_survive_a_cancelled_order_purge`, `test_admin_actions_do_not_record_shopper_events`, `tests/test_returns_points.py::test_checkout_records_purchase_once_per_product_with_multiple_sizes`.
+- [x] Khi chạy migration rồi đánh giá trên bản sao chưa sinh sự kiện mới, hàng lịch sử giữ nguyên, tập hành vi, cách chia tập và chỉ số xếp hạng giữ nguyên trong sai số đã định. Run #44 giữ nguyên nội dung và kết quả mới dùng tên riêng. — [`artifacts/evaluation-2026-12-07-revision-0031-comparison.json`](../../backend/artifacts/evaluation-2026-12-07-revision-0031-comparison.json): chênh lệch lớn nhất 0 ở cả năm chỉ số; hash tập chia, vector và run #44 giữ nguyên.
 
 ## 5. Functional requirements
 
@@ -157,8 +157,8 @@ Tổng thời gian thao tác dự kiến **21–33 giờ**, gồm code, sửa l�
 - [x] Q1–Q3 và phạm vi thử nghiệm được duyệt. OAuth mock dùng callback nội bộ.
 - [x] Các ca mục 4 đạt trong phạm vi môi trường cô lập. Báo cáo ghi riêng kết quả OAuth mock, VietQR đối soát thủ công và phần chưa xác minh với Google/Facebook thật.
 - [x] SQLite, PostgreSQL, React, Chrome, Ruff, typecheck, lint, build và JS dự phòng có kết quả. Review không còn phát hiện nghiêm trọng trong phạm vi thay đổi.
-- [x] Migration được diễn tập trên bản sao. Hash lịch sử, tập chia, vector, run #44 và các chỉ số ổn định giữ nguyên. Kết quả lưu trong [artefact riêng](../../artifacts/evaluation-2026-12-07-revision-0031-comparison.json).
-- [x] Báo cáo 15 tiêu chí, README và tài liệu kiến trúc đã cập nhật. Giữ trạng thái `approved` trong khi chờ phê duyệt riêng từng bước ghi trên `hyma`.
+- [x] Migration được diễn tập trên bản sao. Hash lịch sử, tập chia, vector, run #44 và các chỉ số ổn định giữ nguyên. Kết quả lưu trong [artefact riêng](../../backend/artifacts/evaluation-2026-12-07-revision-0031-comparison.json).
+- [x] Báo cáo 15 tiêu chí, README và tài liệu kiến trúc đã cập nhật. Giữ trạng thái `approved` trong khi chờ phê duyệt riêng từng bước ghi trên `hyma`. Đến 17/12/2026, kiểm tra chỉ đọc cho thấy `hyma` đã ở revision `0035` (qua `0030`, `0031`). Bảng `vietqr_reconciliations` và ba cột nguồn của `interactions` đã có, nên plan chuyển sang `done`.
 
 ## Decisions
 
@@ -174,3 +174,10 @@ Tổng thời gian thao tác dự kiến **21–33 giờ**, gồm code, sửa l�
 - 2026-12-07 · Chủ dự án phê duyệt Q1–Q3 và triển khai trên môi trường thử độc lập. Mỗi thao tác ghi lên `hyma` cần duyệt riêng. Alembic head trước triển khai là `0030`, mã nguồn mốc `0ae1599`.
 - 2026-12-07 · P0 khôi phục dump vào DB thử riêng, nâng đến `0030` và đo baseline cố định. P1 kiểm thử xác thực mock. P2 kiểm thử VietQR và các race PostgreSQL bằng hai kết nối. P3 xác nhận metadata mới giữ đơn mua và các chỉ số sau `0031` bằng trước.
 - 2026-12-07 · P4 đạt 349 ca SQLite, 1 ca CLIP thật chạy riêng, 362 ca PostgreSQL, 104 ca React và 3 bài Chrome. Báo cáo ghi 15/15 trong phạm vi thử nghiệm, gồm OAuth mock. Các bước ghi lên `hyma` còn chờ xác nhận riêng.
+- 2026-12-17 · Chủ dự án yêu cầu rà lại và đóng plan.
+  - Kiểm tra chỉ đọc `hyma`: revision `0035`. Bảng `vietqr_reconciliations` có nhưng chưa có dòng nào. 62 tương tác đã có nguồn, 11 `purchase` gắn với đơn.
+  - Đã đối chiếu 6 tiêu chí mục 4 với test (ghi ngay ở từng ô).
+  - Chạy lại trên SQLite: pytest 399 passed, 17 skipped. Nhóm test của plan: 70 passed, 11 skipped; đó là các ca đồng thời cần PostgreSQL, không chạy lại lần này.
+  - Giới hạn vẫn giữ: OAuth chỉ thử bằng mock; VietQR là đối soát thủ công với dữ liệu mô phỏng.
+  - Ngày 17/12, bài Chrome `two_role_followup` hết thời gian chờ nút “Xem chi tiết” ở đơn 2, do giao diện quản trị đổi sau 09/12. Lỗi này xử lý riêng, không mở lại plan.
+  - Đổi `status: done`.

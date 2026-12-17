@@ -69,8 +69,8 @@ Kế hoạch triển khai trước khi code. Đây là **quy ước của dự �
 | [2026-12-07-admin-order-details.md](2026-12-07-admin-order-details.md) | draft |
 | [2026-12-07-inventory-and-warranty.md](2026-12-07-inventory-and-warranty.md) | done |
 | [2026-12-07-points-redemption-and-product-sales.md](2026-12-07-points-redemption-and-product-sales.md) | done |
-| [2026-12-07-two-roles-acceptance-follow-up.md](2026-12-07-two-roles-acceptance-follow-up.md) | approved (đã kiểm thử cô lập; kiểm tra chỉ đọc 09/12/2026: `hyma` đã chạy các revision tới 0035 và có ModelRun #45; chưa đánh dấu lại từng tiêu chí) |
-| [2026-12-07-two-roles-compact.md](2026-12-07-two-roles-compact.md) | approved (đã kiểm thử cô lập; kiểm tra chỉ đọc 09/12/2026: `hyma` đã chạy các revision tới 0035 và có ModelRun #45, nên các bước ghi DB coi như đã áp dụng; chưa đánh dấu lại từng tiêu chí) |
+| [2026-12-07-two-roles-acceptance-follow-up.md](2026-12-07-two-roles-acceptance-follow-up.md) | done (17/12/2026: rà 6 tiêu chí với test; `hyma` ở revision 0035; OAuth chỉ thử mock) |
+| [2026-12-07-two-roles-compact.md](2026-12-07-two-roles-compact.md) | done (17/12/2026: rà 14 tiêu chí với test; `hyma` ở revision 0035, có ModelRun #44/#45) |
 | [2026-12-08-android-oauth.md](2026-12-08-android-oauth.md) | done |
 | [2026-12-08-android-storefront.md](2026-12-08-android-storefront.md) | done |
 | [2026-12-08-android-web-parity.md](2026-12-08-android-web-parity.md) | done |
