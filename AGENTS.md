@@ -38,7 +38,7 @@ backend/                Toàn bộ phần Python; chạy lệnh Python trong th�
   app/schemas/          Pydantic input models, chia theo cùng các nhóm
   app/repositories/     catalog (serialize_product, active_products), orders, interactions
   app/services/         nghiệp vụ theo nhóm: accounts, catalog, commerce, inventory, content, assistant, recommendation (interactions: trọng số + debounce), demo (seed); shop/ và admin/ chứa logic của từng route
-  app/routes/           chỉ khai báo endpoint: auth.py (/api/auth), pages.py (địa chỉ trang, /thumb), shop/ (/api), admin/ (/api/admin, một tệp mỗi nhóm quản trị)
+  app/routes/           khai báo endpoint, logic ở services/: auth.py (/api/auth), pages.py (địa chỉ trang, /thumb), shop/ (/api), admin/ (/api/admin, một tệp mỗi nhóm quản trị)
   app/ai/               collaborative_filtering, als, clip_encoder, content_recommender, hybrid_recommender, evaluation, image_search…
   app/static/css        CSS dùng chung cho cả giao diện React và bản cũ
   app/static/js         Giao diện JS thuần CŨ (dự phòng): app.js, experience.js, atelier.js, announcement.js

@@ -5,7 +5,7 @@
 ## Phân lớp (đã xác minh trong code)
 
 ```text
-routes/ (auth.py, pages.py, shop/<khu>.py, admin/<nhóm>.py)     HTTP: decorator, schema, quyền, một lời gọi
+routes/ (auth.py, pages.py, shop/<khu>.py, admin/<nhóm>.py)     HTTP: decorator, schema, quyền, gọi service
    ↓ gọi
 services/ (accounts, catalog, commerce, inventory, content, admin, shop, assistant, recommendation, demo)
 repositories/ (catalog, orders, interactions)   ai/ (CF, CLIP, hybrid, evaluation)
@@ -15,7 +15,7 @@ models/ (SQLAlchemy, mỗi nhóm một tệp)   schemas/ (Pydantic)
 core/ (config, database, migrations, local_time, mailer, xlsx, integrations)
 ```
 
-- Route chỉ khai báo: decorator, chữ ký (schema trong `app/schemas`, quyền bằng `Depends(current_user | admin_user | optional_user)` hoặc `allow(...)`), docstring, rồi gọi một hàm trong `services/`. Không truy vấn DB trong `routes/` (không `db.*`, không import `sqlalchemy` ngoài `Session`, không import `app.models`); mỗi tệp route ≤ 600 dòng.
+- Route chỉ khai báo: decorator, chữ ký (schema trong `app/schemas`, quyền bằng `Depends(current_user | admin_user | optional_user)` hoặc `allow(...)`), docstring, rồi gọi một hàm trong `services/`. Được giữ ở route phần thuộc HTTP: đọc `UploadFile` qua `read_image`, trả `Response`/tệp/redirect, `run_in_threadpool`, đổi lỗi thành `HTTPException`; 31/219 route (17/12/2026, ví dụ `report.xlsx`, `recommendations/{method}`, `image-search`, `/api/auth/sessions`) còn vài bước như vậy, chưa chuyển. Không truy vấn DB trong `routes/` (không `db.*`, không import `sqlalchemy` ngoài `Session`, không import `app.models`); mỗi tệp route ≤ 600 dòng.
 - Endpoint quản trị mới: thêm vào `routes/admin/<nhóm>.py` theo nhóm quyền đầu tiên khai báo trong `allow(...)` (mỗi nhóm của thanh bên một tệp), logic ở `services/admin/<nhóm>.py`. Endpoint công khai: `routes/shop/<khu>.py` + `services/shop/<khu>.py`. Router mới phải được thêm vào `ROUTERS` của `routes/admin/__init__.py` hoặc `routes/shop/__init__.py` (thứ tự include quyết định route nào khớp trước).
 - Logic dùng lại ở ≥ 2 nơi → đưa vào `services/`, `repositories/` hoặc `ai/`, không copy giữa các route.
 - `services`, `repositories`, `ai`, `models`, `schemas`, `core` không import từ `app/routes/*` (kể cả import trong hàm); `core` không import `services`; `tests/test_architecture.py` kiểm tra điều này. `models` không import `services`. Không tạo vòng import.
