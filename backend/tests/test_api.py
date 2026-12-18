@@ -79,7 +79,39 @@ def test_cart_checkout_and_stock(user):
     assert user.get('/api/products/1').json()['variants'][0]['stock'] == v['stock']-2
     assert user.post('/api/orders', json={'full_name':'Người kiểm thử','phone':'0901234567','address':'Địa chỉ mô phỏng'}).status_code == 400
     assert len(user.get('/api/orders').json()) >= 1
-    assert user.post('/api/cart', json={'variant_id':v['id'],'quantity':20}).status_code == 409
+    left = user.get('/api/products/1').json()['variants'][0]['stock']
+    assert user.post('/api/cart', json={'variant_id':v['id'],'quantity':left+1}).status_code == 409
+
+def test_cart_quantity_follows_stock_not_a_fixed_cap(user):
+    # Owner, 18/12/2026: a line may hold more than 20 as long as the size has them; past the stock it is refused,
+    # counting what the bag already holds, with a message that says how many are left.
+    for item in user.get('/api/cart').json()['items']:
+        user.delete('/api/cart/'+str(item['id']))
+    v = user.get('/api/products/1').json()['variants'][0]
+    with SessionLocal() as db:
+        variant = db.get(ProductVariant, v['id'])
+        old_stock, variant.stock = variant.stock, 50
+        db.commit()
+    try:
+        added = user.post('/api/cart', json={'variant_id':v['id'],'quantity':25})
+        assert added.status_code == 201, added.text
+        item = added.json()['items'][0]
+        assert item['quantity'] == 25
+        refused = user.post('/api/cart', json={'variant_id':v['id'],'quantity':26})
+        assert refused.status_code == 409
+        assert refused.json()['detail'] == f"Size {v['size']} chỉ còn 50 sản phẩm, giỏ hàng của bạn đã có 25."
+        assert user.post('/api/cart', json={'variant_id':v['id'],'quantity':25}).json()['count'] == 50
+        assert user.patch(f"/api/cart/{item['id']}", json={'quantity':30}).json()['count'] == 30
+        too_many = user.patch(f"/api/cart/{item['id']}", json={'quantity':51})
+        assert too_many.status_code == 409
+        assert too_many.json()['detail'] == f"Size {v['size']} chỉ còn 50 sản phẩm."
+        assert user.patch(f"/api/cart/{item['id']}", json={'quantity':0}).status_code == 422
+    finally:
+        for line in user.get('/api/cart').json()['items']:
+            user.delete('/api/cart/'+str(line['id']))
+        with SessionLocal() as db:
+            db.get(ProductVariant, v['id']).stock = old_stock
+            db.commit()
 
 def test_cart_isolation(client):
     from tests.test_auth import register_verified

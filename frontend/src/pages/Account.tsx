@@ -18,7 +18,7 @@ import { OrderWarranty } from '../components/OrderWarranty';
 import { VietQRCard } from '../components/VietQR';
 import type { Address, AddressBook as AddressBookData, AppNotification, MyReviews, Order, PointsSummary, Product, ReviewToWrite, ShippingZone, SignedInDevice, User, VietQRInfo, VoucherWallet, WalletVoucher } from '../types';
 import { addressKey, addressLine, splitOrderAddress } from '../constants/addresses';
-import { ORDER_STATUSES, cancelOrderConfirmation, orderStatusLabel } from '../constants/orderStatuses';
+import { ORDER_STATUSES, cancelOrderConfirmation, orderStatusLabel, receivedConfirmation } from '../constants/orderStatuses';
 import { AuthPanel, ResendButton } from './Auth';
 
 // Keep account section URLs shareable so direct links and browser history open the same panel as the menu.
@@ -777,6 +777,19 @@ export function OrdersPage() {
       }
     });
   };
+  // Receipt is the customer's to confirm (owner, 18/12/2026): the order completes, cash on delivery counts as paid, points are added.
+  const confirmReceived = async (order: Order) => {
+    if (!(await confirmAction(receivedConfirmation(`#${orderCode(order.id)}`)))) return;
+    await run(`received-${order.id}`, async () => {
+      try {
+        await api(`/orders/${order.id}/received`, { method: 'POST' });
+        toast('Cảm ơn bạn! Đơn hàng đã hoàn thành.');
+        reload();
+      } catch (err) {
+        toast(`Chưa xác nhận được: ${errorMessage(err)}`, true);
+      }
+    });
+  };
   // Exchanges and returns (plan 2026-12-03-account-addresses-returns-points): the form loads with its page's code.
   const askReturn = (order: Order) => run(`return-${order.id}`, async () => {
     try {
@@ -835,6 +848,7 @@ export function OrdersPage() {
                 <div className="order-payment">
                   <span><PaymentLogo method={o.payment_method || 'cod'} small /> {PAYMENT_LABEL[o.payment_method || 'cod']}{o.payment_status && o.payment_status !== PAYMENT_LABEL[o.payment_method || 'cod'] && ` · ${o.payment_status}`}</span>
                   {o.pay_before && <span className="order-deadline">Thanh toán trước {formatTime(o.pay_before)} · quá hạn đơn sẽ tự hủy</span>}
+                  {o.receivable && o.auto_complete_at && <span className="order-deadline">Nhận được hàng rồi thì bấm “Đã nhận được hàng” · đơn tự hoàn thành ngày {formatDate(o.auto_complete_at)} nếu bạn chưa xác nhận</span>}
                 </div>
                 {detail && <dl className="order-money">
                   <div><dt>Tạm tính</dt><dd>{money(o.items.reduce((sum, i) => sum + i.unit_price * i.quantity, 0))}</dd></div>
@@ -853,6 +867,7 @@ export function OrdersPage() {
                 {o.payment_method !== 'cod' && o.payment_status === 'Chờ thanh toán' && o.status !== 'Đã hủy' && (
                   <button className="button primary small" disabled={pending(`pay-${o.id}`)} aria-busy={pending(`pay-${o.id}`) || undefined} onClick={() => void payAgain(o)}>{pending(`pay-${o.id}`) ? 'Đang mở…' : o.payment_method === 'vietqr' ? 'Mở mã QR chuyển khoản' : 'Thanh toán qua payOS'}</button>
                 )}
+                {o.receivable && <button className="button primary small" data-confirm-received={o.id} disabled={pending(`received-${o.id}`)} aria-busy={pending(`received-${o.id}`) || undefined} onClick={() => void confirmReceived(o)}>{pending(`received-${o.id}`) ? 'Đang xác nhận…' : 'Đã nhận được hàng'}</button>}
                 {o.cancellable && <button className="button outline small" disabled={pending(`cancel-${o.id}`)} aria-busy={pending(`cancel-${o.id}`) || undefined} onClick={() => void cancel(o)}>{pending(`cancel-${o.id}`) ? 'Đang hủy…' : 'Hủy đơn'}</button>}
                 {o.return_until && <button className="button outline small" data-ask-return={o.id} disabled={pending(`return-${o.id}`)} aria-busy={pending(`return-${o.id}`) || undefined} onClick={() => void askReturn(o)}><Icon name="return" /> Yêu cầu đổi trả</button>}
                 {o.return_open && <A href="/doi-tra" className="button outline small">Xem yêu cầu đổi trả</A>}

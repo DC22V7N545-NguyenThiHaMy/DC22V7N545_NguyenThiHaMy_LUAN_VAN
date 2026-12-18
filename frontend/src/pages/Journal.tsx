@@ -151,12 +151,12 @@ export function JournalPage() {
 }
 
 // The order statuses are the shop's own (api.py checkout, admin.py transitions): an order is "Đã xác nhận" when placed,
-// then "Đang giao", then "Đã giao".
+// then "Đang giao", then "Đã giao" once the customer confirms receipt or 7 days after it shipped (owner, 18/12/2026).
 const DELIVERY_STEPS: [icon: string, title: string, text: string][] = [
   ['bag', 'Đặt hàng', 'Chọn tỉnh/thành phố ở bước thanh toán; phí giao tính theo khu vực.'],
   ['check', 'Đã xác nhận', 'Đơn được xác nhận ngay khi đặt. Với VietQR / payOS, cửa hàng chờ nhận được tiền.'],
   ['truck', 'Đang giao', 'Đơn được bàn giao cho đơn vị vận chuyển.'],
-  ['box', 'Đã giao', 'Thời gian dự kiến theo khu vực, xem bảng bên trên.'],
+  ['box', 'Đã giao', 'Thời gian dự kiến theo khu vực, xem bảng bên trên. Nhận được hàng thì bấm “Đã nhận được hàng” ở mục Đơn hàng; sau 7 ngày giao, đơn tự hoàn thành.'],
   ['return', 'Đổi trả trong 30 ngày', 'Kể từ khi nhận hàng, khi còn nguyên tem và chưa sử dụng.'],
   ['shield', 'Bảo hành 30 ngày đến 6 tháng', 'Thời hạn theo từng loại sản phẩm, tính từ ngày nhận hàng thành công.'],
 ];

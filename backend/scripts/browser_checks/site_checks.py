@@ -53,7 +53,7 @@ HERO_PICKS = ['Giày cao gót Fleur', 'Áo blazer Linen', 'Bộ suit Gentleman',
 ADMIN_SECTIONS = {'': 'Tổng quan', 'san-pham': 'Sản phẩm', 'danh-muc': 'Danh mục', 'thuong-hieu': 'Thương hiệu',
                   'nguoi-dung': 'Khách hàng', 'don-hang': 'Đơn hàng', 'ma-giam-gia': 'Mã giảm giá', 'tuong-tac': 'Tương tác',
                   'ai': 'Mô hình gợi ý', 'cai-dat': 'Cài đặt', 'danh-gia': 'Đánh giá mô hình', 'phuong-phap': 'Phương pháp',
-                  'online': 'Thử nghiệm A/B', 'dataset': 'Dữ liệu', 'khong-co': 'Không tìm thấy'}
+                  'online': 'Thử nghiệm A/B', 'dataset': 'Chất lượng dữ liệu', 'khong-co': 'Không tìm thấy'}  # dataset renamed 09/12/2026
 
 with sync_playwright() as p:
     b = p.chromium.launch(channel=CHANNEL, headless=True)

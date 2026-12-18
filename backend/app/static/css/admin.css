@@ -261,6 +261,10 @@
 :root body.route-admin .filter-tabs a.is-urgent span { background: var(--blush); color: var(--accent-text); }
 :root body.route-admin .filter-tabs a[aria-current=true] { background: var(--brand); border-color: var(--brand); color: var(--on-brand); }
 :root body.route-admin .filter-tabs a[aria-current=true] span { background: rgb(0 0 0 / 0.24); color: var(--on-brand); }
+/* A transfer to check is a line under the order tabs, not a tab of its own (owner, 18/12/2026). */
+:root body.route-admin .order-transfer-hint { margin: -4px 0 14px; }
+:root body.route-admin .order-transfer-hint b { color: var(--ink); }
+:root body.route-admin .order-transfer-hint a { color: var(--ink); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
 
 /* Order status: a coloured dot names the state at a glance, the select beside it changes it. */
 :root body.route-admin .order-status-cell { display: inline-flex; align-items: center; gap: 8px; }

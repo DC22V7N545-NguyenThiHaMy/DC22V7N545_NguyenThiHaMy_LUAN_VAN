@@ -18,7 +18,7 @@ from app.models import ModelRun, now
 from app.repositories.catalog import active_products
 from app.routes import admin, auth, pages, shop
 from app.core.migrations import upgrade_database
-from app.services.commerce.orders import expire_unpaid_orders
+from app.services.commerce.orders import complete_unconfirmed_deliveries, expire_unpaid_orders
 from app.services.commerce.points import ensure_backfill
 from app.services.content.articles import ensure_articles
 
@@ -38,20 +38,24 @@ async def lifespan(app):
         threading.Thread(target=warm_up_recommenders, daemon=True).start()
         threading.Thread(target=warm_up_clip, daemon=True).start()
     stop = threading.Event()
-    if settings.payment_timeout_minutes > 0:
-        threading.Thread(target=sweep_unpaid_orders, args=(stop,), daemon=True).start()
+    # Always on: besides unpaid orders (only when a payment window is set), it completes orders the customer did not confirm.
+    threading.Thread(target=sweep_orders, args=(stop,), daemon=True).start()
     yield
     stop.set()
 
-def sweep_unpaid_orders(stop, every=60):
-    """Once a minute: cancel online orders whose payment window closed, so their stock goes back on sale."""
+def sweep_orders(stop, every=60):
+    """Once a minute: cancel online orders whose payment window closed, so their stock goes back on sale, and complete the
+    orders delivered AUTO_COMPLETE_DAYS ago that the customer did not confirm (owner, 18/12/2026)."""
+    log = logging.getLogger(__name__)
     while not stop.wait(every):
         try:
             with SessionLocal() as db:
                 if cancelled := expire_unpaid_orders(db):
-                    logging.getLogger(__name__).info('Cancelled %s unpaid order(s) past the payment deadline', cancelled)
+                    log.info('Cancelled %s unpaid order(s) past the payment deadline', cancelled)
+                if completed := complete_unconfirmed_deliveries(db):
+                    log.info('Completed %s delivered order(s) the customer did not confirm', completed)
         except Exception:
-            logging.getLogger(__name__).exception('Unpaid-order sweep failed')
+            log.exception('Order sweep failed')
 
 def warm_up_recommenders():
     # The first page after a restart used to wait about 6 s while the behaviour models were fitted (and sklearn, which the

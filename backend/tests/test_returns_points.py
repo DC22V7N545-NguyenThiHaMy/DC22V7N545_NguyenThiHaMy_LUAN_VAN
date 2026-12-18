@@ -32,7 +32,8 @@ def stock(variant_id):
 
 
 def delivered_order(client, lines, voucher=None, shopper='myy@hyma.vn', points=0):
-    """Place an order as `shopper` and take it to "Đã giao" as the admin. Returns the order as the shopper sees it."""
+    """Place an order as `shopper`, ship it as the admin and confirm receipt as the shopper ("Đã giao" is the customer's,
+    owner 18/12/2026). Returns the order as the shopper sees it."""
     login(client, shopper)
     for item in client.get('/api/cart').json()['items']: client.delete(f'/api/cart/{item["id"]}')
     for variant_id, quantity in lines: assert client.post('/api/cart', json={'variant_id': variant_id, 'quantity': quantity}).status_code == 201
@@ -40,9 +41,10 @@ def delivered_order(client, lines, voucher=None, shopper='myy@hyma.vn', points=0
     assert placed.status_code == 201, placed.text
     order_id = placed.json()['id']
     login(client, 'admin@hyma.vn')
-    for status in ('Đã xác nhận', 'Đang chuẩn bị', 'Đang giao', 'Đã giao'):
+    for status in ('Đã xác nhận', 'Đang chuẩn bị', 'Đang giao'):
         assert client.patch(f'/api/admin/orders/{order_id}', json={'status': status}).status_code == 200
     login(client, shopper)
+    assert client.post(f'/api/orders/{order_id}/received').status_code == 200
     return next(o for o in client.get('/api/orders').json() if o['id'] == order_id)
 
 
@@ -217,9 +219,10 @@ def test_delivery_adds_points_once_and_a_refund_takes_them_back(client):
         assert points['balance'] == start + order['total'] // 10_000
         assert points['entries'][0]['kind'] == 'order' and points['entries'][0]['order_id'] == order['id']
         assert any('điểm thưởng' in e['note'] for e in order['events'] if e['status'] == 'Đã giao')
-        # Delivered again (the admin repeats the request): no second entry.
+        # Confirmed again (a second press), or the admin trying to complete it: no second entry.
+        assert client.post(f'/api/orders/{order["id"]}/received').status_code == 200
         login(client, 'admin@hyma.vn')
-        assert client.patch(f'/api/admin/orders/{order["id"]}', json={'status': 'Đã giao'}).status_code == 200
+        assert client.patch(f'/api/admin/orders/{order["id"]}', json={'status': 'Đã giao'}).status_code == 409
         login(client, 'myy@hyma.vn')
         assert client.get('/api/points').json()['balance'] == points['balance']
 

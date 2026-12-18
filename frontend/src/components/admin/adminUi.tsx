@@ -10,7 +10,7 @@ import { useApp } from '../../context';
 import { formatDate, formatDay } from '../../lib/format';
 import { usePhone } from '../../hooks/usePhone';
 import { Icon } from '../icons';
-import { ORDER_FILTERS, orderStatusLabel } from '../../constants/orderStatuses';
+import { ORDER_FILTERS } from '../../constants/orderStatuses';
 import type { ModelRun, User } from '../../types';
 
 /** An icon-only admin action (owner, 01/12/2026: every action button shows only its icon): outlined for edit (pencil),
@@ -83,7 +83,8 @@ export function RowMenu({ label, items }: { label: string; items: (RowMenuItem |
 interface NavTab { label: string; href: string }
 interface NavLeaf { key?: string; label: string; href?: string; tabs?: NavTab[] }
 interface NavSub { key?: string; label: string; href?: string; items?: NavLeaf[] }
-interface NavGroup { key: string; label: string; icon: string; subs: NavSub[] }
+/** `single`: the group is one page, so its head is the link and it has no sub-menu (owner, 18/12/2026: "Tổng quan"). */
+interface NavGroup { key: string; label: string; icon: string; subs: NavSub[]; single?: true }
 const Q = '/quan-tri';
 export const REVIEW_OVERVIEW_TAB = 'tong-quan';
 /** A group's links as one block with no sub-heading. */
@@ -92,12 +93,12 @@ const leavesOf = (sub: NavSub): NavLeaf[] => sub.items ?? [sub];
 /** Every href a group reaches, its pages' hidden tabs included. */
 const groupHrefs = (group: NavGroup) => group.subs.flatMap(leavesOf).flatMap(leaf => [leaf.href, ...(leaf.tabs ?? []).map(tab => tab.href)]);
 const ADMIN_NAV: NavGroup[] = [
-  { key: 'tong-quan', label: 'Tổng quan', icon: 'grid', subs: links({ label: 'Tổng quan cửa hàng', href: Q }) },
+  { key: 'tong-quan', label: 'Tổng quan', icon: 'grid', single: true, subs: links({ label: 'Tổng quan', href: Q }) },
   { key: 'ban-hang', label: 'Bán hàng', icon: 'cart', subs: links(
     { key: 'don-hang', label: 'Đơn hàng', href: `${Q}/don-hang`, tabs: [
       { label: 'Tất cả đơn hàng', href: `${Q}/don-hang?loc=tat-ca` }, { label: 'Đơn đang xử lý', href: `${Q}/don-hang?loc=cho-giao` },
       { label: 'Chờ xác nhận tiền', href: `${Q}/don-hang?loc=chuyen-khoan` },
-      ...ORDER_FILTERS.map(({ key, status }) => ({ label: orderStatusLabel(status), href: `${Q}/don-hang?loc=${key}` }))] },
+      ...ORDER_FILTERS.map(({ key, label }) => ({ label, href: `${Q}/don-hang?loc=${key}` }))] },
     { label: 'Đổi trả & hoàn tiền', href: `${Q}/doi-tra`, tabs: [
       { label: 'Yêu cầu chờ xử lý', href: `${Q}/doi-tra?loc=cho-duyet` }, { label: 'Yêu cầu hoàn tiền', href: `${Q}/doi-tra?loc=hoan-tien` },
       { label: 'Lịch sử đổi trả', href: `${Q}/doi-tra?loc=lich-su` }] },
@@ -278,7 +279,7 @@ export const plain = (text: string) => text.normalize('NFD').replace(/[\u0300-\u
 function findNavLinks(groups: NavGroup[], shown: (href: string) => boolean, query: string) {
   const words = query.split(' ');
   const matches = groups.flatMap(group => group.subs.flatMap(sub => {
-    const base = sub.items && sub.label ? `${group.label} › ${sub.label}` : group.label;
+    const base = group.single ? '' : sub.items && sub.label ? `${group.label} › ${sub.label}` : group.label;
     // A page's hidden tabs are found too, shown under the page they open on.
     const entries = leavesOf(sub).flatMap(leaf => [{ href: leaf.href, label: leaf.label, trail: base },
       ...(leaf.tabs ?? []).map(tab => ({ ...tab, trail: `${base} › ${leaf.label}` }))]);
@@ -499,6 +500,16 @@ export function AdminShell({ section, children }: { section: string; children: R
               ))}
             </div>
           ) : nav.map(group => {
+            const page = group.single ? leavesOf(group.subs[0])[0] : undefined;
+            if (page?.href) return shown(page.href) && (
+              <div className="admin-nav-group" key={group.key}>
+                <A href={page.href} className={group.key === home ? 'admin-nav-head is-current' : 'admin-nav-head'} aria-current={page.href === active ? 'page' : undefined}
+                  aria-label={sidebarCollapsed ? group.label : undefined} title={sidebarCollapsed ? group.label : undefined}>
+                  <Icon name={group.icon} />
+                  {!sidebarCollapsed && <span>{group.label}</span>}
+                </A>
+              </div>
+            );
             const isOpen = !sidebarCollapsed && open === group.key;
             return (
               <div className={isOpen ? 'admin-nav-group is-open' : 'admin-nav-group'} key={group.key}>

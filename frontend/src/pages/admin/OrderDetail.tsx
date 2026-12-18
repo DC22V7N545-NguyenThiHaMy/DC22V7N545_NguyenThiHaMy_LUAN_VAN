@@ -94,9 +94,10 @@ function OrderInvoice({ order, code, subtotal }: { order: AdminOrder; code: stri
   );
 }
 
+// No "Hoàn thành đơn": only the customer confirms receipt, or the order completes by itself (owner, 18/12/2026).
 const ORDER_ACTION: Record<string, string> = {
   'Đã xác nhận': 'Xác nhận đơn', 'Đang chuẩn bị': 'Bắt đầu chuẩn bị', 'Đang giao': 'Chuyển sang đang giao',
-  'Đã giao': 'Hoàn thành đơn', 'Giao hàng thất bại': 'Ghi nhận giao thất bại', 'Đã hủy': 'Hủy đơn',
+  'Giao hàng thất bại': 'Ghi nhận giao thất bại', 'Đã hủy': 'Hủy đơn',
 };
 
 export function canAdvanceOrder(order: Order, status: string) {
@@ -266,11 +267,14 @@ export function OrderDetail({ initialOrder, canEdit, onChange, startReconciliati
         <h3 id="detail-actions-title">Thao tác</h3>
         <div className="admin-order-actions" aria-busy={busy || undefined}>
           <button type="button" className="button outline small" onClick={() => window.print()}><Icon name="print" /> In đơn</button>
-          {canEdit && nextStatuses.map((status, index) => <button key={status} type="button" className={`button ${index === 0 ? 'primary' : 'outline'} small`} disabled={busy || !canAdvanceOrder(order, status)} onClick={() => save(status)}>
+          {canEdit && nextStatuses.map((status, index) => <button key={status} type="button" className={`button ${index === 0 && status !== 'Giao hàng thất bại' ? 'primary' : 'outline'} small`} disabled={busy || !canAdvanceOrder(order, status)} onClick={() => save(status)}>
             {ORDER_ACTION[status]}
           </button>)}
           {canEdit && confirmPayment && !reconciling && <button type="button" className="button outline small" disabled={busy} onClick={() => setReconciling(true)}>Xác nhận đã nhận tiền</button>}
         </div>
+        {order.status === 'Đang giao' && <p className="form-hint" data-awaiting-receipt>
+          Chờ khách xác nhận đã nhận hàng{order.auto_complete_at ? ` · đơn tự hoàn thành ngày ${formatDate(order.auto_complete_at)} nếu khách chưa xác nhận` : ''}.
+        </p>}
         {canEdit && confirmPayment && reconciling && <form className="profile-form" onSubmit={reconcile} aria-labelledby="vietqr-evidence-title">
           <h4 id="vietqr-evidence-title">Đối soát thủ công VietQR</h4>
           <p className="form-hint">Nhập giao dịch đã đối chiếu trên sao kê. Đơn #{code} cần {money(order.total)}.</p>

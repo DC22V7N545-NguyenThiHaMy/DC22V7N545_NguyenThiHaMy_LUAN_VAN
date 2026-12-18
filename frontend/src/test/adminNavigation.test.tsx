@@ -55,7 +55,8 @@ it('remembers the icon-only sidebar on desktop and opens the selected group from
   expect(toggle).toHaveAccessibleName('Mở rộng thanh bên');
   expect(toggle).toHaveAttribute('aria-expanded', 'false');
   expect(nav.queryByRole('searchbox')).not.toBeInTheDocument();
-  expect(nav.queryAllByRole('link')).toHaveLength(0);
+  // "Tổng quan" is one page, so its icon is a link (owner, 18/12/2026); the other groups are buttons.
+  expect(nav.getAllByRole('link').map(l => l.getAttribute('aria-label'))).toEqual(['Tổng quan']);
   expect(nav.getByRole('button', { name: 'Bán hàng' })).toHaveTextContent(/^$/);
 
   unmount();
@@ -114,10 +115,26 @@ it('opens the phone menu as a drawer from its button, and closes it from inside'
 it('lists one link per page in ten groups and lights up a page link from its hidden filter', async () => {
   render(<MemoryRouter initialEntries={['/quan-tri/don-hang?loc=da-giao']}><AdminShell section="don-hang"><div /></AdminShell></MemoryRouter>);
   const nav = within(screen.getByRole('navigation', { name: 'Quản trị' }));
-  expect(nav.getAllByRole('button', { name: /./ }).map(b => b.textContent)).toEqual(['Tổng quan', 'Bán hàng', 'Sản phẩm', 'Kho hàng', 'Khách hàng', 'Marketing', 'Thống kê', 'Trí tuệ nhân tạo', 'Nội dung website', 'Hệ thống']);
+  expect(nav.getByRole('link', { name: 'Tổng quan' })).toHaveAttribute('href', '/quan-tri');
+  expect(nav.getAllByRole('button', { name: /./ }).map(b => b.textContent)).toEqual(['Bán hàng', 'Sản phẩm', 'Kho hàng', 'Khách hàng', 'Marketing', 'Thống kê', 'Trí tuệ nhân tạo', 'Nội dung website', 'Hệ thống']);
   expect(nav.getByRole('link', { name: /^Đơn hàng/ })).toHaveAttribute('aria-current', 'page');
   expect(nav.queryByRole('link', { name: 'Đã giao' })).not.toBeInTheDocument();
   fireEvent.click(nav.getByRole('button', { name: 'Kho hàng' }));
-  expect(nav.getAllByRole('link').map(l => l.textContent)).toEqual(['Tổng quan kho', 'Nhập kho', 'Xuất kho', 'Kiểm kê', 'Lịch sử biến động', 'Nhà cung cấp']);
+  expect(nav.getAllByRole('link').map(l => l.textContent)).toEqual(['Tổng quan', 'Tổng quan kho', 'Nhập kho', 'Xuất kho', 'Kiểm kê', 'Lịch sử biến động', 'Nhà cung cấp']);
   await nav.findByRole('button', { name: 'Kho hàng' });
+});
+
+it('opens the overview straight from "Tổng quan", with no sub-menu under it', async () => {
+  render(<MemoryRouter initialEntries={['/quan-tri']}><AdminShell section=""><div /></AdminShell></MemoryRouter>);
+  const nav = within(screen.getByRole('navigation', { name: 'Quản trị' }));
+  const overview = nav.getByRole('link', { name: 'Tổng quan' });
+  expect(overview).toHaveAttribute('href', '/quan-tri');
+  expect(overview).toHaveAttribute('aria-current', 'page');
+  expect(overview).toHaveClass('admin-nav-head', 'is-current');
+  expect(nav.queryByRole('button', { name: 'Tổng quan' })).toBeNull();
+  expect(nav.queryByText('Tổng quan cửa hàng')).toBeNull();
+  await nav.findByTitle('3 đơn hàng đang xử lý');
+  // The menu search still finds it, with no group name repeated after it.
+  fireEvent.change(nav.getByRole('searchbox', { name: 'Tìm mục quản trị' }), { target: { value: 'tong quan' } });
+  expect(nav.getAllByRole('link')[0]).toHaveTextContent(/^Tổng quan\s*$/);
 });

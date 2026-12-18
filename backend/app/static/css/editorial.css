@@ -1762,8 +1762,8 @@ body.studio .foryou-page .muse-style-pass * { font-family: var(--mono) !importan
   border: 1px solid var(--hyma-text, #111111); border-radius: 0; background: transparent; }
 :root:root:root:root:root:root body.studio .detail-buy .detail-quantity button { min-width: 0; height: auto; border: 0; background: transparent; color: var(--hyma-text, #111111); font-size: 18px;
   transition: background-color .15s ease-out; }
-:root:root:root:root:root:root body.studio .detail-buy .detail-quantity button:hover:not(:disabled) { background: var(--hyma-border, #e9e9e9); }
-:root:root:root:root:root:root body.studio .detail-buy .detail-quantity button:disabled { opacity: .35; }
+:root:root:root:root:root:root body.studio .detail-buy .detail-quantity button:hover:not(:disabled, [aria-disabled="true"]) { background: var(--hyma-border, #e9e9e9); }
+:root:root:root:root:root:root body.studio .detail-buy .detail-quantity button:is(:disabled, [aria-disabled="true"]) { opacity: .35; }
 :root:root:root:root:root:root body.studio .detail-buy .detail-quantity span { display: grid; place-items: center; font-size: 16px; font-weight: 600; font-variant-numeric: tabular-nums; }
 :root:root:root:root:root:root:root body.studio .detail-buy .detail-add-cart { flex: 1; display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 56px; margin: 0; font-size: 14px; }
 :root:root:root:root:root:root:root body.studio .detail-buy .detail-add-cart svg { display: block; width: 18px; height: 18px; }
@@ -5017,7 +5017,7 @@ body.route-admin .analytics-custom + button { margin-bottom: 12px; }
   :root:root:root:root:root:root:root:root:root:root:root:root body.studio summary.detail-perk-return:hover * { color: var(--hy-hover-ink); }
 
   /* Light icon actions: the surface and the tip of "Tìm bằng ảnh". */
-  :root:root:root:root:root:root:root:root:root:root:root:root body.studio :is(.password-toggle, .outfit-swap, .quantity-control button, .line-shop-density button:not([aria-pressed="true"]), .compare-toggle):not(:disabled):hover {
+  :root:root:root:root:root:root:root:root:root:root:root:root body.studio :is(.password-toggle, .outfit-swap, .quantity-control button, .line-shop-density button:not([aria-pressed="true"]), .compare-toggle):not(:disabled, [aria-disabled="true"]):hover {
     border-radius: 999px; background-color: color-mix(in oklab, var(--hyma-text, var(--ink)) 8%, transparent); color: var(--hyma-text, var(--ink)); }
   :root:root:root:root:root:root:root:root:root:root:root:root body.studio .rec-dismiss:not(:disabled):hover { border-radius: 999px; }
   :root:root:root:root:root:root:root:root:root:root:root:root body:is(.studio, .route-admin) :is(.password-toggle, .outfit-swap, .compare-toggle, .rec-dismiss, .filter-clear, .home-film-toggle, .icon-action, .button, .add-to-cart) svg {
@@ -5049,6 +5049,9 @@ body.route-admin .analytics-custom + button { margin-bottom: 12px; }
 :root:root:root:root:root:root:root:root:root:root:root:root body.studio .quantity-control input.quantity-input:is(:focus, :focus-visible) { outline: 0; border: 0; box-shadow: none; }
 /* No box around the number being typed (owner, 05/12/2026: "xóa bỏ khung đi"): the caret and a lime selection show the focus. */
 :root:root:root:root:root:root:root:root:root:root:root:root body.studio .quantity-control input.quantity-input::selection { background: #141414; color: #ffffff; }
+/* "+" at the most one can pick (owner, 18/12/2026): it looks like a disabled button but stays pressable, and a press says
+   why in a message, so it is aria-disabled instead of disabled. Same look as button:disabled in style.css. */
+body.studio .quantity-control button[aria-disabled="true"] { opacity: .45; cursor: not-allowed; }
 @media (max-width: 800px) { :root:root:root:root:root:root:root:root:root:root:root:root body.studio .quantity-control input.quantity-input { font-size: 16px; } }
 
 /* Phones: with the bag drawer open, the message sits at the top so it does not cover the checkout button (05/12/2026). */

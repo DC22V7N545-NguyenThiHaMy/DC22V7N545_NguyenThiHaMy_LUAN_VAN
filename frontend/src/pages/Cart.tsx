@@ -332,11 +332,12 @@ export function CartPage() {
                   <div className="quantity-control" aria-busy={busyLine === item.id || undefined}>
                     <button data-quantity-id={item.id} data-quantity={item.quantity - 1} aria-label={`Giảm số lượng ${item.product.name}`} disabled={item.quantity === 1 || busyLine !== null}
                       onClick={() => void change(item.id, () => api<Cart>('/cart/' + item.id, { method: 'PATCH', body: { quantity: item.quantity - 1 } }), 'Đã cập nhật số lượng.')}>−</button>
-                    <QuantityInput label={`Số lượng ${item.product.name}`} value={item.quantity} max={Math.min(20, item.stock)} disabled={busyLine !== null}
+                    <QuantityInput label={`Số lượng ${item.product.name}`} value={item.quantity} max={item.stock} disabled={busyLine !== null}
                       onCommit={quantity => void change(item.id, () => api<Cart>('/cart/' + item.id, { method: 'PATCH', body: { quantity } }), 'Đã cập nhật số lượng.')}
-                      onOverMax={max => toast(`Bạn có thể chọn tối đa ${max} sản phẩm.`, true)} />
-                    <button data-quantity-id={item.id} data-quantity={item.quantity + 1} aria-label={`Tăng số lượng ${item.product.name}`} disabled={item.quantity >= Math.min(20, item.stock) || busyLine !== null}
-                      onClick={() => void change(item.id, () => api<Cart>('/cart/' + item.id, { method: 'PATCH', body: { quantity: item.quantity + 1 } }), 'Đã cập nhật số lượng.')}>+</button>
+                      onOverMax={() => toast(`Size ${item.size} chỉ còn ${item.stock} sản phẩm.`, true)} />
+                    <button data-quantity-id={item.id} data-quantity={item.quantity + 1} aria-label={`Tăng số lượng ${item.product.name}`} aria-disabled={item.quantity >= item.stock || undefined} disabled={busyLine !== null}
+                      onClick={() => item.quantity >= item.stock ? toast(`Size ${item.size} chỉ còn ${item.stock} sản phẩm.`, true)
+                        : void change(item.id, () => api<Cart>('/cart/' + item.id, { method: 'PATCH', body: { quantity: item.quantity + 1 } }), 'Đã cập nhật số lượng.')}>+</button>
                   </div>
                   {item.quantity >= item.stock && <p className="form-hint">Chỉ còn {item.stock} sản phẩm cho kích thước này.</p>}
                 </div>

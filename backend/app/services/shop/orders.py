@@ -13,7 +13,7 @@ from app.services.catalog.media import read_image
 from app.services.commerce import payos, points, returns, vietqr, warranty
 from app.services.commerce.addresses import save_from_checkout
 from app.services.commerce.order_status import ORDER_CANCELLABLE
-from app.services.commerce.orders import FREE_SHIPPING_FROM, GATEWAYS, ORDER_PLACED_NOTE, VoucherError, ZONES, add_order_event, cancel_order, claim_voucher, close_payos_link, close_payos_reference, confirm_order, expire_unpaid_orders, now, order_for_update, payment_deadline, price_with_voucher, report_vietqr_payment, settle_payment, shipping_fee, unix_time
+from app.services.commerce.orders import FREE_SHIPPING_FROM, GATEWAYS, ORDER_PLACED_NOTE, VoucherError, ZONES, add_order_event, advance_order, cancel_order, claim_voucher, close_payos_link, close_payos_reference, complete_unconfirmed_deliveries, confirm_order, expire_unpaid_orders, now, order_for_update, payment_deadline, price_with_voucher, report_vietqr_payment, settle_payment, shipping_fee, unix_time
 from app.services.commerce.points import redemption_discount, spend_for_order
 from app.services.commerce.pricing import effective_prices
 from app.services.commerce.returns import WINDOW_DAYS, serialize
@@ -155,8 +155,10 @@ def place_order(db, user, payload, request, variant_ids=None):
     return result
 
 def orders(user, db: Session):
-    # The background sweep runs every minute; sweeping here too means the list never shows a stale "awaiting payment".
+    # The background sweep runs every minute; sweeping here too means the list never shows a stale "awaiting payment" or
+    # an order past its automatic completion.
     expire_unpaid_orders(db)
+    complete_unconfirmed_deliveries(db)
     mine = list(db.scalars(select(Order).where(Order.user_id == user.id).order_by(Order.created_at.desc())))
     # Delivered orders say until when they can be returned, and how many pieces of each line are left to return.
     state = returns.states(db, mine)
@@ -186,6 +188,18 @@ def request_warranty(order_id: int, item_id: int, payload: WarrantyIn, user, db:
 def report_transfer(order_id: int, user, db: Session):
     order = owned_order(db, user, order_id, lock=True)
     report_vietqr_payment(db, order)
+    db.commit()
+    db.refresh(order)
+    return serialize_order(order)
+
+def confirm_received(order_id: int, user, db: Session):
+    """The customer says the parcel reached them: the order completes (owner, 18/12/2026: this is theirs, not the shop's)."""
+    order = owned_order(db, user, order_id, lock=True)
+    if order.status == 'Đã giao':
+        return serialize_order(order)  # a second press is a no-op, not an error
+    if order.status != 'Đang giao':
+        raise HTTPException(409, 'Chỉ xác nhận được khi đơn hàng đang được giao tới bạn.')
+    advance_order(db, order, 'Đã giao', by='customer')
     db.commit()
     db.refresh(order)
     return serialize_order(order)

@@ -78,7 +78,7 @@ function GalleryLightbox({ views, start, name, onClose }: { views: GalleryView[]
 }
 
 export function ProductDetailView({ p, modal = false, preferredSize }: { p: Product; modal?: boolean; preferredSize?: string | null }) {
-  const { favorites, toggleFavorite, requireLogin, setCart, toast, closeModal, showModal, go, openCart } = useApp();
+  const { favorites, toggleFavorite, requireLogin, cart, setCart, toast, closeModal, showModal, go, openCart } = useApp();
   const comparing = useCompare();
   const available = p.variants.filter(v => v.stock > 0);
   const [variantId, setVariantId] = useState<number | null>(() => {
@@ -88,7 +88,19 @@ export function ProductDetailView({ p, modal = false, preferredSize }: { p: Prod
   const [quantity, setQuantity] = useState(1);
   const [busy, setBusy] = useState(false);
   const variant = p.variants.find(v => v.id === variantId);
-  const maxQuantity = Math.min(20, variant?.stock || 1);
+  // Up to what the size has left (owner, 18/12/2026: the cap of 20 is gone). Adding to the bag adds to what it already holds
+  // for this size, so that much is taken off: with 335 left and 5 in the bag, 330 more can be picked.
+  const inCart = cart.items.find(item => item.variant_id === variantId)?.quantity ?? 0;
+  const room = (variant?.stock ?? 0) - inCart;
+  const maxQuantity = Math.max(1, room);
+  useEffect(() => setQuantity(q => Math.min(q, maxQuantity)), [maxQuantity]);
+  // Asking for more than there is says why (owner, 18/12/2026), whether typed or by pressing "+" at the most.
+  function tooMany() {
+    toast(!variant ? 'Chọn một kích thước vừa vặn với bạn nhé.'
+      : room <= 0 ? `Giỏ hàng đã có đủ ${inCart} sản phẩm size ${variant.size}, là toàn bộ số còn lại. Bấm “Mua ngay” để đặt hàng.`
+      : inCart ? `Size ${variant.size} còn ${variant.stock} sản phẩm, giỏ hàng đã có ${inCart} nên bạn chỉ chọn thêm được tối đa ${room}.`
+      : `Size ${variant.size} chỉ còn ${variant.stock} sản phẩm, bạn đã chọn tối đa.`, true);
+  }
   const sku = productSku(p.id);
   const stars = Math.round(p.rating || 0);
   // Size advice only for clothing sized S–XL (shoes, rings and free-size pieces have no chest and waist).
@@ -102,6 +114,14 @@ export function ProductDetailView({ p, modal = false, preferredSize }: { p: Prod
   async function addToCart(buyNow = false) {
     if (!requireLogin()) return;
     if (!variantId) { toast('Chọn một kích thước vừa vặn với bạn nhé.', true); return; }
+    // The bag already holds all the size has left (owner, 18/12/2026): adding more is refused, so "Mua ngay" goes on to
+    // checkout with what is in the bag, and "Thêm vào giỏ" says why nothing was added.
+    if (room <= 0) {
+      if (!buyNow) { tooMany(); return; }
+      closeModal();
+      go(modal ? `/thanh-toan?chon=${variantId}` : '/thanh-toan');
+      return;
+    }
     setBusy(true);
     try {
       setCart(await api<Cart>('/cart', { method: 'POST', body: { variant_id: variantId, quantity } }));
@@ -213,6 +233,7 @@ export function ProductDetailView({ p, modal = false, preferredSize }: { p: Prod
           <p className={`detail-stock ${variant && variant.stock <= 3 ? 'is-low' : ''}`.trim()} aria-live="polite">
             {!available.length ? 'Tạm hết hàng ở mọi size'
               : variant ? (variant.stock <= 3 ? `Size ${variant.size}: chỉ còn ${variant.stock} sản phẩm` : `Size ${variant.size}: còn hàng (${variant.stock})`)
+                + (inCart ? ` · giỏ hàng đã có ${inCart}` : '')
               : 'Chọn một size để xem tồn kho'}
           </p>
           {/* Size advice (owner's PDP table, 03/12/2026): clothing in S–XL only. The measurements are entered in the size
@@ -234,8 +255,10 @@ export function ProductDetailView({ p, modal = false, preferredSize }: { p: Prod
             <div className="quantity-control detail-quantity" role="group" aria-label="Số lượng">
               <button data-detail-quantity="-1" aria-label="Giảm số lượng chọn mua" disabled={quantity <= 1} onClick={() => setQuantity(q => Math.max(1, q - 1))}>−</button>
               <QuantityInput id="detail-quantity-value" label="Số lượng chọn mua" value={quantity} max={maxQuantity} onCommit={setQuantity}
-                onOverMax={max => toast(`Bạn có thể chọn tối đa ${max} sản phẩm.`, true)} />
-              <button data-detail-quantity="1" aria-label="Tăng số lượng chọn mua" disabled={quantity >= maxQuantity} onClick={() => setQuantity(q => Math.min(maxQuantity, q + 1))}>+</button>
+                onOverMax={tooMany} />
+              {/* At the most, "+" looks off (aria-disabled, not disabled) so that a press still answers with tooMany(). */}
+              <button data-detail-quantity="1" aria-label="Tăng số lượng chọn mua" aria-disabled={quantity >= maxQuantity || undefined}
+                onClick={() => { if (quantity >= maxQuantity) tooMany(); else setQuantity(q => Math.min(maxQuantity, q + 1)); }}>+</button>
             </div>
             <button className="button primary detail-add-cart add-to-cart" data-add-cart={p.id} disabled={!variantId || busy} onClick={() => void addToCart()}><Icon name="bag" /> Thêm vào giỏ</button>
           </div>

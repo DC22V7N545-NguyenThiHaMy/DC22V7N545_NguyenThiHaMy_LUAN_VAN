@@ -374,7 +374,10 @@ def test_status_change_adds_timeline_notification_and_email(client):
         with SessionLocal() as db:
             db.scalar(select(User).where(User.email == 'myy@hyma.vn')).simulated = False
             db.commit()
-        updated = client.patch(f'/api/admin/orders/{order_id}', json={'status': 'Đã giao'}).json()
+        # Only the customer completes an order (owner, 18/12/2026): the admin is refused, the customer confirms receipt.
+        assert client.patch(endpoint, json={'status': 'Đã giao'}).status_code == 409
+        client.post('/api/auth/login', json={'email': 'myy@hyma.vn', 'password': 'Hyma@12345'})
+        updated = client.post(f'/api/orders/{order_id}/received').json()
     finally:
         with SessionLocal() as db:
             db.scalar(select(User).where(User.email == 'myy@hyma.vn')).simulated = was_simulated
@@ -404,6 +407,7 @@ def test_delivery_failure_is_separate_from_payment_and_refund(user):
     assert user.patch(endpoint, json={'status': 'Đã giao'}).status_code == 409
     assert user.post('/api/auth/login', json={'email': 'myy@hyma.vn', 'password': 'Hyma@12345'}).status_code == 200
     assert user.post(f'/api/orders/{placed["id"]}/cancel').status_code == 409
+    assert user.post(f'/api/orders/{placed["id"]}/received').status_code == 409
     assert user.post(f'/api/orders/{placed["id"]}/returns', json={'kind': 'refund', 'reason': 'loi',
         'items': [{'order_item_id': failed['items'][0]['id'], 'quantity': 1}]}).status_code == 409
 

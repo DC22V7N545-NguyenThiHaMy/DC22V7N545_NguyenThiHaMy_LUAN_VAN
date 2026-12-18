@@ -94,6 +94,9 @@ export interface Order {
   discount?: number; shipping?: number; voucher_code?: string | null; payment_method?: 'cod' | 'vietqr' | 'payos'; payment_status?: string;
   points_used?: number; points_discount?: number;
   events?: OrderEvent[]; cancellable?: boolean;
+  /** On its way ("Đang giao"): the customer confirms receipt (owner, 18/12/2026, only they complete an order), else it
+   *  completes by itself at auto_complete_at (UTC). */
+  receivable?: boolean; auto_complete_at?: string | null;
   /** Online orders awaiting payment: after this time (UTC) the order is cancelled and its stock released. */
   pay_before?: string | null;
   /** Delivered orders (plan 2026-12-03-account-addresses-returns-points): until when a return can be asked (null: not now),

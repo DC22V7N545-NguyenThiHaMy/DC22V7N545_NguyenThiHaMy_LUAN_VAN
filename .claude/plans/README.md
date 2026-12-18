@@ -85,3 +85,4 @@ Kế hoạch triển khai trước khi code. Đây là **quy ước của dự �
 | [2026-12-10-ui-polish-all-pages.md](2026-12-10-ui-polish-all-pages.md) | done (đợt 1–3) |
 | [2026-12-10-assistant-photo-search.md](2026-12-10-assistant-photo-search.md) | done |
 | [2026-12-17-cau-truc-frontend-backend.md](2026-12-17-cau-truc-frontend-backend.md) | done (17/12/2026; đã gộp vào `feature/home-dress-window` và `main`, deploy Render 6f5b1f5) |
+| [2026-12-18-customer-confirms-delivery.md](2026-12-18-customer-confirms-delivery.md) | done (18/12/2026) |

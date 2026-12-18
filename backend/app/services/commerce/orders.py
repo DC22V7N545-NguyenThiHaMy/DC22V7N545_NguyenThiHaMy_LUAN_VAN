@@ -176,13 +176,22 @@ ORDER_NOTES = {
     'Đã xác nhận': 'Cửa hàng đã xác nhận đơn hàng.',
     'Đang chuẩn bị': 'Cửa hàng đang đóng gói sản phẩm.',
     'Đang giao': 'Đơn hàng đã được bàn giao cho đơn vị vận chuyển.',
-    'Đã giao': 'Giao hàng thành công. Cảm ơn bạn đã chọn HỲ.MA.',
     'Giao hàng thất bại': 'Đơn vị vận chuyển ghi nhận chưa giao được đơn hàng.',
+}
+# "Đã giao" (shown as "Hoàn thành") is the customer's to say (owner, 18/12/2026): they press "Đã nhận được hàng", or the
+# order completes by itself AUTO_COMPLETE_DAYS after it shipped. The shop's staff cannot mark it.
+AUTO_COMPLETE_DAYS = 7
+DELIVERED_NOTES = {
+    'customer': 'Khách hàng đã xác nhận nhận được hàng. Cảm ơn bạn đã chọn HỲ.MA.',
+    'auto': f'Đơn tự hoàn thành sau {AUTO_COMPLETE_DAYS} ngày giao hàng vì chưa có xác nhận của khách. Cảm ơn bạn đã chọn HỲ.MA.',
 }
 
 
-def advance_order(db, order, status):
-    """Apply one fulfilment step. A repeat leaves the stock, points and event history unchanged."""
+def advance_order(db, order, status, by='staff'):
+    """Apply one fulfilment step. A repeat leaves the stock, points and event history unchanged. `by` is who asks: the
+    shop's 'staff', the 'customer' confirming receipt, or the 'auto' completion; only the last two may mark "Đã giao"."""
+    if status == 'Đã giao' and by not in DELIVERED_NOTES:
+        raise HTTPException(409, f'Chỉ khách hàng xác nhận đã nhận hàng. Đơn tự hoàn thành sau {AUTO_COMPLETE_DAYS} ngày giao nếu khách chưa xác nhận.')
     if status == order.status:
         return
     if status not in ORDER_TRANSITIONS.get(order.status, ()):
@@ -200,7 +209,7 @@ def advance_order(db, order, status):
             changes['payment_status'] = 'Đã thanh toán'
         changed = db.execute(update(Order).where(Order.id == order.id, Order.status == order.status).values(**changes))
         if changed.rowcount == 1:
-            note = ORDER_NOTES[status]
+            note = DELIVERED_NOTES[by] if status == 'Đã giao' else ORDER_NOTES[status]
             if status == 'Đã giao':
                 earned = earn_for_order(db, order)
                 if earned:
@@ -211,6 +220,37 @@ def advance_order(db, order, status):
     db.refresh(order)
     if order.status != status:
         raise HTTPException(409, 'Đơn hàng vừa được cập nhật. Vui lòng tải lại trước khi tiếp tục.')
+
+def shipped_at(order):
+    """When the order last went out for delivery (its latest "Đang giao" event), or when it was placed if it has no timeline."""
+    return max((e.created_at for e in order.events if e.status == 'Đang giao'), default=order.created_at)
+
+def auto_complete_at(order):
+    """When an order still on its way completes by itself if the customer has not confirmed it (naive UTC), else None."""
+    return shipped_at(order) + timedelta(days=AUTO_COMPLETE_DAYS) if order.status == 'Đang giao' else None
+
+def complete_unconfirmed_deliveries(db):
+    """Complete the orders still "Đang giao" AUTO_COMPLETE_DAYS after they shipped, the customer not having confirmed
+    (the same rule as shipped_at, in SQL). Returns how many were completed."""
+    cutoff = now() - timedelta(days=AUTO_COMPLETE_DAYS)
+    shipped = (select(OrderEvent.order_id, func.max(OrderEvent.created_at).label('at'))
+               .where(OrderEvent.status == 'Đang giao').group_by(OrderEvent.order_id).subquery())
+    due = db.scalars(select(Order.id).outerjoin(shipped, shipped.c.order_id == Order.id)
+                     .where(Order.status == 'Đang giao', func.coalesce(shipped.c.at, Order.created_at) < cutoff).order_by(Order.id)).all()
+    completed = 0
+    for order_id in due:
+        order = order_for_update(db, order_id)
+        if order is None or order.status != 'Đang giao':
+            db.rollback()
+            continue
+        try:
+            advance_order(db, order, 'Đã giao', by='auto')
+        except HTTPException:
+            db.rollback()  # changed meanwhile (the customer confirmed it): leave it as it is now
+            continue
+        db.commit()
+        completed += 1
+    return completed
 
 def payment_deadline(order):
     """When an online order stops holding its stock (naive UTC), or None for cash on delivery / expiry turned off."""

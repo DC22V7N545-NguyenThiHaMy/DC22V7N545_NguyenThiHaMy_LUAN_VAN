@@ -3,10 +3,11 @@ import { beforeEach, expect, it, vi } from 'vitest';
 import { api } from '../api/api';
 import { ProductGrid } from '../components/common';
 import { ProductDetailView } from '../components/ProductDetail';
-import { EMPTY_CART, type Product } from '../types';
+import { EMPTY_CART, type Cart, type Product } from '../types';
 
 const app = vi.hoisted(() => ({
   favorites: new Set<number>(),
+  cart: { items: [], total: 0, shipping: 0, count: 0 } as Cart,
   requireLogin: vi.fn(() => true),
   setCart: vi.fn(),
   closeModal: vi.fn(),
@@ -26,6 +27,7 @@ const product: Product = {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  app.cart = EMPTY_CART;
   vi.mocked(api).mockReset().mockResolvedValue(EMPTY_CART);
 });
 
@@ -79,4 +81,73 @@ it('checks out only the available variant for a single-size card and blocks a du
   expect(api).toHaveBeenCalledExactlyOnceWith('/cart', { method: 'POST', body: { variant_id: 11, quantity: 1 } });
   await waitFor(() => expect(app.go).toHaveBeenCalledWith('/thanh-toan?chon=11'));
   expect(openQuick).not.toHaveBeenCalled();
+});
+
+it('lets the shopper pick more than 20 when the size has them', async () => {
+  const roomy = { ...product, variants: [{ id: 13, size: 'S', color: 'Nâu', stock: 335 }] };
+  render(<ProductDetailView p={roomy} modal />);
+  const field = screen.getByRole('textbox', { name: 'Số lượng chọn mua' });
+  fireEvent.change(field, { target: { value: '334' } });
+  fireEvent.blur(field);
+  const plus = screen.getByRole('button', { name: 'Tăng số lượng chọn mua' });
+  expect(plus).not.toHaveAttribute('aria-disabled');
+  fireEvent.click(plus);
+  expect(field).toHaveValue('335');
+  expect(app.toast).not.toHaveBeenCalled();
+  // At the most "+" looks off, and pressing it again says why instead of doing nothing.
+  expect(plus).toHaveAttribute('aria-disabled', 'true');
+  fireEvent.click(plus);
+  expect(field).toHaveValue('335');
+  expect(app.toast).toHaveBeenCalledWith('Size S chỉ còn 335 sản phẩm, bạn đã chọn tối đa.', true);
+  fireEvent.click(screen.getByRole('button', { name: /Thêm vào giỏ/ }));
+
+  expect(api).toHaveBeenCalledWith('/cart', { method: 'POST', body: { variant_id: 13, quantity: 335 } });
+  await waitFor(() => expect(app.openCart).toHaveBeenCalledOnce());
+});
+
+it('takes what the bag already holds for the size off the most one can pick', () => {
+  app.cart = { ...EMPTY_CART, items: [{ id: 7, quantity: 3, size: 'M', stock: 5, variant_id: 12, product }], count: 3 };
+  render(<ProductDetailView p={product} modal />);
+  fireEvent.click(screen.getByRole('button', { name: 'Size M, còn 5' }));
+  expect(screen.getByText('Size M: còn hàng (5) · giỏ hàng đã có 3')).toBeInTheDocument();
+  const field = screen.getByRole('textbox', { name: 'Số lượng chọn mua' });
+  fireEvent.change(field, { target: { value: '5' } });
+  fireEvent.blur(field);
+
+  expect(field).toHaveValue('2');
+  const message = 'Size M còn 5 sản phẩm, giỏ hàng đã có 3 nên bạn chỉ chọn thêm được tối đa 2.';
+  expect(app.toast).toHaveBeenCalledWith(message, true);
+  const plus = screen.getByRole('button', { name: 'Tăng số lượng chọn mua' });
+  expect(plus).toHaveAttribute('aria-disabled', 'true');
+  vi.mocked(app.toast).mockClear();
+  fireEvent.click(plus);
+  expect(field).toHaveValue('2');
+  expect(app.toast).toHaveBeenCalledWith(message, true);
+});
+
+it('says the bag already holds all that is left when nothing more can be added', () => {
+  app.cart = { ...EMPTY_CART, items: [{ id: 7, quantity: 5, size: 'M', stock: 5, variant_id: 12, product }], count: 5 };
+  render(<ProductDetailView p={product} modal />);
+  fireEvent.click(screen.getByRole('button', { name: 'Size M, còn 5' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Tăng số lượng chọn mua' }));
+  const message = 'Giỏ hàng đã có đủ 5 sản phẩm size M, là toàn bộ số còn lại. Bấm “Mua ngay” để đặt hàng.';
+
+  expect(screen.getByRole('textbox', { name: 'Số lượng chọn mua' })).toHaveValue('1');
+  expect(app.toast).toHaveBeenCalledWith(message, true);
+  vi.mocked(app.toast).mockClear();
+  fireEvent.click(screen.getByRole('button', { name: /Thêm vào giỏ/ }));
+  expect(app.toast).toHaveBeenCalledWith(message, true);
+  expect(api).not.toHaveBeenCalled();
+});
+
+it('goes on to checkout with what the bag holds when Buy now finds the size already all in the bag', () => {
+  app.cart = { ...EMPTY_CART, items: [{ id: 7, quantity: 5, size: 'M', stock: 5, variant_id: 12, product }], count: 5 };
+  render(<ProductDetailView p={product} modal />);
+  fireEvent.click(screen.getByRole('button', { name: 'Size M, còn 5' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Mua ngay' }));
+
+  expect(api).not.toHaveBeenCalled();
+  expect(app.closeModal).toHaveBeenCalledOnce();
+  expect(app.go).toHaveBeenCalledWith('/thanh-toan?chon=12');
+  expect(app.toast).not.toHaveBeenCalled();
 });

@@ -44,6 +44,12 @@ def report_transfer(order_id: int, user=Depends(current_user), db: Session = Dep
     """VietQR has no callback: the shopper reports the transfer, the shop confirms when the money shows up in the account."""
     return orders_service.report_transfer(order_id=order_id, user=user, db=db)
 
+@router.post('/orders/{order_id}/received')
+def confirm_received(order_id: int, user=Depends(current_user), db: Session = Depends(get_db)):
+    """The customer confirms the parcel reached them; only they complete an order ("Đã giao"), or it completes by itself
+    7 days after it shipped."""
+    return orders_service.confirm_received(order_id=order_id, user=user, db=db)
+
 @router.post('/orders/{order_id}/cancel')
 def cancel_own_order(order_id: int, user=Depends(current_user), db: Session = Depends(get_db)):
     return orders_service.cancel_own_order(order_id=order_id, user=user, db=db)

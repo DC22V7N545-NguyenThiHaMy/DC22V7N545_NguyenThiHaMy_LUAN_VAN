@@ -4,8 +4,8 @@ Thư mục riêng cho sơ đồ tuần tự của toàn bộ chức năng. Tất
 
 | Tệp | Nội dung |
 | --- | --- |
-| `HYMA-UML.mdj` | Dự án StarUML 7: mô hình **HỲ.MA**, mỗi nhóm chức năng là một Collaboration, mỗi chức năng là một Interaction có một sơ đồ tuần tự (49 sơ đồ) |
-| `sequence/` | 49 ảnh SVG, mỗi chức năng một ảnh, do StarUML xuất từ `HYMA-UML.mdj` |
+| `HYMA-UML.mdj` | Dự án StarUML 7: mô hình **HỲ.MA**, mỗi nhóm chức năng là một Collaboration, mỗi chức năng là một Interaction có một sơ đồ tuần tự (50 sơ đồ) |
+| `sequence/` | 50 ảnh SVG, mỗi chức năng một ảnh, do StarUML xuất từ `HYMA-UML.mdj` |
 | `HYMA-UML-Luong.mdj` | Dự án StarUML 7: 10 sơ đồ tuần tự theo luồng nghiệp vụ |
 | `sequence-flows/` | 10 ảnh SVG theo luồng, do StarUML xuất từ `HYMA-UML-Luong.mdj` |
 | `build_sequence.py` | Nơi định nghĩa đối tượng tham gia và thông điệp của từng chức năng |
@@ -13,6 +13,8 @@ Thư mục riêng cho sơ đồ tuần tự của toàn bộ chức năng. Tất
 | `seq_engine.py` | Bố cục (vị trí thông điệp, thanh kích hoạt, khung `alt`/`opt`/`loop`/`seq`), ghi tệp `.mdj` và gọi StarUML xuất ảnh |
 
 Đối chiếu lại với code ngày 16/12/2026 (Alembic revision 0035). So với bản 08/12: sửa nội dung cho khớp code (khởi động tới 0035, màn che 2,7 giây, đăng nhập Google hoặc Facebook, đặt hàng theo món đã chọn kèm điểm thưởng, đối soát VietQR, trang trả về và thanh toán lại của payOS, so sánh tối đa 4 món, 42 loại báo cáo Excel…), thêm nhánh lỗi bằng khung `alt`/`opt`/`loop`, và thêm 9 sơ đồ cho chức năng mới: 15, 16, 34, 35, 48, 62, 63, 64, 65. Báo cáo luận văn không có sơ đồ tuần tự nên không cần thay ảnh trong Word.
+
+Ngày 18/12/2026: bước “Đã giao” (Hoàn thành) chuyển từ quản trị viên sang khách (plan `2026-12-18-customer-confirms-delivery`). Thêm sơ đồ 36 Xác nhận đã nhận hàng (kèm nhánh tự hoàn thành sau 7 ngày), sơ đồ 51 bỏ nhánh quản trị chuyển sang “Đã giao”, sơ đồ 01 và 33 ghi lượt quét tự hoàn thành.
 
 Cập nhật sau khi luồng trong code thay đổi:
 1. Sửa dữ liệu trong `build_sequence.py` (hoặc cách gộp trong `build_flows.py`).
@@ -33,7 +35,7 @@ Ký hiệu: mũi tên đặc là lời gọi đồng bộ; mũi tên mở nét l
 | Luồng 2 Khởi động và tải trang | Khởi động máy chủ; Mở trang và màn che chuyển trang |
 | Luồng 3 Tài khoản | Đăng ký và xác nhận email; Đăng nhập; Đăng nhập bằng Google hoặc Facebook; Quên và đặt lại mật khẩu; Đổi mật khẩu khi đã đăng nhập; Đổi email đăng nhập; Quản lý thiết bị đăng nhập |
 | Luồng 4 Xem và mua sắm | Duyệt danh mục và lọc; Xem chi tiết sản phẩm; Yêu thích; So sánh sản phẩm; Giỏ hàng; Đánh giá kèm ảnh; Thông báo giảm giá và có hàng lại; Gửi liên hệ tới cửa hàng |
-| Luồng 5 Đặt hàng và thanh toán | Đặt hàng COD với mã giảm giá và điểm thưởng; Thanh toán chuyển khoản VietQR; Thanh toán payOS; Theo dõi và hủy đơn |
+| Luồng 5 Đặt hàng và thanh toán | Đặt hàng COD với mã giảm giá và điểm thưởng; Thanh toán chuyển khoản VietQR; Thanh toán payOS; Theo dõi và hủy đơn; Xác nhận đã nhận hàng |
 | Luồng 6 Đổi trả và bảo hành | Yêu cầu đổi trả và hoàn tiền; Yêu cầu bảo hành |
 | Luồng 7 Gợi ý sản phẩm | Gợi ý Dành riêng cho bạn (Hybrid, A/B); Chọn sở thích khi chưa có lịch sử; Gợi ý theo phiên Vì bạn vừa xem; Hoàn thiện bộ phối; Ghi lượt hiển thị và lượt nhấp; Không quan tâm và hoàn tác |
 | Luồng 8 Tìm kiếm thông minh và trợ lý | Tìm bằng câu mô tả; Tìm bằng ảnh; Hỏi trợ lý mua sắm |

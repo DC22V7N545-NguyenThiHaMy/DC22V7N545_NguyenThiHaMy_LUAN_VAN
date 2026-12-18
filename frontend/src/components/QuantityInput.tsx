@@ -19,7 +19,7 @@ export function QuantityInput({ value, max, label, id, disabled, onCommit, onOve
   }
 
   return (
-    <input id={id} className="quantity-input" type="text" inputMode="numeric" pattern="[0-9]*" maxLength={2} autoComplete="off"
+    <input id={id} className="quantity-input" type="text" inputMode="numeric" pattern="[0-9]*" maxLength={Math.max(2, String(max).length)} autoComplete="off"
       aria-label={label} value={draft} disabled={disabled}
       onFocus={e => e.target.select()} onChange={e => setDraft(e.target.value.replace(/\D/g, ''))} onBlur={commit}
       onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); e.currentTarget.blur(); } }} />

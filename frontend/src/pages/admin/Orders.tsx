@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useLocation } from 'react-router';
 import { api, errorMessage } from '../../api/api';
-import { ErrorState, SectionLoading } from '../../components/common';
+import { A, ErrorState, SectionLoading } from '../../components/common';
 import { useApp } from '../../context';
 import { localDay, money, num, orderCode } from '../../lib/format';
 import { usePending } from '../../hooks/usePending';
@@ -13,12 +13,19 @@ import { PAYMENT_SHORT } from './Dashboard';
 import { useSection } from '../../hooks/admin';
 import { canAdvanceOrder, OrderDetail } from './OrderDetail';
 
-/* Đơn hàng: orders by status. */
-const ORDER_TABS: { key: string; label: string; urgent?: boolean; test: (o: Order) => boolean }[] = [
+/* Đơn hàng: orders by status, seven tabs on one row (owner, 18/12/2026). */
+type OrderTab = { key: string; label: string; urgent?: boolean; test: (o: Order) => boolean };
+const ORDER_TABS: OrderTab[] = [
   { key: 'tat-ca', label: 'Tất cả', test: () => true },
+  ...ORDER_FILTERS.map(({ key, label, statuses }) => ({
+    key, label, urgent: ORDERS_TO_SHIP.some(s => statuses.includes(s)), test: (o: Order) => statuses.includes(o.status) })),
+];
+const awaitsTransfer = (o: Order) => o.status !== 'Đã hủy' && o.payment_status === 'Chờ xác nhận chuyển khoản';
+// Filters with no tab of their own: the overview's links and the sidebar search open them, and the tab row then shows the one
+// in use after the seven. "Đang xử lý" is the first three statuses together; a transfer to check is a payment matter, not a status.
+const LINKED_FILTERS: OrderTab[] = [
   { key: 'cho-giao', label: 'Đang xử lý', urgent: true, test: o => ORDERS_TO_SHIP.includes(o.status) },
-  ...ORDER_FILTERS.map(({ key, status }) => ({ key, label: orderStatusLabel(status), test: (o: Order) => o.status === status })),
-  { key: 'chuyen-khoan', label: 'Chờ xác nhận tiền', urgent: true, test: o => o.status !== 'Đã hủy' && o.payment_status === 'Chờ xác nhận chuyển khoản' },
+  { key: 'chuyen-khoan', label: 'Chờ xác nhận tiền', urgent: true, test: awaitsTransfer },
 ];
 export const STATUS_TONE: Record<string, string> = { 'Chờ xác nhận': 'special', 'Đã xác nhận': 'moving', 'Đang chuẩn bị': 'moving', 'Đang giao': 'moving', 'Đã giao': 'done', 'Giao hàng thất bại': 'off', 'Đã hủy': 'off' };
 // COD's own status ("Thanh toán khi nhận hàng") only repeats what COD means, so it is left out until it changes.
@@ -48,10 +55,12 @@ export function OrdersSection() {
   }, [all, wanted, showModal, user, reload, toast]);
   if (error) return <ErrorState error={error} onRetry={reload} />;
   if (!all) return <SectionLoading />;
-  const current = ORDER_TABS.find(t => t.key === tab) || ORDER_TABS[0];
+  const current = [...ORDER_TABS, ...LINKED_FILTERS].find(t => t.key === tab) || ORDER_TABS[0];
+  const shownTabs = LINKED_FILTERS.includes(current) ? [...ORDER_TABS, current] : ORDER_TABS;
   const inRange = (o: Order) => (!from || localDay(o.created_at) >= from) && (!to || localDay(o.created_at) <= to);
   const inPeriod = all.filter(inRange);
   const orders = inPeriod.filter(current.test);
+  const transfers = inPeriod.filter(awaitsTransfer).length;
   const kpis = orderKpis(inPeriod);
   const period = from || to ? 'Trong khoảng ngày đã chọn' : 'Tất cả thời gian';
   const canEdit = holds(user, 'ban-hang');
@@ -91,7 +100,12 @@ export function OrdersSection() {
         { label: 'Hoàn thành', value: num(kpis.done), note: 'Đã giao tới khách' },
         { label: 'Đã hủy', value: num(kpis.cancelled), note: kpis.total ? `${num(kpis.cancelled / kpis.total * 100)}% số đơn` : '—' },
       ]} />
-      <FilterTabs label="Lọc đơn hàng theo trạng thái" current={current.key} tabs={ORDER_TABS.map(t => ({ key: t.key, label: t.label, urgent: t.urgent, count: inPeriod.filter(t.test).length }))} />
+      <FilterTabs label="Lọc đơn hàng theo trạng thái" current={current.key} tabs={shownTabs.map(t => ({ key: t.key, label: t.label, urgent: t.urgent, count: inPeriod.filter(t.test).length }))} />
+      {transfers > 0 && current.key !== 'chuyen-khoan' && (
+        <p className="form-hint order-transfer-hint" data-transfer-hint>
+          <b>{num(transfers)}</b> đơn chuyển khoản chờ xác nhận tiền · <A href="/quan-tri/don-hang?loc=chuyen-khoan">Xem</A>
+        </p>
+      )}
       {/* The date range sits on the table's search row: one toolbar under the status tabs (unslop, 02/12/2026); the quick
           week / month / year buttons fill it in (plan 2026-12-09-admin-reference-ui). */}
       <Table cards queryState={tableQuery} key={current.key} tools={

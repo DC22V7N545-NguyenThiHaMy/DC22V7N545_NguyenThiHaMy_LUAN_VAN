@@ -38,15 +38,21 @@ def cart(user, db: Session):
     db.commit()
     return result
 
+def stock_message(variant, in_cart=0):
+    """Why a quantity was refused: how many the size has left and, when adding, how many the bag already holds."""
+    left = f'Size {variant.size} chỉ còn {variant.stock} sản phẩm'
+    return f'{left}, giỏ hàng của bạn đã có {in_cart}.' if in_cart else f'{left}.'
+
 def add_cart(payload: CartAdd, user, db: Session):
     cart = user_cart(db, user.id, lock=True)
     variant = db.get(ProductVariant, payload.variant_id)
     if not variant or variant.hidden or not variant.product.active:
         raise HTTPException(404, 'Không tìm thấy phân loại sản phẩm.')
     item = db.scalar(select(CartItem).where(CartItem.cart_id == cart.id, CartItem.product_variant_id == variant.id))
-    quantity = payload.quantity + (item.quantity if item else 0)
-    if quantity > variant.stock or quantity > 20:
-        raise HTTPException(409, 'Số lượng vượt quá tồn kho hoặc giới hạn 20 sản phẩm.')
+    in_cart = item.quantity if item else 0
+    quantity = payload.quantity + in_cart
+    if quantity > variant.stock:
+        raise HTTPException(409, stock_message(variant, in_cart))
     if item: item.quantity = quantity
     else: db.add(CartItem(cart_id=cart.id, product_variant_id=variant.id, quantity=quantity))
     record(db, user, variant.product_id, 'cart', source='cart')
@@ -62,7 +68,7 @@ def owned_cart_item(db, user, item_id):
 
 def change_quantity(item_id: int, payload: Quantity, user, db: Session):
     item = owned_cart_item(db, user, item_id)
-    if payload.quantity > item.variant.stock: raise HTTPException(409, 'Không đủ hàng trong kho.')
+    if payload.quantity > item.variant.stock: raise HTTPException(409, stock_message(item.variant))
     item.quantity = payload.quantity
     db.commit()
     return cart_payload(db, user.id)

@@ -12,7 +12,7 @@ from app.services.accounts.permissions import permissions_of
 from app.services.admin import ops as admin_ops
 from app.services.admin.analytics import EXPORTS, export_csv
 from app.services.commerce import returns, warranty
-from app.services.commerce.orders import advance_order, close_payos_link, expire_unpaid_orders, order_for_update, reconcile_vietqr, serialize_payment_evidence
+from app.services.commerce.orders import advance_order, close_payos_link, complete_unconfirmed_deliveries, expire_unpaid_orders, order_for_update, reconcile_vietqr, serialize_payment_evidence
 from app.services.commerce.returns import serialize
 
 
@@ -47,6 +47,7 @@ def admin_order_detail(order, email, returns, evidence):
 
 def orders(db):
     expire_unpaid_orders(db)
+    complete_unconfirmed_deliveries(db)
     query = select(Order).options(selectinload(Order.items).selectinload(OrderItem.variant).selectinload(ProductVariant.product),
                                   selectinload(Order.events)).order_by(Order.created_at.desc(), Order.id.desc())
     requests_by_order = defaultdict(list)

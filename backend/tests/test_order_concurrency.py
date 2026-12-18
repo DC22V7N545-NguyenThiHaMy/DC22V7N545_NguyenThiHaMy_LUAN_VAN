@@ -224,7 +224,8 @@ def test_reconciliation_competes_with_cancellation_without_lost_stock(parties, v
 
 
 def test_concurrent_delivery_does_not_duplicate_points_or_notifications(parties, variant_ids):
-    shopper, _, admin = parties
+    # Two presses of "Đã nhận được hàng" at once (the customer confirms receipt, owner 18/12/2026).
+    shopper, same_shopper, admin = parties
     add_cart(shopper, variant_ids[:1])
     placed = checkout(shopper)
     assert placed.status_code == 201
@@ -232,9 +233,8 @@ def test_concurrent_delivery_does_not_duplicate_points_or_notifications(parties,
     path = f'/api/admin/orders/{order_id}'
     for status in ('Đã xác nhận', 'Đang chuẩn bị', 'Đang giao'):
         assert admin.patch(path, json={'status': status}).status_code == 200
-    with TestClient(app) as second_admin:
-        second_admin.cookies.update(admin.cookies)
-        responses = race(lambda: admin.patch(path, json={'status': 'Đã giao'}), lambda: second_admin.patch(path, json={'status': 'Đã giao'}))
+    received = f'/api/orders/{order_id}/received'
+    responses = race(lambda: shopper.post(received), lambda: same_shopper.post(received))
     assert [r.status_code for r in responses] == [200, 200]
     assert order_effects(order_id, 'Đã giao') == ('Đã giao', 1, 1, 1)
 

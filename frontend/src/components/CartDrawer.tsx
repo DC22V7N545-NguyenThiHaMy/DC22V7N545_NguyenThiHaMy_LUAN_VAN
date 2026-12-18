@@ -98,11 +98,12 @@ export function CartDrawer() {
                       <div className="quantity-control">
                         <button type="button" aria-label={`Giảm số lượng ${item.product.name}`} disabled={item.quantity === 1 || busyLine !== null}
                           onClick={() => void change(item.id, () => api<Cart>('/cart/' + item.id, { method: 'PATCH', body: { quantity: item.quantity - 1 } }), 'Đã cập nhật số lượng.')}>−</button>
-                        <QuantityInput label={`Số lượng ${item.product.name}`} value={item.quantity} max={Math.min(20, item.stock)} disabled={busyLine !== null}
+                        <QuantityInput label={`Số lượng ${item.product.name}`} value={item.quantity} max={item.stock} disabled={busyLine !== null}
                           onCommit={quantity => void change(item.id, () => api<Cart>('/cart/' + item.id, { method: 'PATCH', body: { quantity } }), 'Đã cập nhật số lượng.')}
-                          onOverMax={max => toast(`Bạn có thể chọn tối đa ${max} sản phẩm.`, true)} />
-                        <button type="button" aria-label={`Tăng số lượng ${item.product.name}`} disabled={item.quantity >= Math.min(20, item.stock) || busyLine !== null}
-                          onClick={() => void change(item.id, () => api<Cart>('/cart/' + item.id, { method: 'PATCH', body: { quantity: item.quantity + 1 } }), 'Đã cập nhật số lượng.')}>+</button>
+                          onOverMax={() => toast(`Size ${item.size} chỉ còn ${item.stock} sản phẩm.`, true)} />
+                        <button type="button" aria-label={`Tăng số lượng ${item.product.name}`} aria-disabled={item.quantity >= item.stock || undefined} disabled={busyLine !== null}
+                          onClick={() => item.quantity >= item.stock ? toast(`Size ${item.size} chỉ còn ${item.stock} sản phẩm.`, true)
+                            : void change(item.id, () => api<Cart>('/cart/' + item.id, { method: 'PATCH', body: { quantity: item.quantity + 1 } }), 'Đã cập nhật số lượng.')}>+</button>
                       </div>
                       <b className="cart-drawer-price">{money(priceNow(item.product) * item.quantity)}</b>
                     </div>

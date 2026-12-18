@@ -6,13 +6,18 @@ from app.services.commerce.order_status import OrderState
 from app.services.commerce.orders import PROVINCES
 
 
+# A cart line holds up to what the size has in stock (owner, 18/12/2026: the old cap of 20 was dropped); the service checks
+# the stock, this bound only keeps absurd numbers out.
+MAX_LINE_QUANTITY = 100_000
+
+
 class CartAdd(BaseModel):
     variant_id: int
-    quantity: int = Field(default=1, ge=1, le=20)
+    quantity: int = Field(default=1, ge=1, le=MAX_LINE_QUANTITY)
 
 
 class Quantity(BaseModel):
-    quantity: int = Field(ge=1, le=20)
+    quantity: int = Field(ge=1, le=MAX_LINE_QUANTITY)
 
 
 CartVariantId = Annotated[int, Field(gt=0, le=2147483647)]
