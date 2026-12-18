@@ -3,7 +3,7 @@ import os
 import re
 from datetime import datetime
 
-from playwright.sync_api import expect, sync_playwright
+from playwright.sync_api import TimeoutError as PlaywrightTimeout, expect, sync_playwright
 
 from check_role_denial_utf8 import expect_customer_admin_denial
 from target import isolated_base
@@ -14,6 +14,27 @@ BASE = isolated_base()
 def oauth(page, provider, path):
     page.goto(BASE + path)
     page.get_by_role('link', name=provider, exact=True).click()
+
+
+def open_row_menu(page, oid, item):
+    """Choose `item` in an order row's ⋮ menu (it holds "Xem chi tiết" since plan 2026-12-09-admin-reference-ui).
+    The menu is fixed to the screen and shuts when the page scrolls, so the row is brought into view and the page left to
+    settle (fonts, late layout) first. On a slow machine (CI, 390 px, 17-18/12/2026) a late scroll could still shut it
+    between the two clicks, so a shut menu is opened again; what the check verifies is unchanged."""
+    actions = page.locator(f'[data-order-actions="{oid}"]')
+    page.evaluate('document.fonts.ready.then(() => true)')
+    actions.scroll_into_view_if_needed()
+    page.wait_for_timeout(300)
+    for attempt in range(4):
+        if not actions.locator('details.row-menu').evaluate('menu => menu.open'):
+            actions.locator('summary').click()
+        try:
+            actions.get_by_role('button', name=item).click(timeout=3000)
+            return
+        except PlaywrightTimeout:
+            if attempt == 3:
+                raise
+            page.wait_for_timeout(300)
 
 
 with sync_playwright() as playwright:
@@ -72,10 +93,8 @@ with sync_playwright() as playwright:
             expect(evidence.get_by_text(reference, exact=True)).to_be_visible()
             expect(evidence.get_by_text('Invalid Date')).to_have_count(0)
             # Reload and reopen the detail to verify what was actually persisted.
-            admin.reload()
-            # The row's ⋮ menu holds "Xem chi tiết" since plan 2026-12-09-admin-reference-ui.
-            admin.locator(f'[data-order-actions="{oid}"] summary').click()
-            admin.locator(f'[data-order-actions="{oid}"]').get_by_role('button', name='Xem chi tiết').click()
+            admin.reload(wait_until='networkidle')
+            open_row_menu(admin, oid, 'Xem chi tiết')
             expect(evidence.get_by_text(reference, exact=True)).to_be_visible()
             owned = next(row for row in buyer.request.get(BASE + '/api/orders').json() if row['id'] == oid)
             assert owned['payment_status'] == 'Đã thanh toán' and 'payment_evidence' not in owned
